@@ -1,4 +1,4 @@
-// Zero-dependency Node.js v26+ local server for BloomDay v3 (HTTP + node:sqlite).
+// Zero-dependency Node.js v26+ local server for BloomDay v5.2 (HTTP + node:sqlite).
 // Mirrors the Cloudflare Worker /api/* contract identically AND supports optional
 // read-only DPAPI key loading + local background nudge scheduling when run as CLI.
 
@@ -281,7 +281,7 @@ export async function createBloomDayServer({
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   createBloomDayServer({ loadVaultKeys: true, startScheduler: true }).then(({ url, aiProviders }) => {
-    console.log(`BloomDay v5 running at ${url} (providers: ${aiProviders.join(', ') || 'local-fallback'})`);
+    console.log(`BloomDay v5.2 running at ${url} (providers: ${aiProviders.join(', ') || 'local-fallback'})`);
   }).catch(err => {
     console.error('Failed to start BloomDay:', err);
     process.exit(1);

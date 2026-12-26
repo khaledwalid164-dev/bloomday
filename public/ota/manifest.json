@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "version": "5.1.0",
-  "minNativeVersionCode": 510,
+  "version": "5.2.0",
+  "minNativeVersionCode": 520,
   "bundleUrl": "https://bloomday-api.khaledwalid164.workers.dev/ota/bloomday-web.zip",
-  "sha256": "b0c0cdbd808fb8330ea6b43cf4ff2fd4d5c180b5de0d5e3626943d115c3af7c8",
-  "sizeBytes": 278123,
+  "sha256": "ceafed81ef6c0a97369184578b4f5101e9ee24d482034eeae0786c1e312e9e77",
+  "sizeBytes": 282000,
   "fileCount": 33,
-  "releasedAt": "2026-12-26T10:11:31.850Z",
+  "releasedAt": "2026-12-26T11:41:04.574Z",
   "releaseUrl": "https://github.com/khaledwalid164-dev/bloomday/releases/latest",
   "notes": {
     "ar": "تحديث تلقائي آمن لـ BloomDay مع حفظ كامل لبياناتكِ ومزامنة فورية.",

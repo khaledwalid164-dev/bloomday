@@ -4,8 +4,8 @@
 // until after onboarding, and calls notifyAppReady() for automatic crash rollback.
 // 100% pure ESM & Node.js-safe.
 
-export const APP_VERSION = '5.1.0';
-export const NATIVE_VERSION_CODE = 510;
+export const APP_VERSION = '5.2.0';
+export const NATIVE_VERSION_CODE = 520;
 export const PRE_UPDATE_BACKUP_KEY = 'bloomday.v2.pre_update_bak';
 
 const ALLOWED_OTA_HOSTS = new Set([
@@ -14,7 +14,7 @@ const ALLOWED_OTA_HOSTS = new Set([
   'objects.githubusercontent.com'
 ]);
 
-const hasWindow = typeof window !== 'undefined' && window !== null;
+const hasWindow = () => typeof window !== 'undefined' && window !== null;
 
 export function compareSemver(a, b) {
   const parse = (v) => String(v || '0.0.0')
@@ -63,7 +63,8 @@ export function isAllowedOtaBundleUrl(rawUrl) {
 }
 
 export function savePreUpdateBackup(state, version = APP_VERSION) {
-  if (!hasWindow || !state || typeof state !== 'object') return false;
+  if (!hasWindow() || !state || typeof state !== 'object') return false;
+  let lsOk = false;
   try {
     const copy = { ...state };
     delete copy.weatherCache;
@@ -72,15 +73,23 @@ export function savePreUpdateBackup(state, version = APP_VERSION) {
       fromVersion: version,
       state: copy
     }));
-    return true;
+    lsOk = true;
   } catch {
-    return false;
+    lsOk = false;
   }
+  try {
+    if (typeof window.indexedDB !== 'undefined') {
+      import('./sync-and-ai.js')
+        .then(m => (typeof m.savePreUpdateBackupToIdb === 'function' ? m.savePreUpdateBackupToIdb(state, version) : false))
+        .catch(() => {});
+    }
+  } catch { /* non-fatal */ }
+  return lsOk;
 }
 
 let appReadyNotified = false;
 export async function notifyNativeAppReady() {
-  if (appReadyNotified || !hasWindow) return false;
+  if (appReadyNotified || !hasWindow()) return false;
   const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
   if (!updater || typeof updater.notifyAppReady !== 'function') return false;
   try {
@@ -170,7 +179,7 @@ export async function downloadAndStageNativeOta(updateInfo, {
   if (!isAllowedOtaBundleUrl(updateInfo.bundleUrl) || !isValidSha256(updateInfo.sha256)) {
     return { ok: false, error: 'Invalid OTA bundle URL or SHA-256 checksum' };
   }
-  const updater = updaterPlugin || (hasWindow ? window.Capacitor?.Plugins?.CapacitorUpdater : null);
+  const updater = updaterPlugin || (hasWindow() ? window.Capacitor?.Plugins?.CapacitorUpdater : null);
   if (!updater || typeof updater.download !== 'function') {
     return { ok: false, error: 'CapacitorUpdater plugin unavailable' };
   }

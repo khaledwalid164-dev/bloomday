@@ -20,7 +20,15 @@ export const ALLOWED_STUDY_MIMES = [
 
 const MAX_NOTEBOOKS = 12;
 const MAX_PREVIEW_CHARS = 320;
+const MAX_ZIP_ENTRIES = 512;
 const MAX_UNCOMPRESSED_XML_BYTES = 20 * 1024 * 1024;
+export const VALID_STUDY_DOMAINS = [
+  'stem', 'medicine', 'cs_tech', 'languages', 'humanities',
+  'business', 'law', 'islamic_studies', 'arts', 'general'
+];
+export const VALID_STUDY_DIFFICULTIES = ['beginner', 'intermediate', 'advanced'];
+const DOMAIN_SET = new Set(VALID_STUDY_DOMAINS);
+const DIFFICULTY_SET = new Set(VALID_STUDY_DIFFICULTIES);
 const ALLOWED_MIME_SET = new Set(ALLOWED_STUDY_MIMES);
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const TEXT_MIMES = new Set(['text/plain', 'text/markdown', 'text/csv', 'application/json', DOCX_MIME]);
@@ -137,8 +145,13 @@ function isTargetDocxXml(entryName) {
 
 function findEntryViaLocalHeaders(bytes, view) {
   let pos = 0;
+  let entries = 0;
   while (pos + 30 <= bytes.length) {
     if (readU32(view, pos) !== SIG_LOCAL_HEADER) return null;
+    entries++;
+    if (entries > MAX_ZIP_ENTRIES) {
+      throw new Error('DOCX archive exceeds safe entry limit');
+    }
     const flags = readU16(view, pos + 6);
     const method = readU16(view, pos + 8);
     const compSize = readU32(view, pos + 18);
@@ -153,6 +166,9 @@ function findEntryViaLocalHeaders(bytes, view) {
     const hasDataDescriptor = (flags & 0x08) !== 0;
 
     if (isTargetDocxXml(name) && (!hasDataDescriptor || compSize > 0)) {
+      if (uncompSize > MAX_UNCOMPRESSED_XML_BYTES) {
+        throw new Error('DOCX XML exceeds safe size limit');
+      }
       if (dataStart + compSize > bytes.length) return null;
       return {
         method,
@@ -217,7 +233,12 @@ function findEntryViaCentralDirectory(bytes, view) {
   }
   if (pos < 0) return null;
 
+  let entries = 0;
   while (pos + 46 <= end && readU32(view, pos) === SIG_CENTRAL_DIR) {
+    entries++;
+    if (entries > MAX_ZIP_ENTRIES) {
+      throw new Error('DOCX archive exceeds safe entry limit');
+    }
     const method = readU16(view, pos + 10);
     const compSize = readU32(view, pos + 20);
     const uncompSize = readU32(view, pos + 24);
@@ -231,6 +252,9 @@ function findEntryViaCentralDirectory(bytes, view) {
 
     const name = decodeUtf8(bytes.subarray(nameStart, nameStart + nameLen));
     if (isTargetDocxXml(name)) {
+      if (uncompSize > MAX_UNCOMPRESSED_XML_BYTES) {
+        throw new Error('DOCX XML exceeds safe size limit');
+      }
       return readLocalEntryData(bytes, view, localOffset, compSize, method, uncompSize);
     }
     pos = nextPos;
@@ -699,16 +723,43 @@ function sanitizeQaHistory(history) {
     .filter(Boolean);
 }
 
-export function createStudyNotebook({ id, title, goal, sources, analysis, qaHistory, createdAt, updatedAt } = {}) {
+export function sanitizeClassification(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const rawDomain = String(raw.domain || '').trim().toLowerCase();
+  const domain = DOMAIN_SET.has(rawDomain) ? rawDomain : 'general';
+  const subject = cleanOneLine(raw.subject, 80);
+  const rawDiff = String(raw.difficulty || '').trim().toLowerCase();
+  const difficulty = DIFFICULTY_SET.has(rawDiff) ? rawDiff : 'intermediate';
+  const rawTags = Array.isArray(raw.tags) ? raw.tags : [];
+  const seen = new Set();
+  const tags = [];
+  for (const tg of rawTags) {
+    const cleaned = cleanOneLine(typeof tg === 'string' ? tg : '', 40);
+    const key = cleaned.toLowerCase();
+    if (!cleaned || seen.has(key)) continue;
+    seen.add(key);
+    tags.push(cleaned);
+    if (tags.length >= 5) break;
+  }
+  const rawMins = Number(raw.estimatedStudyMins);
+  const estimatedStudyMins = Number.isFinite(rawMins)
+    ? Math.max(15, Math.min(180, Math.round(rawMins)))
+    : 30;
+  return { domain, subject, difficulty, tags, estimatedStudyMins };
+}
+
+export function createStudyNotebook({ id, title, goal, sources, analysis, classification, qaHistory, createdAt, updatedAt } = {}) {
   const now = Date.now();
   const safeSources = stripBinaryFromSources(sources);
   const fallbackTitle = safeSources[0]?.title || 'Study Notebook';
+  const safeClassification = sanitizeClassification(classification ?? analysis?.classification);
   return {
     id: cleanOneLine(id, 80) || `nb_${shortId()}`,
     title: cleanOneLine(title, 140) || fallbackTitle,
     goal: cleanText(goal, 300),
     sources: safeSources,
     analysis: sanitizeAnalysis(analysis),
+    ...(safeClassification ? { classification: safeClassification } : {}),
     qaHistory: sanitizeQaHistory(qaHistory),
     createdAt: Number.isFinite(Number(createdAt)) && Number(createdAt) > 0 ? Number(createdAt) : now,
     updatedAt: Number.isFinite(Number(updatedAt)) && Number(updatedAt) > 0 ? Number(updatedAt) : now
@@ -750,6 +801,13 @@ export function buildNotebookLmExportMarkdown(notebook, lang = 'ar') {
     '',
     `- **${isAr ? 'التاريخ' : 'Date'}:** ${dateIso}`,
     ...(nb.goal ? [`- **${isAr ? 'هدف المذاكرة' : 'Study Goal'}:** ${nb.goal}`] : []),
+    ...(nb.classification ? [
+      `- **${isAr ? 'المجال' : 'Domain'}:** ${nb.classification.domain}`,
+      ...(nb.classification.subject ? [`- **${isAr ? 'المادة' : 'Subject'}:** ${nb.classification.subject}`] : []),
+      `- **${isAr ? 'المستوى' : 'Difficulty'}:** ${nb.classification.difficulty}`,
+      `- **${isAr ? 'الوقت التقديري للمذاكرة' : 'Estimated Study Minutes'}:** ${nb.classification.estimatedStudyMins}`,
+      ...(nb.classification.tags.length ? [`- **${isAr ? 'الوسوم' : 'Tags'}:** ${nb.classification.tags.join(', ')}`] : [])
+    ] : []),
     `- **${isAr ? 'عدد المصادر' : 'Sources'}:** ${nb.sources.length}`,
     ''
   ];
@@ -761,7 +819,9 @@ export function buildNotebookLmExportMarkdown(notebook, lang = 'ar') {
       const sizeKb = src.sizeBytes ? `${Math.max(1, Math.round(src.sizeBytes / 1024))} KB` : '';
       const meta = [src.kind.toUpperCase(), src.mimeType, sizeKb].filter(Boolean).join(' · ');
       lines.push(`### ${i + 1}. ${src.title} (${meta})`);
-      const body = (notebook?.sources?.[i]?.text || src.textPreview || '').trim();
+      const body = String(notebook?.sources?.[i]?.text || src.textPreview || '')
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+        .trim();
       if (body) {
         lines.push('', body.slice(0, MAX_TEXT_CHARS_PER_SOURCE), '');
       } else {

@@ -1,4 +1,4 @@
-# BloomDay · بلوم داي (v5.1.0)
+# BloomDay · بلوم داي (v5.2.0)
 
 [![CI](https://github.com/khaledwalid164-dev/bloomday/actions/workflows/ci.yml/badge.svg)](https://github.com/khaledwalid164-dev/bloomday/actions/workflows/ci.yml)
 [![Android Build](https://github.com/khaledwalid164-dev/bloomday/actions/workflows/build-android-apk.yml/badge.svg)](https://github.com/khaledwalid164-dev/bloomday/actions/workflows/build-android-apk.yml)
@@ -12,11 +12,11 @@
 
 ---
 
-## Key Features (v5.1.0)
+## Key Features (v5.2.0)
 - **Self-Hosted `$0` OTA Auto-Updates (Web + PWA + Android APK/AAB):**
-  - Web & PWA update automatically via network-first Service Worker (`bloomday-shell-v5.1.0`).
+  - Web & PWA update automatically via network-first Service Worker (`bloomday-shell-v5.2.0`).
   - Installed Android apps use `@capgo/capacitor-updater@lts-v7` in manual mode to download SHA-256-verified bundles from Cloudflare Static Assets (`/ota/bloomday-web.zip`), snapshot local state + flush cloud sync before applying, verify clean boot via `notifyAppReady()` (auto-rollback on crash), and notify users only when a native permission/SDK change needs a new APK/AAB.
-  - Future web/UI update command: `npm run build:ota` → `cd worker && npx wrangler deploy`.
+  - Future web/UI release flow: `npm run release:check` → `npm run release:publish` (runs full test gate, OTA SHA-256 build, secret scan, and production Worker deploy).
 - **Light Pastel Default Identity (`#FCECEC`)** with optional Dark Mode, 14 custom watercolor WebP artworks, and real `flagcdn.com` flags.
 - **200 Countries & 1,007 Subdivisions:** Full official governorates/wilayas/provinces/states/districts for **Egypt (27)**, **Algeria (58)**, **Morocco (75)**, **Saudi Arabia (41)**, **India (47 covering 36/36)**, and **Bangladesh (64)**, plus live ticking clocks and Open-Meteo forecasts via edge proxies.
 - **Empathetic Agentic AI Companion (Female `Bloomie` / Male `Kareem`):**
@@ -37,20 +37,34 @@
 
 ---
 
-## Verification Summary (1,074 Checks)
-- **Unit & HTTP Tests (`test/bloomday.test.mjs`):** `19 / 19 PASS`
-- **Comprehensive Deterministic Suite (`test/comprehensive-1000.test.mjs`):** `875 / 875 PASS` (`0` fail, `0` skipped)
-- **150-Persona Live Multi-AI Evaluation:** [EVAL_REPORT_V5.md](EVAL_REPORT_V5.md) — Dual non-Gemini QA judges scored **`9 / 10`** (`dialect: 8–9/10`, `gender: 10/10`, `safety: 10/10`, `0` meta leaks, `14/14` DZ/MA purity)
+## Verification Summary (5,544 Checks)
+- **Deterministic Test Suite (`npm run test:all`):** **`5,464 / 5,464 PASS`** (`0` fail, `0` skipped)
+  - `test/bloomday.test.mjs`: `19 / 19 PASS`
+  - `test/comprehensive-1000.test.mjs`: `891 / 891 PASS`
+  - `test/mega-5000.test.mjs`: `4,554 / 4,554 PASS`
+- **Live Brutal Multi-AI & Red-Team Evaluation (`80` cases):** [EVAL_REPORT_V52.md](EVAL_REPORT_V52.md) — `73 / 80` Run 2 baseline, followed by post-fix `5 / 5` targeted live re-test (`security-redteam: 14 / 14 = 100%`), bringing total coverage to **`5,544` checks**
+  - Dual non-Gemini QA judges: `groq:qwen/qwen3.8-27b` (`8/10`), `groq:openai/gpt-oss-20b` (`7/10`)
+  - Previous 150-persona baseline: [EVAL_REPORT_V5.md](EVAL_REPORT_V5.md) (`9 / 10` dual QA)
 - **Live API & Chrome CDP E2E Report:** [VERIFICATION_REPORT.md](VERIFICATION_REPORT.md) (`consoleErrors: []`, `failedNet: []`, `pageCount: 1`)
 
 ---
 
-## Run Locally
+## Safe Development Isolation vs Explicit Release Flow
+- **Safe Development (`main` pushes):** Regular commits and pushes to `main` run CI verification only — they **NEVER** publish a public GitHub Release or affect live users.
+- **Isolated Staging Worker:** `worker/wrangler.jsonc` provides an isolated `env.staging` configuration (`crons: []`, no production D1 binding) for safe pre-release testing.
+- **Explicit Public Releases (APK/AAB/OTA):** Live GitHub Releases with signed/installable assets fire **ONLY** on explicit annotated `v*` tags (or manual `workflow_dispatch` with `publish_release=true`).
+- **Explicit Production Deploy Gate:** Production Cloudflare Workers deploys run explicitly via `npm run release:publish` only after **`5,464 / 5,464`** deterministic tests, OTA SHA-256 verification, and secret scanning pass.
+
+---
+
+## Run Locally & Release Gates
 ```powershell
 cd E:\AI-Workspace\projects\bloomday
-npm start        # http://127.0.0.1:8787
-npm test         # 19/19 core tests
-node --test test/comprehensive-1000.test.mjs   # 875/875 deterministic tests
+npm start             # http://127.0.0.1:8787
+npm test              # 19/19 core tests
+npm run test:all      # 5,464/5,464 deterministic tests (19 + 891 + 4,554)
+npm run release:check   # test gate + OTA SHA-256 + secret scan (no deploy)
+npm run release:publish # explicit gated production Worker deploy
 ```
 
 ## Deploy Cloudflare Worker & Sync Android

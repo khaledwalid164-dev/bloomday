@@ -1168,11 +1168,13 @@ test('G4 buildAiContext [11] excludes deleted goals & appointments', () => {
   assert.ok(str.includes('LIVE_GOAL') && str.includes('LIVE_APPT'));
 });
 
-test('G4 buildAiContext [12] caps recentChat to last 10 turns', () => {
-  const chat = Array.from({ length: 15 }, (_, i) => ({ id: `c${i}`, role: 'user', text: `msg_${i}`, ts: i }));
+test('G4 buildAiContext [12] caps recentChat to last 24 turns and digests earlier turns', () => {
+  const chat = Array.from({ length: 30 }, (_, i) => ({ id: `c${i}`, role: i % 2 === 0 ? 'user' : 'assistant', text: `msg_${i}`, ts: i }));
   const ctx = buildAiContext(makeBaseSyncState({ aiChat: chat }));
-  assert.equal(ctx.recentChat.length, 10);
-  assert.equal(ctx.recentChat[0].text, 'msg_5');
+  assert.equal(ctx.recentChat.length, 24);
+  assert.equal(ctx.recentChat[0].text, 'msg_6');
+  assert.equal(ctx.recentChat[23].text, 'msg_29');
+  assert.ok(typeof ctx.conversationDigest === 'string' && ctx.conversationDigest.includes('msg_0') && ctx.conversationDigest.includes('msg_5'));
 });
 
 test('G4 buildAiContext [13] caps memories to last 20 items', () => {
@@ -2144,7 +2146,7 @@ async function withMockedExternalFetch(handler, fn) {
 test('G7 HTTP [1] /api/health unconfigured reports v5.0 flags accurately', async () => {
   const h = await fetch(`${srvUnconf.url}/api/health`).then(r => r.json());
   assert.equal(h.ok, true);
-  assert.equal(h.version, '5.1');
+  assert.equal(h.version, '5.2');
   assert.equal(h.otaConfigured, true);
   assert.equal(h.ttsConfigured, false);
   assert.equal(h.studyConfigured, false);
@@ -2155,7 +2157,7 @@ test('G7 HTTP [1] /api/health unconfigured reports v5.0 flags accurately', async
 test('G7 HTTP [2] /api/health configured reports v5.0 true flags', async () => {
   const h = await fetch(`${srvMock.url}/api/health`).then(r => r.json());
   assert.equal(h.ok, true);
-  assert.equal(h.version, '5.1');
+  assert.equal(h.version, '5.2');
   assert.equal(h.otaConfigured, true);
   assert.equal(h.ttsConfigured, true);
   assert.equal(h.studyConfigured, true);
@@ -2735,15 +2737,15 @@ import {
 } from '../public/js/ota-updater.js';
 import { buildOtaBundle } from '../scripts/build-ota-bundle.mjs';
 
-test('G8 OTA [01] APP_VERSION & NATIVE_VERSION_CODE match v5.1.0 / 510', () => {
-  assert.equal(OTA_APP_VERSION, '5.1.0');
-  assert.equal(OTA_NATIVE_CODE, 510);
+test('G8 OTA [01] APP_VERSION & NATIVE_VERSION_CODE match v5.2.0 / 520', () => {
+  assert.equal(OTA_APP_VERSION, '5.2.0');
+  assert.equal(OTA_NATIVE_CODE, 520);
 });
 
 test('G8 OTA [02] compareSemver handles equal, greater, lesser, and v-prefix', () => {
-  assert.equal(compareSemver('5.1.0', '5.1.0'), 0);
-  assert.equal(compareSemver('v5.2.0', '5.1.9'), 1);
-  assert.equal(compareSemver('5.1.0', '5.1.1'), -1);
+  assert.equal(compareSemver('5.2.0', '5.2.0'), 0);
+  assert.equal(compareSemver('v5.3.0', '5.2.9'), 1);
+  assert.equal(compareSemver('5.2.0', '5.2.1'), -1);
   assert.equal(compareSemver('6.0.0', '5.99.99'), 1);
 });
 
@@ -2760,7 +2762,7 @@ test('G8 OTA [04] isAllowedOtaBundleUrl allows official Cloudflare Workers /ota/
 });
 
 test('G8 OTA [05] isAllowedOtaBundleUrl allows official GitHub Releases URL', () => {
-  assert.equal(isAllowedOtaBundleUrl('https://github.com/khaledwalid164-dev/bloomday/releases/download/v5.1.0/BloomDay-v5.1.0-ota-web.zip'), true);
+  assert.equal(isAllowedOtaBundleUrl('https://github.com/khaledwalid164-dev/bloomday/releases/download/v5.2.0/BloomDay-v5.2.0-ota-web.zip'), true);
 });
 
 test('G8 OTA [06] isAllowedOtaBundleUrl blocks http, evil hosts, wrong paths, and credentials', () => {
@@ -2783,8 +2785,8 @@ test('G8 OTA [07] checkForAppUpdate skips network check during fresh onboarding 
 
 test('G8 OTA [08] checkForAppUpdate returns up-to-date when manifest matches current version', async () => {
   const r = await checkForAppUpdate({
-    currentVersion: '5.1.0',
-    fetchImpl: async () => new Response(JSON.stringify({ schema: 1, version: '5.1.0', minNativeVersionCode: 510 }))
+    currentVersion: '5.2.0',
+    fetchImpl: async () => new Response(JSON.stringify({ schema: 1, version: '5.2.0', minNativeVersionCode: 520 }))
   });
   assert.equal(r.status, 'up-to-date');
 });
@@ -2792,26 +2794,26 @@ test('G8 OTA [08] checkForAppUpdate returns up-to-date when manifest matches cur
 test('G8 OTA [09] checkForAppUpdate returns ota-available for newer compatible bundle', async () => {
   const hash = 'b'.repeat(64);
   const r = await checkForAppUpdate({
-    currentVersion: '5.1.0',
-    nativeVersionCode: 510,
+    currentVersion: '5.2.0',
+    nativeVersionCode: 520,
     fetchImpl: async () => new Response(JSON.stringify({
       schema: 1,
-      version: '5.2.0',
-      minNativeVersionCode: 510,
+      version: '5.3.0',
+      minNativeVersionCode: 520,
       bundleUrl: 'https://bloomday-api.khaledwalid164.workers.dev/ota/bloomday-web.zip',
       sha256: hash,
       sizeBytes: 500000
     }))
   });
   assert.equal(r.status, 'ota-available');
-  assert.equal(r.version, '5.2.0');
+  assert.equal(r.version, '5.3.0');
   assert.equal(r.sha256, hash);
 });
 
 test('G8 OTA [10] checkForAppUpdate returns native-update-required when minNativeVersionCode exceeds installed', async () => {
   const r = await checkForAppUpdate({
-    currentVersion: '5.1.0',
-    nativeVersionCode: 510,
+    currentVersion: '5.2.0',
+    nativeVersionCode: 520,
     fetchImpl: async () => new Response(JSON.stringify({
       schema: 1,
       version: '6.0.0',
@@ -2825,12 +2827,12 @@ test('G8 OTA [10] checkForAppUpdate returns native-update-required when minNativ
 
 test('G8 OTA [11] checkForAppUpdate rejects untrusted bundleUrl or bad sha256', async () => {
   const r = await checkForAppUpdate({
-    currentVersion: '5.1.0',
-    nativeVersionCode: 510,
+    currentVersion: '5.2.0',
+    nativeVersionCode: 520,
     fetchImpl: async () => new Response(JSON.stringify({
       schema: 1,
-      version: '5.2.0',
-      minNativeVersionCode: 510,
+      version: '5.3.0',
+      minNativeVersionCode: 520,
       bundleUrl: 'https://attacker.example/evil.zip',
       sha256: 'not-a-hash'
     }))
@@ -2840,7 +2842,7 @@ test('G8 OTA [11] checkForAppUpdate rejects untrusted bundleUrl or bad sha256', 
 
 test('G8 OTA [12] checkForAppUpdate handles offline fetch cleanly', async () => {
   const r = await checkForAppUpdate({
-    currentVersion: '5.1.0',
+    currentVersion: '5.2.0',
     fetchImpl: async () => { throw new Error('network down'); }
   });
   assert.equal(r.status, 'offline');
@@ -2891,12 +2893,12 @@ test('G8 OTA [15] GET /api/ota/manifest returns 200 with Cache-Control: no-store
   const m = await r.json();
   assert.equal(m.schema, 1);
   assert.equal(typeof m.version, 'string');
-  assert.ok(m.minNativeVersionCode >= 510);
+  assert.ok(m.minNativeVersionCode >= 520);
 });
 
 test('G8 OTA [16] buildOtaBundle creates valid non-recursive ZIP with matching SHA-256 manifest', () => {
   const manifest = buildOtaBundle();
-  assert.equal(manifest.version, '5.1.0');
+  assert.equal(manifest.version, '5.2.0');
   assert.equal(isValidSha256(manifest.sha256), true);
   assert.ok(manifest.sizeBytes > 100000);
   assert.ok(manifest.fileCount >= 30);

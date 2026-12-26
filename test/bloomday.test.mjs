@@ -407,7 +407,7 @@ test('v3 HTTP routes: understanding learning, permanent forget, push subscriptio
     const syncId = generateSyncId();
     // 1. Health & VAPID key
     const health = await fetch(`${srv.url}/api/health`).then(r => r.json());
-    assert.equal(health.version, '5.1');
+    assert.equal(health.version, '5.2');
     assert.equal(health.otaConfigured, true);
     assert.equal(typeof health.voiceConfigured, 'boolean');
     assert.equal(health.pushConfigured, true);
@@ -650,7 +650,7 @@ test('v3.2 Worker routes: /api/health v4.0, /api/weather & /api/geocode validati
   const healthRes = await worker.fetch(new Request('https://bloomday.test/api/health'), {}, { waitUntil() {} });
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
-  assert.equal(health.version, '5.1');
+  assert.equal(health.version, '5.2');
   assert.equal(health.otaConfigured, true);
   assert.equal(typeof health.voiceConfigured, 'boolean');
 

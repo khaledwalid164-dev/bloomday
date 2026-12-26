@@ -7,16 +7,34 @@ import { sanitizeStudyNotebooks } from './study.js';
 
 const LS_KEY = 'bloomday.v2';
 const LEGACY_LS_KEY = 'bloomday.v1';
+const PRE_UPDATE_LS_KEY = 'bloomday.v2.pre_update_bak';
 const IDB_NAME = 'bloomday_db';
 const IDB_STORE = 'kv';
+const IDB_STATE_KEY = 'state_v2';
+const IDB_PRE_UPDATE_KEY = 'pre_update_bak';
 const SYNC_CHARSET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-const hasWindow = typeof window !== 'undefined' && window !== null;
+export function stripUnsafeObjectKeys(val, depth = 0) {
+  if (val === null || typeof val !== 'object') return val;
+  if (depth > 12) return Array.isArray(val) ? [] : {};
+  if (Array.isArray(val)) {
+    return val.map(item => stripUnsafeObjectKeys(item, depth + 1));
+  }
+  const out = {};
+  for (const key of Object.keys(val)) {
+    if (UNSAFE_KEYS.has(key)) continue;
+    out[key] = stripUnsafeObjectKeys(val[key], depth + 1);
+  }
+  return out;
+}
+
+const hasWindow = () => typeof window !== 'undefined' && window !== null;
 const hasLS = () => {
-  try { return hasWindow && typeof window.localStorage !== 'undefined'; } catch { return false; }
+  try { return hasWindow() && typeof window.localStorage !== 'undefined'; } catch { return false; }
 };
 const hasIDB = () => {
-  try { return hasWindow && typeof window.indexedDB !== 'undefined'; } catch { return false; }
+  try { return hasWindow() && typeof window.indexedDB !== 'undefined'; } catch { return false; }
 };
 
 function shortId() {
@@ -90,25 +108,27 @@ function openIDB() {
   });
 }
 
-async function idbPut(json) {
+async function idbPutKey(key, value) {
   try {
     const db = await openIDB();
-    await new Promise((res) => {
+    return await new Promise((res) => {
       const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).put(json, 'state_v2');
-      tx.oncomplete = () => { db.close(); res(); };
-      tx.onerror = () => { db.close(); res(); };
+      tx.objectStore(IDB_STORE).put(value, key);
+      tx.oncomplete = () => { db.close(); res(true); };
+      tx.onerror = () => { db.close(); res(false); };
     });
-  } catch { /* non-fatal */ }
+  } catch {
+    return false;
+  }
 }
 
-async function idbGet() {
+async function idbGetKey(key) {
   try {
     const db = await openIDB();
     return await new Promise((res) => {
       const tx = db.transaction(IDB_STORE, 'readonly');
-      const q = tx.objectStore(IDB_STORE).get('state_v2');
-      q.onsuccess = () => { db.close(); res(q.result || null); };
+      const q = tx.objectStore(IDB_STORE).get(key);
+      q.onsuccess = () => { db.close(); res(q.result ?? null); };
       q.onerror = () => { db.close(); res(null); };
     });
   } catch {
@@ -116,30 +136,90 @@ async function idbGet() {
   }
 }
 
+async function idbPut(json) {
+  return idbPutKey(IDB_STATE_KEY, json);
+}
+
+async function idbGet() {
+  return idbGetKey(IDB_STATE_KEY);
+}
+
+export async function savePreUpdateBackupToIdb(state, version = '5.2.0') {
+  if (!state || typeof state !== 'object' || !hasIDB()) return false;
+  try {
+    const clean = stripUnsafeObjectKeys({ ...state });
+    delete clean.weatherCache;
+    return await idbPutKey(IDB_PRE_UPDATE_KEY, {
+      savedAt: Date.now(),
+      fromVersion: String(version || '5.2.0'),
+      state: clean
+    });
+  } catch {
+    return false;
+  }
+}
+
+function parseCandidateState(raw, unwrapState = false) {
+  if (raw === null || raw === undefined) return null;
+  try {
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    if (unwrapState) {
+      return parsed.state && typeof parsed.state === 'object' && !Array.isArray(parsed.state)
+        ? parsed.state
+        : null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadLocalState(defStateFn, migrateFn) {
-  let raw = null;
   let storageOK = false;
+  const lsCandidates = [LS_KEY, `${LS_KEY}.bak`, LEGACY_LS_KEY, `${LEGACY_LS_KEY}.bak`];
   if (hasLS()) {
     storageOK = true;
     try {
-      raw = window.localStorage.getItem(LS_KEY)
-        || window.localStorage.getItem(`${LS_KEY}.bak`)
-        || window.localStorage.getItem(LEGACY_LS_KEY)
-        || window.localStorage.getItem(`${LEGACY_LS_KEY}.bak`);
+      for (const key of lsCandidates) {
+        const parsed = parseCandidateState(window.localStorage.getItem(key), false);
+        if (parsed) {
+          const state = typeof migrateFn === 'function' ? migrateFn(parsed) : parsed;
+          return { state, storageOK };
+        }
+      }
     } catch {
       storageOK = false;
     }
   }
-  if (!raw && hasIDB()) {
-    raw = await Promise.race([idbGet(), new Promise(r => setTimeout(() => r(null), 800))]);
-    if (raw) storageOK = true;
-  }
-  if (raw) {
-    try {
-      const parsed = JSON.parse(raw);
+  if (hasIDB()) {
+    const idbRaw = await Promise.race([idbGet(), new Promise(r => setTimeout(() => r(null), 800))]);
+    if (idbRaw !== null && idbRaw !== undefined) storageOK = true;
+    const parsed = parseCandidateState(idbRaw, false);
+    if (parsed) {
       const state = typeof migrateFn === 'function' ? migrateFn(parsed) : parsed;
       return { state, storageOK };
-    } catch { /* corrupted backup — fall back to fresh state */ }
+    }
+  }
+  // Recovery fallback: pre-update snapshot from localStorage or IndexedDB
+  if (hasLS()) {
+    try {
+      const preParsed = parseCandidateState(window.localStorage.getItem(PRE_UPDATE_LS_KEY), true);
+      if (preParsed) {
+        storageOK = true;
+        const state = typeof migrateFn === 'function' ? migrateFn(preParsed) : preParsed;
+        return { state, storageOK };
+      }
+    } catch { /* non-fatal */ }
+  }
+  if (hasIDB()) {
+    const preRaw = await Promise.race([idbGetKey(IDB_PRE_UPDATE_KEY), new Promise(r => setTimeout(() => r(null), 800))]);
+    const preParsed = parseCandidateState(preRaw, true);
+    if (preParsed) {
+      storageOK = true;
+      const state = typeof migrateFn === 'function' ? migrateFn(preParsed) : preParsed;
+      return { state, storageOK };
+    }
   }
   return { state: defStateFn(), storageOK };
 }
@@ -176,8 +256,21 @@ function unionCap(a = [], b = [], cap = 500) {
 }
 
 export function mergeStates(localState, remoteState) {
-  const L = localState && typeof localState === 'object' ? localState : {};
-  const R = remoteState && typeof remoteState === 'object' ? remoteState : {};
+  const sanitizeStateBranch = (src) => {
+    const o = src && typeof src === 'object' ? src : {};
+    return {
+      ...o,
+      days: o.days && typeof o.days === 'object' ? stripUnsafeObjectKeys(o.days) : {},
+      badges: o.badges && typeof o.badges === 'object' ? stripUnsafeObjectKeys(o.badges) : {},
+      wellness: o.wellness && typeof o.wellness === 'object' ? stripUnsafeObjectKeys(o.wellness) : {},
+      settings: o.settings && typeof o.settings === 'object' ? stripUnsafeObjectKeys(o.settings) : {},
+      profile: o.profile && typeof o.profile === 'object' ? stripUnsafeObjectKeys(o.profile) : {},
+      printable: o.printable && typeof o.printable === 'object' ? stripUnsafeObjectKeys(o.printable) : null,
+      studyNotebooks: Array.isArray(o.studyNotebooks) ? stripUnsafeObjectKeys(o.studyNotebooks) : []
+    };
+  };
+  const L = sanitizeStateBranch(localState);
+  const R = sanitizeStateBranch(remoteState);
   const localTs = Number(L.updatedAt || 0);
   const remoteTs = Number(R.updatedAt || 0);
   const newer = remoteTs > localTs ? R : L;
@@ -361,10 +454,10 @@ export function mergeStates(localState, remoteState) {
 const PROD_API_BASE = 'https://bloomday-api.khaledwalid164.workers.dev';
 
 export function getApiBase() {
-  if (hasWindow && typeof window.BLOOMDAY_API_BASE === 'string') {
+  if (hasWindow() && typeof window.BLOOMDAY_API_BASE === 'string') {
     return window.BLOOMDAY_API_BASE.trim().replace(/\/+$/, '');
   }
-  if (hasWindow) {
+  if (hasWindow()) {
     const isNativeCap = Boolean(
       (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())
       || window.location?.protocol === 'capacitor:'
@@ -375,7 +468,7 @@ export function getApiBase() {
   return '';
 }
 
-export async function syncPush(state, apiBase = getApiBase()) {
+export async function syncPush(state, apiBase = getApiBase(), opts = {}) {
   if (!state || !isValidSyncId(state.syncId)) {
     return { ok: false, error: 'Invalid Sync ID' };
   }
@@ -386,12 +479,20 @@ export async function syncPush(state, apiBase = getApiBase()) {
     if (Array.isArray(clean.studyNotebooks)) {
       clean.studyNotebooks = sanitizeStudyNotebooks(clean.studyNotebooks);
     }
-    const res = await fetch(`${apiBase}/api/sync/push`, {
+    const bodyStr = JSON.stringify({ syncId: normalizeSyncId(state.syncId), state: clean });
+    const byteLen = typeof TextEncoder === 'function'
+      ? new TextEncoder().encode(bodyStr).byteLength
+      : bodyStr.length * 3;
+    const fetchOpts = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ syncId: normalizeSyncId(state.syncId), state: clean }),
-      signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined
-    });
+      body: bodyStr,
+      signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined
+    };
+    if (opts?.keepalive && byteLen <= 60000) {
+      fetchOpts.keepalive = true;
+    }
+    const res = await fetch(`${apiBase}/api/sync/push`, fetchOpts);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) return { ok: false, status: res.status, error: data.error || `HTTP ${res.status}` };
     return { ok: true, revision: data.revision, updatedAt: data.updatedAt, ignored: Boolean(data.ignored) };
@@ -471,6 +572,31 @@ function removeSnippetFromText(orig, rawSnippet) {
       return {
         removedSnippet: wsMatch[0].trim(),
         rawResult: source.slice(0, wsMatch.index) + source.slice(wsMatch.index + wsMatch[0].length)
+      };
+    }
+  }
+
+  // 4. Arabic hamza/diacritic/tatweel-folded fallback
+  const arDiac = '[\\u064B-\\u065F\\u0670\\u0640]*';
+  const stripped = snippet.replace(/[\u064B-\u065F\u0670\u0640]/g, '');
+  const arFoldedParts = stripped.split(/\s+/).filter(Boolean).map(word =>
+    Array.from(word).map(ch => {
+      let pat;
+      if (/[اأإآٱ]/.test(ch)) pat = '[اأإآٱ]';
+      else if (/[وؤ]/.test(ch)) pat = '[وؤ]';
+      else if (/[يىئ]/.test(ch)) pat = '[يىئ]';
+      else if (/[هة]/.test(ch)) pat = '[هة]';
+      else pat = escapeRegExp(ch);
+      return pat + arDiac;
+    }).join('')
+  );
+  if (arFoldedParts.length > 0) {
+    const arRe = new RegExp(arFoldedParts.join('\\s+'), 'i');
+    const arMatch = source.match(arRe);
+    if (arMatch && typeof arMatch.index === 'number') {
+      return {
+        removedSnippet: arMatch[0].trim(),
+        rawResult: source.slice(0, arMatch.index) + source.slice(arMatch.index + arMatch[0].length)
       };
     }
   }
@@ -637,10 +763,32 @@ export function buildAiContext(state, weather = null, nowInfo = {}) {
     .slice(-20)
     .map(m => ({ id: m.id, text: m.text, category: m.category || 'preference' }));
 
-  const recentChat = (s.aiChat || [])
-    .filter(m => m && m.id && !chatTomb.has(m.id) && !matchesForgotten(m.text, forgottenNorms))
-    .slice(-10)
-    .map(m => ({ role: m.role, text: String(m.text || '').slice(0, 400) }));
+  const filteredChat = (s.aiChat || [])
+    .filter(m => m && m.id && !chatTomb.has(m.id) && !matchesForgotten(m.text, forgottenNorms));
+  const recentChat = filteredChat
+    .slice(-24)
+    .map(m => ({ role: m.role, text: String(m.text || '').slice(0, 700) }));
+
+  let conversationDigest = '';
+  if (filteredChat.length > 24) {
+    const olderChat = filteredChat.slice(0, -24);
+    const collected = [];
+    let totalLen = 0;
+    for (let i = olderChat.length - 1; i >= 0; i--) {
+      const m = olderChat[i];
+      const prefix = m.role === 'assistant' ? (lang === 'en' ? 'A' : 'م') : (lang === 'en' ? 'U' : 'س');
+      const snippet = String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+      if (!snippet) continue;
+      const entry = `${prefix}: ${snippet}`;
+      const addedLen = collected.length ? entry.length + 3 : entry.length;
+      if (totalLen + addedLen > 1200) break;
+      collected.push(entry);
+      totalLen += addedLen;
+    }
+    if (collected.length) {
+      conversationDigest = collected.reverse().join(' | ');
+    }
+  }
 
   const ctx = {
     name: s.name || '',
@@ -685,7 +833,8 @@ export function buildAiContext(state, weather = null, nowInfo = {}) {
     energy: day.mood?.morning || null,
     streak: Number(nowInfo.streak || 0),
     memories,
-    recentChat
+    recentChat,
+    ...(conversationDigest ? { conversationDigest } : {})
   };
 
   if (s.printable && typeof s.printable === 'object') {

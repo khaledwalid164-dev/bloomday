@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'bloomday-shell-v5.1.0';
+const CACHE_NAME = 'bloomday-shell-v5.2.0';
 const PRECACHE_URLS = [
   './',
   './index.html',

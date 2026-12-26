@@ -789,6 +789,11 @@ html[dir="rtl"] .cell .cy-dot{transform:translateX(50%)}
 .study-saved-strip{display:flex;gap:8px;overflow-x:auto;padding:4px 1px 6px;scrollbar-width:thin}
 .study-saved-card{flex:none;min-width:168px;max-width:210px;padding:10px 12px;border-radius:14px;background:var(--card-2);border:1px solid var(--line);display:grid;gap:6px}
 .study-saved-card b{font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.study-meta-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
+.study-meta-badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:.73rem;font-weight:700;background:color-mix(in srgb,var(--lavender) 38%,var(--card-2));color:var(--ink);border:1px solid var(--line)}
+.study-tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:.71rem;color:var(--rose-text);background:color-mix(in srgb,var(--primary) 14%,var(--bg));border:1px solid var(--line)}
+.study-filter-row{display:flex;gap:6px;overflow-x:auto;padding:2px 1px 8px;scrollbar-width:none}
+.study-filter-row::-webkit-scrollbar{display:none}
 
 /* Settings Companion & Voice Card */
 .comp-card{display:grid;gap:10px;padding:12px;border-radius:18px;background:var(--card-2);border:1px solid var(--line);margin:12px 0}

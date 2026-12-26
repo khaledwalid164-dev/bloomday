@@ -23,7 +23,8 @@ import {
 import {
   MAX_STUDY_BYTES, MAX_STUDY_SOURCES, MAX_TEXT_CHARS_PER_SOURCE, ALLOWED_STUDY_MIMES,
   prepareStudySourceFromFile, normalizeStudySource, stripBinaryFromSources,
-  createStudyNotebook, sanitizeStudyNotebooks, buildNotebookLmExportMarkdown, renderMindMapHTML
+  sanitizeClassification, createStudyNotebook, sanitizeStudyNotebooks,
+  buildNotebookLmExportMarkdown, renderMindMapHTML
 } from './study.js';
 import {
   onInstallAvailabilityChange, isNativeApp, isStandaloneApp, isIOS,
@@ -233,6 +234,7 @@ const ui = {
   studyPasteTitle: '',
   studyAnalyzing: false,
   studyAsking: false,
+  studyFilter: 'all',
   ob: { step: 1, restoreOpen: false, countryQ: '', cityResults: [], cityQ: '' }
 };
 
@@ -255,13 +257,29 @@ function scheduleSyncPush() {
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => doSyncPush(), 2500);
 }
-async function doSyncPush() {
-  if (!isValidSyncId(S.syncId)) return;
+async function doSyncPush(retried = false) {
+  if (!isValidSyncId(S.syncId)) return { ok: false };
   syncStatus = 'syncing';
   updateSyncPill();
   const r = await syncPush(S, getApiBase());
+  if (r.ok && r.ignored === true && !retried) {
+    const pulled = await syncPull(S.syncId, getApiBase());
+    if (pulled.ok && pulled.found && pulled.state) {
+      S = migrate(mergeStates(S, pulled.state));
+      S.updatedAt = Math.max(Date.now(), Number(r.updatedAt || 0) + 1);
+      saveLocalState(S);
+      applyTheme();
+      applyStaticLang();
+      renderTab(ui.tab);
+    } else {
+      S.updatedAt = Math.max(Date.now(), Number(r.updatedAt || 0) + 1);
+      saveLocalState(S);
+    }
+    return doSyncPush(true);
+  }
   syncStatus = r.ok ? 'synced' : 'local';
   updateSyncPill();
+  return r;
 }
 async function doSyncPull(merge = true) {
   if (!isValidSyncId(S.syncId)) return { ok: false };
@@ -289,10 +307,26 @@ function updateSyncPill() {
   if (dot) dot.className = `badge-dot ${syncStatus === 'synced' ? '' : 'off'}`;
 }
 
-window.addEventListener('pagehide', () => saveNow(false));
+window.addEventListener('pagehide', () => {
+  saveNow(false);
+  if (S.onboarded && isValidSyncId(S.syncId)) {
+    syncPush(S, getApiBase(), { keepalive: true });
+  }
+});
+window.addEventListener('online', async () => {
+  if (!S.onboarded) return;
+  await doSyncPull(true);
+  await flushPendingFeedback();
+  await doSyncPush();
+  renderTab(ui.tab);
+});
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') saveNow(false);
-  else {
+  if (document.visibilityState === 'hidden') {
+    saveNow(false);
+    if (S.onboarded && isValidSyncId(S.syncId)) {
+      syncPush(S, getApiBase(), { keepalive: true });
+    }
+  } else {
     tickAll();
     if (S.onboarded) {
       flushPendingFeedback();
@@ -2300,6 +2334,7 @@ function buildActiveNotebookObject(rawAnalysis, meta = {}) {
     })).filter(x => x.title);
 
   const audioScript = String(raw.audioScript || raw.audioOverviewScript || '').trim();
+  const classification = sanitizeClassification(meta.classification ?? raw.classification);
   const base = createStudyNotebook({
     id: meta.id,
     title: meta.title || raw.title || (ui.studySources[0]?.title) || (L() === 'en' ? 'Study Notebook' : 'دفتر مذاكرة'),
@@ -2316,6 +2351,7 @@ function buildActiveNotebookObject(rawAnalysis, meta = {}) {
       mindMap: raw.mindMap || null,
       studyPlan: planSteps
     },
+    ...(classification ? { classification } : {}),
     qaHistory: Array.isArray(meta.qaHistory) ? meta.qaHistory : []
   });
 
@@ -2363,6 +2399,13 @@ function openStudyStudio() {
     const a = nb?.analysis || null;
     const vGender = S.settings?.voiceGender === 'male' ? 'male' : 'female';
     const savedNbs = (S.studyNotebooks || []).filter(x => x && x.id && !(S.deletedNotebookIds || []).includes(x.id));
+    const domLabels = tr('studyDomains') && typeof tr('studyDomains') === 'object' ? tr('studyDomains') : {};
+    const diffLabels = tr('studyDifficulties') && typeof tr('studyDifficulties') === 'object' ? tr('studyDifficulties') : {};
+    const nbDomains = Array.from(new Set(savedNbs.map(x => x.classification?.domain || 'general')));
+    if (ui.studyFilter !== 'all' && !nbDomains.includes(ui.studyFilter)) ui.studyFilter = 'all';
+    const filteredSavedNbs = ui.studyFilter === 'all'
+      ? savedNbs
+      : savedNbs.filter(x => (x.classification?.domain || 'general') === ui.studyFilter);
     const tabs = [
       ['summary', tr('studyTabSummary')],
       ['ask', tr('studyTabAsk')],
@@ -2378,9 +2421,19 @@ function openStudyStudio() {
       const kps = nbView.rawKeyPoints?.length
         ? nbView.rawKeyPoints
         : (a.keyPoints || []).map(p => ({ point: p, citation: '' }));
+      const cls = nb.classification || null;
+      const metaHtml = cls ? `
+        <div class="study-meta-row">
+          <span class="study-meta-badge">${esc(domLabels[cls.domain] || cls.domain)}</span>
+          ${cls.subject ? `<span class="study-meta-badge">${esc(cls.subject)}</span>` : ''}
+          <span class="study-meta-badge">${esc(diffLabels[cls.difficulty] || cls.difficulty)}</span>
+          <span class="study-meta-badge">${esc(tr('studyEstMins', { m: cls.estimatedStudyMins }))}</span>
+          ${(cls.tags || []).map(tg => `<span class="study-tag">#${esc(tg)}</span>`).join('')}
+        </div>` : '';
       panelHtml = `
         <div class="study-panel">
           <div>
+            ${metaHtml}
             <h3 style="font-size:1rem;margin-bottom:6px">${esc(nb.title)}</h3>
             <p class="study-summary-text">${esc(a.summary || '')}</p>
           </div>
@@ -2554,10 +2607,14 @@ function openStudyStudio() {
       ${panelHtml}
       <div style="margin-top:14px">
         <h3 style="font-size:.94rem;margin-bottom:6px">${esc(tr('studySavedTitle'))} (${savedNbs.length})</h3>
-        ${savedNbs.length ? `<div class="study-saved-strip">${savedNbs.map(snb => `
+        ${nbDomains.length > 1 ? `<div class="study-filter-row">
+          <button type="button" class="tab" data-nb-filter="all" aria-pressed="${ui.studyFilter === 'all'}" style="min-height:30px;padding:4px 10px;font-size:.76rem">${esc(tr('studyFilterAll'))}</button>
+          ${nbDomains.map(dom => `<button type="button" class="tab" data-nb-filter="${esc(dom)}" aria-pressed="${ui.studyFilter === dom}" style="min-height:30px;padding:4px 10px;font-size:.76rem">${esc(domLabels[dom] || dom)}</button>`).join('')}
+        </div>` : ''}
+        ${filteredSavedNbs.length ? `<div class="study-saved-strip">${filteredSavedNbs.map(snb => `
           <div class="study-saved-card">
             <b title="${esc(snb.title)}">${esc(snb.title)}</b>
-            <span class="tiny muted">${(snb.sources || []).length} ${esc(L() === 'en' ? 'src' : 'مصدر')}</span>
+            <span class="tiny muted">${(snb.sources || []).length} ${esc(L() === 'en' ? 'src' : 'مصدر')}${snb.classification?.domain ? ` · ${esc(domLabels[snb.classification.domain] || snb.classification.domain)}` : ''}</span>
             <div class="actionrow">
               <button type="button" class="btn soft sm" data-nb-load="${esc(snb.id)}" style="flex:1;min-height:32px;font-size:.78rem">${esc(L() === 'en' ? 'Open' : 'فتح')}</button>
               <button type="button" class="btn danger sm" data-nb-del="${esc(snb.id)}" style="min-height:32px;padding:0 10px" aria-label="${esc(tr('studyDeleted'))}">×</button>
@@ -2826,6 +2883,12 @@ function openStudyStudio() {
       };
     }
 
+    $$('[data-nb-filter]').forEach(b => {
+      b.onclick = () => {
+        ui.studyFilter = b.dataset.nbFilter || 'all';
+        draw();
+      };
+    });
     $$('[data-nb-load]').forEach(b => {
       b.onclick = () => {
         const found = (S.studyNotebooks || []).find(x => x.id === b.dataset.nbLoad);

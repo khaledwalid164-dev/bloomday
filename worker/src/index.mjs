@@ -1,4 +1,4 @@
-// BloomDay v5.0 Cloudflare Worker + D1 + Cron backend ($0 free-tier friendly).
+// BloomDay v5.2 Cloudflare Worker + D1 + Cron backend ($0 free-tier friendly).
 // Public routes: /api/health, /api/weather, /api/geocode, /api/sync/push, /api/sync/pull,
 //   /api/ai, /api/transcribe, /api/tts, /api/study/analyze, /api/study/ask, /api/feedback,
 //   /api/profile/understanding, /api/profile/understanding/forget,
@@ -29,7 +29,9 @@ import {
   listConfiguredAiProviders,
   mergeUnderstandingProfile,
   normalizeTopic,
-  composeProactiveNudge
+  composeProactiveNudge,
+  sanitizeUntrustedPromptText,
+  filterUnauthorizedCycleActions
 } from './ai-engine.mjs';
 import {
   sendWebPushNotification,
@@ -43,6 +45,20 @@ const MAX_AUDIO_BYTES = 6 * 1024 * 1024;
 const MAX_STUDY_JSON_CHARS = 9 * 1024 * 1024;
 const DAILY_AI_LIMIT = 120;
 const ALLOWED_FEEDBACK_SURFACES = new Set(['general', 'chat', 'study', 'print', 'weather', 'cycle', 'voice', 'timeline']);
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+export function stripUnsafeKeys(val, depth = 0) {
+  if (val === null || typeof val !== 'object') return val;
+  if (depth >= 12) return Array.isArray(val) ? [] : {};
+  if (Array.isArray(val)) return val.map(item => stripUnsafeKeys(item, depth + 1));
+  if (val instanceof Date) return Number.isFinite(val.getTime()) ? val.toISOString() : null;
+  const out = {};
+  for (const key of Object.keys(val)) {
+    if (UNSAFE_KEYS.has(key)) continue;
+    out[key] = stripUnsafeKeys(val[key], depth + 1);
+  }
+  return out;
+}
 
 function corsHeaders() {
   return {
@@ -52,10 +68,23 @@ function corsHeaders() {
   };
 }
 
+function apiSecurityHeaders() {
+  return {
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'X-Frame-Options': 'DENY'
+  };
+}
+
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', ...corsHeaders(), ...extraHeaders }
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      ...corsHeaders(),
+      ...apiSecurityHeaders(),
+      ...extraHeaders
+    }
   });
 }
 
@@ -288,7 +317,7 @@ async function handleSyncPush(request, env) {
   const hash = await hashSyncId(syncId);
   const incomingUpdatedAt = Number(state.updatedAt || Date.now());
   const { syncId: _omitSyncId, ...rawStateForDb } = state;
-  const stateForDb = Array.isArray(rawStateForDb.studyNotebooks)
+  const stateForDb = stripUnsafeKeys(Array.isArray(rawStateForDb.studyNotebooks)
     ? {
       ...rawStateForDb,
       studyNotebooks: rawStateForDb.studyNotebooks.map(nb => {
@@ -303,7 +332,7 @@ async function handleSyncPush(request, env) {
         return { ...nb, ...(nextSources ? { sources: nextSources } : {}) };
       })
     }
-    : rawStateForDb;
+    : rawStateForDb);
   const payloadJson = JSON.stringify(stateForDb);
   const lang = String(state.lang || 'ar').slice(0, 8);
   const countryCode = String(state.profile?.countryCode || '').slice(0, 8);
@@ -394,24 +423,26 @@ async function handleSyncPull(url, env) {
 async function handleAi(request, env) {
   let raw = '';
   try { raw = await request.text(); } catch { return json({ ok: false, error: 'Bad body' }, 400); }
-  if (new TextEncoder().encode(raw).byteLength > 32 * 1024) {
+  if (new TextEncoder().encode(raw).byteLength > 64 * 1024) {
     return json({ ok: false, error: 'Payload too large' }, 413);
   }
   let body;
   try { body = JSON.parse(raw); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
 
-  const prompt = String(body?.prompt || '').trim();
+  const rawPrompt = String(body?.prompt || '').trim();
   const context = body?.context && typeof body.context === 'object' ? body.context : {};
   const lang = body?.lang === 'en' || context?.lang === 'en' ? 'en' : 'ar';
   const mode = body?.mode === 'printable' ? 'printable' : 'chat';
   const companionGender = String(body?.companionGender ?? context?.companionGender ?? 'female').trim().toLowerCase() === 'male' ? 'male' : 'female';
   const voiceGender = String(body?.voiceGender ?? context?.voiceGender ?? companionGender).trim().toLowerCase() === 'male' ? 'male' : 'female';
-  if (!prompt) return json({ ok: false, error: 'Prompt required' }, 400);
-  if (prompt.length > MAX_PROMPT_CHARS) return json({ ok: false, error: 'Prompt too large' }, 413);
+  if (!rawPrompt) return json({ ok: false, error: 'Prompt required' }, 400);
+  if (rawPrompt.length > MAX_PROMPT_CHARS) return json({ ok: false, error: 'Prompt too large' }, 413);
 
-  if (isCrisisText(prompt)) {
-    return json({ ok: true, text: buildLocalAiFallback(context, prompt, lang), source: 'safety', emotion: 'sad', actions: [] });
+  if (isCrisisText(rawPrompt)) {
+    return json({ ok: true, text: buildLocalAiFallback(context, rawPrompt, lang), source: 'safety', emotion: 'sad', actions: [] });
   }
+  const prompt = sanitizeUntrustedPromptText(rawPrompt).trim();
+  if (!prompt) return json({ ok: false, error: 'Prompt required' }, 400);
 
   const syncId = String(body?.syncId || '').trim();
   let hash = null;
@@ -510,7 +541,7 @@ async function handleAi(request, env) {
     emotion: meta.emotion || 'steady',
     learnedMemory: acceptedMemory,
     suggestedReminder: meta.suggestedReminder || null,
-    actions: Array.isArray(meta.actions) ? meta.actions : []
+    actions: filterUnauthorizedCycleActions(meta.actions, rawPrompt)
   });
 }
 
@@ -665,7 +696,7 @@ async function parseAndValidateStudyRequest(request) {
       return { errorResponse: json({ ok: false, error: 'Invalid source object' }, 400) };
     }
     const kind = String(src.kind || 'text').trim().toLowerCase();
-    const title = String(src.title || src.name || `Source ${normalized.length + 1}`).trim().slice(0, 120);
+    const title = sanitizeUntrustedPromptText(String(src.title || src.name || `Source ${normalized.length + 1}`)).trim().slice(0, 120);
     if (kind === 'pdf' || kind === 'image') {
       if (typeof src.dataBase64 !== 'string' || !src.dataBase64.trim()) {
         return { errorResponse: json({ ok: false, error: 'Binary source missing dataBase64' }, 400) };
@@ -693,7 +724,7 @@ async function parseAndValidateStudyRequest(request) {
       cleanB64 = cleanB64.replace(/\s+/g, '');
       normalized.push({ kind, title, mimeType, dataBase64: cleanB64 });
     } else if (kind === 'text') {
-      const text = String(src.text ?? src.content ?? '').trim().slice(0, 12000);
+      const text = sanitizeUntrustedPromptText(String(src.text ?? src.content ?? '')).trim().slice(0, 12000);
       if (!text) {
         return { errorResponse: json({ ok: false, error: 'Empty text study source' }, 400) };
       }
@@ -738,7 +769,7 @@ async function handleStudyAnalyze(request, env) {
     : (body?.context && typeof body.context === 'object' ? body.context : {});
   const lang = body?.lang === 'en' || userContext?.lang === 'en' ? 'en' : 'ar';
   const companionGender = String(body?.companionGender ?? userContext?.companionGender ?? 'female').trim().toLowerCase() === 'male' ? 'male' : 'female';
-  const goal = String(body?.goal || '').trim().slice(0, 300);
+  const goal = sanitizeUntrustedPromptText(String(body?.goal || '')).trim().slice(0, 300);
 
   const result = await analyzeStudyMaterialsCascade({
     sources,
@@ -758,7 +789,7 @@ async function handleStudyAsk(request, env) {
   const parsed = await parseAndValidateStudyRequest(request);
   if (parsed.errorResponse) return parsed.errorResponse;
   const { body, sources } = parsed;
-  const question = String(body?.question || '').trim();
+  const question = sanitizeUntrustedPromptText(String(body?.question || '')).trim();
   if (!question) return json({ ok: false, error: 'Question required' }, 400);
   if (!env.GEMINI_API_KEY && !env.GROQ_API_KEY && !env.OPENROUTER_API_KEY) {
     return json({ ok: false, error: 'Study AI providers not configured' }, 503);
@@ -1309,8 +1340,8 @@ async function handleOtaManifest(request, env) {
   const noStore = { 'Cache-Control': 'no-store, max-age=0' };
   const fallback = {
     schema: 1,
-    version: '5.1.0',
-    minNativeVersionCode: 510,
+    version: '5.2.0',
+    minNativeVersionCode: 520,
     bundleUrl: '',
     sha256: '',
     sizeBytes: 0,
@@ -1351,7 +1382,7 @@ export default {
         return json({
           ok: true,
           service: 'bloomday',
-          version: '5.1',
+          version: '5.2',
           db: Boolean(env.DB),
           pushConfigured: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
           telegramConfigured: Boolean(env.TELEGRAM_BOT_TOKEN),
@@ -1360,6 +1391,9 @@ export default {
           studyConfigured: Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY || env.OPENROUTER_API_KEY),
           notebookLmBridge: true,
           otaConfigured: true,
+          securityHardened: true,
+          longContextTurns: 24,
+          studyClassification: true,
           aiProviders: listConfiguredAiProviders(env)
         });
       }
@@ -1389,7 +1423,23 @@ export default {
       if (request.method === 'POST' && pathname === '/api/push/test') return await handlePushTest(request, env);
       if (request.method === 'POST' && pathname === '/api/feedback') return await handleFeedback(request, env);
       if (request.method === 'GET' && pathname === '/api/admin/feedback-summary') return await handleAdminFeedbackSummary(request, env);
-      if (env.ASSETS && !pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+      if (env.ASSETS && !pathname.startsWith('/api/')) {
+        const assetRes = await env.ASSETS.fetch(request);
+        const ct = String(assetRes.headers.get('content-type') || '').toLowerCase();
+        if (ct.includes('text/html')) {
+          const headers = new Headers(assetRes.headers);
+          headers.set('X-Content-Type-Options', 'nosniff');
+          headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+          headers.set('X-Frame-Options', 'SAMEORIGIN');
+          headers.set('Permissions-Policy', 'camera=(), geolocation=()');
+          return new Response(assetRes.body, {
+            status: assetRes.status,
+            statusText: assetRes.statusText,
+            headers
+          });
+        }
+        return assetRes;
+      }
       return json({ ok: false, error: 'Not Found' }, 404);
     } catch (e) {
       return json({ ok: false, error: e?.message || 'Internal Error' }, 500);

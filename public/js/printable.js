@@ -49,6 +49,34 @@ function safeImgUrl(url) {
   return '';
 }
 
+function sanitizeFlagHtml(raw) {
+  if (typeof raw !== 'string') return '';
+  const s = raw.trim();
+  if (!s) return '';
+  const tagMatch = s.match(/^<img\b([^>]*)\/?>$/i);
+  if (!tagMatch) return esc(s);
+  const attrs = tagMatch[1];
+  if (/javascript:|data:|vbscript:/i.test(attrs)) return esc(s);
+  // Reject any event handler attribute other than flagImgHTML's exact benign hide-on-error handler
+  const cleanedAttrs = attrs.replace(/\bonerror\s*=\s*(?:"this\.style\.display='none'"|'this\.style\.display="none"')/gi, '');
+  if (/\bon[a-z]+\s*=/i.test(cleanedAttrs)) return esc(s);
+  const srcMatch = cleanedAttrs.match(/\bsrc\s*=\s*"(https:\/\/flagcdn\.com\/[a-zA-Z0-9_/-]+\.(?:png|svg|webp))"/i);
+  if (!srcMatch) return esc(s);
+  const altMatch = cleanedAttrs.match(/\balt\s*=\s*"([^"]*)"/i);
+  const srcsetMatch = cleanedAttrs.match(/\bsrcset\s*=\s*"(https:\/\/flagcdn\.com\/[a-zA-Z0-9_/-]+\.(?:png|svg|webp)(?:\s+[1-4]x)?)"/i);
+  const safeSrc = esc(srcMatch[1]);
+  const rawAlt = (altMatch ? altMatch[1] : '')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .slice(0, 80);
+  const safeAlt = esc(rawAlt);
+  const srcsetAttr = srcsetMatch ? ` srcset="${esc(srcsetMatch[1])}"` : '';
+  return `<img class="flag-img" src="${safeSrc}"${srcsetAttr} width="22" height="15" alt="${safeAlt}" loading="lazy" decoding="async">`;
+}
+
 function normalizeTime(value) {
   const s = safeStr(value, 20);
   if (!s) return '';
@@ -361,7 +389,7 @@ export function renderPrintableA4HTML(printable, ctx = {}) {
   const name = safeStr(ctx?.name || '', 60);
   const dateText = safeStr(ctx?.dateText || '', 80);
   const locationText = safeStr(ctx?.locationText || '', 80);
-  const flagHtml = typeof ctx?.flagHtml === 'string' ? ctx.flagHtml : '';
+  const flagHtml = sanitizeFlagHtml(ctx?.flagHtml);
   const weather = ctx?.weather && ctx.weather.current ? ctx.weather : null;
   const cycle = ctx?.cycle && typeof ctx.cycle === 'object' ? ctx.cycle : null;
   const showCycle = Boolean(p.includeCycle === true && cycle);

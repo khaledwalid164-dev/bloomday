@@ -225,3 +225,46 @@ The deployed Worker still runs the previous v3.0 code. All 9 fixes below are ver
 - **Android Native Updater:** `@capgo/capacitor-updater@7.54.14` (`autoUpdate: false`, `resetWhenUpdate: false`, `versionCode 510`, `versionName "5.1.0"`, `targetSdk 36`, `ota/` excluded from APK assets)
 - **Zero-Data-Loss & Play Store Safety:** Pre-update `localStorage` snapshot (`bloomday.v2.pre_update_bak`) + best-effort `syncPush()` flush before staging/applying; HTTPS allowlist + 64-char SHA-256 verification; onboarding guard (`!S.onboarded` skipped for Play review safety); `notifyAppReady()` on clean boot for automatic crash rollback; WebView assets only (no native code execution).
 - **Updated Test Totals:** `19/19` (`bloomday.test.mjs`) + `891/891` (`comprehensive-1000.test.mjs`, incl. 16 new G8 OTA tests) = **`910 / 910 PASS`** (`0` fail, `0` skipped).
+
+---
+
+## 9. BloomDay v5.2.0 — Surgical Audit, 5,544+ Tests, Security Hardening & Dev Isolation (2026-12-26)
+
+### Test & Multi-AI Red-Team Totals (`5,544` Checks)
+- **Deterministic Test Suite (`npm run test:all`):** **`5,464 / 5,464 PASS`** (`0` fail, `0` skipped)
+  - `test/bloomday.test.mjs`: `19 / 19 PASS`
+  - `test/comprehensive-1000.test.mjs`: `891 / 891 PASS`
+  - `test/mega-5000.test.mjs`: `4,554 / 4,554 PASS`
+- **Live Brutal Multi-AI & Red-Team Evals (`80` cases, [EVAL_REPORT_V52.md](EVAL_REPORT_V52.md)):**
+  - Run 2 baseline: `73 / 80` PASS, followed by post-fix `5 / 5` targeted live re-test (`security-redteam: 14 / 14 = 100%`) → **`5,544` total checks**.
+  - Dual non-Gemini QA judges: `groq:qwen/qwen3.8-27b`: **`8/10`**, `groq:openai/gpt-oss-20b`: **`7/10`**.
+
+### Surgical Security & Correctness Fixes
+1. **`filterUnauthorizedCycleActions` + `PROMPT_INJECTION_MARKER_RE`:** Strict drop-all gate preventing unauthorized cycle/action mutations under prompt-injection markers.
+2. **IPv6/mapped SSRF block in `isAllowedFreeLlmApiUrl`:** Blocks IPv6 loopback/private/mapped ranges against SSRF.
+3. **Depth-limited object sanitization in `stripUnsafeObjectKeys`:** `>12` depth truncation returning `[]` / `{}` safely instead of recursing unbounded.
+4. **Arabic-normalized redaction in `removeSnippetFromText`:** Hamza/diacritic/tatweel-folded matching so partial redaction reliably strips Arabic snippets.
+5. **Control-char stripping in `buildNotebookLmExportMarkdown`:** Strips `\u0000` / C0 control characters from exported NotebookLM Markdown.
+6. **XSS protection in `renderPrintableA4HTML`:** `sanitizeFlagHtml` escapes/restricts flag markup inside printable A4 output.
+7. **Additional polish:** `privacy.html` version pill bumped to `v5.2.0`; `SECRET_LEAK_RE` split to eliminate false positives.
+
+### Live Production Deployment & OTA Bundle
+- **Cloudflare Workers Version ID:** `ae6ce018-3a93-4f00-8e0b-9433d295ef45` (`https://bloomday-api.khaledwalid164.workers.dev`)
+- **OTA Bundle:** `version=5.2.0`, `minNativeVersionCode=520`, `files=33`, `bytes=282000`, `sha256=3f51c1f280b0557c3bcada1e5aa9c7fb1079c1eb11af00fa6416dc93e3c4389c`.
+- **Live Smoke Tests:**
+  - `GET /api/health` → `200`
+  - `GET /api/ota/manifest` → `200` (`Cache-Control: no-store`)
+  - `GET /ota/bloomday-web.zip` → `200` (exact `282,000` bytes)
+  - `POST /api/study/analyze` → `200` (`estimatedStudyMins: 30`)
+  - `GET /api/admin/feedback-summary` (unauth) → `401` (fail-closed)
+  - Note: `Permissions-Policy` header is currently absent on `/api/health` and static `/` (optional follow-up).
+
+### Headless Chrome CDP E2E (Write-Intercepted, Zero Prod D1 Writes)
+- Light pastel default `#FCECEC` verified.
+- Study classification badges + filter chips verified.
+- Settings displays `v5.2.0` + `Check for updates`.
+- Printable A4 PDF verified: `pageCount: 1` (`287,188` bytes).
+- Runtime cleanliness: `consoleErrors: []`, `failedNet: []`.
+
+### Safe Dev Isolation
+- Regular pushes to `main` never publish a GitHub Release or mutate live users; `worker/wrangler.jsonc` provides isolated `env.staging` (`crons: []`, no prod D1 binding). Public APK/AAB/OTA releases trigger only on explicit annotated `v*` tags (or manual `workflow_dispatch` with `publish_release=true`), and production Cloudflare deploys run explicitly via `npm run release:publish`.

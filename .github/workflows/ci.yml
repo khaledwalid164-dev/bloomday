@@ -20,3 +20,5 @@ jobs:
         run: npm test
       - name: Run comprehensive deterministic suite (891+)
         run: node --test test/comprehensive-1000.test.mjs
+      - name: Run mega deterministic suite (5000+)
+        run: node --test test/mega-5000.test.mjs
