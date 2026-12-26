@@ -1,0 +1,19 @@
+{
+  "appId": "app.bloomday.companion",
+  "appName": "BloomDay",
+  "webDir": "../public",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_bloom",
+      "iconColor": "#C98296"
+    },
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "name": "bloomday-api",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-12-26",
+  "assets": {
+    "directory": "../public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "triggers": {
+    "crons": [
+      "*/15 * * * *"
+    ]
+  },
+  "vars": {
+    "VAPID_PUBLIC_KEY": "BAyBaCFIcdBlmobHgWNrigUeBueSRJhovwURv6w0uzlOJhrEM-GunImYJfqrjRg2uZWUdlnsXgCN3lAqiI-Fhic",
+    "VAPID_SUBJECT": "mailto:bloomday@khaled.app"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bloomday-db",
+      "database_id": "9fc4e3c3-1e8f-4bd6-86d5-b8eeef0d5307",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

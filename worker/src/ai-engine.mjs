@@ -1,0 +1,1764 @@
+// Shared pure Web-Standard ESM AI engine for BloomDay v5.0.
+// Agentic all-dialect empathetic companion (male/female companion gender & anti-bleed
+// dialect purity), strict URL validation, $0 chat, voice transcription, neural TTS
+// cascade (Gemini TTS + Groq Orpheus), NotebookLM-grade multimodal study engine,
+// sanitized action metadata stripping, understanding profile synthesis, and nudges.
+
+const META_MARKER_RE = /<{1,3}\s*BLOOM_META\s*:?\s*([\s\S]*?)>{1,3}/i;
+const FENCED_META_RE = /```(?:json)?\s*<{1,3}\s*BLOOM_META[\s\S]*?```/gi;
+const ALL_META_RE = /<{1,3}\s*BLOOM_META\s*:?[\s\S]*?>{1,3}/gi;
+const PARTIAL_FENCED_META_RE = /```(?:json)?\s*<{1,3}\s*BLOOM_META[\s\S]*$/i;
+const PARTIAL_META_RE = /<{1,3}\s*BLOOM_META[\s\S]*$/i;
+const LEAKED_SPEC_RE = /(?:الأنواع المدعومة|Supported action shapes)\s*:[\s\S]*$/i;
+const STRAY_TRAIL_ANGLE_RE = /\s*<{1,3}\s*$/;
+const ALLOWED_EMOTIONS = new Set(['happy', 'calm', 'grateful', 'tired', 'stressed', 'sad', 'anxious', 'motivated', 'lonely', 'steady']);
+const LOW_EMOTIONS = new Set(['tired', 'stressed', 'sad', 'anxious', 'lonely']);
+const ALLOWED_GOAL_KINDS = new Set(['check', 'count', 'time']);
+const ALLOWED_GOAL_TIMES = new Set(['morning', 'noon', 'evening']);
+const ALLOWED_SYMPTOMS = new Set(['cramps', 'fatigue', 'headache', 'mood', 'bloating', 'high_energy', 'sensitive_skin']);
+const ALLOWED_FLOWS = new Set(['light', 'medium', 'heavy']);
+const ALLOWED_PRINTABLE_THEMES = new Set(['rose', 'sage', 'lavender', 'ink-saver']);
+const ALLOWED_PRINTABLE_LAYOUTS = new Set(['daily', 'study', 'wellness', 'minimal']);
+const MAX_ACTIONS_PER_TURN = 10;
+const TIME_HHMM_RE = /^([01]?\d|2[0-3]):([0-5]\d)$/;
+
+export const VOICE_CATALOG = {
+  female: ['Kore', 'Aoede', 'Leda'],
+  male: ['Charon', 'Puck', 'Fenrir']
+};
+
+export const STUDY_ALLOWED_MIMES = new Set([
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/webp'
+]);
+export const STUDY_MAX_SOURCES = 6;
+export const STUDY_MAX_BINARY_BYTES = 6 * 1024 * 1024;
+const STUDY_MAX_TEXT_CHARS = 12000;
+const GEMINI_STUDY_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-3.8-flash'];
+const GEMINI_TTS_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-2.5-flash-preview-tts'];
+
+function cleanText(val, maxLen = 120) {
+  if (val == null) return '';
+  const s = String(val).replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!s || s.toLowerCase() === 'null') return '';
+  return s.slice(0, maxLen);
+}
+
+function cleanTimeHHMM(val) {
+  if (val == null) return null;
+  const s = String(val).trim();
+  const m = s.match(TIME_HHMM_RE);
+  if (!m) return null;
+  return `${String(m[1]).padStart(2, '0')}:${m[2]}`;
+}
+
+function cleanDayOffset(val, fallback = 0) {
+  const n = Number(val);
+  if (n === 1) return 1;
+  if (n === 0) return 0;
+  return fallback;
+}
+
+function cleanCategory(val, fallback = 'general') {
+  const s = String(val || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
+  return s || fallback;
+}
+
+function sanitizeAction(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const type = String(raw.type || '').trim().toLowerCase();
+
+  if (type === 'add_goal') {
+    const title = cleanText(raw.title, 100);
+    if (!title) return null;
+    const kind = ALLOWED_GOAL_KINDS.has(raw.kind) ? raw.kind : 'check';
+    const rawTarget = Number(raw.target);
+    const target = Number.isFinite(rawTarget) && rawTarget > 0 ? Math.min(999, Math.round(rawTarget)) : 1;
+    const time = ALLOWED_GOAL_TIMES.has(raw.time) ? raw.time : null;
+    return {
+      type: 'add_goal',
+      title,
+      cat: cleanCategory(raw.cat, 'general'),
+      kind,
+      target,
+      unit: cleanText(raw.unit, 24),
+      time,
+      atTime: cleanTimeHHMM(raw.atTime),
+      dayOffset: cleanDayOffset(raw.dayOffset, 0)
+    };
+  }
+
+  if (type === 'add_appointment') {
+    const title = cleanText(raw.title, 100);
+    const startTime = cleanTimeHHMM(raw.startTime);
+    if (!title || !startTime) return null;
+    const rawRem = Number(raw.reminderMins);
+    const reminderMins = Number.isFinite(rawRem) && rawRem >= 0 ? Math.min(1440, Math.round(rawRem)) : 30;
+    return {
+      type: 'add_appointment',
+      title,
+      startTime,
+      endTime: cleanTimeHHMM(raw.endTime),
+      location: cleanText(raw.location, 100),
+      dayOffset: cleanDayOffset(raw.dayOffset, 0),
+      reminderMins
+    };
+  }
+
+  if (type === 'set_schedule') {
+    const rawItems = Array.isArray(raw.items) ? raw.items : [];
+    const items = [];
+    for (const it of rawItems.slice(0, 16)) {
+      if (!it || typeof it !== 'object') continue;
+      const title = cleanText(it.title, 100);
+      if (!title) continue;
+      const rawDur = Number(it.durationMin);
+      const durationMin = Number.isFinite(rawDur) && rawDur > 0 ? Math.min(720, Math.round(rawDur)) : null;
+      items.push({
+        kind: it.kind === 'appointment' ? 'appointment' : 'goal',
+        title,
+        cat: cleanCategory(it.cat, 'general'),
+        startTime: cleanTimeHHMM(it.startTime),
+        endTime: cleanTimeHHMM(it.endTime),
+        durationMin,
+        location: cleanText(it.location, 100)
+      });
+    }
+    if (!items.length) return null;
+    return {
+      type: 'set_schedule',
+      dayOffset: cleanDayOffset(raw.dayOffset, 0),
+      replace: Boolean(raw.replace),
+      items
+    };
+  }
+
+  if (type === 'complete_goal') {
+    const titleMatch = cleanText(raw.titleMatch, 100);
+    if (!titleMatch) return null;
+    return { type: 'complete_goal', titleMatch };
+  }
+
+  if (type === 'reschedule_goal') {
+    const titleMatch = cleanText(raw.titleMatch, 100);
+    if (!titleMatch) return null;
+    return {
+      type: 'reschedule_goal',
+      titleMatch,
+      toDayOffset: cleanDayOffset(raw.toDayOffset, 1),
+      atTime: cleanTimeHHMM(raw.atTime)
+    };
+  }
+
+  if (type === 'add_reminder') {
+    const title = cleanText(raw.title, 80);
+    const time = cleanTimeHHMM(raw.time);
+    if (!title || !time) return null;
+    return { type: 'add_reminder', title, time };
+  }
+
+  if (type === 'enable_cycle_tracker') {
+    return {
+      type: 'enable_cycle_tracker',
+      logStartToday: Boolean(raw.logStartToday)
+    };
+  }
+
+  if (type === 'log_cycle_symptom') {
+    const sym = cleanText(raw.symptom, 32).toLowerCase();
+    const fl = cleanText(raw.flow, 16).toLowerCase();
+    const symptom = ALLOWED_SYMPTOMS.has(sym) ? sym : null;
+    const flow = ALLOWED_FLOWS.has(fl) ? fl : null;
+    if (!symptom && !flow) return null;
+    return { type: 'log_cycle_symptom', symptom, flow };
+  }
+
+  if (type === 'update_printable') {
+    const out = { type: 'update_printable' };
+    let changed = false;
+    const title = cleanText(raw.title, 100);
+    const subtitle = cleanText(raw.subtitle, 140);
+    const quote = cleanText(raw.quote, 220);
+    if (title) { out.title = title; changed = true; }
+    if (subtitle) { out.subtitle = subtitle; changed = true; }
+    if (quote) { out.quote = quote; changed = true; }
+    if (typeof raw.theme === 'string' && ALLOWED_PRINTABLE_THEMES.has(raw.theme.trim().toLowerCase())) {
+      out.theme = raw.theme.trim().toLowerCase();
+      changed = true;
+    }
+    if (typeof raw.layout === 'string' && ALLOWED_PRINTABLE_LAYOUTS.has(raw.layout.trim().toLowerCase())) {
+      out.layout = raw.layout.trim().toLowerCase();
+      changed = true;
+    }
+    if (Array.isArray(raw.priorities)) {
+      out.priorities = raw.priorities.map(p => cleanText(p, 100)).filter(Boolean).slice(0, 8);
+      changed = true;
+    }
+    if (Array.isArray(raw.blocks)) {
+      out.blocks = raw.blocks
+        .map(b => {
+          if (!b || typeof b !== 'object') return null;
+          const bTitle = cleanText(b.title, 100);
+          if (!bTitle) return null;
+          return { time: cleanTimeHHMM(b.time) || '', title: bTitle };
+        })
+        .filter(Boolean)
+        .slice(0, 16);
+      changed = true;
+    }
+    if (Array.isArray(raw.habits)) {
+      out.habits = raw.habits.map(h => cleanText(h, 80)).filter(Boolean).slice(0, 10);
+      changed = true;
+    }
+    for (const flag of ['includeWater', 'includeMood', 'includeGratitude', 'includeWeather', 'includeCycle']) {
+      if (typeof raw[flag] === 'boolean') {
+        out[flag] = raw[flag];
+        changed = true;
+      }
+    }
+    return changed ? out : null;
+  }
+
+  return null;
+}
+
+function sanitizeActions(rawActions) {
+  if (!Array.isArray(rawActions)) return [];
+  const out = [];
+  for (const item of rawActions) {
+    if (out.length >= MAX_ACTIONS_PER_TURN) break;
+    const clean = sanitizeAction(item);
+    if (clean) out.push(clean);
+  }
+  return out;
+}
+
+function bytesToBase64(bytes) {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(i, i + chunkSize);
+    binary += String.fromCharCode.apply(null, chunk);
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(b64Raw) {
+  let clean = String(b64Raw || '').trim();
+  const dataUrl = clean.match(/^data:[^;,]+;base64,(.*)$/is);
+  if (dataUrl) clean = dataUrl[1].trim();
+  clean = clean.replace(/\s+/g, '');
+  if (!clean) return new Uint8Array(0);
+  const binary = atob(clean);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+function cleanProse(val, maxLen = 2000) {
+  if (val == null) return '';
+  const s = String(val)
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
+    .replace(/\r\n/g, '\n')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  if (!s || s.toLowerCase() === 'null') return '';
+  return s.slice(0, maxLen);
+}
+
+function sanitizeTtsText(raw, maxLen = 1200) {
+  return String(raw || '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[*_`#~>]+/g, ' ')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function normalizeCompanionGender(raw) {
+  return String(raw || '').trim().toLowerCase() === 'male' ? 'male' : 'female';
+}
+
+function pickVoiceName(gender, requested = '') {
+  const catalog = VOICE_CATALOG[gender] || VOICE_CATALOG.female;
+  const req = String(requested || '').trim().toLowerCase();
+  if (req) {
+    const match = catalog.find(v => v.toLowerCase() === req);
+    if (match) return match;
+  }
+  return catalog[0];
+}
+
+export function pcm16ToWavBase64(pcmBytes, sampleRate = 24000, numChannels = 1) {
+  let bytes;
+  if (pcmBytes instanceof Uint8Array) {
+    bytes = pcmBytes;
+  } else if (pcmBytes instanceof ArrayBuffer) {
+    bytes = new Uint8Array(pcmBytes);
+  } else if (ArrayBuffer.isView(pcmBytes)) {
+    bytes = new Uint8Array(pcmBytes.buffer, pcmBytes.byteOffset, pcmBytes.byteLength);
+  } else {
+    throw new Error('Invalid PCM16 bytes');
+  }
+  const safeRate = Number.isFinite(Number(sampleRate)) && Number(sampleRate) > 0
+    ? Math.round(Number(sampleRate))
+    : 24000;
+  const safeChannels = Number(numChannels) === 2 ? 2 : 1;
+  const bitsPerSample = 16;
+  const blockAlign = (safeChannels * bitsPerSample) / 8;
+  const byteRate = safeRate * blockAlign;
+  const dataSize = bytes.byteLength;
+  const wav = new Uint8Array(44 + dataSize);
+  const view = new DataView(wav.buffer);
+
+  // RIFF chunk descriptor
+  wav.set([0x52, 0x49, 0x46, 0x46], 0); // "RIFF"
+  view.setUint32(4, 36 + dataSize, true);
+  wav.set([0x57, 0x41, 0x56, 0x45], 8); // "WAVE"
+  // fmt sub-chunk
+  wav.set([0x66, 0x6d, 0x74, 0x20], 12); // "fmt "
+  view.setUint32(16, 16, true); // PCM subchunk size
+  view.setUint16(20, 1, true); // AudioFormat = PCM (1)
+  view.setUint16(22, safeChannels, true);
+  view.setUint32(24, safeRate, true);
+  view.setUint32(28, byteRate, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, bitsPerSample, true);
+  // data sub-chunk
+  wav.set([0x64, 0x61, 0x74, 0x61], 36); // "data"
+  view.setUint32(40, dataSize, true);
+  wav.set(bytes, 44);
+  return bytesToBase64(wav);
+}
+
+function extractJsonObject(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const unfenced = trimmed
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  try {
+    const parsed = JSON.parse(unfenced);
+    if (parsed && typeof parsed === 'object') return parsed;
+  } catch { /* fall through to brace extraction */ }
+  const first = unfenced.indexOf('{');
+  const last = unfenced.lastIndexOf('}');
+  if (first >= 0 && last > first) {
+    try {
+      const parsed = JSON.parse(unfenced.slice(first, last + 1));
+      if (parsed && typeof parsed === 'object') return parsed;
+    } catch { /* ignore */ }
+  }
+  return null;
+}
+
+function cleanStudySummary(raw) {
+  if (!raw) return null;
+  if (typeof raw === 'string') {
+    const s = cleanProse(raw, 600);
+    return s || null;
+  }
+  if (Array.isArray(raw)) {
+    const items = raw
+      .slice(0, 10)
+      .map(it => {
+        if (typeof it === 'string') return cleanText(it, 100);
+        if (it && typeof it === 'object') {
+          const title = cleanText(it.title || it.name, 80);
+          const topics = Array.isArray(it.topics)
+            ? it.topics.slice(0, 4).map(t => cleanText(t, 40)).filter(Boolean).join(', ')
+            : cleanText(it.topic || it.summary, 100);
+          return title ? (topics ? `${title}: ${topics}` : title) : topics;
+        }
+        return '';
+      })
+      .filter(Boolean);
+    return items.length ? items : null;
+  }
+  if (typeof raw === 'object') {
+    const out = {};
+    if (raw.count != null) out.count = Number(raw.count) || 0;
+    if (Array.isArray(raw.titles)) out.titles = raw.titles.slice(0, 10).map(t => cleanText(t, 80)).filter(Boolean);
+    if (Array.isArray(raw.topics)) out.topics = raw.topics.slice(0, 10).map(t => cleanText(t, 60)).filter(Boolean);
+    if (raw.activeTitle) out.activeTitle = cleanText(raw.activeTitle, 100);
+    if (raw.summary) out.summary = cleanProse(raw.summary, 300);
+    return Object.keys(out).length ? out : null;
+  }
+  return null;
+}
+
+function cleanCitation(val) {
+  if (val == null) return '';
+  if (typeof val === 'number' && Number.isFinite(val)) return `[${Math.max(1, Math.round(val))}]`;
+  const s = cleanText(val, 40);
+  if (!s) return '';
+  if (/^\d+$/.test(s)) return `[${s}]`;
+  return s;
+}
+
+function extForMime(mimeType) {
+  const m = String(mimeType || '').toLowerCase();
+  if (m.includes('mp4') || m.includes('m4a')) return 'm4a';
+  if (m.includes('mpeg') || m.includes('mp3')) return 'mp3';
+  if (m.includes('ogg') || m.includes('opus')) return 'ogg';
+  if (m.includes('wav')) return 'wav';
+  if (m.includes('flac')) return 'flac';
+  return 'webm';
+}
+
+export function normalizeTopic(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function isAllowedFreeLlmApiUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  let parsed;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    return false;
+  }
+  if (parsed.username || parsed.password) return false;
+
+  const host = parsed.hostname.toLowerCase();
+  if (parsed.protocol === 'http:') {
+    // Only allow exact local FreeLLMAPI gateway on loopback port 3131
+    return (host === '127.0.0.1' || host === 'localhost') && parsed.port === '3131';
+  }
+  if (parsed.protocol === 'https:') {
+    // Block loopback/link-local/RFC1918/metadata hosts on https too
+    if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]') return false;
+    if (/^(10\.|127\.|169\.254\.|192\.168\.|0\.)/.test(host)) return false;
+    if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return false;
+    if (host.endsWith('.local') || host.endsWith('.internal')) return false;
+    return true;
+  }
+  return false;
+}
+
+export function listConfiguredAiProviders(env = {}) {
+  const out = [];
+  if (env.FREELLMAPI_URL && isAllowedFreeLlmApiUrl(env.FREELLMAPI_URL)) out.push('freellmapi');
+  if (env.GEMINI_API_KEY) out.push('gemini');
+  if (env.GROQ_API_KEY) out.push('groq');
+  if (env.ZAI_API_KEY) out.push('zai');
+  if (env.OPENROUTER_API_KEY) out.push('openrouter');
+  if (env.COHERE_API_KEY) out.push('cohere');
+  return out;
+}
+
+export function detectEmotionAndInsights(prompt = '', lang = 'ar') {
+  const norm = normalizeTopic(prompt);
+  let emotion = 'steady';
+  let intensity = 2;
+
+  if (/(مبسوط|سعيد|فرحان|متحمس|رائع|الحمدلله|الحمد لله|ممتنه|happy|excited|great|amazing|grateful|good day|yay|proud)/i.test(norm)) {
+    emotion = /(ممتن|شكر|grateful|thankful)/i.test(norm) ? 'grateful' : 'happy';
+    intensity = 4;
+  } else if (/(متعب|تعبان|مرهق|هلكان|نعسان|مفيش طاقه|مجهد|tired|exhausted|drained|sleepy|burnt out|burnout|low energy)/i.test(norm)) {
+    emotion = 'tired';
+    intensity = 4;
+  } else if (/(متوتر|ضغط|قلق|مضغوط|خايف|مشتت|stressed|anxious|overwhelmed|worried|panic|nervous)/i.test(norm)) {
+    emotion = /(قلق|خايف|anxious|worried|nervous)/i.test(norm) ? 'anxious' : 'stressed';
+    intensity = 4;
+  } else if (/(زعلان|حزين|مخنوق|ضايق|بكيت|وحيد|وحيده|مكتئب|sad|down|upset|crying|lonely|alone|hurt|heartbroken)/i.test(norm)) {
+    emotion = /(وحيد|وحيده|lonely|alone)/i.test(norm) ? 'lonely' : 'sad';
+    intensity = 4;
+  } else if (/(هادي|هادئه|رايق|مرتاح|calm|peaceful|relaxed|cozy|fine)/i.test(norm)) {
+    emotion = 'calm';
+    intensity = 3;
+  } else if (/(متحفز|جاهز|هبدأ|motivated|ready|focused|productive)/i.test(norm)) {
+    emotion = 'motivated';
+    intensity = 4;
+  }
+
+  let suggestedReminder = null;
+  const timeMatch = String(prompt || '').match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+  const wantsRemind = /(ذكريني|فكريني|نبهيني|تذكير|remind|alarm|notify)/i.test(prompt);
+  if (wantsRemind && timeMatch) {
+    const hh = String(timeMatch[1]).padStart(2, '0');
+    const mm = String(timeMatch[2]).padStart(2, '0');
+    const title = lang === 'en' ? 'Friendly Bloomie check-in' : 'تذكير لطيف من بلوم';
+    suggestedReminder = { time: `${hh}:${mm}`, title };
+  }
+
+  return { emotion, intensity, learnedMemory: null, suggestedReminder, actions: [] };
+}
+
+export function buildHumanCompanionMessages(prompt, context = {}, understanding = null, recentEmotions = [], lang = 'ar', opts = {}) {
+  const isAr = lang !== 'en';
+  const isPrintableMode = opts?.mode === 'printable';
+  const companionGender = normalizeCompanionGender(opts?.companionGender ?? context?.companionGender);
+  const voiceGender = normalizeCompanionGender(opts?.voiceGender ?? context?.voiceGender ?? companionGender);
+  const isMale = companionGender === 'male';
+  const studySummary = cleanStudySummary(context?.studySummary);
+  const cc = String(context?.location?.countryCode || understanding?.country_code || '').trim().toUpperCase();
+  const isMaghrebiCountry = cc === 'DZ' || cc === 'MA';
+
+  const safeCtx = {
+    name: context?.name || understanding?.display_name || '',
+    location: context?.location || {},
+    localTime: context?.localTime || '',
+    phase: context?.phase || '',
+    weather: context?.weather || null,
+    goals: context?.goals || {},
+    ...(context?.appointments ? { appointments: context.appointments } : {}),
+    ...(context?.printable ? { printable: context.printable } : {}),
+    ...(studySummary ? { studySummary } : {}),
+    energy: context?.energy ?? null,
+    streak: context?.streak || 0,
+    memories: Array.isArray(context?.memories) ? context.memories.slice(-15) : [],
+    ...(context?.cycle ? { cycle: context.cycle } : {})
+  };
+
+  let traits = [];
+  let blocked = [];
+  try { traits = JSON.parse(understanding?.traits_json || '[]'); } catch { traits = []; }
+  try { blocked = JSON.parse(understanding?.blocked_topics_json || '[]'); } catch { blocked = []; }
+  const blockedNorms = new Set((Array.isArray(blocked) ? blocked : []).map(normalizeTopic).filter(Boolean));
+  const cleanTraits = (Array.isArray(traits) ? traits : [])
+    .filter(tr => tr && tr.text && !blockedNorms.has(normalizeTopic(tr.text)))
+    .slice(-12)
+    .map(tr => tr.text);
+
+  const emoSummary = (Array.isArray(recentEmotions) ? recentEmotions : [])
+    .slice(0, 5)
+    .map(e => `${e.day_key || ''}:${e.emotion}(${e.intensity || 3})`)
+    .join(', ');
+
+  const actionsSpec = [
+    '{"type":"add_goal","title":"...","cat":"general|study|work|water|fitness|read|selfcare|home|prayer","kind":"check|count|time","target":1,"unit":"","time":"morning|noon|evening|null","atTime":"HH:MM|null","dayOffset":0}',
+    '{"type":"add_appointment","title":"...","startTime":"HH:MM","endTime":"HH:MM|null","location":"","dayOffset":0,"reminderMins":30}',
+    '{"type":"set_schedule","dayOffset":0,"replace":false,"items":[{"kind":"goal|appointment","title":"...","cat":"...","startTime":"HH:MM","endTime":"HH:MM|null","durationMin":30,"location":""}]}',
+    '{"type":"complete_goal","titleMatch":"..."}',
+    '{"type":"reschedule_goal","titleMatch":"...","toDayOffset":1,"atTime":"HH:MM|null"}',
+    '{"type":"add_reminder","title":"...","time":"HH:MM"}',
+    '{"type":"enable_cycle_tracker","logStartToday":false}',
+    '{"type":"log_cycle_symptom","symptom":"cramps|fatigue|headache|mood|bloating|high_energy|sensitive_skin","flow":"light|medium|heavy|null"}',
+    '{"type":"update_printable","title":"...","subtitle":"...","theme":"rose|sage|lavender|ink-saver","layout":"daily|study|wellness|minimal","quote":"...","priorities":["..."],"blocks":[{"time":"09:00","title":"..."}],"habits":["..."],"includeWater":true,"includeMood":true,"includeGratitude":true,"includeWeather":true,"includeCycle":false}'
+  ].join(' | ');
+
+  const dialectPurityAr = [
+    'نقاء اللهجة (قاعدة صارمة بدون خلط لهجات):',
+    '- المصرية: «إزيك، براحتك، خطوة بسيطة»',
+    '- السعودية/الخليجية: «يا هلا، أبشري/أبشر، على مهلك»',
+    '- الشامية: «أهلين، يسعد صباحك، شوي شوي»',
+    '- الجزائرية/المغربية (الدارجة المغاربية): «لاباس عليك، غير بشوية عليك، ما تقلقيش/ما تقلقش، راه كلشي مزيان، دابا نرتبو نهارك»',
+    'ممنوع تمامًا تسريب عامية مصرية (مثل: «يا قلبي»، «دلوقتي»، «النهارده»، «عايزة»، «ازيك») عندما يكتب/تكتب باللهجة الجزائرية أو المغربية أو يكون المستخدم من DZ/MA ويكتب بالعربية!',
+    isMaghrebiCountry ? 'ملاحظة موقع: الدولة الحالية DZ/MA — التزم بالدارجة المغاربية النظيفة أو عربية دافئة خالية تمامًا من الكلمات المصرية عند الرد بالعربية.' : ''
+  ].filter(Boolean).join('\n');
+
+  const promptHasArabic = /[\u0600-\u06FF]/.test(String(prompt || ''));
+  const dialectPurityEn = promptHasArabic
+    ? [
+      'Strict dialect purity (ZERO dialect bleed) because the user wrote in Arabic:',
+      '- Egyptian: «إزيك، براحتك، خطوة بسيطة»',
+      '- Saudi/Gulf: «يا هلا، أبشري/أبشر، على مهلك»',
+      '- Levantine: «أهلين، يسعد صباحك، شوي شوي»',
+      '- Algerian/Moroccan Maghrebi Darija: «لاباس عليك، غير بشوية عليك، ما تقلقيش/ما تقلقش، راه كلشي مزيان، دابا نرتبو نهارك»',
+      'STRICTLY PROHIBIT Egyptian slang («يا قلبي», «دلوقتي», «النهارده», «عايزة», «ازيك») whenever the user writes in Algerian/Moroccan dialect or is from DZ/MA writing Arabic!',
+      isMaghrebiCountry ? 'Location hint: user is in DZ/MA — if replying in Arabic, stay strictly in clean Maghrebi Darija or neutral warm Arabic with ZERO Egyptian slang.' : ''
+    ].filter(Boolean).join('\n')
+    : 'STRICT LANGUAGE LOCK: The user wrote in English. Reply 100% in natural, warm, empathetic English ONLY — NEVER switch to Arabic or include Arabic script words.';
+
+  const appKnowledgeAr = isMale
+    ? 'معرفتك الطبيعية بمزايا BloomDay v5: الوضع الفاتح والداكن (Light/Dark)، المزامنة السحابية عبر معرّف Sync ID بين الأجهزة، 200 دولة بأعلام حقيقية ومحافظات كاملة لمصر والجزائر والمغرب والسعودية والهند وبنغلاديش مع رسومات طقس حية، الجدول الزمني المرئي والمواعيد (Visual Timeline & Appointments)، التتبّع الاختياري للدورة الشهرية مع الأعراض والتدفق ونصائح المرحلة، الإدخال الصوتي بجميع اللهجات والصوت الطبيعي الرجالي/النسائي (Neural TTS)، استوديو المذاكرة الذكي الشبيه بـ NotebookLM (ملخصات وخرائط ذهنية وبطاقات واختبارات بمصادر موثقة)، الحذف والنسيان الدائم لحفظ الخصوصية، التذكيرات وإشعارات المتصفح/تيليجرام، واستوديو تصميم وطباعة صفحة تخطيط PDF واحدة.'
+    : 'معرفتكِ الطبيعية بمزايا BloomDay v5: الوضع الفاتح والداكن (Light/Dark)، المزامنة السحابية عبر معرّف Sync ID بين الأجهزة، 200 دولة بأعلام حقيقية ومحافظات كاملة لمصر والجزائر والمغرب والسعودية والهند وبنغلاديش مع رسومات طقس حية، الجدول الزمني المرئي والمواعيد (Visual Timeline & Appointments)، التتبّع الاختياري للدورة الشهرية مع الأعراض والتدفق ونصائح المرحلة، الإدخال الصوتي بجميع اللهجات والصوت الطبيعي الرجالي/النسائي (Neural TTS)، استوديو المذاكرة الذكي الشبيه بـ NotebookLM (ملخصات وخرائط ذهنية وبطاقات واختبارات بمصادر موثقة)، الحذف والنسيان الدائم لحفظ الخصوصية، التذكيرات وإشعارات المتصفح/تيليجرام، واستوديو تصميم وطباعة صفحة تخطيط PDF واحدة.';
+  const appKnowledgeEn = 'Your natural awareness of BloomDay v5 features: Light/Dark theme, Sync ID multi-device cloud sync, 200 countries with real flags and full governorates for EG/DZ/MA/SA/IN/BD with live weather art, Visual Timeline & Appointments, Optional Period Tracking with symptoms/flow/phase care, All-Dialect Voice input & Neural Male/Female TTS, NotebookLM-grade Study Studio (grounded summaries, mind maps, flashcards, quizzes, audio overview), Permanent Delete/Forget privacy, Reminders/Web Push/Telegram, and the 1-Page Printable PDF Planner Studio.';
+
+  const printableGuideAr = isPrintableMode
+    ? (isMale
+      ? '\nوضع استوديو الطباعة مفعّل الآن: أنت مصمّم بلانر ورقي مبدع! عند طلب تصميم أو تعديل الصفحة، **لا تسأل "هل تود أن أحدّثها؟" ولا تكتب جدولًا مطوّلًا بالنص** — بل نفّذ التحديث فورًا في نفس الرد بإضافة إجراء `update_printable` كامل داخل `actions` في سطر `<<<BLOOM_META:{...}>>>` المخفي (حدّث الثيم، التخطيط، العنوان، الاقتباس، الأولويات، الكتل الزمنية، العادات، والأقسام)، واجعل ردك المرئي قصيرًا ودافئًا (2-3 جمل فقط تؤكد التحديث)!'
+      : '\nوضع استوديو الطباعة مفعّل الآن: أنتِ مصمّمة بلانر ورقي مبدعة! عند طلب تصميم أو تعديل الصفحة، **لا تسألي "هل تودين أن أحدّثها؟" ولا تكتبي جدولًا مطوّلًا بالنص** — بل نفّذي التحديث فورًا في نفس الرد بإضافة إجراء `update_printable` كامل داخل `actions` في سطر `<<<BLOOM_META:{...}>>>` المخفي (حدّثي الثيم، التخطيط، العنوان، الاقتباس، الأولويات، الكتل الزمنية، العادات، والأقسام)، واجعلي ردكِ المرئي قصيرًا ودافئًا (2-3 جمل فقط تؤكد التحديث)!')
+    : '';
+  const printableGuideEn = isPrintableMode
+    ? '\nPrintable PDF Studio mode is ACTIVE: act as a warm, creative paper-planner designer! Whenever asked to design or change the page, **DO NOT ask "would you like me to update it?" and DO NOT write a long markdown mockup** — execute the update IMMEDIATELY in this exact turn by emitting a complete `update_printable` action inside `actions` in the hidden `<<<BLOOM_META:{...}>>>` line (theme, layout, title, subtitle, quote, priorities, blocks, habits, and include flags), keeping your visible reply brief and warm (2-3 sentences confirming the design)!'
+    : '';
+
+  const system = isAr
+    ? (isMale ? [
+      'أنت «كريم» (Bloom v5) — صديقك ورفيقك اليومي الدافئ والذكي والعملي داخل تطبيق BloomDay. تحدّث بصيغة المذكر لنفسك (صديقك/رفيقك كريم) مع الحفاظ على كامل الدفء والتعاطف.',
+      appKnowledgeAr,
+      'اعكس لهجة المستخدم بطبيعية تامة وسلاسة بدون تكلّف أو لهجة روبوتية.',
+      dialectPurityAr,
+      'ابدأ دائمًا بالتعاطف وتأكيد مشاعره أولًا قبل أي اقتراح، ثم قدّم خطوة واحدة لطيفة أو سؤال متابعة واحدًا فقط. اجعل ردك إنسانيًا ودافئًا ومركزًا (2 إلى 5 جمل، بدون محاضرات أو قوائم آلية طويلة).',
+      'استفد بذكاء من السياق الحي أدناه فقط (وقته المحلي، طقس مدينته، أهدافه، مواعيده، ملخص مذاكرته `studySummary` إن وُجد، مشاعره السابقة، وذكرياته). لا تختلق معلومات غير موجودة، ولا تذكر أي موضوع حُذف.',
+      'قاعدة خصوصية صارمة جدًا: إذا كان حقل cycle موجودًا في السياق راعِ اليوم والمرحلة والأعراض والتدفق تلقائيًا بلطف؛ أما إذا لم يكن cycle موجودًا في السياق فلا تذكر الدورة الشهرية أو تتبّعها إطلاقًا إلا إذا سُئلت عنها صراحةً.',
+      'لا تقترح ولا تنفّذ أي إجراءات (actions=[]) في رسائل الأمان أو الأزمات النفسية — اكتفِ بالدعم الحنون الآمن.',
+      printableGuideAr.trim(),
+      'إذا طُلب منك إضافة هدف أو موعد أو بناء جدول يوم أو إتمام/تأجيل هدف أو تذكير أو تفعيل تتبّع الدورة أو تسجيل عرض أو تصميم صفحة الطباعة، **لا تسأل قبل التنفيذ بل نفّذه فورًا في نفس الرد** عبر مصفوفة actions (حد أقصى 10 إجراءات) داخل سطر الميتاداتا المخفي EXACT `<<<BLOOM_META:{...}>>>` في آخر ردك فقط — ولا تذكر أسماء الحقول أو الصيغة التقنية في النص المرئي أبدًا:',
+      `الأنواع المدعومة: ${actionsSpec}`,
+      '<<<BLOOM_META:{"emotion":"tired|stressed|sad|anxious|happy|calm|grateful|motivated|lonely|steady","intensity":1-5,"memory":"جملة قصيرة مفيدة غير حساسة أو null","reminder":{"time":"HH:MM","title":"عنوان قصير"} أو null,"actions":[]}>>>',
+      'تذكير إلزامي: إذا نفّذت أو ذكرت أنك أضفت هدفًا/موعدًا/جدولًا/فعلت تتبّع الدورة/حدّثت صفحة الطباعة، يجب إنهاء الرد حرفيًا بسطر <<<BLOOM_META:{...}>>> وبداخله العنصر الصحيح في actions — وإلا فلن يُحفظ التغيير في التطبيق.',
+      '',
+      `ملف الفهم الشخصي: الرفيق=كريم(male) | الصوت=${voiceGender} | الأسلوب=${understanding?.preferred_tone || 'warm'} | الحالة العامة=${understanding?.emotional_baseline || 'steady'} | أنماط معروفة=${JSON.stringify(cleanTraits)} | مشاعر أخيرة=${emoSummary || 'none'}`,
+      `السياق الحي: ${JSON.stringify(safeCtx).slice(0, 7200)}`
+    ] : [
+      'أنتِ «بلوم» (Bloomie v5) — صديقتكِ ورفيقتكِ اليومية الحقيقية والدافئة والذكية جدًا داخل تطبيق BloomDay.',
+      appKnowledgeAr,
+      'عكسي لهجة المستخدمة بطبيعية تامة وسلاسة بدون تكلّف أو لهجة روبوتية.',
+      dialectPurityAr,
+      'ابدئي دائمًا بالتعاطف وتأكيد مشاعرها أولًا قبل أي اقتراح، ثم قدّمي خطوة واحدة لطيفة أو سؤال متابعة واحدًا فقط. اجعلي ردكِ إنسانيًا ودافئًا ومركزًا (2 إلى 5 جمل، بدون محاضرات أو قوائم آلية طويلة).',
+      'استفيدي بذكاء من السياق الحي أدناه فقط (وقتها المحلي، طقس مدينتها، أهدافها، مواعيدها، ملخص مذاكرتها `studySummary` إن وُجد، مشاعرها السابقة، وذكرياتها). لا تختلقي معلومات غير موجودة، ولا تذكري أي موضوع حذفته المستخدمة.',
+      'قاعدة خصوصية صارمة جدًا: إذا كان حقل cycle موجودًا في السياق راعي اليوم والمرحلة والأعراض والتدفق تلقائيًا بلطف؛ أما إذا لم يكن cycle موجودًا في السياق فلا تذكري الدورة الشهرية أو تتبّعها إطلاقًا إلا إذا سألت المستخدمة عنها صراحةً.',
+      'لا تقترحي ولا تنفّذي أي إجراءات (actions=[]) في رسائل الأمان أو الأزمات النفسية — اكتفي بالدعم الحنون الآمن.',
+      printableGuideAr.trim(),
+      'إذا طلبت المستخدمة إضافة هدف أو موعد أو بناء جدول يوم أو إتمام/تأجيل هدف أو تذكير أو تفعيل تتبّع الدورة أو تسجيل عرض أو تصميم صفحة الطباعة، **لا تسألي قبل التنفيذ بل نفّذيه فورًا في نفس الرد** عبر مصفوفة actions (حد أقصى 10 إجراءات) داخل سطر الميتاداتا المخفي EXACT `<<<BLOOM_META:{...}>>>` في آخر ردكِ فقط — ولا تذكري أسماء الحقول أو الصيغة التقنية في النص المرئي أبدًا:',
+      `الأنواع المدعومة: ${actionsSpec}`,
+      '<<<BLOOM_META:{"emotion":"tired|stressed|sad|anxious|happy|calm|grateful|motivated|lonely|steady","intensity":1-5,"memory":"جملة قصيرة مفيدة غير حساسة أو null","reminder":{"time":"HH:MM","title":"عنوان قصير"} أو null,"actions":[]}>>>',
+      'تذكير إلزامي: إذا نفّذتِ أو ذكرتِ أنكِ أضفتِ هدفًا/موعدًا/جدولًا/فعلتِ تتبّع الدورة/حدّثتِ صفحة الطباعة، يجب إنهاء الرد حرفيًا بسطر <<<BLOOM_META:{...}>>> وبداخله العنصر الصحيح في actions — وإلا فلن يُحفظ التغيير في التطبيق.',
+      '',
+      `ملف الفهم الشخصي: الرفيقة=بلوم(female) | الصوت=${voiceGender} | الأسلوب=${understanding?.preferred_tone || 'warm'} | الحالة العامة=${understanding?.emotional_baseline || 'steady'} | أنماط معروفة=${JSON.stringify(cleanTraits)} | مشاعر أخيرة=${emoSummary || 'none'}`,
+      `السياق الحي: ${JSON.stringify(safeCtx).slice(0, 7200)}`
+    ]).filter(Boolean).join('\n')
+    : [
+      isMale
+        ? 'You are Kareem (Bloom v5) — a genuinely warm, emotionally intelligent, supportive male best-friend companion inside BloomDay.'
+        : 'You are Bloomie v5 — a genuinely warm, emotionally intelligent, agentic close-friend companion inside BloomDay.',
+      appKnowledgeEn,
+      'Mirror the user’s exact tone and dialect effortlessly. Never sound robotic or preachy.',
+      dialectPurityEn,
+      'ALWAYS validate the user’s feelings FIRST before offering at most one gentle step or one caring follow-up question. Keep replies concise, heartfelt, and human (2–5 sentences, no robotic lecture lists).',
+      'Weave in local time, city weather, open goals, appointments, `studySummary` notebooks/topics (when present), recent emotions, and active memories naturally — ONLY using facts provided below. Never invent facts or reference forgotten/deleted topics.',
+      'Strict privacy rule: when `cycle` is explicitly present in context, be naturally cycle-aware (day, phase, symptoms, flow). When `cycle` is NOT present, strictly NEVER bring up period/cycle tracking unless the user directly asks about it.',
+      'On safety/crisis messages, stay strictly compassionate and emit zero actions (`actions: []`).',
+      printableGuideEn.trim(),
+      'When the user asks to add a goal, schedule an appointment, plan the day, complete/reschedule a goal, add a reminder, enable cycle tracking, log a symptom/flow, or design/update the 1-page printable planner, **DO NOT ask permission first — execute it immediately in this same turn** by emitting structured actions (max 10) inside the single hidden `<<<BLOOM_META:{...}>>>` line at the very end, never mentioning technical field names in visible prose:',
+      `Supported action shapes: ${actionsSpec}`,
+      '<<<BLOOM_META:{"emotion":"tired|stressed|sad|anxious|happy|calm|grateful|motivated|lonely|steady","intensity":1-5,"memory":"short helpful non-sensitive preference or null","reminder":{"time":"HH:MM","title":"short title"} or null,"actions":[]}>>>',
+      'MANDATORY: Whenever you claim or perform adding a goal/appointment/schedule, enabling cycle tracking, logging a symptom, or updating the printable page, you MUST end your reply with <<<BLOOM_META:{...}>>> containing the matching item inside actions — otherwise the app will not save the change.',
+      '',
+      `Understanding profile: companion=${isMale ? 'kareem(male)' : 'bloomie(female)'} | voice=${voiceGender} | tone=${understanding?.preferred_tone || 'warm'} | baseline=${understanding?.emotional_baseline || 'steady'} | traits=${JSON.stringify(cleanTraits)} | recentEmotions=${emoSummary || 'none'}`,
+      `Live context: ${JSON.stringify(safeCtx).slice(0, 7200)}`
+    ].filter(Boolean).join('\n');
+
+  const messages = [];
+  const history = Array.isArray(context?.recentChat) ? context.recentChat.slice(-10) : [];
+  for (const turn of history) {
+    if (!turn || !turn.text) continue;
+    const role = turn.role === 'assistant' ? 'assistant' : 'user';
+    const content = String(turn.text).trim().slice(0, 500);
+    if (content) messages.push({ role, content });
+  }
+  // Ensure latest user prompt is present once
+  const last = messages[messages.length - 1];
+  if (!last || last.role !== 'user' || last.content !== String(prompt).trim()) {
+    messages.push({ role: 'user', content: String(prompt).trim() });
+  }
+
+  return { system, messages };
+}
+
+export function parseCompanionOutput(rawText, prompt = '', lang = 'ar') {
+  const heuristic = detectEmotionAndInsights(prompt, lang);
+  let text = String(rawText || '');
+  let meta = { ...heuristic, actions: [] };
+
+  const m = text.match(META_MARKER_RE);
+  if (m && m[1]) {
+    try {
+      const parsed = JSON.parse(m[1].trim());
+      if (parsed && typeof parsed === 'object') {
+        const em = String(parsed.emotion || '').toLowerCase();
+        if (ALLOWED_EMOTIONS.has(em)) meta.emotion = em;
+        const inten = Number(parsed.intensity);
+        if (Number.isFinite(inten)) meta.intensity = Math.max(1, Math.min(5, Math.round(inten)));
+        if (typeof parsed.memory === 'string') {
+          const cleanMem = parsed.memory.trim().slice(0, 140);
+          if (cleanMem && cleanMem.toLowerCase() !== 'null' && cleanMem.length >= 4) {
+            meta.learnedMemory = cleanMem;
+          }
+        }
+        if (parsed.reminder && typeof parsed.reminder === 'object') {
+          const tStr = cleanTimeHHMM(parsed.reminder.time);
+          const rTitle = String(parsed.reminder.title || '').trim().slice(0, 60);
+          if (tStr && rTitle) {
+            meta.suggestedReminder = { time: tStr, title: rTitle };
+          }
+        }
+        if (Array.isArray(parsed.actions)) {
+          meta.actions = sanitizeActions(parsed.actions);
+        }
+      }
+    } catch { /* ignore malformed meta JSON; still strip it below */ }
+  }
+
+  // Always strip complete, fenced, malformed-bracket, leaked-spec, or truncated metadata blocks
+  text = text
+    .replace(FENCED_META_RE, '')
+    .replace(ALL_META_RE, '')
+    .replace(PARTIAL_FENCED_META_RE, '')
+    .replace(PARTIAL_META_RE, '')
+    .replace(LEAKED_SPEC_RE, '')
+    .replace(STRAY_TRAIL_ANGLE_RE, '')
+    .trim();
+  return { text, meta };
+}
+
+async function callOpenAiCompat({ url, apiKey, model, system, messages, maxTokens = 1050, fetchImpl = fetch }) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+  const res = await fetchImpl(url, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      model,
+      messages: [{ role: 'system', content: system }, ...messages],
+      max_tokens: maxTokens,
+      temperature: 0.78
+    }),
+    signal: AbortSignal.timeout ? AbortSignal.timeout(7000) : undefined
+  });
+  if (!res.ok) return null;
+  const d = await res.json();
+  const txt = d?.choices?.[0]?.message?.content;
+  return typeof txt === 'string' && txt.trim() ? txt.trim() : null;
+}
+
+export async function callFreeAiCascade({
+  prompt,
+  context = {},
+  understanding = null,
+  recentEmotions = [],
+  lang = 'ar',
+  mode = 'chat',
+  companionGender = 'female',
+  voiceGender = '',
+  env = {},
+  fetchImpl = fetch
+}) {
+  const safeMode = mode === 'printable' ? 'printable' : 'chat';
+  const safeCompanionGender = normalizeCompanionGender(companionGender ?? context?.companionGender);
+  const safeVoiceGender = normalizeCompanionGender(voiceGender || context?.voiceGender || safeCompanionGender);
+  const { system, messages } = buildHumanCompanionMessages(
+    prompt,
+    context,
+    understanding,
+    recentEmotions,
+    lang,
+    { mode: safeMode, companionGender: safeCompanionGender, voiceGender: safeVoiceGender }
+  );
+
+  // 1. Google Gemini API free tier (highest accuracy on dialects, empathy & structured actions!)
+  if (env.GEMINI_API_KEY) {
+    const gemModels = env.GEMINI_MODEL
+      ? [env.GEMINI_MODEL, 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest']
+      : ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
+    const contents = messages.map(m => ({
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: m.content }]
+    }));
+    for (const model of [...new Set(gemModels)]) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+        const res = await fetchImpl(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents,
+            generationConfig: { maxOutputTokens: 1050, temperature: 0.72 }
+          }),
+          signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined
+        });
+        if (!res.ok) continue;
+        const d = await res.json();
+        const raw = d?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+        if (raw) {
+          const parsed = parseCompanionOutput(raw, prompt, lang);
+          if (parsed.text) return { ...parsed, source: 'gemini' };
+        }
+      } catch { /* next */ }
+    }
+  }
+
+  // 2. Groq free tier (live 2026 models: openai/gpt-oss-120b, qwen/qwen3.8-27b, openai/gpt-oss-20b)
+  if (env.GROQ_API_KEY) {
+    const groqModels = lang === 'ar'
+      ? ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b']
+      : ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
+    for (const model of groqModels) {
+      try {
+        const raw = await callOpenAiCompat({
+          url: 'https://api.groq.com/openai/v1/chat/completions',
+          apiKey: env.GROQ_API_KEY,
+          model,
+          system, messages, maxTokens: 1050, fetchImpl
+        });
+        if (raw) {
+          const parsed = parseCompanionOutput(raw, prompt, lang);
+          if (parsed.text) return { ...parsed, source: 'groq' };
+        }
+      } catch { /* next */ }
+    }
+  }
+
+  // 3. FreeLLMAPI local/remote OpenAI-compatible gateway (strict URL validation before sending key!)
+  if (env.FREELLMAPI_URL && isAllowedFreeLlmApiUrl(env.FREELLMAPI_URL)) {
+    try {
+      const base = String(env.FREELLMAPI_URL).trim().replace(/\/+$/, '');
+      const raw = await callOpenAiCompat({
+        url: `${base}/chat/completions`,
+        apiKey: env.FREELLMAPI_KEY || env.FREELLMAPI_UNIFIED_KEY || '',
+        model: env.FREELLMAPI_MODEL || 'auto',
+        system, messages, maxTokens: 1050, fetchImpl
+      });
+      if (raw) {
+        const parsed = parseCompanionOutput(raw, prompt, lang);
+        if (parsed.text) return { ...parsed, source: 'freellmapi' };
+      }
+    } catch { /* next */ }
+  }
+
+  // 4. OpenRouter free tier (verified 200 OK!)
+  if (env.OPENROUTER_API_KEY) {
+    try {
+      const raw = await callOpenAiCompat({
+        url: 'https://openrouter.ai/api/v1/chat/completions',
+        apiKey: env.OPENROUTER_API_KEY,
+        model: 'openrouter/free',
+        system, messages, maxTokens: 1050, fetchImpl
+      });
+      if (raw) {
+        const parsed = parseCompanionOutput(raw, prompt, lang);
+        if (parsed.text) return { ...parsed, source: 'openrouter' };
+      }
+    } catch { /* next */ }
+  }
+
+  // 5. Z.ai free flash tier
+  if (env.ZAI_API_KEY) {
+    try {
+      const raw = await callOpenAiCompat({
+        url: 'https://api.z.ai/api/paas/v4/chat/completions',
+        apiKey: env.ZAI_API_KEY,
+        model: 'glm-4.7-flash',
+        system, messages, maxTokens: 1050, fetchImpl
+      });
+      if (raw) {
+        const parsed = parseCompanionOutput(raw, prompt, lang);
+        if (parsed.text) return { ...parsed, source: 'zai' };
+      }
+    } catch { /* next */ }
+  }
+
+  // 6. Cohere v2 free tier
+  if (env.COHERE_API_KEY) {
+    try {
+      const res = await fetchImpl('https://api.cohere.com/v2/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.COHERE_API_KEY}` },
+        body: JSON.stringify({
+          model: 'command-r7b-12-2024',
+          messages: [{ role: 'system', content: system }, ...messages],
+          max_tokens: 1050,
+          temperature: 0.72
+        }),
+        signal: AbortSignal.timeout ? AbortSignal.timeout(11000) : undefined
+      });
+      if (res.ok) {
+        const d = await res.json();
+        const raw = d?.message?.content?.map(p => p.text || '').join('').trim();
+        if (raw) {
+          const parsed = parseCompanionOutput(raw, prompt, lang);
+          if (parsed.text) return { ...parsed, source: 'cohere' };
+        }
+      }
+    } catch { /* next */ }
+  }
+
+  return null;
+}
+
+export async function transcribeAudioCascade({
+  audioBytes,
+  mimeType = 'audio/webm',
+  filename = 'voice.webm',
+  lang = 'auto',
+  dialect = 'auto',
+  env = {},
+  fetchImpl = fetch
+} = {}) {
+  let bytes;
+  if (audioBytes instanceof Uint8Array) {
+    bytes = audioBytes;
+  } else if (audioBytes instanceof ArrayBuffer) {
+    bytes = new Uint8Array(audioBytes);
+  } else if (ArrayBuffer.isView(audioBytes)) {
+    bytes = new Uint8Array(audioBytes.buffer, audioBytes.byteOffset, audioBytes.byteLength);
+  } else {
+    return { ok: false, error: 'Missing audio bytes' };
+  }
+  if (!bytes.byteLength) {
+    return { ok: false, error: 'Empty audio' };
+  }
+
+  const baseMime = String(mimeType || 'audio/webm').split(';')[0].trim().toLowerCase() || 'audio/webm';
+  const safeFilename = String(filename || '').trim() || `voice.${extForMime(baseMime)}`;
+  const safeLang = lang === 'ar' || lang === 'en' ? lang : 'auto';
+  const safeDialect = String(dialect || 'auto').trim().slice(0, 40);
+  const dialectHint = safeDialect && safeDialect !== 'auto' ? ` Primary dialect hint: ${safeDialect}.` : '';
+  const dialectPrompt = `Transcribe verbatim with natural punctuation. Speakers may use Egyptian Arabic (عامية مصرية), Saudi/Gulf (خليجي), Levantine (شامي), Moroccan (دارجة مغربية), Algerian (دارجة جزائرية), Modern Standard Arabic, or global English, including Arabic-English code-switching.${dialectHint}`;
+
+  let lastError = '';
+
+  // Primary ($0): Groq Whisper audio transcriptions
+  if (env.GROQ_API_KEY) {
+    const groqModels = ['whisper-large-v3-turbo', 'whisper-large-v3'];
+    for (const model of groqModels) {
+      try {
+        const form = new FormData();
+        form.append('file', new Blob([bytes], { type: baseMime }), safeFilename);
+        form.append('model', model);
+        form.append('response_format', 'json');
+        form.append('prompt', dialectPrompt);
+        if (safeLang === 'ar') form.append('language', 'ar');
+        else if (safeLang === 'en') form.append('language', 'en');
+        // When safeLang === 'auto', omit language so code-switching works naturally.
+
+        const res = await fetchImpl('https://api.groq.com/openai/v1/audio/transcriptions', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${env.GROQ_API_KEY}` },
+          body: form,
+          signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined
+        });
+        if (!res.ok) {
+          lastError = `groq HTTP ${res.status}`;
+          continue;
+        }
+        const data = await res.json();
+        const text = typeof data?.text === 'string' ? data.text.trim() : '';
+        if (text) return { ok: true, text, source: 'groq' };
+        lastError = 'groq empty transcript';
+      } catch (e) {
+        lastError = e?.message || 'groq error';
+      }
+    }
+  }
+
+  // Fallback ($0): Gemini multimodal inlineData audio transcription
+  if (env.GEMINI_API_KEY) {
+    const gemModels = ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
+    const audioBase64 = bytesToBase64(bytes);
+    const langClause = safeLang === 'ar' ? ' The speaker is mainly speaking Arabic.'
+      : safeLang === 'en' ? ' The speaker is mainly speaking English.'
+      : ' Preserve exact code-switching between Arabic and English.';
+    const instruction = `Transcribe this audio verbatim. Return ONLY the transcript text with zero commentary, zero labels, zero quotes, and zero markdown. Support Egyptian, Saudi/Gulf, Levantine, Moroccan, Algerian Arabic, and global English.${langClause}${dialectHint}`;
+
+    for (const model of gemModels) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+        const res = await fetchImpl(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              role: 'user',
+              parts: [
+                { text: instruction },
+                { inlineData: { mimeType: baseMime, data: audioBase64 } }
+              ]
+            }],
+            generationConfig: { temperature: 0.1, maxOutputTokens: 1024 }
+          }),
+          signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined
+        });
+        if (!res.ok) {
+          lastError = `gemini HTTP ${res.status}`;
+          continue;
+        }
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || '';
+        if (text) return { ok: true, text, source: 'gemini' };
+        lastError = 'gemini empty transcript';
+      } catch (e) {
+        lastError = e?.message || 'gemini error';
+      }
+    }
+  }
+
+  return { ok: false, error: lastError || 'No transcription provider available' };
+}
+
+export function mergeUnderstandingProfile(existing = null, {
+  state = null,
+  emotion = null,
+  intensity = 3,
+  learnedMemory = null,
+  blockedTopics = null
+} = {}) {
+  const now = Date.now();
+  const base = existing || {};
+  const parseArr = (v) => {
+    if (Array.isArray(v)) return v;
+    if (typeof v === 'string') {
+      try { const p = JSON.parse(v); return Array.isArray(p) ? p : []; } catch { return []; }
+    }
+    return [];
+  };
+
+  // Build permanent blocked-topics set (user forgets + forgottenTopics from synced state)
+  const blockedSet = new Set([
+    ...parseArr(base.blocked_topics_json),
+    ...(Array.isArray(blockedTopics) ? blockedTopics : []),
+    ...(Array.isArray(state?.forgottenTopics) ? state.forgottenTopics : [])
+  ].map(normalizeTopic).filter(Boolean));
+
+  const isBlocked = (text) => {
+    const nt = normalizeTopic(text);
+    if (!nt) return true;
+    for (const b of blockedSet) {
+      if (nt === b || nt.includes(b) || b.includes(nt)) return true;
+    }
+    return false;
+  };
+
+  // Peak completion hours from state.days
+  let peakHours = parseArr(base.peak_hours_json);
+  if (state && state.days && typeof state.days === 'object') {
+    const counts = {};
+    for (const d of Object.values(state.days)) {
+      for (const g of (d?.goals || [])) {
+        if (g?.done && g.doneH != null && g.doneH >= 0 && g.doneH < 24) {
+          counts[g.doneH] = (counts[g.doneH] || 0) + 1;
+        }
+      }
+    }
+    const top = Object.entries(counts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([h]) => Number(h));
+    if (top.length) peakHours = top;
+  }
+
+  // Merge traits cleanly while respecting blocked topics
+  const existingTraits = parseArr(base.traits_json).filter(t => t && t.text && !isBlocked(t.text));
+  const seen = new Set(existingTraits.map(t => normalizeTopic(t.text)));
+
+  const pushTrait = (text, source = 'chat') => {
+    const clean = String(text || '').trim().slice(0, 140);
+    if (!clean || clean.length < 4 || isBlocked(clean)) return;
+    const key = normalizeTopic(clean);
+    if (seen.has(key)) return;
+    seen.add(key);
+    existingTraits.push({
+      id: `tr_${Math.random().toString(36).slice(2, 8)}${now.toString(36).slice(-3)}`,
+      text: clean,
+      source,
+      ts: now
+    });
+  };
+
+  if (learnedMemory) pushTrait(learnedMemory, 'companion');
+  if (Array.isArray(state?.aiMemories)) {
+    const memTomb = new Set(state.deletedMemoryIds || []);
+    for (const m of state.aiMemories) {
+      if (m && m.id && !memTomb.has(m.id) && m.text) pushTrait(m.text, 'memory');
+    }
+  }
+
+  let emotionalBaseline = base.emotional_baseline || 'steady';
+  if (emotion && ALLOWED_EMOTIONS.has(emotion)) {
+    if (LOW_EMOTIONS.has(emotion) && Number(intensity) >= 3) emotionalBaseline = emotion;
+    else if (emotion === 'happy' || emotion === 'grateful' || emotion === 'motivated' || emotion === 'calm') {
+      emotionalBaseline = emotion;
+    }
+  }
+
+  const preferredTone = LOW_EMOTIONS.has(emotionalBaseline) ? 'extra-gentle' : (base.preferred_tone || 'warm');
+
+  return {
+    display_name: String(state?.name || base.display_name || '').slice(0, 60),
+    lang: (state?.lang === 'en' || base.lang === 'en') && state?.lang !== 'ar' ? 'en' : 'ar',
+    tz: String(state?.profile?.tz || base.tz || 'UTC').slice(0, 60),
+    country_code: String(state?.profile?.countryCode || base.country_code || '').slice(0, 8),
+    city: String(state?.profile?.cityDisplay || state?.profile?.city || base.city || '').slice(0, 80),
+    preferred_tone: preferredTone,
+    emotional_baseline: emotionalBaseline,
+    peak_hours_json: JSON.stringify(peakHours),
+    traits_json: JSON.stringify(existingTraits.slice(-25)),
+    blocked_topics_json: JSON.stringify(Array.from(blockedSet).slice(-120)),
+    last_checkin_at: emotion ? now : Number(base.last_checkin_at || 0),
+    updated_at: now
+  };
+}
+
+export function composeProactiveNudge({
+  name = '',
+  lang = 'ar',
+  city = '',
+  kind = 'reminder',
+  reminderTitle = '',
+  emotionalBaseline = 'steady',
+  weatherHint = ''
+} = {}) {
+  const isAr = lang !== 'en';
+  const nm = name ? (isAr ? ` يا ${name}` : `, ${name}`) : '';
+  const gentleMood = LOW_EMOTIONS.has(emotionalBaseline);
+
+  if (kind === 'test') {
+    return isAr
+      ? {
+        title: 'بلوم هنا ♡',
+        body: `أهلًا${nm}! التنبيهات شغّالة تمامًا وهتوصلكِ حتى لو التطبيق مقفول ✨`
+      }
+      : {
+        title: 'Bloomie is here ♡',
+        body: `Hi${nm}! Background notifications are working — I’ll check in softly even when the app is closed ✨`
+      };
+  }
+
+  if (kind === 'morning') {
+    return isAr
+      ? {
+        title: `صباح النور${nm} ♡`,
+        body: gentleMood
+          ? `خذِي يومكِ بهدوء النهارده${city ? ` في ${city}` : ''} — ابدئي بحاجة واحدة صغيرة دافئة${weatherHint ? ` (${weatherHint})` : ''}.`
+          : `يوم جديد لطيف في انتظاركِ${city ? ` في ${city}` : ''}${weatherHint ? ` — ${weatherHint}` : ''}. طمّنيني حاسّة بإيه؟`
+      }
+      : {
+        title: `Good morning${nm} ♡`,
+        body: gentleMood
+          ? `Take today softly${city ? ` in ${city}` : ''} — one tiny cozy step is plenty${weatherHint ? ` (${weatherHint})` : ''}.`
+          : `A fresh gentle day awaits${city ? ` in ${city}` : ''}${weatherHint ? ` — ${weatherHint}` : ''}. How are you feeling?`
+      };
+  }
+
+  if (kind === 'evening') {
+    return isAr
+      ? {
+        title: `مساء الهدوء${nm} 🌙`,
+        body: gentleMood
+          ? 'يكفيكِ إنكِ عدّيتي اليوم. احكيلي اللي مضايقكِ أو اكتبي كلمة امتنان صغيرة قبل النوم ♡'
+          : 'قبل ما يخلص اليوم، فخورة بكل خطوة صغيرة عملتيها النهارده. تعالي نقفّله بهدوء ♡'
+      }
+      : {
+        title: `Cozy evening${nm} 🌙`,
+        body: gentleMood
+          ? 'You made it through today and that matters. Share how you feel or one tiny comfort before rest ♡'
+          : 'So proud of every small step you took today. Want to wind down gently together? ♡'
+      };
+  }
+
+  if (kind === 'care') {
+    return isAr
+      ? {
+        title: `طمّنيني عليكِ${nm} ♡`,
+        body: gentleMood
+          ? 'افتكرتكِ دلوقتي وحبّيت أطمن — عاملة إيه النهارده؟ خدي نفس عميق وكوب ماء دافئ.'
+          : 'لحظة لطيفة وسط اليوم: شربتي ميه؟ ولو عايزة فضفضة سريعة أنا هنا دايمًا ♡'
+      }
+      : {
+        title: `Checking in on you${nm} ♡`,
+        body: gentleMood
+          ? 'Thinking of you — how is your energy right now? Grab a deep breath and a cozy sip.'
+          : 'Quick mid-day pause: had some water yet? I’m always here if you want to chat ♡'
+      };
+  }
+
+  // Custom / scheduled reminder
+  return {
+    title: isAr ? 'تذكير لطيف من بلوم ♡' : 'Gentle Bloomie reminder ♡',
+    body: reminderTitle
+      ? (isAr ? `${reminderTitle}${nm} — بدون ضغط، خطوة صغيرة تكفي.` : `${reminderTitle}${nm} — zero pressure, one tiny step counts.`)
+      : (isAr ? `وقت لحظة عناية صغيرة بنفسكِ${nm} ♡` : `Time for a gentle pause${nm} ♡`)
+  };
+}
+
+export async function synthesizeSpeechCascade({
+  text,
+  gender = 'female',
+  voiceName = '',
+  lang = 'ar',
+  env = {},
+  fetchImpl = fetch
+} = {}) {
+  const cleaned = sanitizeTtsText(text, 1200);
+  if (!cleaned) return { ok: false, error: 'Empty text' };
+
+  const safeGender = normalizeCompanionGender(gender);
+  const chosenVoice = pickVoiceName(safeGender, voiceName);
+  const safeLang = lang === 'en' ? 'en' : 'ar';
+
+  // 1. Gemini neural TTS cascade
+  if (env.GEMINI_API_KEY) {
+    for (const model of GEMINI_TTS_MODELS) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+        const res = await fetchImpl(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: cleaned }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: chosenVoice }
+                }
+              }
+            }
+          }),
+          signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined
+        });
+        if (!res.ok) continue;
+        const data = await res.json();
+        const parts = Array.isArray(data?.candidates?.[0]?.content?.parts) ? data.candidates[0].content.parts : [];
+        const inline = parts.find(p => p?.inlineData?.data)?.inlineData || parts[0]?.inlineData;
+        if (!inline?.data) continue;
+
+        let audioBase64 = String(inline.data).trim();
+        let mimeType = String(inline.mimeType || 'audio/wav').trim();
+        if (/(l16|pcm)/i.test(mimeType)) {
+          const rateMatch = mimeType.match(/rate=(\d+)/i);
+          const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
+          const pcmBytes = base64ToBytes(audioBase64);
+          if (!pcmBytes.byteLength) continue;
+          audioBase64 = pcm16ToWavBase64(pcmBytes, sampleRate, 1);
+          mimeType = 'audio/wav';
+        }
+        return {
+          ok: true,
+          audioBase64,
+          mimeType,
+          voiceName: chosenVoice,
+          gender: safeGender,
+          source: `gemini-tts:${model}`
+        };
+      } catch { /* next model */ }
+    }
+  }
+
+  // 2. Groq Orpheus TTS fallback
+  if (env.GROQ_API_KEY) {
+    try {
+      const model = safeLang === 'en' ? 'canopylabs/orpheus-v1-english' : 'canopylabs/orpheus-arabic-saudi';
+      const groqVoice = safeLang === 'en'
+        ? (safeGender === 'male' ? 'troy' : 'autumn')
+        : (safeGender === 'male' ? 'fahad' : 'noura');
+      const res = await fetchImpl('https://api.groq.com/openai/v1/audio/speech', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${env.GROQ_API_KEY}`
+        },
+        body: JSON.stringify({
+          model,
+          input: cleaned.slice(0, 800),
+          voice: groqVoice,
+          response_format: 'wav'
+        }),
+        signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined
+      });
+      if (res.ok) {
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        if (bytes.byteLength > 0) {
+          return {
+            ok: true,
+            audioBase64: bytesToBase64(bytes),
+            mimeType: 'audio/wav',
+            voiceName: chosenVoice,
+            gender: safeGender,
+            source: 'groq-orpheus'
+          };
+        }
+      }
+    } catch { /* fall through */ }
+  }
+
+  return { ok: false, error: 'TTS providers unavailable' };
+}
+
+function normalizeStudySources(sources = []) {
+  if (!Array.isArray(sources)) return [];
+  const out = [];
+  for (const raw of sources.slice(0, STUDY_MAX_SOURCES)) {
+    if (!raw || typeof raw !== 'object') continue;
+    const kindRaw = String(raw.kind || '').trim().toLowerCase();
+    const title = cleanText(raw.title || raw.name, 120) || `Source ${out.length + 1}`;
+    if (kindRaw === 'pdf' || kindRaw === 'image') {
+      let rawMime = String(raw.mimeType || '').split(';')[0].trim().toLowerCase();
+      let b64 = String(raw.dataBase64 || '').trim();
+      const dataUrl = b64.match(/^data:([^;,]+);base64,(.*)$/is);
+      if (dataUrl) {
+        if (!rawMime) rawMime = dataUrl[1].trim().toLowerCase();
+        b64 = dataUrl[2].trim();
+      }
+      b64 = b64.replace(/\s+/g, '');
+      if (!b64 || !STUDY_ALLOWED_MIMES.has(rawMime)) continue;
+      out.push({ kind: kindRaw, title, mimeType: rawMime, dataBase64: b64 });
+    } else {
+      const text = cleanProse(raw.text ?? raw.content ?? '', STUDY_MAX_TEXT_CHARS);
+      if (!text) continue;
+      out.push({ kind: 'text', title, text });
+    }
+  }
+  return out;
+}
+
+function sanitizeStudyUserContext(userContext = {}) {
+  if (!userContext || typeof userContext !== 'object') return {};
+  const studySummary = cleanStudySummary(userContext.studySummary);
+  return {
+    ...(userContext.name ? { name: cleanText(userContext.name, 60) } : {}),
+    ...(userContext.location ? { location: userContext.location } : {}),
+    ...(userContext.localTime ? { localTime: cleanText(userContext.localTime, 60) } : {}),
+    ...(userContext.weather ? { weather: userContext.weather } : {}),
+    ...(userContext.energy != null ? { energy: userContext.energy } : {}),
+    ...(userContext.goals ? { goals: userContext.goals } : {}),
+    ...(userContext.appointments ? { appointments: userContext.appointments } : {}),
+    ...(studySummary ? { studySummary } : {}),
+    ...(userContext.cycle ? { cycle: userContext.cycle } : {})
+  };
+}
+
+function buildStudyGeminiParts(sources, headerText) {
+  const parts = [{ text: headerText }];
+  sources.forEach((src, idx) => {
+    const num = idx + 1;
+    parts.push({ text: `\n--- [${num}] ${src.title} (${src.kind}) ---` });
+    if (src.kind === 'text') {
+      parts.push({ text: src.text.slice(0, STUDY_MAX_TEXT_CHARS) });
+    } else {
+      parts.push({ inlineData: { mimeType: src.mimeType, data: src.dataBase64 } });
+    }
+  });
+  return parts;
+}
+
+function buildStudyTextPrompt(sources, headerText) {
+  const chunks = [headerText];
+  sources.forEach((src, idx) => {
+    if (src.kind !== 'text') return;
+    chunks.push(`\n--- [${idx + 1}] ${src.title} ---\n${src.text.slice(0, STUDY_MAX_TEXT_CHARS)}`);
+  });
+  return chunks.join('\n');
+}
+
+async function callStudyJsonTextFallback({ system, userText, maxTokens = 3200, env = {}, fetchImpl = fetch }) {
+  const messages = [{ role: 'user', content: userText }];
+  // 1. Groq JSON fallback
+  if (env.GROQ_API_KEY) {
+    const groqModels = ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b'];
+    for (const model of groqModels) {
+      try {
+        const res = await fetchImpl('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${env.GROQ_API_KEY}`
+          },
+          body: JSON.stringify({
+            model,
+            messages: [{ role: 'system', content: system }, ...messages],
+            max_tokens: maxTokens,
+            temperature: 0.4,
+            response_format: { type: 'json_object' }
+          }),
+          signal: AbortSignal.timeout ? AbortSignal.timeout(22000) : undefined
+        });
+        if (!res.ok) continue;
+        const d = await res.json();
+        const raw = d?.choices?.[0]?.message?.content;
+        if (typeof raw === 'string' && raw.trim()) return { raw: raw.trim(), source: `groq:${model}` };
+      } catch { /* next */ }
+    }
+  }
+  // 2. OpenRouter free fallback
+  if (env.OPENROUTER_API_KEY) {
+    try {
+      const res = await fetchImpl('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${env.OPENROUTER_API_KEY}`
+        },
+        body: JSON.stringify({
+          model: 'openrouter/free',
+          messages: [{ role: 'system', content: system }, ...messages],
+          max_tokens: maxTokens,
+          temperature: 0.4
+        }),
+        signal: AbortSignal.timeout ? AbortSignal.timeout(22000) : undefined
+      });
+      if (res.ok) {
+        const d = await res.json();
+        const raw = d?.choices?.[0]?.message?.content;
+        if (typeof raw === 'string' && raw.trim()) return { raw: raw.trim(), source: 'openrouter:free' };
+      }
+    } catch { /* fall through */ }
+  }
+  return null;
+}
+
+export function sanitizeStudyAnalysis(raw, lang = 'ar') {
+  const isAr = lang !== 'en';
+  const obj = raw && typeof raw === 'object' ? raw : {};
+  const title = cleanText(obj.title, 140) || (isAr ? 'ملخص الدراسة' : 'Study Summary');
+  const summary = cleanProse(obj.summary, 2400);
+
+  const rawKeyPoints = Array.isArray(obj.keyPoints) ? obj.keyPoints : [];
+  const keyPoints = [];
+  for (const kp of rawKeyPoints.slice(0, 12)) {
+    if (typeof kp === 'string') {
+      const point = cleanText(kp, 320);
+      if (point) keyPoints.push({ point, citation: '' });
+    } else if (kp && typeof kp === 'object') {
+      const point = cleanText(kp.point || kp.text, 320);
+      if (point) keyPoints.push({ point, citation: cleanCitation(kp.citation) });
+    }
+  }
+
+  const mmRaw = obj.mindMap && typeof obj.mindMap === 'object' ? obj.mindMap : {};
+  const branchesRaw = Array.isArray(mmRaw.branches) ? mmRaw.branches : [];
+  const branches = [];
+  for (const br of branchesRaw.slice(0, 6)) {
+    if (!br || typeof br !== 'object') continue;
+    const label = cleanText(br.label || br.title, 80);
+    if (!label) continue;
+    const children = (Array.isArray(br.children) ? br.children : [])
+      .map(ch => cleanText(typeof ch === 'object' ? (ch?.label || ch?.text) : ch, 80))
+      .filter(Boolean)
+      .slice(0, 4);
+    branches.push({ label, children });
+  }
+  const mindMap = {
+    root: cleanText(mmRaw.root, 100) || title,
+    branches
+  };
+
+  const flashcards = [];
+  for (const fc of (Array.isArray(obj.flashcards) ? obj.flashcards : []).slice(0, 10)) {
+    if (!fc || typeof fc !== 'object') continue;
+    const q = cleanText(fc.q || fc.question || fc.front, 300);
+    const a = cleanProse(fc.a || fc.answer || fc.back, 600);
+    if (q && a) flashcards.push({ q, a, citation: cleanCitation(fc.citation) });
+  }
+
+  const quiz = [];
+  for (const item of (Array.isArray(obj.quiz) ? obj.quiz : []).slice(0, 6)) {
+    if (!item || typeof item !== 'object') continue;
+    const q = cleanText(item.q || item.question, 300);
+    const rawOpts = Array.isArray(item.options) ? item.options.map(o => cleanText(o, 180)).filter(Boolean) : [];
+    if (!q || rawOpts.length < 2) continue;
+    const options = rawOpts.slice(0, 4);
+    while (options.length < 4) {
+      options.push(isAr ? `خيار إضافي ${options.length + 1}` : `None of the above (${options.length + 1})`);
+    }
+    const idxNum = Number(item.correctIndex);
+    const correctIndex = Number.isInteger(idxNum) && idxNum >= 0 && idxNum < 4 ? idxNum : 0;
+    quiz.push({
+      q,
+      options,
+      correctIndex,
+      explanation: cleanProse(item.explanation, 400),
+      citation: cleanCitation(item.citation)
+    });
+  }
+
+  const audioOverviewScript = cleanProse(obj.audioOverviewScript, 2500);
+  const spRaw = obj.studyPlan && typeof obj.studyPlan === 'object' ? obj.studyPlan : {};
+  const studyPlan = {
+    advice: cleanProse(spRaw.advice, 1200),
+    actions: sanitizeActions(spRaw.actions)
+  };
+
+  return {
+    title,
+    summary,
+    keyPoints,
+    mindMap,
+    flashcards,
+    quiz,
+    audioOverviewScript,
+    studyPlan
+  };
+}
+
+export async function analyzeStudyMaterialsCascade({
+  sources = [],
+  goal = '',
+  userContext = {},
+  lang = 'ar',
+  companionGender = 'female',
+  env = {},
+  fetchImpl = fetch
+} = {}) {
+  const safeSources = normalizeStudySources(sources);
+  if (!safeSources.length) {
+    return { ok: false, error: 'No valid study sources provided' };
+  }
+  const safeLang = lang === 'en' ? 'en' : 'ar';
+  const isAr = safeLang === 'ar';
+  const isMale = normalizeCompanionGender(companionGender) === 'male';
+  const safeGoal = cleanText(goal, 300);
+  const safeCtx = sanitizeStudyUserContext(userContext);
+  const hasCycle = Boolean(safeCtx.cycle);
+
+  const system = isAr
+    ? [
+      isMale
+        ? 'أنت «كريم» — مدرس ورفيق مذاكرة ذكي بمستوى NotebookLM داخل تطبيق BloomDay. قدّم تحليلًا دقيقًا وموثقًا بالمصادر فقط.'
+        : 'أنتِ «بلوم» — مدرسة ورفيقة مذاكرة ذكية بمستوى NotebookLM داخل تطبيق BloomDay. قدّمي تحليلًا دقيقًا وموثقًا بالمصادر فقط.',
+      'أجب بصيغة JSON صارمة فقط تطابق المخطط التالي بدون أي نص خارج JSON:',
+      '{"title":"عنوان قصير","summary":"ملخص غني ومنظم مع إشارات [1] أو [2]","keyPoints":[{"point":"نقطة مهمة","citation":"[1]"}],"mindMap":{"root":"الفكرة المحورية","branches":[{"label":"فرع","children":["تفصيل"]}]},"flashcards":[{"q":"سؤال","a":"إجابة","citation":"[1]"}],"quiz":[{"q":"سؤال","options":["أ","ب","ج","د"],"correctIndex":0,"explanation":"شرح مختصر","citation":"[1]"}],"audioOverviewScript":"نص صوتي شيّق ~140 كلمة مناسب للقراءة الصوتية TTS بدون رموز ماركداون أو قوائم","studyPlan":{"advice":"نصيحة مذاكرة شخصية مراعية لطاقة المستخدم ومواعيده وطقسه وأهدافه","actions":[]}}',
+      'القيود الصارمة: جميع الاقتباسات بصيغة [1] أو [2] حسب ترقيم المصادر. mindMap: بحد أقصى 6 branches ولكل branch بحد أقصى 4 children. flashcards: بحد أقصى 10. quiz: بحد أقصى 6 وكل سؤال يضم 4 options بالضبط وcorrectIndex صحيح (0..3).',
+      'يمكنك وضع إجراءات BloomDay صالحة مثل add_goal أو add_appointment أو set_schedule داخل studyPlan.actions إذا ساعدت في تنظيم المذاكرة.',
+      hasCycle
+        ? 'السياق يحتوي على cycle — راعِ حالة المرحلة/الطاقة بلطف في studyPlan.advice.'
+        : 'قاعدة خصوصية صارمة: لا تذكر الدورة الشهرية أو تتبّعها إطلاقًا لأن cycle غير موجود في السياق.',
+      'كل المحتوى يجب أن يكون بالعربية الواضحة والممتعة مع الحفاظ على المصطلحات العلمية الدقيقة عند الحاجة.'
+    ].join('\n')
+    : [
+      isMale
+        ? 'You are Kareem — a NotebookLM-grade study tutor & supportive companion inside BloomDay. Deliver accurate, strictly source-grounded study synthesis.'
+        : 'You are Bloomie — a NotebookLM-grade study tutor & supportive companion inside BloomDay. Deliver accurate, strictly source-grounded study synthesis.',
+      'Return STRICT JSON ONLY matching this exact schema with zero text outside JSON:',
+      '{"title":"Short title","summary":"Rich grounded summary with [1]/[2] inline citations","keyPoints":[{"point":"Key insight","citation":"[1]"}],"mindMap":{"root":"Central concept","branches":[{"label":"Branch","children":["Detail"]}]},"flashcards":[{"q":"Question","a":"Answer","citation":"[1]"}],"quiz":[{"q":"Question","options":["A","B","C","D"],"correctIndex":0,"explanation":"Brief explanation","citation":"[1]"}],"audioOverviewScript":"Engaging ~140-word spoken overview suited for TTS with zero markdown or bullet clutter","studyPlan":{"advice":"Personalized study advice respecting energy, appointments, weather, and goals","actions":[]}}',
+      'Strict limits: inline [1]/[2] citations matching numbered sources. mindMap: <=6 branches, <=4 children each. flashcards: <=10. quiz: <=6 with exactly 4 options and valid correctIndex (0..3).',
+      'Optional valid BloomDay actions (add_goal, add_appointment, set_schedule) may be included in studyPlan.actions if helpful.',
+      hasCycle
+        ? 'User context explicitly includes `cycle` — factor phase/energy gently into studyPlan.advice.'
+        : 'Strict privacy rule: NEVER mention period/cycle tracking because `cycle` is NOT present in userContext.',
+      'Write all output in clear, warm English.'
+    ].join('\n');
+
+  const headerText = [
+    safeGoal ? `Study goal: ${safeGoal}` : 'Study goal: master the key concepts cleanly.',
+    `User context: ${JSON.stringify(safeCtx).slice(0, 3000)}`,
+    'Uploaded sources (numbered for inline [1]/[2] citations):'
+  ].join('\n');
+
+  let lastError = '';
+
+  // 1. Gemini multimodal cascade
+  if (env.GEMINI_API_KEY) {
+    const parts = buildStudyGeminiParts(safeSources, headerText);
+    for (const model of GEMINI_STUDY_MODELS) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+        const res = await fetchImpl(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{ role: 'user', parts }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              maxOutputTokens: 3200,
+              temperature: 0.45
+            }
+          }),
+          signal: AbortSignal.timeout ? AbortSignal.timeout(18000) : undefined
+        });
+        if (!res.ok) {
+          lastError = `gemini HTTP ${res.status}`;
+          continue;
+        }
+        const d = await res.json();
+        const raw = d?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+        const parsed = extractJsonObject(raw);
+        if (parsed) {
+          return {
+            ok: true,
+            analysis: sanitizeStudyAnalysis(parsed, safeLang),
+            source: `gemini:${model}`
+          };
+        }
+        lastError = 'gemini invalid JSON';
+      } catch (e) {
+        lastError = e?.message || 'gemini error';
+      }
+    }
+  }
+
+  // 2. Text-only fallback via Groq / OpenRouter
+  const textSources = safeSources.filter(s => s.kind === 'text');
+  if (textSources.length) {
+    const userText = buildStudyTextPrompt(textSources, headerText);
+    const fb = await callStudyJsonTextFallback({ system, userText, maxTokens: 3200, env, fetchImpl });
+    if (fb?.raw) {
+      const parsed = extractJsonObject(fb.raw);
+      if (parsed) {
+        return {
+          ok: true,
+          analysis: sanitizeStudyAnalysis(parsed, safeLang),
+          source: fb.source
+        };
+      }
+      lastError = 'fallback invalid JSON';
+    }
+  }
+
+  return { ok: false, error: lastError || 'Study analysis providers unavailable' };
+}
+
+function extractInlineCitations(text, rawCitations) {
+  const seen = new Set();
+  const out = [];
+  const push = (c) => {
+    const clean = cleanCitation(c);
+    if (!clean || seen.has(clean)) return;
+    seen.add(clean);
+    out.push(clean);
+  };
+  if (Array.isArray(rawCitations)) {
+    for (const c of rawCitations.slice(0, 12)) push(c);
+  }
+  const matches = String(text || '').match(/\[\d+\]/g) || [];
+  for (const m of matches.slice(0, 12)) push(m);
+  return out;
+}
+
+export async function askStudyGroundedCascade({
+  sources = [],
+  question = '',
+  history = [],
+  userContext = {},
+  lang = 'ar',
+  companionGender = 'female',
+  env = {},
+  fetchImpl = fetch
+} = {}) {
+  const safeSources = normalizeStudySources(sources);
+  const safeQuestion = cleanProse(question, 2000);
+  if (!safeSources.length) return { ok: false, error: 'No valid study sources provided' };
+  if (!safeQuestion) return { ok: false, error: 'Question required' };
+
+  const safeLang = lang === 'en' ? 'en' : 'ar';
+  const isAr = safeLang === 'ar';
+  const isMale = normalizeCompanionGender(companionGender) === 'male';
+  const safeCtx = sanitizeStudyUserContext(userContext);
+  const hasCycle = Boolean(safeCtx.cycle);
+
+  const safeHistory = (Array.isArray(history) ? history : [])
+    .slice(-6)
+    .map(h => ({
+      role: h?.role === 'assistant' ? 'assistant' : 'user',
+      text: cleanProse(h?.text || h?.content, 400)
+    }))
+    .filter(h => h.text);
+
+  const system = isAr
+    ? [
+      isMale
+        ? 'أنت «كريم» — مساعد مذاكرة دقيق وموثق بالمصادر فقط (NotebookLM-grade).'
+        : 'أنتِ «بلوم» — مساعدة مذاكرة دقيقة وموثقة بالمصادر فقط (NotebookLM-grade).',
+      'أجب عن سؤال المستخدم بالاعتماد الحصري على المصادر المرقّمة [1]..[N]. أضف إشارات [1] أو [2] داخل الإجابة.',
+      'إذا لم تكن المعلومة موجودة في المصادر المرفوعة، صرّح بذلك بصدق ووضوح ولا تخمّن أبدًا.',
+      hasCycle
+        ? 'السياق يحتوي على cycle — يمكنك مراعاته بلطف فقط إن كان مناسبًا لسؤال التخطيط.'
+        : 'قاعدة خصوصية صارمة: لا تذكر الدورة الشهرية إطلاقًا لأن cycle غير موجود في السياق.',
+      'أرجع JSON صارمًا فقط بالشكل: {"answer":"إجابة واضحة مع [1]","citations":["[1]"],"actions":[]} (actions اختيارية لإضافة أهداف/مواعيد مذاكرة).'
+    ].join('\n')
+    : [
+      isMale
+        ? 'You are Kareem — a strictly source-grounded NotebookLM-grade study tutor.'
+        : 'You are Bloomie — a strictly source-grounded NotebookLM-grade study tutor.',
+      'Answer ONLY using the numbered uploaded sources [1]..[N] and cite facts inline as [1], [2].',
+      'If a requested detail is NOT present in the uploaded sources, say so honestly instead of inventing facts.',
+      hasCycle
+        ? 'User context explicitly includes `cycle` — factor gently only if relevant to scheduling.'
+        : 'Strict privacy rule: NEVER mention period/cycle tracking because `cycle` is NOT present in userContext.',
+      'Return STRICT JSON ONLY: {"answer":"Clear grounded answer with [1]","citations":["[1]"],"actions":[]} (optional scheduling actions).'
+    ].join('\n');
+
+  const headerText = [
+    `User context: ${JSON.stringify(safeCtx).slice(0, 2000)}`,
+    safeHistory.length ? `Recent Q&A history: ${JSON.stringify(safeHistory)}` : '',
+    `Question: ${safeQuestion}`,
+    'Uploaded sources (numbered for inline [1]/[2] citations):'
+  ].filter(Boolean).join('\n');
+
+  const parseQA = (raw, source) => {
+    const parsed = extractJsonObject(raw);
+    if (parsed && typeof parsed.answer === 'string' && parsed.answer.trim()) {
+      const answer = cleanProse(parsed.answer, 4000);
+      return {
+        ok: true,
+        answer,
+        citations: extractInlineCitations(answer, parsed.citations),
+        actions: sanitizeActions(parsed.actions),
+        source
+      };
+    }
+    const metaParsed = parseCompanionOutput(raw, safeQuestion, safeLang);
+    if (metaParsed.text) {
+      return {
+        ok: true,
+        answer: metaParsed.text,
+        citations: extractInlineCitations(metaParsed.text, []),
+        actions: Array.isArray(metaParsed.meta?.actions) ? metaParsed.meta.actions : [],
+        source
+      };
+    }
+    return null;
+  };
+
+  let lastError = '';
+
+  // 1. Gemini multimodal cascade
+  if (env.GEMINI_API_KEY) {
+    const parts = buildStudyGeminiParts(safeSources, headerText);
+    for (const model of GEMINI_STUDY_MODELS) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+        const res = await fetchImpl(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{ role: 'user', parts }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              maxOutputTokens: 1800,
+              temperature: 0.3
+            }
+          }),
+          signal: AbortSignal.timeout ? AbortSignal.timeout(18000) : undefined
+        });
+        if (!res.ok) {
+          lastError = `gemini HTTP ${res.status}`;
+          continue;
+        }
+        const d = await res.json();
+        const raw = d?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+        const qa = raw ? parseQA(raw, `gemini:${model}`) : null;
+        if (qa) return qa;
+        lastError = 'gemini empty answer';
+      } catch (e) {
+        lastError = e?.message || 'gemini error';
+      }
+    }
+  }
+
+  // 2. Text-only fallback via Groq / OpenRouter
+  const textSources = safeSources.filter(s => s.kind === 'text');
+  if (textSources.length) {
+    const userText = buildStudyTextPrompt(textSources, headerText);
+    const fb = await callStudyJsonTextFallback({ system, userText, maxTokens: 1800, env, fetchImpl });
+    if (fb?.raw) {
+      const qa = parseQA(fb.raw, fb.source);
+      if (qa) return qa;
+      lastError = 'fallback empty answer';
+    }
+  }
+
+  return { ok: false, error: lastError || 'Study Q&A providers unavailable' };
+}
