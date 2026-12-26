@@ -38,6 +38,10 @@ import {
 import {
   defPrintable, syncPrintableFromState, applyPrintablePatch, renderPrintableA4HTML, triggerSinglePagePrint
 } from './printable.js';
+import {
+  APP_VERSION, NATIVE_VERSION_CODE, savePreUpdateBackup, notifyNativeAppReady,
+  checkForAppUpdate, downloadAndStageNativeOta
+} from './ota-updater.js';
 
 'use strict';
 
@@ -4352,6 +4356,13 @@ function openSettings() {
       <button type="button" class="btn soft sm" data-act="feedback">${ico('s-feedback')}${esc(tr('footerFeedback'))}</button>
       <button type="button" class="btn ghost sm" id="setOwnerBtn">${esc(tr('ownerTitle'))}</button>
     </div>
+    <div class="subtle-row" style="margin-top:12px">
+      <div style="min-width:0">
+        <b style="font-size:.9rem">${esc(tr('updateVersionLbl'))}</b>
+        <div class="tiny muted" dir="ltr">v${esc(APP_VERSION)}</div>
+      </div>
+      <button type="button" class="btn soft sm" id="setCheckUpdateBtn">${ico('s-sync')}${esc(tr('updateCheckBtn'))}</button>
+    </div>
     <div style="margin-top:10px;text-align:center">
       <a class="tiny-link" href="./privacy.html" target="_blank" rel="noopener noreferrer">${esc(L() === 'en' ? 'Privacy Policy & Data Deletion' : 'سياسة الخصوصية وحذف البيانات')}</a>
     </div>
@@ -4432,6 +4443,8 @@ function openSettings() {
     closeSheet(); renderTab(ui.tab);
   };
   $('#setOwnerBtn').onclick = openOwnerInsightsSheet;
+  const cuBtn = $('#setCheckUpdateBtn');
+  if (cuBtn) cuBtn.onclick = () => runUpdateCheck({ manual: true });
   const sib = $('#setInstallBtn');
   if (sib) sib.onclick = handleInstallClick;
   $('#setExport').onclick = () => {
@@ -4527,6 +4540,89 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && sheetState) closeSheet();
 });
 
+/* ============ Self-Hosted OTA & Seamless PWA Auto-Updater ============ */
+let pendingOtaApply = null;
+let swUpdateWaiting = null;
+let swRefreshing = false;
+
+function showUpdateBanner({ text, actionLabel, onAction }) {
+  if (typeof document === 'undefined') return;
+  let bar = document.getElementById('updateBanner');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'updateBanner';
+    bar.className = 'update-banner';
+    const appEl = document.getElementById('app');
+    if (appEl) appEl.prepend(bar);
+    else document.body.prepend(bar);
+  }
+  bar.innerHTML = `<span>${esc(text)}</span><div style="display:flex;gap:6px;flex:none"><button type="button" class="btn sm" id="updNowBtn">${esc(actionLabel)}</button><button type="button" class="icon-btn" id="updDismissBtn" style="width:30px;height:30px" aria-label="${esc(tr('close'))}">×</button></div>`;
+  const go = $('#updNowBtn');
+  if (go) go.onclick = onAction;
+  const dis = $('#updDismissBtn');
+  if (dis) dis.onclick = () => bar.remove();
+}
+
+async function runUpdateCheck({ manual = false } = {}) {
+  if (manual) toast(tr('updateChecking'));
+  // Web/PWA: also nudge Service Worker update check
+  if ('serviceWorker' in navigator) {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) await reg.update();
+    } catch { /* ignore */ }
+  }
+  const info = await checkForAppUpdate({
+    apiBase: getApiBase(),
+    currentVersion: APP_VERSION,
+    nativeVersionCode: NATIVE_VERSION_CODE,
+    onboarded: Boolean(S.onboarded) || manual
+  });
+  if (info.status === 'ota-available') {
+    if (isNativeApp()) {
+      const staged = await downloadAndStageNativeOta(info, {
+        state: S,
+        syncPushFn: (st) => syncPush(st, getApiBase())
+      });
+      if (staged.ok) {
+        pendingOtaApply = staged.applyNow;
+        showUpdateBanner({
+          text: tr('updateReadyBanner', { v: info.version }),
+          actionLabel: tr('updateNowBtn'),
+          onAction: async () => {
+            savePreUpdateBackup(S, APP_VERSION);
+            try { await syncPush(S, getApiBase()); } catch { /* offline safe */ }
+            if (pendingOtaApply) await pendingOtaApply();
+          }
+        });
+        return;
+      }
+    } else {
+      showUpdateBanner({
+        text: tr('updateReadyBanner', { v: info.version }),
+        actionLabel: tr('updateNowBtn'),
+        onAction: async () => {
+          savePreUpdateBackup(S, APP_VERSION);
+          try { await syncPush(S, getApiBase()); } catch { /* offline safe */ }
+          if (swUpdateWaiting) swUpdateWaiting.postMessage({ type: 'SKIP_WAITING' });
+          else location.reload();
+        }
+      });
+      return;
+    }
+  } else if (info.status === 'native-update-required' && isNativeApp()) {
+    showUpdateBanner({
+      text: tr('updateNativeBanner', { v: info.version }),
+      actionLabel: tr('updateDownloadBtn'),
+      onAction: () => { window.open(info.releaseUrl, '_blank', 'noopener,noreferrer'); }
+    });
+    return;
+  }
+  if (manual) {
+    toast(tr('updateLatest', { v: APP_VERSION }));
+  }
+}
+
 /* ============ Clock, Reminders & Startup ============ */
 function tickAll() {
   renderClock(); renderLeft();
@@ -4572,10 +4668,42 @@ async function init() {
 
   showTab('today');
   checkBadges(true);
+  // Tell CapacitorUpdater that this bundle booted cleanly (prevents rollback!)
+  notifyNativeAppReady();
   setInterval(tickAll, 1000);
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            swUpdateWaiting = nw;
+            showUpdateBanner({
+              text: tr('updateReadyBanner', { v: APP_VERSION }),
+              actionLabel: tr('updateNowBtn'),
+              onAction: async () => {
+                savePreUpdateBackup(S, APP_VERSION);
+                try { await syncPush(S, getApiBase()); } catch { /* offline safe */ }
+                nw.postMessage({ type: 'SKIP_WAITING' });
+              }
+            });
+          }
+        });
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          reg.update().catch(() => {});
+          if (S.onboarded) runUpdateCheck({ manual: false });
+        }
+      });
+    }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swRefreshing) return;
+      swRefreshing = true;
+      location.reload();
+    });
     navigator.serviceWorker.addEventListener('message', (ev) => {
       if (ev.data?.type === 'BLOOMDAY_OPEN') {
         if (ev.data.open === 'ai') openAiSheet('');
@@ -4601,6 +4729,7 @@ async function init() {
     setTimeout(openOnboard, 250);
   } else {
     flushPendingFeedback();
+    setTimeout(() => runUpdateCheck({ manual: false }), 2500);
     fetchUnderstanding(S.syncId, getApiBase()).then(u => {
       if (u.ok && u.understanding) { liveUnderstanding = u.understanding; if (ui.tab === 'today') renderMsg(); }
     });

@@ -3,6 +3,7 @@ mobile/node_modules/
 worker/.wrangler/
 /data/
 dist-android/
+public/ota/bloomday-web.zip
 *.sqlite
 *.sqlite-*
 *.db

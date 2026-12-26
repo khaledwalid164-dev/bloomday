@@ -1,1 +1,1 @@
-{ "name": "bloomday", "version": "5.0.0", "type": "module", "private": true, "scripts": { "start": "node server/dev-server.mjs", "test": "node --test test/bloomday.test.mjs" } }
+{ "name": "bloomday", "version": "5.1.0", "type": "module", "private": true, "scripts": { "start": "node server/dev-server.mjs", "test": "node --test test/bloomday.test.mjs", "build:ota": "node scripts/build-ota-bundle.mjs" } }

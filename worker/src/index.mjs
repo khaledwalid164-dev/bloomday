@@ -1305,6 +1305,39 @@ async function handleAdminFeedbackSummary(request, env) {
   });
 }
 
+async function handleOtaManifest(request, env) {
+  const noStore = { 'Cache-Control': 'no-store, max-age=0' };
+  const fallback = {
+    schema: 1,
+    version: '5.1.0',
+    minNativeVersionCode: 510,
+    bundleUrl: '',
+    sha256: '',
+    sizeBytes: 0,
+    fileCount: 0,
+    releaseUrl: 'https://github.com/khaledwalid164-dev/bloomday/releases/latest',
+    notes: {
+      ar: 'تحديث تلقائي آمن لـ BloomDay مع حفظ كامل لبياناتكِ ومزامنة فورية.',
+      en: 'Safe automatic BloomDay update with full data preservation and instant sync.'
+    }
+  };
+  if (env.OTA_MANIFEST_JSON) {
+    const parsed = parseJsonSafe(env.OTA_MANIFEST_JSON, null);
+    if (parsed && typeof parsed === 'object') return json(parsed, 200, noStore);
+  }
+  if (env.ASSETS && typeof env.ASSETS.fetch === 'function') {
+    try {
+      const origin = new URL(request.url).origin;
+      const assetRes = await env.ASSETS.fetch(new Request(`${origin}/ota/manifest.json`, { method: 'GET' }));
+      if (assetRes && assetRes.ok) {
+        const parsed = await assetRes.json().catch(() => null);
+        if (parsed && typeof parsed === 'object') return json(parsed, 200, noStore);
+      }
+    } catch { /* fallback below */ }
+  }
+  return json(fallback, 200, noStore);
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method === 'OPTIONS') {
@@ -1318,7 +1351,7 @@ export default {
         return json({
           ok: true,
           service: 'bloomday',
-          version: '5.0',
+          version: '5.1',
           db: Boolean(env.DB),
           pushConfigured: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
           telegramConfigured: Boolean(env.TELEGRAM_BOT_TOKEN),
@@ -1326,9 +1359,11 @@ export default {
           ttsConfigured: Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY),
           studyConfigured: Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY || env.OPENROUTER_API_KEY),
           notebookLmBridge: true,
+          otaConfigured: true,
           aiProviders: listConfiguredAiProviders(env)
         });
       }
+      if (request.method === 'GET' && pathname === '/api/ota/manifest') return await handleOtaManifest(request, env);
       if (request.method === 'GET' && pathname === '/api/weather') return await handleWeather(url);
       if (request.method === 'GET' && pathname === '/api/geocode') return await handleGeocode(url);
       if (request.method === 'POST' && pathname === '/api/sync/push') return await handleSyncPush(request, env);

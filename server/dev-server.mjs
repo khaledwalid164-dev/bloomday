@@ -194,6 +194,12 @@ export async function createBloomDayServer({
     VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY || vaultEnv.VAPID_PRIVATE_KEY || '',
     VAPID_SUBJECT: process.env.VAPID_SUBJECT || vaultEnv.VAPID_SUBJECT || 'mailto:bloomday@khaled.app',
     BLOOMDAY_ADMIN_TOKEN: adminToken || vaultEnv.BLOOMDAY_ADMIN_TOKEN || '',
+    OTA_MANIFEST_JSON: (() => {
+      try {
+        const mf = path.join(publicDir, 'ota', 'manifest.json');
+        return fs.existsSync(mf) ? fs.readFileSync(mf, 'utf8') : '';
+      } catch { return ''; }
+    })(),
     ...envOverrides
   };
 

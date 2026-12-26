@@ -14,7 +14,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Build & verify OTA web bundle
+        run: npm run build:ota
       - name: Run core & HTTP tests (19)
         run: npm test
-      - name: Run comprehensive deterministic suite (875)
+      - name: Run comprehensive deterministic suite (891+)
         run: node --test test/comprehensive-1000.test.mjs

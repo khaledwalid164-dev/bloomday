@@ -1,4 +1,4 @@
-# BloomDay · بلوم داي (v5.0)
+# BloomDay · بلوم داي (v5.1.0)
 
 [![CI](https://github.com/khaledwalid164-dev/bloomday/actions/workflows/ci.yml/badge.svg)](https://github.com/khaledwalid164-dev/bloomday/actions/workflows/ci.yml)
 [![Android Build](https://github.com/khaledwalid164-dev/bloomday/actions/workflows/build-android-apk.yml/badge.svg)](https://github.com/khaledwalid164-dev/bloomday/actions/workflows/build-android-apk.yml)
@@ -12,7 +12,11 @@
 
 ---
 
-## Key Features (v5.0)
+## Key Features (v5.1.0)
+- **Self-Hosted `$0` OTA Auto-Updates (Web + PWA + Android APK/AAB):**
+  - Web & PWA update automatically via network-first Service Worker (`bloomday-shell-v5.1.0`).
+  - Installed Android apps use `@capgo/capacitor-updater@lts-v7` in manual mode to download SHA-256-verified bundles from Cloudflare Static Assets (`/ota/bloomday-web.zip`), snapshot local state + flush cloud sync before applying, verify clean boot via `notifyAppReady()` (auto-rollback on crash), and notify users only when a native permission/SDK change needs a new APK/AAB.
+  - Future web/UI update command: `npm run build:ota` → `cd worker && npx wrangler deploy`.
 - **Light Pastel Default Identity (`#FCECEC`)** with optional Dark Mode, 14 custom watercolor WebP artworks, and real `flagcdn.com` flags.
 - **200 Countries & 1,007 Subdivisions:** Full official governorates/wilayas/provinces/states/districts for **Egypt (27)**, **Algeria (58)**, **Morocco (75)**, **Saudi Arabia (41)**, **India (47 covering 36/36)**, and **Bangladesh (64)**, plus live ticking clocks and Open-Meteo forecasts via edge proxies.
 - **Empathetic Agentic AI Companion (Female `Bloomie` / Male `Kareem`):**

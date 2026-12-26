@@ -213,3 +213,15 @@ The deployed Worker still runs the previous v3.0 code. All 9 fixes below are ver
 ### Guardrails & Android Status
 - **ZERO** changes to DPAPI vaults, Cloudflare secrets, D1 DDL schema migrations, OS permissions, or `C:\Users\khale\AI-Agent-Bridge`.
 - **Android Capacitor Sync:** `npx cap sync android` **OK** (`0.207s`, `@capacitor/local-notifications@7.0.7` & `@capacitor/push-notifications@7.0.7`); local JDK/Android SDK remains absent on this machine (cloud `$0` APK workflow ready at [.github/workflows/build-android-apk.yml](file:///E:/AI-Workspace/projects/bloomday/.github/workflows/build-android-apk.yml)).
+
+
+---
+
+## 8. BloomDay v5.1.0 — Self-Hosted `$0` OTA Auto-Update System (2026-12-26)
+
+- **Cloudflare Workers Version ID:** `bd7d05a8-166f-4824-a207-d6dd1a347fb2` (`199.24 KiB` / `44.81 KiB` gzip, `4 ms` startup)
+- **Live OTA Manifest:** `https://bloomday-api.khaledwalid164.workers.dev/api/ota/manifest` (`Cache-Control: no-store, max-age=0`)
+- **Live OTA Bundle:** `https://bloomday-api.khaledwalid164.workers.dev/ota/bloomday-web.zip` (`278,123` bytes, `33` files, `SHA-256: bd7fbd846d3c6092930cbfaa83dd6550f8076dffd80610fcd4f3e97d8c26e21d`, Python `zipfile.testzip() === None`, zero recursive `ota/` entries)
+- **Android Native Updater:** `@capgo/capacitor-updater@7.54.14` (`autoUpdate: false`, `resetWhenUpdate: false`, `versionCode 510`, `versionName "5.1.0"`, `targetSdk 36`, `ota/` excluded from APK assets)
+- **Zero-Data-Loss & Play Store Safety:** Pre-update `localStorage` snapshot (`bloomday.v2.pre_update_bak`) + best-effort `syncPush()` flush before staging/applying; HTTPS allowlist + 64-char SHA-256 verification; onboarding guard (`!S.onboarded` skipped for Play review safety); `notifyAppReady()` on clean boot for automatic crash rollback; WebView assets only (no native code execution).
+- **Updated Test Totals:** `19/19` (`bloomday.test.mjs`) + `891/891` (`comprehensive-1000.test.mjs`, incl. 16 new G8 OTA tests) = **`910 / 910 PASS`** (`0` fail, `0` skipped).

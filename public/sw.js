@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'bloomday-shell-v5.0.1';
+const CACHE_NAME = 'bloomday-shell-v5.1.0';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -28,6 +28,7 @@ const PRECACHE_URLS = [
   './js/weather.js',
   './js/study.js',
   './js/sync-and-ai.js',
+  './js/ota-updater.js',
   './js/wellness.js',
   './js/printable.js',
   './js/native-bridge.js',
@@ -51,6 +52,12 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -58,6 +65,12 @@ self.addEventListener('fetch', (event) => {
   try {
     url = new URL(req.url);
   } catch {
+    return;
+  }
+
+  // Never cache OTA manifest/bundles — always hit network directly!
+  if (url.pathname.startsWith('/ota/') || url.pathname === '/api/ota/manifest') {
+    event.respondWith(fetch(req, { cache: 'no-store' }));
     return;
   }
 
@@ -90,6 +103,23 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.origin !== self.location.origin) return;
+
+  // Network-first for HTML navigations so Web/PWA users immediately get new releases on refresh
+  const isNav = req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html';
+  if (isNav) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(req).then((cached) => {

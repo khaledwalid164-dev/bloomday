@@ -40,9 +40,14 @@ jobs:
         working-directory: mobile
         run: npm ci
 
-      - name: Sync bundled offline web assets into Android
+      - name: Build OTA Web Bundle (mirror asset for GitHub Release)
+        run: npm run build:ota
+
+      - name: Sync bundled offline web assets into Android (exclude recursive ota/)
         working-directory: mobile
-        run: npx cap sync android
+        run: |
+          npx cap sync android
+          rm -rf android/app/src/main/assets/public/ota
 
       - name: Decode Release Keystore (if configured in GitHub Secrets)
         id: signing
@@ -72,34 +77,37 @@ jobs:
       - name: Collect Release Artifacts
         run: |
           mkdir -p dist-android
-          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk dist-android/BloomDay-v5.0.0-installable.apk
-          cp mobile/android/app/build/outputs/bundle/release/app-release.aab dist-android/BloomDay-v5.0.0-playstore.aab
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk dist-android/BloomDay-v5.1.0-installable.apk
+          cp mobile/android/app/build/outputs/bundle/release/app-release.aab dist-android/BloomDay-v5.1.0-playstore.aab
+          cp public/ota/bloomday-web.zip dist-android/BloomDay-v5.1.0-ota-web.zip
+          cp public/ota/manifest.json dist-android/ota-manifest.json
           if [ -f mobile/android/app/build/outputs/apk/release/app-release.apk ]; then
-            cp mobile/android/app/build/outputs/apk/release/app-release.apk dist-android/BloomDay-v5.0.0-release-signed.apk
+            cp mobile/android/app/build/outputs/apk/release/app-release.apk dist-android/BloomDay-v5.1.0-release-signed.apk
           fi
           ls -lh dist-android
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: bloomday-android-v5.0.0
+          name: bloomday-android-v5.1.0
           path: dist-android/*
 
-      - name: Publish GitHub Release v5.0.0
+      - name: Publish GitHub Release v5.1.0
         env:
           GH_TOKEN: ${{ github.token }}
           IS_SIGNED: ${{ steps.signing.outputs.signed }}
         run: |
-          TAG="v5.0.0"
-          NOTES="BloomDay v5.0.0 Android release (API 36 / offline-first Capacitor wrapper).
+          TAG="v5.1.0"
+          NOTES="BloomDay v5.1.0 Android release (API 36 / offline-first Capacitor + self-hosted \$0 OTA Auto-Updater).
 
-          - **BloomDay-v5.0.0-installable.apk**: Ready to install directly on any Android phone (enable 'Install unknown apps').
-          - **BloomDay-v5.0.0-playstore.aab**: Google Play Store Android App Bundle (signed=${IS_SIGNED}). To produce a Play-signed AAB automatically, add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD in GitHub Repo Secrets.
+          - **BloomDay-v5.1.0-installable.apk**: Ready to install directly on any Android phone (includes automatic SHA-256 verified OTA updates + rollback!).
+          - **BloomDay-v5.1.0-playstore.aab**: Google Play Store Android App Bundle (signed=${IS_SIGNED}). Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD in GitHub Repo Secrets for automatic Play signing.
+          - **BloomDay-v5.1.0-ota-web.zip & ota-manifest.json**: Mirror of the self-hosted Cloudflare OTA bundle.
           - **Live Web / PWA**: https://bloomday-api.khaledwalid164.workers.dev
           - **Privacy Policy**: https://bloomday-api.khaledwalid164.workers.dev/privacy.html"
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist-android/* --clobber
           else
-            gh release create "$TAG" dist-android/* --title "BloomDay v5.0.0 — Android APK & Play Store AAB" --notes "$NOTES"
+            gh release create "$TAG" dist-android/* --title "BloomDay v5.1.0 — OTA Auto-Update, APK & Play Store AAB" --notes "$NOTES"
           fi
