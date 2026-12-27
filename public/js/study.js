@@ -1,11 +1,58 @@
 // BloomDay v5.0 Study Studio helpers:
-// Pure-JS DOCX ZIP extractor, file source preparation, binary stripping for cloud sync,
-// notebook sanitization, Google NotebookLM Markdown export & XSS-safe mind-map renderer.
+// Pure-JS DOCX ZIP extractor, chunked ingestion (via study-rag.js), binary stripping for cloud sync,
+// notebook sanitization (zero silent notebook drop!), Google NotebookLM Markdown export & XSS-safe mind-map renderer.
 // Zero external dependencies. 100% pure ESM & Node.js-safe (all browser globals guarded).
 
-export const MAX_STUDY_BYTES = 6 * 1024 * 1024;
-export const MAX_STUDY_SOURCES = 6;
-export const MAX_TEXT_CHARS_PER_SOURCE = 12000;
+import {
+  DEVICE_TIERS,
+  DEFAULT_DEVICE_TIER,
+  getDeviceTierConfig,
+  estimateDeviceTier,
+  FORMAT_CAPABILITY_MANIFEST,
+  getFormatCapability,
+  truncateWithMeta,
+  splitTextIntoChunks,
+  ingestTextInChunks,
+  ingestStreamInChunks,
+  buildSyncSafeSourceDescriptor,
+  normalizeSearchText,
+  tokenizeSearchText,
+  buildLocalBm25Index,
+  searchNotebookLocal,
+  validateGroundedCitations,
+  excerptMatchesSource,
+  scheduleCardReview,
+  buildStudyHabitProposal
+} from './study-rag.js';
+
+export {
+  DEVICE_TIERS,
+  DEFAULT_DEVICE_TIER,
+  getDeviceTierConfig,
+  estimateDeviceTier,
+  FORMAT_CAPABILITY_MANIFEST,
+  getFormatCapability,
+  truncateWithMeta,
+  splitTextIntoChunks,
+  ingestTextInChunks,
+  ingestStreamInChunks,
+  buildSyncSafeSourceDescriptor,
+  normalizeSearchText,
+  tokenizeSearchText,
+  buildLocalBm25Index,
+  searchNotebookLocal,
+  validateGroundedCitations,
+  excerptMatchesSource,
+  scheduleCardReview,
+  buildStudyHabitProposal
+};
+
+// Raised from legacy silent 6 MiB / 6 sources / 12,000 chars / 12 notebooks to Tier 1 safe limits.
+export const MAX_STUDY_BYTES = DEVICE_TIERS[1].maxBytes;
+export const MAX_STUDY_SOURCES = DEVICE_TIERS[1].maxSources;
+export const MAX_TEXT_CHARS_PER_SOURCE = DEVICE_TIERS[1].maxCharsPerSource;
+export const MAX_NOTEBOOKS = DEVICE_TIERS[1].maxNotebooks;
+
 export const ALLOWED_STUDY_MIMES = [
   'application/pdf',
   'image/jpeg',
@@ -14,11 +61,20 @@ export const ALLOWED_STUDY_MIMES = [
   'text/plain',
   'text/markdown',
   'text/csv',
+  'text/tab-separated-values',
   'application/json',
+  'application/rtf',
+  'text/rtf',
+  'text/html',
+  'image/svg+xml',
+  'application/x-tex',
+  'application/x-latex',
+  'text/x-tex',
+  'text/vtt',
+  'application/x-subrip',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 ];
 
-const MAX_NOTEBOOKS = 12;
 const MAX_PREVIEW_CHARS = 320;
 const MAX_ZIP_ENTRIES = 512;
 const MAX_UNCOMPRESSED_XML_BYTES = 20 * 1024 * 1024;
@@ -31,8 +87,25 @@ const DOMAIN_SET = new Set(VALID_STUDY_DOMAINS);
 const DIFFICULTY_SET = new Set(VALID_STUDY_DIFFICULTIES);
 const ALLOWED_MIME_SET = new Set(ALLOWED_STUDY_MIMES);
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-const TEXT_MIMES = new Set(['text/plain', 'text/markdown', 'text/csv', 'application/json', DOCX_MIME]);
 const IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const SANITIZED_MARKUP_MIMES = new Set(['text/html', 'image/svg+xml']);
+const TEXT_MIMES = new Set([
+  'text/plain',
+  'text/markdown',
+  'text/csv',
+  'text/tab-separated-values',
+  'application/json',
+  'application/rtf',
+  'text/rtf',
+  'text/html',
+  'image/svg+xml',
+  'application/x-tex',
+  'application/x-latex',
+  'text/x-tex',
+  'text/vtt',
+  'application/x-subrip',
+  DOCX_MIME
+]);
 const EXT_TO_MIME = {
   pdf: 'application/pdf',
   jpg: 'image/jpeg',
@@ -43,7 +116,16 @@ const EXT_TO_MIME = {
   md: 'text/markdown',
   markdown: 'text/markdown',
   csv: 'text/csv',
+  tsv: 'text/tab-separated-values',
   json: 'application/json',
+  rtf: 'application/rtf',
+  html: 'text/html',
+  htm: 'text/html',
+  svg: 'image/svg+xml',
+  tex: 'application/x-tex',
+  latex: 'application/x-latex',
+  vtt: 'text/vtt',
+  srt: 'application/x-subrip',
   docx: DOCX_MIME
 };
 
@@ -82,6 +164,33 @@ function cleanText(value, maxLen = 400) {
 
 function cleanOneLine(value, maxLen = 200) {
   return cleanText(value, maxLen * 2).replace(/\s+/g, ' ').trim().slice(0, maxLen);
+}
+
+function stripUnsafeControlChars(value) {
+  return String(value ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
+}
+
+function sanitizeMarkupToPlainText(raw, mimeType) {
+  let s = String(raw || '');
+  // Remove active script/style elements and XML comments before stripping tags
+  s = s
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<script\b[\s\S]*?<\/script\s*>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style\s*>/gi, ' ')
+    .replace(/<noscript\b[\s\S]*?<\/noscript\s*>/gi, ' ');
+  if (mimeType === 'image/svg+xml') {
+    s = s.replace(/<foreignObject\b[\s\S]*?<\/foreignObject\s*>/gi, ' ');
+  }
+  s = s
+    .replace(/<\/(?:p|div|li|tr|h[1-6]|br|section|article|title|desc)\s*>/gi, '\n')
+    .replace(/<br\b[^>]*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ');
+  return decodeXmlEntities(s)
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 function decodeUtf8(bytes) {
@@ -178,7 +287,6 @@ function findEntryViaLocalHeaders(bytes, view) {
     }
 
     if (hasDataDescriptor && compSize === 0) {
-      // Cannot skip reliably without central directory sizes
       return null;
     }
     const nextPos = dataStart + compSize;
@@ -223,7 +331,6 @@ function findEntryViaCentralDirectory(bytes, view) {
     }
   }
   if (pos < 0) {
-    // Fallback linear scan for central directory signature if EOCD is absent
     for (let i = 0; i + 46 <= bytes.length; i++) {
       if (readU32(view, i) === SIG_CENTRAL_DIR) {
         pos = i;
@@ -303,7 +410,6 @@ async function inflateRawBytes(compressed) {
       throw readRes.reason;
     } catch (err) {
       if (err && /safe size limit/i.test(String(err.message))) throw err;
-      // Fall through to Node zlib fallback if runtime lacks deflate-raw support
     }
   }
 
@@ -364,7 +470,6 @@ export async function extractDocxXmlText(arrayBuffer) {
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
-  // Scan local file headers first, then fall back to central directory
   let entry = findEntryViaLocalHeaders(bytes, view);
   if (!entry) {
     entry = findEntryViaCentralDirectory(bytes, view);
@@ -439,10 +544,21 @@ async function readFileAsText(file) {
   return String(await readFileWithReader(file, 'text') || '');
 }
 
-export function normalizeStudySource(raw) {
+function utf8Length(str) {
+  if (typeof TextEncoder === 'function') return new TextEncoder().encode(str).byteLength;
+  if (typeof globalThis.Buffer === 'function') return globalThis.Buffer.byteLength(str, 'utf8');
+  return str.length * 2;
+}
+
+export function normalizeStudySource(raw, options = {}) {
   if (!raw || typeof raw !== 'object') return null;
 
+  const tierCfg = getDeviceTierConfig(options.tier ?? raw.tier ?? DEFAULT_DEVICE_TIER);
+  const maxBytes = Number.isFinite(Number(options.maxBytes)) ? Math.floor(Number(options.maxBytes)) : tierCfg.maxBytes;
+  const maxChars = Number.isFinite(Number(options.maxChars)) ? Math.floor(Number(options.maxChars)) : tierCfg.maxCharsPerSource;
+
   let mimeType = String(raw.mimeType || '').trim().toLowerCase().split(';')[0];
+  if (mimeType === 'image/jpg') mimeType = 'image/jpeg';
   if (!mimeType) {
     if (raw.kind === 'pdf') mimeType = 'application/pdf';
     else if (raw.kind === 'image') return null;
@@ -465,20 +581,61 @@ export function normalizeStudySource(raw) {
 
   const id = cleanOneLine(raw.id, 80) || `src_${shortId()}`;
   const title = cleanOneLine(raw.title || raw.name, 140) || (kind === 'pdf' ? 'Document.pdf' : kind === 'image' ? 'Image' : 'Notes');
-  const text = kind === 'text' || raw.text ? cleanText(raw.text, MAX_TEXT_CHARS_PER_SOURCE) : '';
+  const capability = getFormatCapability(mimeType || title);
+
+  const rawTextInput = (kind === 'text' || raw.text)
+    ? (SANITIZED_MARKUP_MIMES.has(mimeType) ? sanitizeMarkupToPlainText(raw.text, mimeType) : String(raw.text || ''))
+    : '';
+  const cleanedRawText = rawTextInput.replace(/\u0000/g, '').trim();
+
+  let text = '';
+  let truncated = false;
+  let originalChars = 0;
+  let keptChars = 0;
+  let omittedChunks = 0;
+  let warningKey = null;
+  let checkpoints = [];
+  let coverage = null;
+
+  if (cleanedRawText) {
+    // Fast truncation + checkpoint/coverage pass without eager BM25 normalization on every ingest
+    const ing = ingestTextInChunks(cleanedRawText, {
+      sourceId: id,
+      sourceTitle: title,
+      version: String(raw.version || 'v1'),
+      tier: tierCfg.tier,
+      maxChars,
+      maxPages: Number.isFinite(Number(options.maxPages)) ? Math.floor(Number(options.maxPages)) : tierCfg.maxPages,
+      computeNormalized: false
+    });
+    text = ing.text;
+    truncated = ing.truncated;
+    originalChars = ing.originalChars;
+    keptChars = ing.keptChars;
+    omittedChunks = ing.omittedChunks;
+    warningKey = ing.warningKey;
+    checkpoints = ing.checkpoints;
+    coverage = ing.coverage;
+  }
+
   const dataBase64 = (kind === 'pdf' || kind === 'image') ? normalizeBase64(raw.dataBase64) : '';
 
   if (kind === 'text' && !text) return null;
   if ((kind === 'pdf' || kind === 'image') && !dataBase64 && !(kind === 'pdf' && text)) return null;
 
   const computedBytes = kind === 'text'
-    ? new TextEncoder().encode(text).byteLength
+    ? utf8Length(text)
     : (dataBase64 ? estimateBase64Bytes(dataBase64) : 0);
   const rawSize = Number(raw.sizeBytes);
   const sizeBytes = Number.isFinite(rawSize) && rawSize > 0 ? Math.round(rawSize) : computedBytes;
 
-  if ((kind === 'pdf' || kind === 'image') && sizeBytes > MAX_STUDY_BYTES) return null;
-  if (dataBase64 && estimateBase64Bytes(dataBase64) > MAX_STUDY_BYTES) return null;
+  if ((kind === 'pdf' || kind === 'image') && sizeBytes > maxBytes) return null;
+  if (dataBase64 && estimateBase64Bytes(dataBase64) > maxBytes) return null;
+
+  const hasBinaryLocal = Boolean(raw.hasBinaryLocal || dataBase64 || raw.binaryRef || kind === 'pdf' || kind === 'image');
+  const binaryRef = typeof raw.binaryRef === 'string' && raw.binaryRef.trim()
+    ? raw.binaryRef.trim().slice(0, 160)
+    : (hasBinaryLocal ? `local://${id}` : null);
 
   return {
     id,
@@ -487,22 +644,44 @@ export function normalizeStudySource(raw) {
     text,
     mimeType,
     dataBase64,
-    sizeBytes
+    sizeBytes,
+    truncated,
+    originalChars,
+    keptChars,
+    omittedChunks,
+    warningKey,
+    hasBinaryLocal,
+    binaryRef,
+    capabilityMode: capability.mode,
+    checkpoints,
+    ...(coverage ? { coverage } : {})
   };
 }
 
-export async function prepareStudySourceFromFile(file) {
+export async function prepareStudySourceFromFile(file, options = {}) {
   try {
     if (!file || typeof file !== 'object') {
-      return { ok: false, error: 'Missing file' };
+      return { ok: false, error: 'Missing file', capability: getFormatCapability('') };
     }
+    const tierCfg = getDeviceTierConfig(options.tier ?? DEFAULT_DEVICE_TIER);
+    const maxBytes = Number.isFinite(Number(options.maxBytes)) ? Math.floor(Number(options.maxBytes)) : tierCfg.maxBytes;
     const mimeType = inferMimeFromFile(file);
+    const capability = getFormatCapability(mimeType || file.name || '');
+
     if (!mimeType || !ALLOWED_MIME_SET.has(mimeType)) {
-      return { ok: false, error: `Unsupported file type: ${mimeType || file.name || 'unknown'}` };
+      return {
+        ok: false,
+        error: `Unsupported file type: ${mimeType || file.name || 'unknown'} (${capability.reason})`,
+        capability
+      };
     }
     const fileSize = Number(file.size || 0);
-    if (fileSize > MAX_STUDY_BYTES) {
-      return { ok: false, error: `File exceeds maximum size of ${Math.round(MAX_STUDY_BYTES / (1024 * 1024))} MB` };
+    if (fileSize > maxBytes) {
+      return {
+        ok: false,
+        error: `File exceeds maximum size of ${Math.round(maxBytes / (1024 * 1024))} MB`,
+        capability
+      };
     }
 
     const title = cleanOneLine(file.name, 140) || 'Study source';
@@ -511,10 +690,14 @@ export async function prepareStudySourceFromFile(file) {
       const buf = await readFileAsArrayBuffer(file);
       const bytes = toUint8Array(buf);
       if (!bytes || !bytes.byteLength) {
-        return { ok: false, error: 'File is empty' };
+        return { ok: false, error: 'File is empty', capability };
       }
-      if (bytes.byteLength > MAX_STUDY_BYTES) {
-        return { ok: false, error: `File exceeds maximum size of ${Math.round(MAX_STUDY_BYTES / (1024 * 1024))} MB` };
+      if (bytes.byteLength > maxBytes) {
+        return {
+          ok: false,
+          error: `File exceeds maximum size of ${Math.round(maxBytes / (1024 * 1024))} MB`,
+          capability
+        };
       }
       const source = normalizeStudySource({
         id: `src_${shortId()}`,
@@ -523,17 +706,18 @@ export async function prepareStudySourceFromFile(file) {
         mimeType,
         text: '',
         dataBase64: bytesToBase64(bytes),
-        sizeBytes: bytes.byteLength
-      });
-      if (!source) return { ok: false, error: 'Could not normalize binary source' };
-      return { ok: true, source };
+        sizeBytes: bytes.byteLength,
+        tier: tierCfg.tier
+      }, { tier: tierCfg.tier, maxBytes });
+      if (!source) return { ok: false, error: 'Could not normalize binary source', capability };
+      return { ok: true, source, capability };
     }
 
     if (mimeType === DOCX_MIME) {
       const buf = await readFileAsArrayBuffer(file);
       const extracted = await extractDocxXmlText(buf);
       if (!extracted || !extracted.trim()) {
-        return { ok: false, error: 'No readable text found inside DOCX file' };
+        return { ok: false, error: 'No readable text found inside DOCX file', capability };
       }
       const source = normalizeStudySource({
         id: `src_${shortId()}`,
@@ -542,15 +726,16 @@ export async function prepareStudySourceFromFile(file) {
         mimeType: DOCX_MIME,
         text: extracted,
         dataBase64: '',
-        sizeBytes: fileSize || new TextEncoder().encode(extracted).byteLength
-      });
-      if (!source) return { ok: false, error: 'Could not normalize DOCX source' };
-      return { ok: true, source };
+        sizeBytes: fileSize || utf8Length(extracted),
+        tier: tierCfg.tier
+      }, { tier: tierCfg.tier, maxBytes });
+      if (!source) return { ok: false, error: 'Could not normalize DOCX source', capability };
+      return { ok: true, source, capability };
     }
 
     const content = await readFileAsText(file);
     if (!content || !content.trim()) {
-      return { ok: false, error: 'Text file is empty' };
+      return { ok: false, error: 'Text file is empty', capability };
     }
     const source = normalizeStudySource({
       id: `src_${shortId()}`,
@@ -559,34 +744,52 @@ export async function prepareStudySourceFromFile(file) {
       mimeType,
       text: content,
       dataBase64: '',
-      sizeBytes: fileSize || new TextEncoder().encode(content).byteLength
-    });
-    if (!source) return { ok: false, error: 'Could not normalize text source' };
-    return { ok: true, source };
+      sizeBytes: fileSize || utf8Length(content),
+      tier: tierCfg.tier
+    }, { tier: tierCfg.tier, maxBytes });
+    if (!source) return { ok: false, error: 'Could not normalize text source', capability };
+    return { ok: true, source, capability };
   } catch (err) {
     return { ok: false, error: err?.message || 'Failed to prepare study file' };
   }
 }
 
-export function stripBinaryFromSources(sources) {
+/**
+ * Strips raw binary blobs (`dataBase64`) for cloud sync payloads while preserving
+ * local binary metadata references and explicit preview truncation metadata.
+ * Never silently drops sources beyond legacy caps.
+ */
+export function stripBinaryFromSources(sources, options = {}) {
   if (!Array.isArray(sources)) return [];
+  const previewLimit = Number.isFinite(Number(options.previewChars)) && Number(options.previewChars) >= 0
+    ? Math.floor(Number(options.previewChars))
+    : MAX_PREVIEW_CHARS;
   const out = [];
-  for (const s of sources.slice(0, MAX_STUDY_SOURCES)) {
+  for (const s of sources) {
     if (!s || typeof s !== 'object') continue;
-    const id = cleanOneLine(s.id, 80) || `src_${shortId()}`;
-    const title = cleanOneLine(s.title || s.name, 140) || 'Source';
-    const mimeType = String(s.mimeType || 'text/plain').trim().toLowerCase().slice(0, 100);
-    const kind = (s.kind === 'pdf' || s.kind === 'image' || s.kind === 'text')
-      ? s.kind
-      : (mimeType === 'application/pdf' ? 'pdf' : IMAGE_MIMES.has(mimeType) ? 'image' : 'text');
-    const sizeBytes = Number.isFinite(Number(s.sizeBytes)) && Number(s.sizeBytes) >= 0 ? Math.round(Number(s.sizeBytes)) : 0;
-    const rawPreview = typeof s.text === 'string' && s.text.trim()
-      ? s.text
-      : (typeof s.textPreview === 'string' ? s.textPreview : '');
-    const textPreview = cleanText(rawPreview, MAX_PREVIEW_CHARS);
-    out.push({ id, title, kind, mimeType, sizeBytes, textPreview });
+    const desc = buildSyncSafeSourceDescriptor(s, { previewChars: previewLimit });
+    // Ensure cleanTitle / cleanOneLine parity
+    desc.id = cleanOneLine(desc.id, 80) || `src_${shortId()}`;
+    desc.title = cleanOneLine(desc.title, 140) || 'Source';
+    out.push(desc);
   }
   return out;
+}
+
+export function checkNotebookCapacity(list, maxNotebooks = MAX_NOTEBOOKS) {
+  const count = Array.isArray(list) ? list.length : 0;
+  const limit = Number.isFinite(Number(maxNotebooks)) && Number(maxNotebooks) > 0
+    ? Math.floor(Number(maxNotebooks))
+    : MAX_NOTEBOOKS;
+  const overLimit = count > limit;
+  return {
+    count,
+    maxNotebooks: limit,
+    overLimit,
+    excessCount: overLimit ? count - limit : 0,
+    droppedCount: 0,
+    warningKey: overLimit ? 'study_notebook_capacity_warning' : null
+  };
 }
 
 function sanitizeMindMap(raw) {
@@ -617,6 +820,23 @@ function sanitizeMindMap(raw) {
 
   if (!root && !branches.length) return null;
   return { root: root || 'Study Map', branches };
+}
+
+function sanitizeFlashcard(card) {
+  if (!card || typeof card !== 'object') return null;
+  const front = cleanText(card.front ?? card.q ?? card.question, 300);
+  const back = cleanText(card.back ?? card.a ?? card.answer, 600);
+  if (!front || !back) return null;
+  const out = { front, back };
+  // Preserve optional SM-2 review fields if already scheduled
+  if (Number.isInteger(card.repetitions) && card.repetitions >= 0) out.repetitions = card.repetitions;
+  if (Number.isFinite(card.intervalDays) && card.intervalDays >= 0) out.intervalDays = Math.round(card.intervalDays);
+  if (Number.isFinite(card.easeFactor) && card.easeFactor >= 1.3) out.easeFactor = card.easeFactor;
+  if (Number.isInteger(card.lapses) && card.lapses >= 0) out.lapses = card.lapses;
+  if (typeof card.dueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(card.dueDate)) out.dueDate = card.dueDate;
+  if (typeof card.lastReviewed === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(card.lastReviewed)) out.lastReviewed = card.lastReviewed;
+  if (card.state === 'review' || card.state === 'relearning') out.state = card.state;
+  return out;
 }
 
 function sanitizeAnalysis(raw) {
@@ -655,13 +875,7 @@ function sanitizeAnalysis(raw) {
 
   const flashcards = (Array.isArray(raw.flashcards) ? raw.flashcards : [])
     .slice(0, 24)
-    .map((card) => {
-      if (!card || typeof card !== 'object') return null;
-      const front = cleanText(card.front ?? card.q ?? card.question, 300);
-      const back = cleanText(card.back ?? card.a ?? card.answer, 600);
-      if (!front || !back) return null;
-      return { front, back };
-    })
+    .map(sanitizeFlashcard)
     .filter(Boolean);
 
   const quiz = (Array.isArray(raw.quiz) ? raw.quiz : [])
@@ -766,7 +980,12 @@ export function createStudyNotebook({ id, title, goal, sources, analysis, classi
   };
 }
 
-export function sanitizeStudyNotebooks(list) {
+/**
+ * Sanitizes and deduplicates study notebooks by id (keeping newest updatedAt).
+ * NEVER silently slices/drops older notebooks (fixes BD-36); callers receive an explicit
+ * capacity warning via `onCapacityWarning`, non-enumerable `__capacity`, or `sanitizeStudyNotebooksWithMeta`.
+ */
+export function sanitizeStudyNotebooks(list, options = {}) {
   if (!Array.isArray(list)) return [];
   const byId = new Map();
   for (const item of list) {
@@ -777,9 +996,35 @@ export function sanitizeStudyNotebooks(list) {
       byId.set(nb.id, nb);
     }
   }
-  return Array.from(byId.values())
-    .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0))
-    .slice(0, MAX_NOTEBOOKS);
+  const sorted = Array.from(byId.values())
+    .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+
+  const maxNotebooks = Number.isFinite(Number(options.maxNotebooks)) && Number(options.maxNotebooks) > 0
+    ? Math.floor(Number(options.maxNotebooks))
+    : MAX_NOTEBOOKS;
+  const capacity = checkNotebookCapacity(sorted, maxNotebooks);
+  if (capacity.overLimit) {
+    if (typeof options.onCapacityWarning === 'function') {
+      options.onCapacityWarning(capacity);
+    }
+    try {
+      Object.defineProperty(sorted, '__capacity', {
+        value: capacity,
+        enumerable: false,
+        configurable: true
+      });
+    } catch { /* ignore */ }
+  }
+  return sorted;
+}
+
+export function sanitizeStudyNotebooksWithMeta(list, options = {}) {
+  const maxNotebooks = Number.isFinite(Number(options.maxNotebooks)) && Number(options.maxNotebooks) > 0
+    ? Math.floor(Number(options.maxNotebooks))
+    : MAX_NOTEBOOKS;
+  const notebooks = sanitizeStudyNotebooks(list, { ...options, maxNotebooks });
+  const capacity = checkNotebookCapacity(notebooks, maxNotebooks);
+  return { notebooks, ...capacity };
 }
 
 function escapeMdCell(value) {
@@ -816,16 +1061,33 @@ export function buildNotebookLmExportMarkdown(notebook, lang = 'ar') {
   lines.push(`## ${isAr ? '1. المصادر ومقتطفات النصوص' : '1. Sources & Extracted Excerpts'}`);
   if (nb.sources.length) {
     nb.sources.forEach((src, i) => {
+      const origSrc = notebook?.sources?.[i];
       const sizeKb = src.sizeBytes ? `${Math.max(1, Math.round(src.sizeBytes / 1024))} KB` : '';
       const meta = [src.kind.toUpperCase(), src.mimeType, sizeKb].filter(Boolean).join(' · ');
       lines.push(`### ${i + 1}. ${src.title} (${meta})`);
-      const body = String(notebook?.sources?.[i]?.text || src.textPreview || '')
-        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
-        .trim();
-      if (body) {
-        lines.push('', body.slice(0, MAX_TEXT_CHARS_PER_SOURCE), '');
+      const rawBody = stripUnsafeControlChars(origSrc?.text || src.textPreview || '').trim();
+      if (rawBody) {
+        const exportMeta = truncateWithMeta(rawBody, MAX_TEXT_CHARS_PER_SOURCE, { warningKey: 'study_export_truncated' });
+        lines.push('', exportMeta.text, '');
+        if (exportMeta.truncated || origSrc?.truncated) {
+          const origChars = Math.max(exportMeta.originalChars, Number(origSrc?.originalChars) || 0);
+          const keptChars = exportMeta.keptChars;
+          lines.push(
+            isAr
+              ? `> _تنبيه بتر صريح: تم تضمين ${keptChars} من أصل ${origChars} محرفًا._`
+              : `> _Explicit truncation notice: included ${keptChars} of ${origChars} characters._`,
+            ''
+          );
+        }
       } else {
-        lines.push('', isAr ? '_ملف مرفق — تم تحليله وإخفاء البيانات الثنائية لتصدير Markdown خفيف._' : '_Attached binary file — analyzed; raw bytes omitted for clean Markdown export._', '');
+        const localNote = src.capabilityMode === 'needs_native_ocr'
+          ? (isAr
+            ? '_ملف صورة — بياناته محفوظة محليًا؛ استخراج النص يحتاج محرك OCR محلي (لم يُدَّع OCR تلقائي)._'
+            : '_Image source — metadata preserved locally; text extraction requires a native OCR engine (no fake OCR)._')
+          : (isAr
+            ? '_ملف مرفق — تم حفظ بياناته محليًا وإخفاء البيانات الثنائية لتصدير Markdown خفيف._'
+            : '_Attached binary file — metadata preserved locally; raw bytes omitted for clean Markdown export._');
+        lines.push('', localNote, '');
       }
     });
   } else {

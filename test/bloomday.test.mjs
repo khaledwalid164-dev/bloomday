@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import { flagOf, flagUrl, flagImgHTML, COUNTRIES, getSortedCountries, findCountry } from '../public/data/countries.js';
@@ -159,10 +160,17 @@ test('sync-and-ai.js enforces deletion tombstones across merge and excludes dele
   assert.ok(ctxStr.includes('I love quiet mornings'));
   assert.equal('cycle' in ctxOff, false);
 
-  // When cycleEnabled === true, cycle IS included
+  // When cycleEnabled === true WITHOUT explicit AI consent (BD-22), cycle MUST remain excluded
   merged.wellness.cycleEnabled = true;
-  const ctxOn = buildAiContext(merged, null, { todayKey: '2026-12-26', hour: 9, cycle: { day: 5, phase: 'menstrual', phaseLabel: 'Menstrual', tip: 'Rest gently' } });
+  const ctxOnUnconsented = buildAiContext(merged, null, { todayKey: '2026-12-26', hour: 9, cycle: { day: 5, phase: 'menstrual', phaseLabel: 'Menstrual', tip: 'Rest gently' } });
+  assert.equal('cycle' in ctxOnUnconsented, false);
+
+  // When cycleEnabled === true WITH explicit consent ({ shareCycle: true } or shareCycleWithAi: true), cycle IS included
+  const ctxOn = buildAiContext(merged, null, { todayKey: '2026-12-26', hour: 9, cycle: { day: 5, phase: 'menstrual', phaseLabel: 'Menstrual', tip: 'Rest gently' } }, { shareCycle: true });
   assert.equal(ctxOn.cycle.day, 5);
+  merged.wellness.shareCycleWithAi = true;
+  const ctxOnPref = buildAiContext(merged, null, { todayKey: '2026-12-26', hour: 9, cycle: { day: 5, phase: 'menstrual', phaseLabel: 'Menstrual', tip: 'Rest gently' } });
+  assert.equal(ctxOnPref.cycle.day, 5);
 
   // Clear all AI data tombstones everything
   clearAllAiData(merged);
@@ -231,7 +239,9 @@ test('classifier.mjs classifies AR/EN feedback accurately and hashes Sync IDs wi
 });
 
 test('End-to-end HTTP server: static assets, hashed sync push/pull, AI fallback, feedback classification & fail-closed admin summary', async () => {
-  const tmpDb = path.join('E:/AI-Workspace/projects/bloomday/data', `test-${Date.now()}.sqlite`);
+  const tmpDbDir = path.join(os.tmpdir(), 'bloomday-test-sqlite');
+  fs.mkdirSync(tmpDbDir, { recursive: true });
+  const tmpDb = path.join(tmpDbDir, `test-${Date.now()}.sqlite`);
   const adminToken = 'test-owner-token-12345';
   const srv = await createBloomDayServer({
     dbPath: tmpDb, adminToken, port: 0, host: '127.0.0.1',
@@ -319,7 +329,7 @@ test('webpush.mjs performs RFC 8291 encrypt/decrypt round-trip and ES256 VAPID J
   assert.equal(b64urlDecode(vapid.publicKeyB64Url).length, 65);
   const jwt = await signVapidJwt({
     audience: 'https://fcm.googleapis.com',
-    subject: 'mailto:bloomday@khaled.app',
+    subject: 'mailto:khaledwalid164@gmail.com',
     privateKeyJwk: vapid.privateKeyJwk,
     ttlSeconds: 3600
   });
@@ -389,7 +399,9 @@ test('ai-engine.mjs validates FreeLLMAPI URLs strictly and strips companion meta
 });
 
 test('v3 HTTP routes: understanding learning, permanent forget, push subscription, quiet hours & deduped nudge dispatch', async () => {
-  const tmpDb = path.join('E:/AI-Workspace/projects/bloomday/data', `test-v3-${Date.now()}.sqlite`);
+  const tmpDbDir = path.join(os.tmpdir(), 'bloomday-test-sqlite');
+  fs.mkdirSync(tmpDbDir, { recursive: true });
+  const tmpDb = path.join(tmpDbDir, `test-v3-${Date.now()}.sqlite`);
   const vapid = await generateVapidKeyPair();
   const srv = await createBloomDayServer({
     dbPath: tmpDb,
@@ -407,7 +419,7 @@ test('v3 HTTP routes: understanding learning, permanent forget, push subscriptio
     const syncId = generateSyncId();
     // 1. Health & VAPID key
     const health = await fetch(`${srv.url}/api/health`).then(r => r.json());
-    assert.equal(health.version, '5.2');
+    assert.equal(health.version, '6.0');
     assert.equal(health.otaConfigured, true);
     assert.equal(typeof health.voiceConfigured, 'boolean');
     assert.equal(health.pushConfigured, true);
@@ -631,12 +643,22 @@ test('v3.2 weather.js hero mood + proxy-first fetchWeather/searchCities with Ope
     return new Response('', { status: 404 });
   };
   try {
-    const w = await fetchWeather(30.04, 31.23, 'Africa/Cairo', 'https://bloomday.test');
+    // BD-39: default local-only / unconsented calls MUST make 0 outbound network requests
+    await assert.rejects(
+      () => fetchWeather(30.04, 31.23, 'Africa/Cairo', 'https://bloomday.test'),
+      (err) => err && err.code === 'WEATHER_LOCAL_ONLY'
+    );
+    const localCities = await searchCities('Tanta', 'EG', 'en', 'https://bloomday.test');
+    assert.deepEqual(localCities, []);
+    assert.equal(calls.length, 0);
+
+    // Explicitly opted-in, non-local-only calls use proxy-first then Open-Meteo fallback
+    const w = await fetchWeather(30.04, 31.23, 'Africa/Cairo', 'https://bloomday.test', { optedIn: true, localOnly: false });
     assert.equal(w.current.temp, 24);
     assert.equal(w.current.humidity, 48);
     assert.ok(calls[0].startsWith('https://bloomday.test/api/weather'));
 
-    const cities = await searchCities('Tanta', 'EG', 'en', 'https://bloomday.test');
+    const cities = await searchCities('Tanta', 'EG', 'en', 'https://bloomday.test', { optedIn: true, localOnly: false });
     assert.equal(cities.length, 1);
     assert.equal(cities[0].name, 'Tanta');
     assert.ok(calls.some(u => u.startsWith('https://bloomday.test/api/geocode')));
@@ -646,18 +668,19 @@ test('v3.2 weather.js hero mood + proxy-first fetchWeather/searchCities with Ope
   }
 });
 
-test('v3.2 Worker routes: /api/health v4.0, /api/weather & /api/geocode validation, caching & CORS', async () => {
+test('v3.2 Worker routes: /api/health v6.0, /api/weather & /api/geocode validation, caching & CORS', async () => {
   const healthRes = await worker.fetch(new Request('https://bloomday.test/api/health'), {}, { waitUntil() {} });
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
-  assert.equal(health.version, '5.2');
+  assert.equal(health.version, '6.0');
   assert.equal(health.otaConfigured, true);
   assert.equal(typeof health.voiceConfigured, 'boolean');
 
-  assert.equal((await worker.fetch(new Request('https://bloomday.test/api/weather'), {}, {})).status, 400);
-  assert.equal((await worker.fetch(new Request('https://bloomday.test/api/weather?lat=999&lon=31'), {}, {})).status, 400);
-  assert.equal((await worker.fetch(new Request('https://bloomday.test/api/weather?lat=30&lon=abc'), {}, {})).status, 400);
-  assert.equal((await worker.fetch(new Request('https://bloomday.test/api/geocode?q=a'), {}, {})).status, 400);
+  const extEnv = { BLOOM_LOCAL_ONLY: 'false', BLOOM_EXTERNAL_MEDIA: 'true' };
+  assert.equal((await worker.fetch(new Request('https://bloomday.test/api/weather'), extEnv, {})).status, 400);
+  assert.equal((await worker.fetch(new Request('https://bloomday.test/api/weather?lat=999&lon=31'), extEnv, {})).status, 400);
+  assert.equal((await worker.fetch(new Request('https://bloomday.test/api/weather?lat=30&lon=abc'), extEnv, {})).status, 400);
+  assert.equal((await worker.fetch(new Request('https://bloomday.test/api/geocode?q=a'), extEnv, {})).status, 400);
 
   const origFetch = globalThis.fetch;
   globalThis.fetch = async (url) => {
@@ -681,7 +704,11 @@ test('v3.2 Worker routes: /api/health v4.0, /api/weather & /api/geocode validati
     return new Response('', { status: 500 });
   };
   try {
-    const wRes = await worker.fetch(new Request('https://bloomday.test/api/weather?lat=30.04&lon=31.23&tz=auto'), {}, {});
+    // Fail-closed default: unflagged env ({}) blocks external weather/geocode with 403
+    assert.equal((await worker.fetch(new Request('https://bloomday.test/api/weather?lat=30.04&lon=31.23&tz=auto'), {}, {})).status, 403);
+    assert.equal((await worker.fetch(new Request('https://bloomday.test/api/geocode?q=Cairo&cc=EG&lang=en'), {}, {})).status, 403);
+
+    const wRes = await worker.fetch(new Request('https://bloomday.test/api/weather?lat=30.04&lon=31.23&tz=auto'), extEnv, {});
     assert.equal(wRes.status, 200);
     assert.equal(wRes.headers.get('Cache-Control'), 'public, max-age=600');
     assert.equal(wRes.headers.get('Access-Control-Allow-Origin'), '*');
@@ -692,7 +719,7 @@ test('v3.2 Worker routes: /api/health v4.0, /api/weather & /api/geocode validati
     assert.equal(wJson.hourly.length, 1);
     assert.equal(wJson.daily.length, 1);
 
-    const gRes = await worker.fetch(new Request('https://bloomday.test/api/geocode?q=Cairo&cc=EG&lang=en'), {}, {});
+    const gRes = await worker.fetch(new Request('https://bloomday.test/api/geocode?q=Cairo&cc=EG&lang=en'), extEnv, {});
     assert.equal(gRes.status, 200);
     assert.equal(gRes.headers.get('Cache-Control'), 'public, max-age=3600');
     assert.equal(gRes.headers.get('Access-Control-Allow-Origin'), '*');
@@ -702,8 +729,8 @@ test('v3.2 Worker routes: /api/health v4.0, /api/weather & /api/geocode validati
     assert.equal(gJson.results[0].countryCode, 'EG');
 
     globalThis.fetch = async () => new Response('', { status: 503 });
-    assert.equal((await worker.fetch(new Request('https://bloomday.test/api/weather?lat=30.04&lon=31.23'), {}, {})).status, 502);
-    assert.equal((await worker.fetch(new Request('https://bloomday.test/api/geocode?q=Cairo'), {}, {})).status, 502);
+    assert.equal((await worker.fetch(new Request('https://bloomday.test/api/weather?lat=30.04&lon=31.23'), extEnv, {})).status, 502);
+    assert.equal((await worker.fetch(new Request('https://bloomday.test/api/geocode?q=Cairo'), extEnv, {})).status, 502);
   } finally {
     globalThis.fetch = origFetch;
   }
@@ -772,13 +799,29 @@ test('v4.0 POST /api/transcribe returns 400 on empty audio and 200 on mocked Gro
     return new Response('', { status: 404 });
   };
   try {
+    // Fail-closed default: unflagged env blocks cloud transcription
+    const unflaggedForm = new FormData();
+    unflaggedForm.append('file', new Blob([new Uint8Array([1, 2, 3, 4, 5])], { type: 'audio/webm' }), 'voice.webm');
+    const blockedRes = await worker.fetch(
+      new Request('https://bloomday.test/api/transcribe', { method: 'POST', body: unflaggedForm }),
+      { GROQ_API_KEY: 'gsk-test-mock' },
+      { waitUntil() {} }
+    );
+    assert.equal(blockedRes.status, 502);
+
     const form = new FormData();
     form.append('file', new Blob([new Uint8Array([1, 2, 3, 4, 5])], { type: 'audio/webm' }), 'voice.webm');
     form.append('lang', 'ar');
     form.append('dialect', 'ar-EG');
     const okRes = await worker.fetch(
       new Request('https://bloomday.test/api/transcribe', { method: 'POST', body: form }),
-      { GROQ_API_KEY: 'gsk-test-mock' },
+      {
+        GROQ_API_KEY: 'gsk-test-mock',
+        BLOOM_LOCAL_ONLY: 'false',
+        BLOOM_AI_CLOUD: 'true',
+        BLOOM_DATA_CLASS: 'public',
+        BLOOM_AUDIENCE_AGE: 'adult_18_plus'
+      },
       { waitUntil() {} }
     );
     assert.equal(okRes.status, 200);

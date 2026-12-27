@@ -1,5 +1,18 @@
 // Bilingual i18n, NLP goal parser (AR + EN merged), feelings lexicon, badges, rituals & dynamic-TZ date helpers.
 // 100% Node.js-safe (zero top-level window/document access).
+import {
+  normalizeNumbers,
+  normText,
+  splitInputClauses,
+  categorizeText,
+  detectDialect,
+  parseSmartTask,
+  parseQuickInput,
+  detectMood,
+  readFeelingsSafe
+} from './quantity-parser.js';
+
+export { normalizeNumbers, detectDialect, parseSmartTask, parseQuickInput, detectMood };
 
 export const T = {
   ar: {
@@ -59,32 +72,32 @@ export const T = {
     obCycleOptTitle: 'ميزة إضافية: متتبع الدورة اللطيف',
     obCycleOptSub: 'اختياري تمامًا — يبقى مخفيًا إلا إذا اخترتِ تفعيله.',
     obBack: 'رجوع', obNext: 'التالي', obStart: 'ابدئي رحلتك',
-    aiTitle: 'بلوم · رفيقتك الذكية',
+    aiTitle: 'المساعد · رفيقكِ الذكي',
     aiSub: 'تسمعكِ وتفهم مشاعركِ ووقتكِ وطقس مدينتكِ — كصديقة حقيقية بجانبكِ ♡',
     aiLiveBadge: 'ذكاء حي متصل',
     aiLocalBadge: 'وضع محلي دافئ',
     aiQuick1: 'خططي يومي حسب الطقس', aiQuick2: 'طاقتي منخفضة اليوم',
     aiQuick3: 'ما توقعات الأيام القادمة؟', aiQuick4: 'اقتراح مساء هادئ',
     aiPlaceholder: 'احكيلي اللي في بالك أو اسأليني أي حاجة…',
-    aiSend: 'إرسال', aiThinking: 'بلوم بتفكّر معكِ…',
+    aiSend: 'إرسال', aiThinking: 'المساعد يفكّر معكِ…',
     aiVoiceStart: 'تحدثي بصوتك', aiVoiceStop: 'إيقاف المايك',
     aiSpeak: 'استمعي للرد',
     aiAddSuggestedRem: 'أضيفي التذكير ({time})',
     aiAddedRem: 'تم حفظ التذكير ومزامنته للتنبيهات ♡',
-    aiToneLabel: 'أسلوب بلوم الآن: {tone}',
-    aiLearnedTitle: 'ما فهمه بلوم عنكِ',
+    aiToneLabel: 'أسلوب المساعد الآن: {tone}',
+    aiLearnedTitle: 'ما فهمه المساعد عنكِ',
     aiDelMsg: 'حذف هذه الرسالة من ذاكرة المساعد',
     aiMsgDeleted: 'تم حذف الرسالة ولن يتذكرها المساعد',
-    aiMemoryTitle: 'ما يعرفه بلوم عنكِ',
+    aiMemoryTitle: 'ما يعرفه المساعد عنكِ',
     aiMemoryEmpty: 'لا توجد ملاحظات محفوظة بعد. يمكنك إضافة أي تفضيل أو حذفه بحرية.',
     aiMemoryPh: 'أضيفي تفضيلًا (مثل: أفضّل المذاكرة صباحًا)',
     aiMemoryAdd: 'حفظ', aiMemoryClear: 'مسح كل ذاكرة الشات',
     aiMemoryClearConfirm: 'اضغطي مرة أخرى للمسح',
     aiMemoryCleared: 'تم مسح المحادثة وذاكرة المساعد نهائيًا',
     aiMemoryRemoved: 'تم حذف المعلومة ولن يستخدمها المساعد',
-    aiPrivacyNote: 'أي رسالة أو معلومة تحذفينها تتوقف عن الظهور لبلوم فورًا وعلى كل أجهزتك المتزامنة.',
+    aiPrivacyNote: 'أي رسالة أو معلومة تحذفينها تتوقف عن الظهور للمساعد فورًا وعلى كل أجهزتك المتزامنة.',
     pushBgTitle: 'إشعارات الخلفية حتى والتطبيق مقفول',
-    pushBgSub: 'تصلكِ تذكيراتكِ ورسائل بلوم على شاشة جهازكِ أو هاتفكِ',
+    pushBgSub: 'تصلكِ تذكيراتكِ ورسائل المساعد على شاشة جهازكِ أو هاتفكِ',
     pushProactiveTitle: 'رسائل اطمئنان استباقية لطيفة',
     pushProactiveSub: 'رسالة دافئة تلقائية وسط اليوم حسب حالتكِ',
     pushQuietLabel: 'ساعات الهدوء (بدون إشعارات):',
@@ -94,7 +107,7 @@ export const T = {
     pushSubOk: 'تم تفعيل إشعارات الخلفية بنجاح ♡',
     pushSubFail: 'تعذّر تفعيل إشعارات الخلفية في هذا المتصفح — يمكنكِ استخدام تيليجرام أو ملف التقويم.',
     tgTitle: 'تنبيهات تيليجرام (اختياري)',
-    tgHint: 'اكتبي Chat ID الخاص بكِ في تيليجرام لو تحبّي تصلكِ رسائل بلوم هناك أيضًا.',
+    tgHint: 'اكتبي Chat ID الخاص بكِ في تيليجرام لو تحبّي تصلكِ رسائل المساعد هناك أيضًا.',
     tgSave: 'حفظ تيليجرام',
     installAppBtn: 'تثبيت كتطبيق',
     installIosTitle: 'تثبيت BloomDay على iPhone',
@@ -181,7 +194,7 @@ export const T = {
     periodEnableNow: 'تفعيل متابعة الدورة',
     periodSymptomsTitle: 'كيف تشعرين اليوم؟',
     periodFlowTitle: 'درجة التدفق',
-    periodAskAi: 'اسألي بلوم عن يومي والدورة',
+    periodAskAi: 'اسألي المساعد عن يومي والدورة',
     periodDisable: 'إيقاف وإخفاء الميزة',
     periodScheduleLabel: 'نصيحة لتنظيم جدولكِ اليوم',
     dialectAuto: 'تلقائي',
@@ -220,7 +233,7 @@ export const T = {
     printQuick3: 'حوّلي القالب لنمط أخضر مريمية',
     printQuick4: 'أضيفي اقتباس صباحي ملهم',
     printSinglePageNote: 'مضبوطة تلقائيًا لتُطبع في صفحة A4 واحدة فقط بدون تجاوز.',
-    printChatPh: 'اطلبي من بلوم تعديل المخطط (مثال: غيّري الألوان للافندر وأضيفي أهدافي)…',
+    printChatPh: 'اطلبي من المساعد تعديل المخطط (مثال: غيّري الألوان للافندر وأضيفي أهدافي)…',
     printAiWelcome: 'أهلًا بكِ في استوديو المخطط الورقي ♡ أقدر أغيّر التصميم والألوان والأولويات والجدول فورًا — جرّبي أي طلب!',
     studyBtn: 'استوديو المذاكرة',
     studyTitle: 'استوديو المذاكرة الذكي',
@@ -303,7 +316,7 @@ export const T = {
     voiceStop: 'إيقاف',
     voiceFallbackNote: 'إذا لم تتوفر الخدمة السحابية مؤقتًا سيتم استخدام صوت المتصفح تلقائيًا.',
     companionStyleLabel: 'شخصية المساعد الذكي',
-    companionFemale: 'بلوم · رفيقة أنثوية دافئة',
+    companionFemale: 'رفيقة ذكية أنثوية دافئة',
     companionMale: 'رفيق ذكي هادئ وداعم',
     companionSettingsTitle: 'تخصيص الرفيق والصوت',
     fbRatingLabel: 'تقييمكِ للتجربة',
@@ -338,7 +351,157 @@ export const T = {
       ui: 'التصميم والواجهة', ai: 'المساعد الذكي', weather: 'الطقس والوقت', goals: 'الأهداف والعادات',
       wellness: 'العناية والدورة', sync: 'المزامنة والحساب', reminders: 'التذكيرات والإشعارات',
       bug: 'أخطاء ومشاكل', other: 'أفكار عامة'
-    }
+    },
+    // L1: 4-tab navigation & accessible labels (BD-37)
+    tabToday: 'اليوم',
+    tabHabits: 'عاداتي',
+    tabWeekly: 'أسبوعي',
+    tabSpace: 'مساحتي',
+    navAriaLabel: 'التنقل الرئيسي',
+    timerAriaLabel: 'مؤقت التركيز',
+    // Light / rest days, scoped edits, recurrence & honest stats (BD-09..16, BD-33..34, BD-37)
+    lightDayLabel: 'يوم خفيف',
+    lightDayToggle: 'تفعيل وضع اليوم الخفيف',
+    lightDayTargetLabel: 'هدف بديل لليوم الخفيف',
+    restDayLabel: 'يوم راحة',
+    restDayToggle: 'تحديد كيوم راحة معلن',
+    habitScopeToday: 'اليوم فقط',
+    habitScopeFromDate: 'من اليوم فصاعدًا',
+    habitScopeStop: 'إيقاف السلسلة',
+    habitFreqDaily: 'يوميًا',
+    habitFreqEveryN: 'كل {n} أيام',
+    habitFreqWeekdays: 'أيام محددة',
+    habitFreqWeeklyQuota: '{n} مرات أسبوعيًا',
+    habitFreqMonthlyQuota: '{n} مرات شهريًا',
+    habitFreqCycle: '{on} أيام ثم {rest} راحة',
+    habitFreqLastDay: 'آخر يوم في الشهر',
+    weekStartLabel: 'بداية الأسبوع',
+    calendarNumberSystemLabel: 'نظام الأرقام',
+    remainingOneItem: 'باقي خطوة واحدة لإتمام اليوم',
+    streakConsecutiveLabel: 'أيام متتالية',
+    streakFlexibleLabel: 'مواظبة مرنة',
+    weeklyPlannedLabel: 'مخطط',
+    weeklyLoggedLabel: 'مسجل',
+    weeklyUnknownLabel: 'غير مسجل',
+    weeklyRestLabel: 'راحة',
+    qtyConfirmTitle: 'تأكيد الكمية والوحدة',
+    qtyAmbiguousHint: 'الرقم قد يحتمل أكثر من قراءة — اختاري القيمة الصحيحة قبل الحفظ.',
+    qtyApplyBtn: 'اعتماد القيمة',
+    ritualAlreadyAdded: 'أُضيف هذا الروتين اليوم بالفعل.',
+    ritualAddSecondSession: 'إضافة جلسة ثانية صريحة',
+    snoozeMergeOption: 'دمج التقدم مع استحقاق الغد',
+    snoozeExtraSessionOption: 'إضافة كجلسة إضافية منفصلة',
+    // Sync states
+    syncStateLocal: 'على الجهاز',
+    syncStateWaiting: 'بانتظار الاتصال',
+    syncStateNeedsReview: 'تحتاج مراجعة',
+    syncStateSynced: 'تمت المزامنة',
+    syncStateUpdatedAt: 'آخر تحديث: {time}',
+    // Erase local vs delete-all
+    dataEraseLocalTitle: 'مسح النسخة المحلية فقط',
+    dataEraseLocalDesc: 'يحذف البيانات من هذا الجهاز فقط مع إمكانية الاسترجاع لاحقًا.',
+    dataEraseLocalBtn: 'مسح من هذا الجهاز',
+    dataDeleteAllTitle: 'حذف شامل لكل البيانات',
+    dataDeleteAllDesc: 'يحذف بياناتك محليًا ويطلب حذف النسخة المتزامنة نهائيًا.',
+    dataDeleteAllBtn: 'حذف الكل نهائيًا',
+    dataDeleteAllConfirm: 'تأكيد الحذف النهائي',
+    dataDeleteAllDone: 'تم تنفيذ الحذف الشامل.',
+    // Study capability notices (BD-36, X09)
+    studyCapNoticeTitle: 'حدود وقدرات استوديو المذاكرة',
+    studyCapLocalOnly: 'تُعالج الملفات محليًا على جهازك افتراضيًا قبل أي مشاركة صريحة.',
+    studyCapTailPreserved: 'تم الاحتفاظ بنهاية النص عبر فهرسة الأجزاء دون قص صامت.',
+    studyCapPagesIndexed: 'الصفحات المفهرسة: {n}',
+    studyCapMissingPages: 'صفحات تحتاج إعادة إرفاق: {n}',
+    studyCapArchivePrompt: 'بلغتِ الحد المقترح للدفاتر — يمكنكِ أرشفة دفتر قديم أو تصديره قبل الإضافة.',
+    studyCapBinaryAttachNote: 'الملفات الثنائية الأصلية تُحفظ على الجهاز عند اختياركِ وتحتاج إعادة إرفاق على جهاز آخر.',
+    // Faith reader notices (L1)
+    faithReaderTitle: 'القارئ الإيماني',
+    faithSourceUnavailable: 'النص الموثق غير متوفر حاليًا دون مصدر معتمد.',
+    faithVerifySourceNote: 'يُعرض النص فقط عند توفر مصدر موثق قابل للمراجعة.',
+    faithOfflineFallback: 'غير متاح دون اتصال حاليًا — لا تُعرض نصوص غير موثقة.',
+    // Nutrition & conversational kitchen (K1)
+    kitchenTitle: 'المطبخ الحواري والتغذية',
+    kitchenAllergyFilter: 'المحظورات والحساسية أولًا',
+    kitchenMatchExact: 'صورة مطابقة للطبق',
+    kitchenMatchSimilar: 'صورة مرجعية مشابهة',
+    kitchenMatchIngredient: 'صورة مكوّن فقط',
+    kitchenWhyShown: 'ليه ظهر لي؟',
+    kitchenResetPrefs: 'تصفير تفضيلات المطبخ',
+    kitchenPlannedVsEaten: 'المخطط منفصل عن المأكول',
+    kitchenServingsLabel: 'عدد الحصص: {n}',
+    kitchenShoppingList: 'قائمة التسوق',
+    kitchenTimerStart: 'بدء مؤقت الخطوة',
+    // Interactive spending ledger (M1)
+    ledgerTitle: 'دفتر الإنفاق التفاعلي',
+    ledgerAddEntry: 'إضافة عملية',
+    ledgerReviewRequired: 'بانتظار مراجعتكِ قبل الاعتماد',
+    ledgerCurrencySelect: 'اختيار العملة يدويًا',
+    ledgerLocalOnlyNotice: 'تبقى الإيصالات وتفاصيل الإنفاق على جهازكِ فقط ولا تُرفع تلقائيًا.',
+    ledgerSplitLabel: 'مشاركة فاتورة',
+    ledgerRefundLabel: 'مرتجع / استرداد',
+    ledgerDuplicateWarning: 'تنبيه: قد تكون هذه العملية مكررة — لن يُحذف شيء تلقائيًا.',
+    ledgerApproveBtn: 'اعتماد العملية',
+    ledgerExcludeBtn: 'استبعاد البند',
+    ledgerMonthlySummary: 'الملخص الشهري',
+    ledgerComparePrevMonth: 'مقارنة بنفس عدد أيام الشهر الماضي',
+    ledgerTopCategory: 'أعلى فئة',
+    ledgerFixedVsVariable: 'ثابت مقابل متغير',
+    ledgerEvidenceLabel: 'الدليل والمصدر',
+    // Outfit style opinion (V1)
+    outfitTitle: 'رأي في الإطلالة',
+    outfitUploadHint: 'أضيفي صورة ملابس مفروشة أو من اختياركِ مع قص اختياري للوجه والخلفية.',
+    outfitCropPrivacyNote: 'تُحفظ الصورة مؤقتًا فقط للتحليل وتُحذف فور الإلغاء.',
+    outfitOccasionLabel: 'المناسبة والطقس',
+    outfitStrengthsTitle: 'نقطتا قوة',
+    outfitOneTweakTitle: 'تعديل واحد مقترح',
+    outfitWardrobeSuggestions: 'اقتراحات من خزانتكِ',
+    outfitManualPickFallback: 'اختيار القطع يدويًا متاح دائمًا عند غياب الرؤية.',
+    outfitNoBodyJudgmentNote: 'التنسيق يركّز على القطع والألوان فقط دون أي تقييم للشكل أو العمر أو البشرة.',
+    // Play, hobbies & recommendations (P1)
+    playTitle: 'اللعب والهوايات والتوصيات',
+    playTwentyQuestions: 'عشرون سؤالًا',
+    playWordGuess: 'تخمين كلمة',
+    playLogicPuzzle: 'ألغاز منطقية',
+    playStoryBuilder: 'بناء قصة',
+    playDrawChallenge: 'تحدي رسم',
+    playNotebookQuiz: 'اختبار من دفتر مختار',
+    playResumeBtn: 'استئناف',
+    playSkipBtn: 'تخطي',
+    playHintBtn: 'تلميح',
+    hobbiesTitle: 'الهوايات',
+    hobbyExerciseBtn: 'تمرين مقترح',
+    recsTitle: 'توصيات عند الطلب',
+    recsWatchedBtn: 'شاهدته / قرأته',
+    recsNotMyTasteBtn: 'مش ذوقي',
+    recsSaveBtn: 'حفظ',
+    recsOfflineCatalogNote: 'تُعرض البيانات فقط من فهرس موثق مخزن أو يُعلن عن نقص الشبكة.',
+    // Roadmap labels F01–F10
+    f01Label: 'الامتحانات',
+    f02Label: 'السفر',
+    f03Label: 'كبسولة الزمن',
+    f04Label: 'لوحة الأحلام',
+    f05Label: 'مراجعة السنة',
+    f06Label: 'زميلة المذاكرة',
+    f07Label: 'مدرّب المهارات',
+    f08Label: 'خزانة الملابس',
+    f09Label: 'الادخار',
+    f10Label: 'مكتبة الروتين العالمية',
+    // C01: Assistant customization — ZERO suggested assistant names!
+    assistantCustomTitle: 'تخصيص المساعد',
+    assistantNameLabel: 'الاسم الذي تختارينه للمساعد',
+    assistantNamePh: 'اكتبي الاسم الذي تفضّلينه أو اتركيه فارغًا',
+    assistantNameClear: 'إزالة الاسم المخصّص',
+    assistantNoPresetNamesNote: 'لا نختار أو نقترح أسماء جاهزة — التسمية اختياركِ الكامل.',
+    assistantToneLabel: 'أسلوب الرد',
+    assistantToneBrief: 'مختصر ومباشر',
+    assistantToneCalm: 'هادئ',
+    assistantToneCoach: 'توجيهي',
+    assistantToneSilent: 'صامت عند الطلب',
+    assistantToneCurious: 'أسئلة استكشافية',
+    assistantReplyLangLabel: 'لغة الرد المستقلة',
+    assistantDialectLabel: 'اللهجة المفضّلة للرد',
+    assistantDialectNoCountryNote: 'فهم اللهجة لا يُستخدم لاستنتاج دولتكِ أو عملتكِ تلقائيًا.',
+    assistantMoodFeedbackWrong: 'هذا التفسير غير صحيح — احذفيه من التوصيات'
   },
   en: {
     brandSub: 'My journey to a lovelier me',
@@ -397,30 +560,30 @@ export const T = {
     obCycleOptTitle: 'Optional: Gentle cycle tracking',
     obCycleOptSub: 'Completely optional — stays hidden unless turned on.',
     obBack: 'Back', obNext: 'Next', obStart: 'Start my journey',
-    aiTitle: 'Bloomie · Your Companion',
+    aiTitle: 'Assistant · Your Companion',
     aiSub: 'Listens warmly, understands your feelings, time, and city weather — like a real friend ♡',
     aiLiveBadge: 'Live AI connected',
     aiLocalBadge: 'Cozy offline mode',
     aiQuick1: 'Plan my day with the weather', aiQuick2: 'I feel low energy today',
     aiQuick3: 'What should I prep next 3 days?', aiQuick4: 'Calm evening idea',
     aiPlaceholder: 'Share what is on your mind or talk freely…',
-    aiSend: 'Send', aiThinking: 'Bloomie is thinking…',
+    aiSend: 'Send', aiThinking: 'Assistant is thinking…',
     aiVoiceStart: 'Speak by voice', aiVoiceStop: 'Stop mic',
     aiSpeak: 'Listen to reply',
     aiAddSuggestedRem: 'Add reminder ({time})',
     aiAddedRem: 'Reminder saved & synced for push alerts ♡',
     aiToneLabel: 'Current tone: {tone}',
-    aiLearnedTitle: 'What Bloomie understands',
+    aiLearnedTitle: 'What Assistant understands',
     aiDelMsg: 'Delete this message from AI memory',
-    aiMsgDeleted: 'Message deleted — Bloomie will forget it',
-    aiMemoryTitle: 'What Bloomie remembers',
+    aiMsgDeleted: 'Message deleted — Assistant will forget it',
+    aiMemoryTitle: 'What Assistant remembers',
     aiMemoryEmpty: 'No saved notes yet. Add or delete any preference anytime.',
     aiMemoryPh: 'Add a preference (e.g. I study best in the morning)',
     aiMemoryAdd: 'Save', aiMemoryClear: 'Clear chat & AI memory',
     aiMemoryClearConfirm: 'Tap again to clear',
     aiMemoryCleared: 'Chat & AI memory permanently cleared',
-    aiMemoryRemoved: 'Memory removed — Bloomie stopped using it',
-    aiPrivacyNote: 'Anything you delete is removed immediately from Bloomie across all synced devices.',
+    aiMemoryRemoved: 'Memory removed — Assistant stopped using it',
+    aiPrivacyNote: 'Anything you delete is removed immediately from Assistant across all synced devices.',
     pushBgTitle: 'Background push even when closed',
     pushBgSub: 'Get reminders & gentle check-ins right on your phone or PC',
     pushProactiveTitle: 'Proactive caring check-ins',
@@ -432,7 +595,7 @@ export const T = {
     pushSubOk: 'Background notifications enabled ♡',
     pushSubFail: 'Push is unavailable in this browser — try Telegram alerts or .ics export.',
     tgTitle: 'Telegram Alerts (Optional)',
-    tgHint: 'Enter your Telegram Chat ID if you also want Bloomie’s check-ins on Telegram.',
+    tgHint: 'Enter your Telegram Chat ID if you also want Assistant check-ins on Telegram.',
     tgSave: 'Save Telegram',
     installAppBtn: 'Install as App',
     installIosTitle: 'Install BloomDay on iPhone',
@@ -519,7 +682,7 @@ export const T = {
     periodEnableNow: 'Enable cycle tracking',
     periodSymptomsTitle: 'How are you feeling today?',
     periodFlowTitle: 'Flow level',
-    periodAskAi: 'Ask Bloomie about today & my cycle',
+    periodAskAi: 'Ask Assistant about today & my cycle',
     periodDisable: 'Turn off & hide feature',
     periodScheduleLabel: 'Gentle scheduling tip',
     dialectAuto: 'Auto',
@@ -558,7 +721,7 @@ export const T = {
     printQuick3: 'Use a calm sage theme',
     printQuick4: 'Add a gentle morning quote',
     printSinglePageNote: 'Fitted automatically to print on strictly 1 A4 page with zero overflow.',
-    printChatPh: 'Ask Bloomie to adjust your planner (e.g. lavender theme & sync today)…',
+    printChatPh: 'Ask Assistant to adjust your planner (e.g. lavender theme & sync today)…',
     printAiWelcome: 'Welcome to your A4 Printable Studio ♡ I can instantly tweak themes, layouts, priorities, and blocks — just ask!',
     studyBtn: 'Study Studio',
     studyTitle: 'Smart Study Studio',
@@ -641,7 +804,7 @@ export const T = {
     voiceStop: 'Stop',
     voiceFallbackNote: 'If cloud TTS is temporarily unavailable, your browser voice will play automatically.',
     companionStyleLabel: 'Companion persona',
-    companionFemale: 'Bloomie · Warm female companion',
+    companionFemale: 'Warm female companion',
     companionMale: 'Calm supportive male companion',
     companionSettingsTitle: 'Companion & Voice Preferences',
     fbRatingLabel: 'Rate your experience',
@@ -676,7 +839,157 @@ export const T = {
       ui: 'Design & UI', ai: 'AI Companion', weather: 'Weather & Clock', goals: 'Goals & Habits',
       wellness: 'Wellness & Cycle', sync: 'Sync & Account', reminders: 'Reminders & Alerts',
       bug: 'Bugs & Fixes', other: 'General Ideas'
-    }
+    },
+    // L1: 4-tab navigation & accessible labels (BD-37)
+    tabToday: 'Today',
+    tabHabits: 'My Habits',
+    tabWeekly: 'Weekly',
+    tabSpace: 'My Space',
+    navAriaLabel: 'Primary navigation',
+    timerAriaLabel: 'Focus timer',
+    // Light / rest days, scoped edits, recurrence & honest stats (BD-09..16, BD-33..34, BD-37)
+    lightDayLabel: 'Light day',
+    lightDayToggle: 'Enable light day mode',
+    lightDayTargetLabel: 'Alternative light-day target',
+    restDayLabel: 'Rest day',
+    restDayToggle: 'Mark as declared rest day',
+    habitScopeToday: 'Today only',
+    habitScopeFromDate: 'From today onward',
+    habitScopeStop: 'Stop series',
+    habitFreqDaily: 'Daily',
+    habitFreqEveryN: 'Every {n} days',
+    habitFreqWeekdays: 'Selected weekdays',
+    habitFreqWeeklyQuota: '{n}× per week',
+    habitFreqMonthlyQuota: '{n}× per month',
+    habitFreqCycle: '{on} days on, {rest} rest',
+    habitFreqLastDay: 'Last day of month',
+    weekStartLabel: 'Week starts on',
+    calendarNumberSystemLabel: 'Number system',
+    remainingOneItem: '1 item left to finish today',
+    streakConsecutiveLabel: 'Consecutive days',
+    streakFlexibleLabel: 'Flexible consistency',
+    weeklyPlannedLabel: 'Planned',
+    weeklyLoggedLabel: 'Logged',
+    weeklyUnknownLabel: 'Not logged',
+    weeklyRestLabel: 'Rest',
+    qtyConfirmTitle: 'Confirm quantity & unit',
+    qtyAmbiguousHint: 'This number could mean more than one value — choose the intended amount before saving.',
+    qtyApplyBtn: 'Apply value',
+    ritualAlreadyAdded: 'This ritual was already added today.',
+    ritualAddSecondSession: 'Add an explicit second session',
+    snoozeMergeOption: "Merge progress into tomorrow's occurrence",
+    snoozeExtraSessionOption: 'Add as a separate extra session',
+    // Sync states
+    syncStateLocal: 'On device',
+    syncStateWaiting: 'Waiting to connect',
+    syncStateNeedsReview: 'Needs review',
+    syncStateSynced: 'Synced',
+    syncStateUpdatedAt: 'Last updated: {time}',
+    // Erase local vs delete-all
+    dataEraseLocalTitle: 'Erase local device copy',
+    dataEraseLocalDesc: 'Removes data from this device only; synced backup can be restored later.',
+    dataEraseLocalBtn: 'Erase this device',
+    dataDeleteAllTitle: 'Delete all data permanently',
+    dataDeleteAllDesc: 'Removes data locally and submits permanent deletion for synced copies.',
+    dataDeleteAllBtn: 'Delete all permanently',
+    dataDeleteAllConfirm: 'Confirm permanent deletion',
+    dataDeleteAllDone: 'Permanent deletion completed.',
+    // Study capability notices (BD-36, X09)
+    studyCapNoticeTitle: 'Study Studio limits & capabilities',
+    studyCapLocalOnly: 'Files are processed locally on your device by default unless you explicitly opt in.',
+    studyCapTailPreserved: 'Full text tail is preserved via chunk indexing with zero silent truncation.',
+    studyCapPagesIndexed: 'Indexed pages: {n}',
+    studyCapMissingPages: 'Pages needing re-attachment: {n}',
+    studyCapArchivePrompt: 'You reached the recommended notebook limit — archive or export an older notebook before adding another.',
+    studyCapBinaryAttachNote: 'Original binary files stay on this device when opted in and need re-attachment on another device.',
+    // Faith reader notices (L1)
+    faithReaderTitle: 'Faith Reader',
+    faithSourceUnavailable: 'Verified text is currently unavailable without an approved source.',
+    faithVerifySourceNote: 'Text is displayed only when backed by a reviewable verified source.',
+    faithOfflineFallback: 'Unavailable offline — unverified text is never displayed.',
+    // Nutrition & conversational kitchen (K1)
+    kitchenTitle: 'Conversational Kitchen & Nutrition',
+    kitchenAllergyFilter: 'Restrictions & allergies first',
+    kitchenMatchExact: 'Exact dish photo',
+    kitchenMatchSimilar: 'Similar reference photo',
+    kitchenMatchIngredient: 'Ingredient photo only',
+    kitchenWhyShown: 'Why am I seeing this?',
+    kitchenResetPrefs: 'Reset kitchen preferences',
+    kitchenPlannedVsEaten: 'Planned meals stay separate from eaten meals',
+    kitchenServingsLabel: 'Servings: {n}',
+    kitchenShoppingList: 'Shopping list',
+    kitchenTimerStart: 'Start step timer',
+    // Interactive spending ledger (M1)
+    ledgerTitle: 'Interactive Spending Ledger',
+    ledgerAddEntry: 'Add entry',
+    ledgerReviewRequired: 'Waiting for your review before posting',
+    ledgerCurrencySelect: 'Select currency manually',
+    ledgerLocalOnlyNotice: 'Receipts and spending details stay local on your device and are never uploaded automatically.',
+    ledgerSplitLabel: 'Split bill',
+    ledgerRefundLabel: 'Refund / return',
+    ledgerDuplicateWarning: 'Notice: this entry looks similar to an existing one — nothing is deleted automatically.',
+    ledgerApproveBtn: 'Approve entry',
+    ledgerExcludeBtn: 'Exclude line item',
+    ledgerMonthlySummary: 'Monthly summary',
+    ledgerComparePrevMonth: 'Compared against the same day count last month',
+    ledgerTopCategory: 'Top category',
+    ledgerFixedVsVariable: 'Fixed vs variable',
+    ledgerEvidenceLabel: 'Evidence & source',
+    // Outfit style opinion (V1)
+    outfitTitle: 'Outfit Feedback',
+    outfitUploadHint: 'Add a flat-lay or optional worn photo with optional face and background crop.',
+    outfitCropPrivacyNote: 'Photos are held temporarily for review only and deleted on cancel.',
+    outfitOccasionLabel: 'Occasion & weather',
+    outfitStrengthsTitle: 'Two strengths',
+    outfitOneTweakTitle: 'One suggested tweak',
+    outfitWardrobeSuggestions: 'Ideas from your wardrobe',
+    outfitManualPickFallback: 'Manual piece selection is always available when vision is unavailable.',
+    outfitNoBodyJudgmentNote: 'Feedback covers garments and colors only — never body shape, age, or skin tone.',
+    // Play, hobbies & recommendations (P1)
+    playTitle: 'Play, Hobbies & Recommendations',
+    playTwentyQuestions: 'Twenty Questions',
+    playWordGuess: 'Word Guess',
+    playLogicPuzzle: 'Logic Puzzles',
+    playStoryBuilder: 'Story Builder',
+    playDrawChallenge: 'Drawing Challenge',
+    playNotebookQuiz: 'Quiz from Selected Notebook',
+    playResumeBtn: 'Resume',
+    playSkipBtn: 'Skip',
+    playHintBtn: 'Hint',
+    hobbiesTitle: 'Hobbies',
+    hobbyExerciseBtn: 'Suggested practice',
+    recsTitle: 'On-Demand Recommendations',
+    recsWatchedBtn: 'Watched / Read',
+    recsNotMyTasteBtn: 'Not my taste',
+    recsSaveBtn: 'Save',
+    recsOfflineCatalogNote: 'Only verified cached catalog data is shown; otherwise missing connectivity is reported.',
+    // Roadmap labels F01–F10
+    f01Label: 'Exams',
+    f02Label: 'Travel',
+    f03Label: 'Time Capsule',
+    f04Label: 'Vision Board',
+    f05Label: 'Year in Review',
+    f06Label: 'Study Buddy',
+    f07Label: 'Skill Coach',
+    f08Label: 'Wardrobe',
+    f09Label: 'Savings',
+    f10Label: 'Global Routine Library',
+    // C01: Assistant customization — ZERO suggested assistant names!
+    assistantCustomTitle: 'Assistant Customization',
+    assistantNameLabel: 'Name you choose for the assistant',
+    assistantNamePh: 'Enter your preferred name or leave blank',
+    assistantNameClear: 'Clear custom name',
+    assistantNoPresetNamesNote: 'No preset or suggested names are provided — naming is completely your choice.',
+    assistantToneLabel: 'Response style',
+    assistantToneBrief: 'Brief & direct',
+    assistantToneCalm: 'Calm',
+    assistantToneCoach: 'Coaching',
+    assistantToneSilent: 'Silent when requested',
+    assistantToneCurious: 'Curious questions',
+    assistantReplyLangLabel: 'Independent reply language',
+    assistantDialectLabel: 'Preferred reply dialect',
+    assistantDialectNoCountryNote: 'Dialect understanding is never used to infer your country or currency automatically.',
+    assistantMoodFeedbackWrong: 'This interpretation is wrong — remove it from suggestions'
   }
 };
 
@@ -834,59 +1147,12 @@ export const BIN_NAMES = {
 
 /* ============ Text Normalization & Bilingual NLP Parser ============ */
 export function norm(s) {
-  return String(s || '')
-    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
-    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f\u064B-\u065F\u0670\u0640]/g, '')
-    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
-    .replace(/['’`]/g, '')
-    .toLowerCase().replace(/\s+/g, ' ').trim();
+  return normText(s);
 }
-
-const CAT_KEYS = {
-  study: ['مذاكر', 'ذاكر', 'دراس', 'مراجع', 'امتحان', 'اختبار', 'محاضر', 'كيمياء', 'فيزياء', 'رياضيات', 'حل مسا', 'واجب', 'ملخص', 'تلخيص', 'سيكشن', 'كورس', 'تعلم', 'انجليزي', 'لغه', 'بحث', 'فصل', 'درس', 'اذاكر', 'مسائل', 'تسليم', 'كويز',
-    'study', 'studying', 'revise', 'revision', 'exam', 'test', 'lecture', 'chemistry', 'physics', 'math', 'homework', 'summary', 'course', 'learn', 'english', 'research', 'chapter', 'lesson', 'quiz', 'assignment', 'essay'],
-  read: ['قراء', 'اقرا', 'كتاب', 'روايه', 'صفح', 'مقال', 'read', 'reading', 'book', 'novel', 'page', 'pages', 'article'],
-  water: ['ماء', 'مياه', 'ميه', 'كوب', 'اكواب', 'اشرب', 'شرب', 'water', 'hydrate', 'hydration', 'cup of water', 'cups of water'],
-  fitness: ['جيم', 'رياضه', 'تمرين', 'تمارين', 'مشي', 'امشي', 'جري', 'كارديو', 'يوجا', 'خطوات', 'سباحه', 'بيلاتس', 'اتمرن', 'رقص', 'تمدد',
-    'gym', 'workout', 'exercise', 'walk', 'walking', 'run', 'jog', 'cardio', 'yoga', 'steps', 'swim', 'pilates', 'dance', 'stretch'],
-  selfcare: ['بشره', 'عنايه', 'ماسك', 'شعر', 'استحمام', 'تامل', 'استرخاء', 'راحه', 'مساج', 'وقت لنفسي', 'لنفسي', 'امتنان', 'دعاء', 'اذكار', 'صلاه', 'قران', 'ورد يومي', 'تنفس', 'يوميات',
-    'skin', 'skincare', 'mask', 'hair', 'shower', 'bath', 'meditate', 'meditation', 'relax', 'self care', 'me time', 'gratitude', 'grateful', 'pray', 'breathe', 'breathing', 'journal'],
-  home: ['ترتيب', 'رتب', 'تنظيم', 'نظف', 'تنظيف', 'غسيل', 'مطبخ', 'اطبخ', 'طبخ', 'غرفه', 'اوضه', 'كنس', 'مكان', 'تسوق', 'وجبه', 'تحضير',
-    'tidy', 'organize', 'clean', 'laundry', 'kitchen', 'cook', 'room', 'dishes', 'dinner', 'groceries', 'meal'],
-  work: ['شغل', 'عمل', 'مشروع', 'ايميل', 'اجتماع', 'تقرير', 'تدريب', 'وظيفه', 'عميل', 'ديدلاين', 'فريلانس', 'تخطيط الغد', 'ملفات',
-    'work', 'job', 'project', 'email', 'meeting', 'report', 'deadline', 'freelance', 'plan tomorrow', 'organize files', 'cv', 'resume'],
-  creative: ['رسم', 'ارسم', 'كتابه', 'اكتب', 'تصميم', 'موسيقي', 'عزف', 'تصوير', 'كروشيه', 'تلوين', 'ابداع', 'مدونه',
-    'draw', 'drawing', 'write', 'writing', 'design', 'music', 'photography', 'crochet', 'creative', 'blog'],
-  social: ['اتصل', 'مكالمه', 'زياره', 'صديق', 'صاحب', 'اهلي', 'ماما', 'بابا', 'خروج', 'اخت', 'اخ', 'جدتي', 'رد علي', 'رساله', 'عائله',
-    'call', 'visit', 'friend', 'family', 'mom', 'dad', 'sister', 'brother', 'reply', 'message', 'thank-you'],
-  sleep: ['نوم', 'انام', 'استيقاظ', 'اصحي', 'صحيان', 'سهر', 'اريح', 'قيلوله', 'sleep', 'nap', 'wake up', 'bedtime'],
-  health: ['دوا', 'دواء', 'فيتامين', 'دكتور', 'طبيب', 'تحليل', 'فحص', 'علاج', 'حبوب', 'صحه', 'اسنان', 'صحي', 'medicine', 'vitamin', 'doctor', 'checkup', 'health', 'dentist', 'healthy'],
-  money: ['ميزانيه', 'مصروف', 'ادخار', 'فلوس', 'حساب', 'فاتوره', 'دفع', 'مدخرات', 'budget', 'expense', 'saving', 'savings', 'money', 'bill', 'payment']
-};
-const CAT_KEYS_N = Object.fromEntries(Object.entries(CAT_KEYS).map(([k, v]) => [k, v.map(norm)]));
 
 export function catOf(text) {
-  const tStr = norm(text);
-  let best = 'general';
-  let bs = 0;
-  for (const [c, keys] of Object.entries(CAT_KEYS_N)) {
-    let s = 0;
-    for (const w of keys) {
-      if (w && tStr.includes(w)) s += w.length >= 4 ? 2 : 1;
-    }
-    if (s > bs) { bs = s; best = c; }
-  }
-  return best;
+  return categorizeText(text);
 }
-
-const AR_NUMW = {
-  'واحد': 1, 'واحده': 1, 'اثنين': 2, 'اتنين': 2, 'اثنان': 2, 'ثلاث': 3, 'ثلاثه': 3, 'تلات': 3, 'تلاته': 3,
-  'اربع': 4, 'اربعه': 4, 'خمس': 5, 'خمسه': 5, 'ست': 6, 'سته': 6, 'سبع': 7, 'سبعه': 7,
-  'ثمان': 8, 'ثماني': 8, 'ثمانيه': 8, 'تمن': 8, 'تمانيه': 8, 'تسع': 9, 'تسعه': 9, 'عشر': 10, 'عشره': 10, 'عشرين': 20, 'ثلاثين': 30, 'تلاتين': 30
-};
-const EN_NUMW = { one: 1, two: 2, 'a couple of': 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twenty: 20, thirty: 30 };
 
 const AR_UNITS = [
   { re: '(?:دقيقه|دقايق|دقائق|دقيقتين|د)', kind: 'time', mult: 1, base: 'دقيقة' },
@@ -900,7 +1166,8 @@ const AR_UNITS = [
   { re: '(?:محاضره|محاضرات|محاضرتين)', kind: 'count', base: 'محاضرة', dual: 'محاضرتان', pl: 'محاضرات' },
   { re: '(?:خطوه|خطوات)', kind: 'count', base: 'خطوة', dual: 'خطوتان', pl: 'خطوات' },
   { re: '(?:مره|مرات|مرتين)', kind: 'count', base: 'مرة', dual: 'مرتان', pl: 'مرات' },
-  { re: '(?:لتر|لترات|لترين)', kind: 'count', base: 'لتر', dual: 'لتران', pl: 'لترات' }
+  { re: '(?:لتر|لترات|لترين)', kind: 'count', base: 'لتر', dual: 'لتران', pl: 'لترات' },
+  { re: '(?:مل|مليلتر|ملليتر)', kind: 'count', base: 'مل', dual: 'مل', pl: 'مل' }
 ];
 const EN_UNITS = [
   { re: '(?:minute|minutes|min|mins)', kind: 'time', mult: 1, base: 'minute' },
@@ -913,7 +1180,8 @@ const EN_UNITS = [
   { re: '(?:chapter|chapters)', kind: 'count', base: 'chapter', dual: 'chapters', pl: 'chapters' },
   { re: '(?:step|steps)', kind: 'count', base: 'step', dual: 'steps', pl: 'steps' },
   { re: '(?:time|times)', kind: 'count', base: 'time', dual: 'times', pl: 'times' },
-  { re: '(?:liter|liters|litre|litres)', kind: 'count', base: 'liter', dual: 'liters', pl: 'liters' }
+  { re: '(?:liter|liters|litre|litres)', kind: 'count', base: 'liter', dual: 'liters', pl: 'liters' },
+  { re: '(?:ml|mL|milliliter|milliliters)', kind: 'count', base: 'mL', dual: 'mL', pl: 'mL' }
 ];
 
 const UNIT_MAP = {};
@@ -925,10 +1193,15 @@ export function unitLabel(n, base, lang = 'ar') {
   if (!base) return '';
   if (base === 'cup' && lang === 'ar') return unitLabel(n, 'كوب', 'ar');
   if (base === 'page' && lang === 'ar') return unitLabel(n, 'صفحة', 'ar');
+  if ((base === 'mL' || base === 'ml') && lang === 'ar') return 'مل';
+  if (base === 'مل' && lang === 'en') return 'mL';
+  if (base === 'liter' && lang === 'ar') return unitLabel(n, 'لتر', 'ar');
+  if (base === 'لتر' && lang === 'en') return n === 1 ? 'liter' : 'liters';
   if (base === 'كوب' && lang === 'en') return n === 1 ? 'cup' : 'cups';
   if (base === 'صفحة' && lang === 'en') return n === 1 ? 'page' : 'pages';
   const u = UNIT_MAP[base];
   if (!u) return base;
+  if (!Number.isInteger(n)) return u.base;
   if (n === 1) return u.base;
   if (n === 2) return u.dual;
   if (n >= 3 && n <= 10) return u.pl;
@@ -976,153 +1249,15 @@ export function timeLabel(v, lang = 'ar') {
 }
 
 export function splitInput(raw) {
-  return String(raw || '').split(/\n|،|,|؛|;|\+|(?:\s+ثم\s+)|(?:\s+then\s+)/i).map(s => s.trim()).filter(Boolean);
+  return splitInputClauses(raw);
 }
-
-const AR_TIME_HINTS = [
-  { re: /(بعد العصر|العصر)/, v: 'noon' },
-  { re: /(الصبح|صباحا|بدري|فجرا|الفجر|اول اليوم)/, v: 'morning' },
-  { re: /(الضهر|الظهر|ظهرا|بعد الضهر|بعد الظهر)/, v: 'noon' },
-  { re: /(المغرب|مساء|العشاء|بالليل|الليل|ليلا|قبل النوم|اخر اليوم)/, v: 'evening' }
-];
-const EN_TIME_HINTS = [
-  { re: /\b(this afternoon|afternoon|noon|midday|at noon)\b/, v: 'noon' },
-  { re: /\b(this morning|early morning|morning|early|dawn|first thing)\b/, v: 'morning' },
-  { re: /\b(tonight|this evening|evening|at night|night|before bed|end of day|late)\b/, v: 'evening' }
-];
 
 export function parseGoal(raw, uiLang = 'ar') {
-  const original = String(raw || '').trim().replace(/\s+/g, ' ');
-  if (!original) return null;
-  const text = norm(original);
-  const isArabicText = /[\u0600-\u06FF]/.test(original);
-  const units = isArabicText ? [...AR_UNITS, ...EN_UNITS] : [...EN_UNITS, ...AR_UNITS];
-  const unitAlt = units.map(u => u.re).join('|');
-  const numW = isArabicText ? { ...AR_NUMW, ...EN_NUMW } : { ...EN_NUMW, ...AR_NUMW };
-
-  let kind = 'check', target = 1, unit = '', qtyMatch = null;
-  const numRe = new RegExp(`(?:^|\\s)(\\d+(?:[.,]\\d+)?)\\s*(${unitAlt})(?=\\s|$|[،,.])`, 'i');
-  const m = text.match(numRe);
-  if (m) {
-    const n = parseFloat(m[1].replace(',', '.'));
-    const u = units.find(x => new RegExp('^' + x.re + '$', 'i').test(m[2]));
-    if (u && n > 0) {
-      if (u.kind === 'time') { kind = 'time'; target = Math.round(n * u.mult); unit = isArabicText ? 'دقيقة' : 'minute'; }
-      else { kind = 'count'; target = Math.max(1, Math.round(n)); unit = u.base; }
-      qtyMatch = m[0].trim();
-    }
-  }
-  if (!qtyMatch) {
-    const wRe = new RegExp(`(?:^|\\s)(${Object.keys(numW).join('|')})\\s+(${unitAlt})(?=\\s|$)`, 'i');
-    const w = text.match(wRe);
-    if (w) {
-      const n = numW[w[1]];
-      const u = units.find(x => new RegExp('^' + x.re + '$', 'i').test(w[2]));
-      if (u && n) {
-        if (u.kind === 'time') { kind = 'time'; target = n * u.mult; unit = isArabicText ? 'دقيقة' : 'minute'; }
-        else { kind = 'count'; target = n; unit = u.base; }
-        qtyMatch = w[0].trim();
-      }
-    }
-  }
-  if (!qtyMatch) {
-    const specials = [
-      [/(?:^|\s)ساعتين\s+(?:و\s*)?(?:نص|نصف)(?=\s|$)/, 150, 'ar'],
-      [/(?:^|\s)ساعتين\s+(?:و\s*)?ربع(?=\s|$)/, 135, 'ar'],
-      [/(?:^|\s)ساعه\s+(?:و\s*)?(?:نص|نصف)(?=\s|$)/, 90, 'ar'],
-      [/(?:^|\s)ساعه\s+(?:و\s*)?ربع(?=\s|$)/, 75, 'ar'],
-      [/(?:^|\s)(?:نص|نصف)\s+ساعه(?=\s|$)/, 30, 'ar'],
-      [/(?:^|\s)ربع\s+ساعه(?=\s|$)/, 15, 'ar'],
-      [/(?:^|\s)ساعتين(?=\s|$)/, 120, 'ar'],
-      [/(?:^|\s)ساعه(?:\s+واحده)?(?=\s|$)/, 60, 'ar'],
-      [/(?:^|\s)دقيقتين(?=\s|$)/, 2, 'ar'],
-      [/(?:^|\s)(?:an?\s+)?hour and a half(?=\s|$)/, 90, 'en'],
-      [/(?:^|\s)(?:an?\s+)?hour and a quarter(?=\s|$)/, 75, 'en'],
-      [/(?:^|\s)two hours and a half(?=\s|$)/, 150, 'en'],
-      [/(?:^|\s)half an? hour(?=\s|$)/, 30, 'en'],
-      [/(?:^|\s)(?:a\s+)?quarter of an hour(?=\s|$)/, 15, 'en'],
-      [/(?:^|\s)two hours(?=\s|$)/, 120, 'en'],
-      [/(?:^|\s)an? hour(?=\s|$)/, 60, 'en']
-    ];
-    for (const [re, mins, spLang] of specials) {
-      const s = text.match(re);
-      if (s) { kind = 'time'; target = mins; unit = spLang === 'ar' ? 'دقيقة' : 'minute'; qtyMatch = s[0].trim(); break; }
-    }
-  }
-
-  let time = null;
-  for (const th of [...AR_TIME_HINTS, ...EN_TIME_HINTS]) {
-    if (th.re.test(text)) { time = th.v; break; }
-  }
-
-  let title = original;
-  if (qtyMatch) {
-    const qWords = qtyMatch.split(' ');
-    const words = original.split(' ');
-    const nWords = words.map(norm);
-    for (let i = 0; i <= nWords.length - qWords.length; i++) {
-      if (nWords.slice(i, i + qWords.length).join(' ') === qtyMatch) {
-        words.splice(i, qWords.length);
-        title = words.join(' ');
-        break;
-      }
-    }
-  }
-  title = title
-    .replace(/(?:^|\s)(بعد العصر|العصر|الصبح|صباحا|صباحًا|بدري|الضهر|الظهر|ظهرا|ظهرًا|بعد الضهر|بعد الظهر|المغرب|مساء|مساءً|بالليل|الليل|ليلا|قبل النوم)(?=\s|$)/g, ' ')
-    .replace(/(?:^|\s)(?:in the|this|at)?\s*(afternoon|morning|early|first thing|noon|midday|tonight|evening|night|before bed|end of day|late)(?=\s|$)/gi, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/^[\s\-–—،,.:;]+|[\s\-–—،,.:;]+$/g, '')
-    .trim();
-
-  if (isArabicText) {
-    title = title.replace(/^(?:(?:عايزه|عايز|نفسي|لازم|محتاجه|محتاج|اريد|أريد|ابغي|بدي)\s+(?:ان\s+|أن\s+)?)+/i, '').trim();
-  } else {
-    title = title.replace(/^(?:(?:i want to|i wanna|i need to|i gotta|i have to|i should|i must|gonna|going to)\s+)+/i, '')
-      .replace(/(?:^|\s)(?:for|of|a|an|to|in)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
-  }
-
-  if (!title) {
-    const useAr = isArabicText || uiLang === 'ar';
-    if (kind === 'count' && (unit === 'كوب' || unit === 'cup')) title = useAr ? 'شرب الماء' : 'Drink water';
-    else if (kind === 'count' && (unit === 'صفحة' || unit === 'page')) title = useAr ? 'قراءة' : 'Reading';
-    else if (kind === 'time') title = useAr ? 'وقت مخصّص' : 'Dedicated time';
-    else title = original;
-  }
-  const nn = norm(title);
-  if (/^(اشرب|شرب)\s*(ماء|مياه|ميه)?$/.test(nn) || nn === 'ماء' || nn === 'مياه') title = 'شرب الماء';
-  if (/^drink\s*(water)?$/.test(nn) || nn === 'water') title = 'Drink water';
-
-  const cat = catOf(original);
-  if (kind === 'time' && target > 600) target = 600;
-  if (kind === 'count' && target > 500) target = 500;
-  return { t: title, cat, kind, target, unit, time };
+  return parseSmartTask(raw, uiLang);
 }
 
-const LEX = {
-  tired: ['تعب', 'مرهق', 'منهك', 'ارهاق', 'نعسان', 'مش قادر', 'خلصان', 'مفيش طاقه', 'هلكان', 'مصدع', 'صداع', 'tired', 'exhausted', 'worn out', 'drained', 'sleepy', 'burnt out', 'no energy', 'headache'],
-  stress: ['ضغط', 'متوتر', 'قلق', 'خوف', 'خايف', 'توتر', 'مضغوط', 'مخنوق', 'متلخبط', 'مرتبك', 'stressed', 'anxious', 'worried', 'scared', 'afraid', 'tense', 'pressured', 'overwhelmed'],
-  exam: ['امتحان', 'اختبار', 'كويز', 'فاينال', 'ميدتيرم', 'تسليم', 'ديدلاين', 'exam', 'test', 'quiz', 'final', 'midterm', 'submission', 'deadline'],
-  lazy: ['كسل', 'زهق', 'زهقان', 'مفيش مزاج', 'مماطل', 'تسويف', 'مش مركز', 'تشتت', 'موبايل', 'lazy', 'bored', 'no mood', 'procrastinating', 'unfocused', 'distracted'],
-  happy: ['مبسوط', 'سعيد', 'فخور', 'فرحان', 'جميل', 'رائع', 'حماس', 'متحمس', 'مرتاح', 'انجزت', 'ممتاز', 'الحمدلله', 'happy', 'proud', 'glad', 'great', 'excited', 'motivated', 'relaxed', 'thankful'],
-  sad: ['حزين', 'زعلان', 'مكتئب', 'وحيد', 'بكيت', 'مضايق', 'محبط', 'احباط', 'يأس', 'sad', 'upset', 'depressed', 'lonely', 'cried', 'frustrated', 'disappointed', 'hopeless', 'down'],
-  sick: ['مريض', 'مرض', 'برد', 'حراره', 'عيان', 'وجع', 'الم', 'مغص', 'انفلونزا', 'دوخه', 'sick', 'ill', 'cold', 'fever', 'unwell', 'ache', 'pain', 'cramps', 'flu', 'dizzy'],
-  crisis: ['انتحار', 'اموت', 'اقتل نفسي', 'اذي نفسي', 'ايذاء نفسي', 'مش عايزه اعيش', 'مش عايز اعيش', 'اتخلص من حياتي', 'كرهت حياتي', 'نفسي اختفي', 'suicide', 'suicidal', 'kill myself', 'want to die', 'hurt myself', 'self harm', 'selfharm', 'dont want to live', 'end my life', 'hate my life', 'want to disappear', 'no reason to live']
-};
-const LEX_N = Object.fromEntries(Object.entries(LEX).map(([k, v]) => [k, v.map(norm)]));
-
 export function readFeelings(text) {
-  const cleaned = ' ' + norm(text).replace(/[^\u0600-\u06FFa-z0-9\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
-  const EXACT = new Set(['الم', 'برد', 'مرض', 'down', 'ill', 'cold']);
-  const PREFIXES = [' ', ' ال', ' و', ' وال', ' بال', ' لل', ' فال', ' ف', ' ب'];
-  const out = {};
-  for (const [k, ws] of Object.entries(LEX_N)) {
-    out[k] = ws.filter((w) => {
-      if (EXACT.has(w)) return PREFIXES.some(p => cleaned.includes(p + w + ' '));
-      return PREFIXES.some(p => cleaned.includes(p + w));
-    });
-  }
-  return out;
+  return readFeelingsSafe(text);
 }
 
 /* ============ Dynamic Timezone Date/Time Helpers (No hardcoded TZ!) ============ */
@@ -1155,8 +1290,44 @@ export const fromUTC = ts => { const dt = new Date(ts); return K(dt.getUTCFullYe
 export const addDays = (k, n) => fromUTC(toUTC(k) + n * 864e5);
 export const dowOf = k => new Date(toUTC(k)).getUTCDay();
 export const satIdx = k => (dowOf(k) + 1) % 7;
+export const weekDayIdx = (k, startDow = 0) => {
+  const ws = ((Math.trunc(Number(startDow ?? 0)) % 7) + 7) % 7;
+  return (dowOf(k) - ws + 7) % 7;
+};
 export const diffDays = (a, b) => Math.round((toUTC(a) - toUTC(b)) / 864e5);
-export const weekStart = k => addDays(k, -satIdx(k));
+export const weekStart = (k, startDow = 0) => addDays(k, -weekDayIdx(k, startDow));
+export const dowOrder = (lang = 'ar', startDow = 0) => {
+  const L = lang === 'en' ? 'en' : 'ar';
+  const ws = ((Math.trunc(Number(startDow ?? 0)) % 7) + 7) % 7;
+  return Array.from({ length: 7 }, (_, i) => DOW[L][(ws + i) % 7]);
+};
+export const dowShortOrder = (lang = 'ar', startDow = 0) => {
+  const L = lang === 'en' ? 'en' : 'ar';
+  const base = L === 'en'
+    ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+    : ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+  const ws = ((Math.trunc(Number(startDow ?? 0)) % 7) + 7) % 7;
+  return Array.from({ length: 7 }, (_, i) => base[(ws + i) % 7]);
+};
+export function formatLocalizedNumber(value, lang = 'ar', opts = {}) {
+  const locale = opts.arabicIndic ? 'ar-EG-u-nu-arab' : (lang === 'en' ? 'en-US' : 'ar-EG-u-nu-latn');
+  try {
+    return new Intl.NumberFormat(locale, opts.intlOptions || undefined).format(Number(value));
+  } catch {
+    return String(value);
+  }
+}
+export function formatLocalizedTime(p, lang = 'ar', opts = {}) {
+  const hour12 = opts.hour12 !== false;
+  const numSys = opts.arabicIndic ? 'arab' : 'latn';
+  if (!hour12) {
+    const raw = `${pad(p.h)}:${pad(p.mi)}`;
+    return numSys === 'arab' ? raw.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]) : raw;
+  }
+  const c = fmtClock(p, lang);
+  const tOut = numSys === 'arab' ? c.t.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]) : c.t;
+  return `${tOut} ${c.ap}`;
+}
 export const daysInMonth = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 export const todayKey = (tz = 'UTC') => { const p = nowParts(tz); return K(p.y, p.mo, p.d); };
 

@@ -1,0 +1,12 @@
+DROP INDEX IF EXISTS idx_push_updated_id;
+DROP INDEX IF EXISTS idx_sync_changes_rev;
+DROP TABLE IF EXISTS push_reminders_queue;
+DROP TABLE IF EXISTS push_scheduler_cursor;
+DROP TABLE IF EXISTS push_dispatch_slots;
+DROP TABLE IF EXISTS ai_global_usage_daily;
+DROP TABLE IF EXISTS sync_ownership;
+DROP TABLE IF EXISTS delete_receipts;
+DROP TABLE IF EXISTS sync_revocations;
+DROP TABLE IF EXISTS sync_payload_hashes;
+DROP TABLE IF EXISTS sync_changes;
+DROP TABLE IF EXISTS applied_ops;

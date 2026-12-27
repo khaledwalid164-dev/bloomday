@@ -3,36 +3,223 @@ name: Build BloomDay Android APK & AAB
 on:
   workflow_dispatch:
     inputs:
+      build_mode:
+        description: 'Build pipeline to run (debug = test APK only; release = strictly signed AAB+APK)'
+        required: false
+        type: choice
+        default: debug
+        options:
+          - debug
+          - release
+          - both
       publish_release:
-        description: 'Publish artifacts to public GitHub Releases'
+        description: 'Publish verified SIGNED release artifacts to GitHub Releases'
         required: false
         type: boolean
-        default: true
+        default: false
   push:
-    branches: [ main ]
-    tags: [ 'v*' ]
-    paths:
-      - 'public/**'
-      - 'mobile/**'
-      - '.github/workflows/build-android-apk.yml'
+    branches:
+      - main
+    # Tag pushes are NOT filtered by paths so release tags always trigger cleanly (BD-08).
+    tags:
+      - 'v*'
 
 permissions:
   contents: write
 
 jobs:
-  build-android:
+  # ---------------------------------------------------------------------------
+  # Pipeline A: Debug Test-Only APK (NEVER named installable.apk or playstore.aab)
+  # ---------------------------------------------------------------------------
+  build-debug:
+    name: Debug APK (Test Only — Not For Store)
+    if: >-
+      (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')) ||
+      (github.event_name == 'workflow_dispatch' && (inputs.build_mode == 'debug' || inputs.build_mode == 'both'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Check whether Android or web assets changed (branch pushes only)
+        id: changes
+        if: github.event_name == 'push'
+        run: |
+          BEFORE="${{ github.event.before }}"
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED="$(git diff --name-only "$BEFORE" "${{ github.sha }}" || true)"
+          echo "$CHANGED"
+          if echo "$CHANGED" | grep -Eq '^(public/|mobile/|package\.json$|\.github/workflows/build-android-apk\.yml$)'; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+            echo "No Android/web changes detected on main push — skipping debug build."
+          fi
+
+      - uses: actions/setup-node@v4
+        if: github.event_name != 'push' || steps.changes.outputs.should_build == 'true'
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-java@v5
+        if: github.event_name != 'push' || steps.changes.outputs.should_build == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Read app version from package.json
+        id: meta
+        if: github.event_name != 'push' || steps.changes.outputs.should_build == 'true'
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Install Android SDK 36 & Build Tools
+        if: github.event_name != 'push' || steps.changes.outputs.should_build == 'true'
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER=$(command -v sdkmanager || ls "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Install Capacitor mobile dependencies
+        if: github.event_name != 'push' || steps.changes.outputs.should_build == 'true'
+        working-directory: mobile
+        run: npm ci
+
+      - name: Sync bundled offline web assets into Android (exclude recursive ota/)
+        if: github.event_name != 'push' || steps.changes.outputs.should_build == 'true'
+        working-directory: mobile
+        run: |
+          npx cap sync android
+          rm -rf android/app/src/main/assets/public/ota
+
+      - name: Build Debug APK only (never bundleRelease / never store artifact)
+        if: github.event_name != 'push' || steps.changes.outputs.should_build == 'true'
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Stage clearly labeled Debug Test APK
+        if: github.event_name != 'push' || steps.changes.outputs.should_build == 'true'
+        run: |
+          mkdir -p dist-debug
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk "dist-debug/BloomDay-v${{ steps.meta.outputs.version }}-debug-TEST-ONLY.apk"
+          cat > dist-debug/README-DEBUG-ONLY.txt <<'EOF'
+          THIS APK IS DEBUG-SIGNED FOR LOCAL TESTING ONLY.
+          It is NOT a Google Play release build, NOT production-signed, and must NOT be
+          renamed to installable.apk or published as a final store release (BD-08).
+          Instrumented emulator/device verification (BD-31) remains HOLD until executed on device.
+          EOF
+          ls -lh dist-debug
+
+      - name: Upload Debug Test Artifact
+        if: github.event_name != 'push' || steps.changes.outputs.should_build == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bloomday-android-debug-test-only
+          path: dist-debug/*
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------
+  # Pipeline B: Strictly Signed Release AAB & APK (hard-fails if unsigned/debug)
+  # ---------------------------------------------------------------------------
+  build-release:
+    name: Signed Release AAB & APK (Play Store Gate)
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+      (github.event_name == 'workflow_dispatch' && (inputs.build_mode == 'release' || inputs.build_mode == 'both'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
 
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
+
+      - name: Run full release gate & regression suites before signing
+        run: node scripts/release-bloomday.mjs --check
+
+      - name: Verify required release signing secrets exist (no substitute keystore!)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          MISSING=""
+          [ -z "$KEYSTORE_B64" ] && MISSING="$MISSING ANDROID_KEYSTORE_BASE64"
+          [ -z "$KEYSTORE_PASSWORD" ] && MISSING="$MISSING ANDROID_KEYSTORE_PASSWORD"
+          [ -z "$KEY_ALIAS" ] && MISSING="$MISSING ANDROID_KEY_ALIAS"
+          [ -z "$KEY_PASSWORD" ] && MISSING="$MISSING ANDROID_KEY_PASSWORD"
+          if [ -n "$MISSING" ]; then
+            echo "::error::BD-08 HARD FAIL — Missing required release signing secret(s):$MISSING"
+            echo "Refusing to auto-generate a substitute keystore or upload unsigned/debug artifacts."
+            exit 1
+          fi
+
+      - name: Decode and validate upload keystore (reject debug certificates)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          umask 077
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          CERT_INFO="$(keytool -list -v -keystore "$RUNNER_TEMP/release.keystore" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD")"
+          if echo "$CERT_INFO" | grep -Eqi 'CN=Android Debug|OU=Android Debug'; then
+            echo "::error::BD-08 HARD FAIL — Provided keystore certificate appears to be an Android Debug certificate."
+            exit 1
+          fi
+          KEYSTORE_SHA256="$(echo "$CERT_INFO" | grep -E 'SHA256:' | head -n1 | sed -E 's/.*SHA256:\s*//' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$KEYSTORE_SHA256" ]; then
+            echo "::error::BD-08 HARD FAIL — Could not extract SHA-256 fingerprint from decoded upload keystore."
+            exit 1
+          fi
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          echo "KEYSTORE_CERT_SHA256=$KEYSTORE_SHA256" >> "$GITHUB_ENV"
+          echo "Upload keystore validated (non-debug certificate, SHA-256=${KEYSTORE_SHA256})."
+
+      - name: Read app metadata from package.json and build.gradle
+        id: meta
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          APP_ID="$(grep -oE 'applicationId\s+"[^"]+"' mobile/android/app/build.gradle | head -n1 | cut -d'"' -f2)"
+          VERSION_CODE="$(grep -oE 'versionCode\s+[0-9]+' mobile/android/app/build.gradle | head -n1 | awk '{print $2}')"
+          VERSION_NAME="$(grep -oE 'versionName\s+"[^"]+"' mobile/android/app/build.gradle | head -n1 | cut -d'"' -f2)"
+          if [ "$APP_ID" != "app.bloomday.companion" ]; then
+            echo "::error::Unexpected applicationId '$APP_ID' (expected app.bloomday.companion)."
+            exit 1
+          fi
+          if [ "$VERSION_NAME" != "$VERSION" ]; then
+            echo "::error::BD-08 HARD FAIL — build.gradle versionName ('$VERSION_NAME') != package.json version ('$VERSION')."
+            exit 1
+          fi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAG_VERSION="${GITHUB_REF_NAME#v}"
+            if [ "$VERSION" != "$TAG_VERSION" ]; then
+              echo "::error::BD-08 HARD FAIL — Tag '${GITHUB_REF_NAME}' (${TAG_VERSION}) != package.json/build.gradle version ('$VERSION')."
+              exit 1
+            fi
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "app_id=$APP_ID" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "Building release app_id=$APP_ID version=$VERSION versionName=$VERSION_NAME versionCode=$VERSION_CODE"
 
       - name: Install Android SDK 36 & Build Tools
         run: |
@@ -47,7 +234,7 @@ jobs:
         working-directory: mobile
         run: npm ci
 
-      - name: Build OTA Web Bundle (mirror asset for GitHub Release)
+      - name: Build OTA Web Bundle (mirror asset for signed release)
         run: npm run build:ota
 
       - name: Sync bundled offline web assets into Android (exclude recursive ota/)
@@ -56,22 +243,7 @@ jobs:
           npx cap sync android
           rm -rf android/app/src/main/assets/public/ota
 
-      - name: Decode Release Keystore (if configured in GitHub Secrets)
-        id: signing
-        env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
-            echo "signed=true" >> "$GITHUB_OUTPUT"
-            echo "Release keystore loaded."
-          else
-            echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "No ANDROID_KEYSTORE_BASE64 secret set — building installable debug APK + unsigned Play Store release AAB."
-          fi
-
-      - name: Build Android APK (Debug) & Play Store AAB (Release)
+      - name: Build signed release AAB & APK
         working-directory: mobile/android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -79,47 +251,112 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug bundleRelease assembleRelease
+          ./gradlew --no-daemon bundleRelease assembleRelease
 
-      - name: Collect Release Artifacts
+      - name: Hard-verify release APK & AAB signatures and package identity (BD-08)
         run: |
-          mkdir -p dist-android
-          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk dist-android/BloomDay-v5.2.0-installable.apk
-          cp mobile/android/app/build/outputs/bundle/release/app-release.aab dist-android/BloomDay-v5.2.0-playstore.aab
-          cp public/ota/bloomday-web.zip dist-android/BloomDay-v5.2.0-ota-web.zip
-          cp public/ota/manifest.json dist-android/ota-manifest.json
-          if [ -f mobile/android/app/build/outputs/apk/release/app-release.apk ]; then
-            cp mobile/android/app/build/outputs/apk/release/app-release.apk dist-android/BloomDay-v5.2.0-release-signed.apk
+          AAB_PATH="mobile/android/app/build/outputs/bundle/release/app-release.aab"
+          APK_PATH="mobile/android/app/build/outputs/apk/release/app-release.apk"
+          BUILD_TOOLS_DIR="${ANDROID_HOME}/build-tools/36.0.0"
+          APKSIGNER="${BUILD_TOOLS_DIR}/apksigner"
+          AAPT2="${BUILD_TOOLS_DIR}/aapt2"
+
+          if [ ! -f "$AAB_PATH" ] || [ ! -f "$APK_PATH" ]; then
+            echo "::error::BD-08 HARD FAIL — Expected signed outputs missing ($AAB_PATH / $APK_PATH)."
+            exit 1
           fi
+
+          # 1. Verify APK signature via apksigner, reject Android Debug certs, and match decoded keystore SHA-256
+          APK_SIG="$("$APKSIGNER" verify --verbose --print-certs "$APK_PATH")"
+          echo "$APK_SIG"
+          if echo "$APK_SIG" | grep -Eqi 'CN=Android Debug|OU=Android Debug'; then
+            echo "::error::BD-08 HARD FAIL — Release APK is signed with a debug certificate."
+            exit 1
+          fi
+          APK_SHA256="$(echo "$APK_SIG" | grep -iE 'certificate SHA-256 digest:' | head -n1 | awk -F: '{print $NF}' | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$APK_SHA256" ] || [ "$APK_SHA256" != "$KEYSTORE_CERT_SHA256" ]; then
+            echo "::error::BD-08 HARD FAIL — APK signer SHA-256 ('$APK_SHA256') does not match decoded keystore cert ('$KEYSTORE_CERT_SHA256')."
+            exit 1
+          fi
+
+          # 2. Verify APK package name matches app.bloomday.companion
+          APK_BADGING="$("$AAPT2" dump badging "$APK_PATH" | head -n 5)"
+          echo "$APK_BADGING"
+          if ! echo "$APK_BADGING" | grep -q "name='app.bloomday.companion'"; then
+            echo "::error::BD-08 HARD FAIL — APK package name does not match app.bloomday.companion."
+            exit 1
+          fi
+
+          # 3. Verify AAB JAR signature via jarsigner -strict + reject Android Debug cert + match decoded keystore SHA-256
+          AAB_SIG="$(jarsigner -verify -strict -verbose -certs "$AAB_PATH")"
+          echo "$AAB_SIG"
+          if ! echo "$AAB_SIG" | grep -q "jar verified."; then
+            echo "::error::BD-08 HARD FAIL — Release AAB failed jarsigner -strict verification (unsigned or tampered)."
+            exit 1
+          fi
+          AAB_CERT="$(keytool -printcert -jarfile "$AAB_PATH")"
+          echo "$AAB_CERT"
+          if echo "$AAB_CERT" | grep -Eqi 'CN=Android Debug|OU=Android Debug|Not a signed jar'; then
+            echo "::error::BD-08 HARD FAIL — Release AAB is unsigned or signed with a debug certificate."
+            exit 1
+          fi
+          AAB_SHA256="$(echo "$AAB_CERT" | grep -E 'SHA256:' | head -n1 | sed -E 's/.*SHA256:\s*//' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$AAB_SHA256" ] || [ "$AAB_SHA256" != "$KEYSTORE_CERT_SHA256" ]; then
+            echo "::error::BD-08 HARD FAIL — AAB signer SHA-256 ('$AAB_SHA256') does not match decoded keystore cert ('$KEYSTORE_CERT_SHA256')."
+            exit 1
+          fi
+
+          echo "BD-08 signing verification PASSED for both AAB and APK (SHA-256=${KEYSTORE_CERT_SHA256})."
+
+      - name: Stage verified signed release artifacts
+        run: |
+          VER="${{ steps.meta.outputs.version }}"
+          mkdir -p dist-android
+          cp mobile/android/app/build/outputs/bundle/release/app-release.aab "dist-android/BloomDay-v${VER}-playstore.aab"
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk "dist-android/BloomDay-v${VER}-installable.apk"
+          cp public/ota/bloomday-web.zip "dist-android/BloomDay-v${VER}-ota-web.zip"
+          cp public/ota/manifest.json dist-android/ota-manifest.json
+          (cd dist-android && sha256sum * > SHA256SUMS.txt)
           ls -lh dist-android
 
-      - name: Upload Build Artifacts
+      - name: Upload Verified Signed Release Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: bloomday-android-v5.2.0
+          name: bloomday-android-v${{ steps.meta.outputs.version }}-signed-release
           path: dist-android/*
 
-      - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+      - name: Publish GitHub Release (signed artifacts only)
+        if: >-
+          (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+          (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
         env:
           GH_TOKEN: ${{ github.token }}
-          IS_SIGNED: ${{ steps.signing.outputs.signed }}
+          VER: ${{ steps.meta.outputs.version }}
+          VCODE: ${{ steps.meta.outputs.version_code }}
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             TAG="${GITHUB_REF_NAME}"
           else
-            TAG="v5.2.0"
+            TAG="v${VER}"
           fi
-          NOTES="BloomDay ${TAG} Android release (API 36 / offline-first Capacitor + self-hosted \$0 OTA Auto-Updater).
+          NOTES="BloomDay ${TAG} signed Android release (API 36 / versionCode ${VCODE} / app.bloomday.companion).
 
-          - **BloomDay-v5.2.0-installable.apk**: Ready to install directly on any Android phone (includes automatic SHA-256 verified OTA updates + rollback!).
-          - **BloomDay-v5.2.0-playstore.aab**: Google Play Store Android App Bundle (signed=${IS_SIGNED}). Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD in GitHub Repo Secrets for automatic Play signing.
-          - **BloomDay-v5.2.0-ota-web.zip & ota-manifest.json**: Mirror of the self-hosted Cloudflare OTA bundle.
-          - **Live Web / PWA**: https://bloomday-api.khaledwalid164.workers.dev
-          - **Privacy Policy**: https://bloomday-api.khaledwalid164.workers.dev/privacy.html"
+          - **BloomDay-v${VER}-playstore.aab**: Signed Google Play Store Android App Bundle (verified via jarsigner + non-debug cert check).
+          - **BloomDay-v${VER}-installable.apk**: Signed release APK (verified via apksigner + non-debug cert check + package name check).
+          - **BloomDay-v${VER}-ota-web.zip & ota-manifest.json**: Mirror of the self-hosted OTA bundle.
+          - **SHA256SUMS.txt**: Integrity checksums for every staged artifact.
+          - **Device / upgrade testing notice (BD-31)**: Automated CI verifies build & signature only; physical device upgrade/notification checks on Xiaomi/Pixel/Samsung remain HOLD until executed and logged."
 
           if gh release view "$TAG" >/dev/null 2>&1; then
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "::error::BD-08 HARD FAIL — Release '$TAG' already exists; workflow_dispatch publish_release is blocked from clobbering an existing tag release."
+              exit 1
+            fi
             gh release upload "$TAG" dist-android/* --clobber
           else
-            gh release create "$TAG" dist-android/* --title "BloomDay ${TAG} — OTA Auto-Update, APK & Play Store AAB" --notes "$NOTES"
+            gh release create "$TAG" dist-android/* --title "BloomDay ${TAG} — Signed Release AAB & APK" --notes "$NOTES"
           fi
+
+      - name: Remove temporary decoded keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"

@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS applied_ops (sync_id_hash TEXT NOT NULL, op_id TEXT NOT NULL, batch_id TEXT NOT NULL DEFAULT '', revision INTEGER NOT NULL, receipt_json TEXT NOT NULL, applied_at INTEGER NOT NULL, PRIMARY KEY (sync_id_hash, op_id));
+CREATE TABLE IF NOT EXISTS sync_changes (sync_id_hash TEXT NOT NULL, revision INTEGER NOT NULL, op_id TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'state', body_json TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (sync_id_hash, revision, op_id));
+CREATE INDEX IF NOT EXISTS idx_sync_changes_rev ON sync_changes(sync_id_hash, revision);
+CREATE TABLE IF NOT EXISTS sync_payload_hashes (sync_id_hash TEXT NOT NULL, payload_sha256 TEXT NOT NULL, revision INTEGER NOT NULL, updated_at INTEGER NOT NULL, response_json TEXT NOT NULL, PRIMARY KEY (sync_id_hash, payload_sha256));
+CREATE TABLE IF NOT EXISTS sync_revocations (sync_id_hash TEXT PRIMARY KEY, revocation_epoch INTEGER NOT NULL DEFAULT 1, proof_hash TEXT NOT NULL DEFAULT '', deleted_at INTEGER NOT NULL, receipt_id TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS delete_receipts (receipt_id TEXT PRIMARY KEY, sync_id_hash TEXT NOT NULL, revocation_epoch INTEGER NOT NULL, status TEXT NOT NULL, tables_purged_json TEXT NOT NULL, deleted_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS sync_ownership (sync_id_hash TEXT PRIMARY KEY, ownership_proof_hash TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS ai_global_usage_daily (day_key TEXT PRIMARY KEY, req_count INTEGER NOT NULL DEFAULT 0, max_cost_usd REAL NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS push_dispatch_slots (due_slot_key TEXT PRIMARY KEY, subscription_id TEXT NOT NULL, sync_id_hash TEXT NOT NULL, nudge_key TEXT NOT NULL, scheduled_day TEXT NOT NULL, scheduled_min INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'reserved', reserved_at INTEGER NOT NULL, completed_at INTEGER);
+CREATE TABLE IF NOT EXISTS push_scheduler_cursor (cursor_id TEXT PRIMARY KEY, last_updated_at INTEGER NOT NULL DEFAULT 0, last_sub_id TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS push_reminders_queue (sub_id TEXT NOT NULL, sync_id_hash TEXT NOT NULL, reminder_id TEXT NOT NULL, reminder_json TEXT NOT NULL, time_hhmm TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL, PRIMARY KEY (sub_id, reminder_id));
+CREATE INDEX IF NOT EXISTS idx_push_updated_id ON push_subscriptions(updated_at, id);

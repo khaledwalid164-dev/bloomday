@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BloomDay Developer Console — Synthetic Lab</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="lab-banner" role="alert">
+    <strong>SYNTHETIC LAB DATA ONLY — NOT CONNECTED TO PRODUCTION</strong>
+    <span>بيانات مختبر افتراضية فقط — غير متصلة بالإنتاج · منفصلة تمامًا عن تطبيق المستخدمة وD1</span>
+  </div>
+
+  <main class="console-shell">
+    <header class="card top-header">
+      <div>
+        <small class="eyebrow">BloomDay · Isolated Loopback Console (127.0.0.1)</small>
+        <h1 id="title">لوحة المطور المعزولة</h1>
+        <p class="muted" id="subtitle">ثلاثة مخازن SQLite مستقلة مع صلاحيات MFA منفصلة وسجل تدقيق خالٍ من المحتوى.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="pill" id="langToggle">English</button>
+        <span class="pill role-badge" id="sessionBadge">غير مسجل</span>
+        <button type="button" class="pill" id="logoutBtn" hidden>إنهاء الجلسة</button>
+      </div>
+    </header>
+
+    <section class="card" id="loginPanel">
+      <h2 id="loginTitle">تسجيل دخول المختبر مع MFA محاكى</h2>
+      <p class="muted tiny" id="loginHint">يجب إتمام التحقق بخطوتين (محاكاة محلية فقط) قبل فتح أي بيانات. الوصول بدون جلسة مرفوض بـ 401.</p>
+      <div class="form-row">
+        <label>
+          <span id="roleLabel">الدور</span>
+          <select id="roleSelect">
+            <option value="analytics">analytics (الإجماليات فقط)</option>
+            <option value="support">support (الدعم والتذاكر)</option>
+            <option value="identity-reveal-with-reason">identity-reveal-with-reason (إظهار الهوية بسبب موثق)</option>
+          </select>
+        </label>
+        <label>
+          <span id="opLabel">معرّف المشغّل</span>
+          <input id="operatorInput" type="text" value="lab-dev-01" maxlength="40">
+        </label>
+        <button type="button" class="btn" id="challengeBtn">طلب رمز MFA</button>
+      </div>
+      <div class="form-row" id="mfaStep" hidden>
+        <label>
+          <span id="mfaLabel">رمز MFA (محاكاة المختبر)</span>
+          <input id="mfaCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="000000">
+        </label>
+        <span class="pill tiny" id="mfaPreview"></span>
+        <button type="button" class="btn" id="verifyMfaBtn">تأكيد الدخول</button>
+      </div>
+      <p class="status-msg" id="loginStatus" role="status"></p>
+    </section>
+
+    <section id="workspace" hidden>
+      <nav class="tabs" role="tablist">
+        <button type="button" class="pill tab-btn active" data-tab="directory" id="tabDirectory">الدليل (D01/D02)</button>
+        <button type="button" class="pill tab-btn" data-tab="metrics" id="tabMetrics">الوقت المجمّع (D03)</button>
+        <button type="button" class="pill tab-btn" data-tab="feedback" id="tabFeedback">التذاكر والفرز (D04)</button>
+        <button type="button" class="pill tab-btn" data-tab="identity" id="tabIdentity">إظهار الهوية والتدقيق</button>
+      </nav>
+
+      <section class="card tab-pane" id="pane-directory">
+        <h2 id="dirTitle">الدليل والموافقات المستقلة</h2>
+        <div class="kpi-grid" id="dirKpis"></div>
+        <div id="dirDistributions" class="split-grid"></div>
+        <div id="dirProfilesWrap"></div>
+      </section>
+
+      <section class="card tab-pane" id="pane-metrics" hidden>
+        <h2 id="metTitle">إجماليات شهرية مختومة (20 مساهمًا على الأقل)</h2>
+        <p class="muted tiny" id="metNote">لا يوجد تيار أحداث خام ولا عناوين IP. لا يُجمع عدد المشاركين عبر الفئات لحساب الأفراد.</p>
+        <div id="metricsRows"></div>
+        <hr class="soft-line">
+        <h3 id="metTestTitle">اختبار رفض ما دون العتبة أو الفئات المستبعدة</h3>
+        <div class="form-row">
+          <input id="metMonth" type="text" value="2026-12" aria-label="Month">
+          <select id="metCat" aria-label="Category">
+            <option value="hobbies">hobbies</option>
+            <option value="study">study</option>
+            <option value="recipes">recipes</option>
+            <option value="planning">planning</option>
+            <option value="other">other</option>
+            <option value="religion">religion (must reject)</option>
+          </select>
+          <input id="metContrib" type="number" value="19" aria-label="Contributors">
+          <input id="metMins" type="number" value="100" aria-label="Active minutes">
+          <button type="button" class="btn" id="metSubmitBtn">إرسال دفعة اختبار</button>
+        </div>
+        <p class="status-msg" id="metStatus" role="status"></p>
+      </section>
+
+      <section class="card tab-pane" id="pane-feedback" hidden>
+        <h2 id="fbTitle">صندوق الشكاوى والتحسينات (النص الأصلي غير قابل للتعديل)</h2>
+        <div class="kpi-grid" id="fbKpis"></div>
+        <div id="fbGroups"></div>
+        <div id="fbTickets"></div>
+        <p class="status-msg" id="fbStatus" role="status"></p>
+      </section>
+
+      <section class="card tab-pane" id="pane-identity" hidden>
+        <h2 id="idTitle">إظهار الهوية بسبب إلزامي + سجل التدقيق</h2>
+        <p class="muted tiny" id="idHint">يتطلب دور identity-reveal-with-reason وموافقة support_link + موافقة التذكرة وسببًا موثقًا (12 حرفًا على الأقل). لا يُنسخ نص الشكوى إلى التدقيق.</p>
+        <div class="form-row">
+          <input id="revealAlias" type="text" value="alias_p" placeholder="author_alias">
+          <input id="revealReason" type="text" placeholder="Mandatory review reason (min 12 chars)">
+          <button type="button" class="btn" id="revealBtn">إظهار الهوية</button>
+        </div>
+        <p class="status-msg" id="revealStatus" role="status"></p>
+        <hr class="soft-line">
+        <h3 id="auditTitle">سجل التدقيق الخالي من المحتوى</h3>
+        <div id="auditRows"></div>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

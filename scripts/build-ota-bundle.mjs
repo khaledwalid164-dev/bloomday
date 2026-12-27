@@ -1,6 +1,7 @@
-// Zero-dependency OTA Web Bundle packager for BloomDay v5.1.0+.
+// Zero-dependency deterministic/reproducible OTA Web Bundle packager for BloomDay v5.1.0+.
 // Builds a spec-compliant DEFLATE ZIP archive of `public/` (strictly excluding `ota/`)
-// and writes `public/ota/manifest.json` with exact SHA-256 checksum & version metadata.
+// with fixed DOS epoch timestamp (1980-01-01 00:00:00), sorted normalized POSIX paths,
+// and fixed external file attributes so repeated builds yield byte-identical SHA-256 (X18).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,6 +16,11 @@ const OTA_DIR = path.join(PUBLIC_DIR, 'ota');
 const BUNDLE_NAME = 'bloomday-web.zip';
 const BUNDLE_URL = 'https://bloomday-api.khaledwalid164.workers.dev/ota/bloomday-web.zip';
 const RELEASE_URL = 'https://github.com/khaledwalid164-dev/bloomday/releases/latest';
+
+// Deterministic ZIP constants (1980-01-01 00:00:00 UTC)
+export const FIXED_DOS_TIME = 0x0000;
+export const FIXED_DOS_DATE = ((1980 - 1980) << 9) | (1 << 5) | 1; // 0x0021
+export const FIXED_EXTERNAL_ATTR = 0x00000000;
 
 // Standard IEEE 802.3 CRC-32 lookup table
 const CRC_TABLE = new Uint32Array(256);
@@ -34,36 +40,46 @@ function crc32(buf) {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-function toDosTimeDate(date = new Date()) {
-  const year = Math.max(1980, date.getUTCFullYear());
-  const dosDate = ((year - 1980) << 9) | ((date.getUTCMonth() + 1) << 5) | date.getUTCDate();
-  const dosTime = (date.getUTCHours() << 11) | (date.getUTCMinutes() << 5) | (date.getUTCSeconds() >> 1);
-  return { dosTime, dosDate };
+function normalizePosixPath(relPath) {
+  return String(relPath || '').replace(/\\/g, '/').replace(/^\/+/, '').replace(/\/+/g, '/');
 }
 
-function walkFiles(dir, baseDir = dir, out = []) {
+function compareCodeUnits(a, b) {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
+
+export function walkFiles(dir, baseDir = dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
-    const rel = path.relative(baseDir, full).replace(/\\/g, '/');
+    const rel = normalizePosixPath(path.relative(baseDir, full));
     if (!rel) continue;
     // Strictly skip ota/ to prevent recursive bundling!
     if (rel === 'ota' || rel.startsWith('ota/')) continue;
+    // Skip Cloudflare Static Assets _headers metadata from Capacitor/OTA ZIP
+    if (rel === '_headers') continue;
     if (entry.isDirectory()) {
       walkFiles(full, baseDir, out);
     } else if (entry.isFile()) {
       out.push({ full, rel });
     }
   }
-  return out.sort((a, b) => a.rel.localeCompare(b.rel));
+  return out.sort((a, b) => compareCodeUnits(a.rel, b.rel));
 }
 
-function buildZipBuffer(entries) {
+export function buildZipBuffer(entries) {
+  const sorted = entries
+    .map((e) => ({ full: e.full, rel: normalizePosixPath(e.rel) }))
+    .sort((a, b) => compareCodeUnits(a.rel, b.rel));
+
   const localParts = [];
   const centralParts = [];
   let offset = 0;
-  const { dosTime, dosDate } = toDosTimeDate(new Date());
+  const dosTime = FIXED_DOS_TIME;
+  const dosDate = FIXED_DOS_DATE;
 
-  for (const { full, rel } of entries) {
+  for (const { full, rel } of sorted) {
     const nameBuf = Buffer.from(rel, 'utf8');
     const raw = fs.readFileSync(full);
     const crc = crc32(raw);
@@ -90,9 +106,9 @@ function buildZipBuffer(entries) {
     // Central directory entry (46 bytes + filename)
     const ch = Buffer.alloc(46);
     ch.writeUInt32LE(0x02014b50, 0);
-    ch.writeUInt16LE(20, 4);      // version made by
-    ch.writeUInt16LE(20, 6);      // version needed
-    ch.writeUInt16LE(0x0800, 8);  // UTF-8 filename flag
+    ch.writeUInt16LE(20, 4);                   // version made by (fixed DOS/FAT)
+    ch.writeUInt16LE(20, 6);                   // version needed
+    ch.writeUInt16LE(0x0800, 8);               // UTF-8 filename flag
     ch.writeUInt16LE(method, 10);
     ch.writeUInt16LE(dosTime, 12);
     ch.writeUInt16LE(dosDate, 14);
@@ -100,11 +116,11 @@ function buildZipBuffer(entries) {
     ch.writeUInt32LE(body.length, 20);
     ch.writeUInt32LE(raw.length, 24);
     ch.writeUInt16LE(nameBuf.length, 28);
-    ch.writeUInt16LE(0, 30);      // extra len
-    ch.writeUInt16LE(0, 32);      // comment len
-    ch.writeUInt16LE(0, 34);      // disk start
-    ch.writeUInt16LE(0, 36);      // internal attr
-    ch.writeUInt32LE(0, 38);      // external attr
+    ch.writeUInt16LE(0, 30);                   // extra len
+    ch.writeUInt16LE(0, 32);                   // comment len
+    ch.writeUInt16LE(0, 34);                   // disk start
+    ch.writeUInt16LE(0, 36);                   // internal attr
+    ch.writeUInt32LE(FIXED_EXTERNAL_ATTR, 38); // fixed external attr
     ch.writeUInt32LE(offset, 42);
     centralParts.push(ch, nameBuf);
 
@@ -116,8 +132,8 @@ function buildZipBuffer(entries) {
   eocd.writeUInt32LE(0x06054b50, 0);
   eocd.writeUInt16LE(0, 4);
   eocd.writeUInt16LE(0, 6);
-  eocd.writeUInt16LE(entries.length, 8);
-  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt16LE(sorted.length, 8);
+  eocd.writeUInt16LE(sorted.length, 10);
   eocd.writeUInt32LE(centralBuf.length, 12);
   eocd.writeUInt32LE(offset, 16);
   eocd.writeUInt16LE(0, 20);
@@ -133,6 +149,14 @@ function readMinNativeVersionCode() {
   } catch {
     return 510;
   }
+}
+
+function resolveReleasedAt() {
+  const sde = process.env.SOURCE_DATE_EPOCH;
+  if (sde && /^\d+$/.test(sde.trim())) {
+    return new Date(Number(sde.trim()) * 1000).toISOString();
+  }
+  return new Date().toISOString();
 }
 
 export function buildOtaBundle() {
@@ -155,8 +179,10 @@ export function buildOtaBundle() {
     sha256,
     sizeBytes: zipBuf.length,
     fileCount: files.length,
-    releasedAt: new Date().toISOString(),
+    releasedAt: resolveReleasedAt(),
     releaseUrl: RELEASE_URL,
+    reproducible: true,
+    dosTimestamp: '1980-01-01T00:00:00Z',
     notes: {
       ar: 'تحديث تلقائي آمن لـ BloomDay مع حفظ كامل لبياناتكِ ومزامنة فورية.',
       en: 'Safe automatic BloomDay update with full data preservation and instant sync.'

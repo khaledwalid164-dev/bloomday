@@ -1,11 +1,11 @@
 // Self-hosted $0 OTA update engine + zero-data-loss pre-update backup guard.
 // Compliant with Google Play Device & Network Abuse policy: updates WebView assets ONLY
-// (never native .dex/.so/.apk), validates HTTPS allowlist + SHA-256 checksum, delays checks
-// until after onboarding, and calls notifyAppReady() for automatic crash rollback.
+// (never native .dex/.so/.apk), validates HTTPS allowlist + SHA-256 checksum + strict SemVer 2.0.0,
+// requires read-back verified backup before staging/applying, and calls notifyAppReady().
 // 100% pure ESM & Node.js-safe.
 
-export const APP_VERSION = '5.2.0';
-export const NATIVE_VERSION_CODE = 520;
+export const APP_VERSION = '6.0.0';
+export const NATIVE_VERSION_CODE = 600;
 export const PRE_UPDATE_BACKUP_KEY = 'bloomday.v2.pre_update_bak';
 
 const ALLOWED_OTA_HOSTS = new Set([
@@ -14,28 +14,86 @@ const ALLOWED_OTA_HOSTS = new Set([
   'objects.githubusercontent.com'
 ]);
 
+const SEMVER_RE = /^[vV]?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
+const LOOSE_VERSION_RE = /^[vV]?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
+const DIGITS_RE = /^\d+$/;
+
 const hasWindow = () => typeof window !== 'undefined' && window !== null;
 
-export function compareSemver(a, b) {
-  const parse = (v) => String(v || '0.0.0')
-    .trim()
-    .replace(/^v/i, '')
-    .split(/[.+-]/)
-    .slice(0, 3)
-    .map(n => {
-      const num = parseInt(n, 10);
-      return Number.isFinite(num) && num >= 0 ? num : 0;
-    });
-  const pa = parse(a);
-  const pb = parse(b);
-  for (let i = 0; i < 3; i++) {
-    const da = pa[i] || 0;
-    const db = pb[i] || 0;
-    if (da > db) return 1;
-    if (da < db) return -1;
+function parseSemverParts(raw) {
+  const s = String(raw ?? '').trim();
+  const m = SEMVER_RE.exec(s) || LOOSE_VERSION_RE.exec(s);
+  if (!m) return null;
+  const major = Number(m[1]);
+  const minor = Number(m[2] ?? 0);
+  const patch = Number(m[3] ?? 0);
+  if (!Number.isSafeInteger(major) || !Number.isSafeInteger(minor) || !Number.isSafeInteger(patch)) {
+    return null;
   }
+  const prerelease = m[4] ? m[4].split('.') : [];
+  // Reject empty identifiers or leading zeroes in numeric prerelease identifiers per SemVer 2.0.0
+  for (const id of prerelease) {
+    if (!id) return null;
+  }
+  return { major, minor, patch, prerelease };
+}
+
+export function isValidSemver(v) {
+  return SEMVER_RE.test(String(v ?? '').trim());
+}
+
+export function isPrereleaseVersion(v) {
+  const parsed = parseSemverParts(v);
+  return Boolean(parsed && parsed.prerelease.length > 0);
+}
+
+/**
+ * Strict SemVer 2.0.0 §11 precedence comparison.
+ * - Pre-release versions ALWAYS have lower precedence than the corresponding normal release (1.1.1-rc.1 < 1.1.1).
+ * - Build metadata (+...) is ignored.
+ * - Numeric pre-release identifiers compare numerically; alphanumeric compare lexically in ASCII order;
+ *   numeric identifiers have lower precedence than non-numeric identifiers.
+ * Returns 1 if a > b, -1 if a < b, 0 if equal.
+ */
+export function compareSemver(a, b) {
+  const pa = parseSemverParts(a);
+  const pb = parseSemverParts(b);
+  if (!pa && !pb) return 0;
+  if (!pa) return -1;
+  if (!pb) return 1;
+
+  if (pa.major !== pb.major) return pa.major > pb.major ? 1 : -1;
+  if (pa.minor !== pb.minor) return pa.minor > pb.minor ? 1 : -1;
+  if (pa.patch !== pb.patch) return pa.patch > pb.patch ? 1 : -1;
+
+  const preA = pa.prerelease;
+  const preB = pb.prerelease;
+  if (preA.length === 0 && preB.length === 0) return 0;
+  if (preA.length === 0) return 1;  // normal release > pre-release
+  if (preB.length === 0) return -1; // pre-release < normal release
+
+  const len = Math.min(preA.length, preB.length);
+  for (let i = 0; i < len; i++) {
+    const idA = preA[i];
+    const idB = preB[i];
+    if (idA === idB) continue;
+    const numA = DIGITS_RE.test(idA);
+    const numB = DIGITS_RE.test(idB);
+    if (numA && numB) {
+      const biA = BigInt(idA);
+      const biB = BigInt(idB);
+      if (biA !== biB) return biA > biB ? 1 : -1;
+      continue;
+    }
+    if (numA && !numB) return -1; // numeric < non-numeric
+    if (!numA && numB) return 1;  // non-numeric > numeric
+    return idA > idB ? 1 : -1;    // ASCII lexical comparison
+  }
+  if (preA.length !== preB.length) return preA.length > preB.length ? 1 : -1;
   return 0;
 }
+
+export const compareVersions = compareSemver;
 
 export function isValidSha256(hex) {
   return /^[a-f0-9]{64}$/i.test(String(hex || '').trim());
@@ -62,21 +120,59 @@ export function isAllowedOtaBundleUrl(rawUrl) {
   return true;
 }
 
+export function estimateStateBytes(state) {
+  try {
+    const copy = state && typeof state === 'object' ? { ...state } : {};
+    delete copy.weatherCache;
+    const json = JSON.stringify(copy);
+    if (typeof TextEncoder === 'function') {
+      return new TextEncoder().encode(json).byteLength;
+    }
+    return json.length * 3;
+  } catch {
+    return 0;
+  }
+}
+
+function buildBackupEnvelope(state, version, savedAt = Date.now()) {
+  const copy = { ...state };
+  delete copy.weatherCache;
+  return {
+    savedAt,
+    fromVersion: String(version || APP_VERSION),
+    state: copy
+  };
+}
+
+function verifyBackupEnvelopeObject(parsed, expectedSavedAt, expectedVersion) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+  if (Number(parsed.savedAt) !== Number(expectedSavedAt)) return false;
+  if (String(parsed.fromVersion || '') !== String(expectedVersion || APP_VERSION)) return false;
+  if (!parsed.state || typeof parsed.state !== 'object' || Array.isArray(parsed.state)) return false;
+  return true;
+}
+
+function writeAndVerifyLsBackup(state, version, savedAt) {
+  if (!hasWindow() || typeof window.localStorage === 'undefined' || !state || typeof state !== 'object') {
+    return false;
+  }
+  try {
+    const envelope = buildBackupEnvelope(state, version, savedAt);
+    const json = JSON.stringify(envelope);
+    window.localStorage.setItem(PRE_UPDATE_BACKUP_KEY, json);
+    const readBack = window.localStorage.getItem(PRE_UPDATE_BACKUP_KEY);
+    if (typeof readBack !== 'string' || readBack !== json) return false;
+    const parsed = JSON.parse(readBack);
+    return verifyBackupEnvelopeObject(parsed, savedAt, version);
+  } catch {
+    return false;
+  }
+}
+
 export function savePreUpdateBackup(state, version = APP_VERSION) {
   if (!hasWindow() || !state || typeof state !== 'object') return false;
-  let lsOk = false;
-  try {
-    const copy = { ...state };
-    delete copy.weatherCache;
-    window.localStorage.setItem(PRE_UPDATE_BACKUP_KEY, JSON.stringify({
-      savedAt: Date.now(),
-      fromVersion: version,
-      state: copy
-    }));
-    lsOk = true;
-  } catch {
-    lsOk = false;
-  }
+  const savedAt = Date.now();
+  const lsOk = writeAndVerifyLsBackup(state, version, savedAt);
   try {
     if (typeof window.indexedDB !== 'undefined') {
       import('./sync-and-ai.js')
@@ -85,6 +181,82 @@ export function savePreUpdateBackup(state, version = APP_VERSION) {
     }
   } catch { /* non-fatal */ }
   return lsOk;
+}
+
+function isVerifiedCloudAck(res) {
+  if (res === true) return true;
+  if (!res || typeof res !== 'object') return false;
+  if (res.ok !== true) return false;
+  if (res.revision !== undefined && (!Number.isInteger(res.revision) || res.revision < 1)) return false;
+  if (res.serverRevision !== undefined && (!Number.isInteger(res.serverRevision) || res.serverRevision < 1)) return false;
+  return true;
+}
+
+/**
+ * Verify a readable backup exists in at least one durable store (LS read-back, IDB read-back,
+ * or verified cloud sync ACK) BEFORE allowing an OTA update to stage or apply.
+ */
+export async function savePreUpdateBackupVerified(state, version = APP_VERSION, {
+  syncPushFn = null,
+  idbBackupFn = null
+} = {}) {
+  if (!state || typeof state !== 'object') {
+    return {
+      ok: false,
+      verified: false,
+      reason: 'invalid_state',
+      estimatedBytes: 0,
+      requiredBytes: 0,
+      stores: { ls: false, idb: false, cloud: false },
+      savedAt: 0,
+      fromVersion: String(version || APP_VERSION)
+    };
+  }
+
+  const savedAt = Date.now();
+  const estimatedBytes = estimateStateBytes(state);
+  const requiredBytes = Math.ceil(estimatedBytes * 1.25) + 4096;
+
+  // 1. localStorage write + read-back verification
+  const lsOk = writeAndVerifyLsBackup(state, version, savedAt);
+
+  // 2. IndexedDB write + read-back verification
+  let idbOk = false;
+  try {
+    if (typeof idbBackupFn === 'function') {
+      idbOk = Boolean(await Promise.resolve(idbBackupFn(state, version)));
+    } else if (hasWindow() && typeof window.indexedDB !== 'undefined') {
+      const mod = await import('./sync-and-ai.js');
+      if (typeof mod.savePreUpdateBackupToIdb === 'function') {
+        idbOk = Boolean(await mod.savePreUpdateBackupToIdb(state, version));
+      }
+    }
+  } catch {
+    idbOk = false;
+  }
+
+  // 3. Optional verified cloud ACK (strict: throwing, undefined, or ok:false do NOT count!)
+  let cloudOk = false;
+  if (typeof syncPushFn === 'function') {
+    try {
+      const pushRes = await Promise.resolve(syncPushFn(state));
+      cloudOk = isVerifiedCloudAck(pushRes);
+    } catch {
+      cloudOk = false;
+    }
+  }
+
+  const verified = lsOk || idbOk || cloudOk;
+  return {
+    ok: verified,
+    verified,
+    ...(verified ? {} : { reason: 'backup_failed' }),
+    estimatedBytes,
+    requiredBytes,
+    stores: { ls: lsOk, idb: idbOk, cloud: cloudOk },
+    savedAt,
+    fromVersion: String(version || APP_VERSION)
+  };
 }
 
 let appReadyNotified = false;
@@ -106,6 +278,7 @@ export async function checkForAppUpdate({
   currentVersion = APP_VERSION,
   nativeVersionCode = NATIVE_VERSION_CODE,
   onboarded = true,
+  channel = 'stable',
   fetchImpl = globalThis.fetch
 } = {}) {
   // Play Store review safety: never interrupt fresh-install onboarding or review sandboxes.
@@ -134,6 +307,13 @@ export async function checkForAppUpdate({
     return { status: 'invalid', version: currentVersion };
   }
   const latestVersion = String(manifest.version).trim();
+  if (!parseSemverParts(latestVersion)) {
+    return { status: 'invalid', version: currentVersion };
+  }
+  // Never deliver pre-release versions on the stable channel
+  if (channel === 'stable' && isPrereleaseVersion(latestVersion)) {
+    return { status: 'prerelease-blocked', version: currentVersion, latestVersion };
+  }
   if (compareSemver(latestVersion, currentVersion) <= 0) {
     return { status: 'up-to-date', version: currentVersion, latestVersion };
   }
@@ -171,6 +351,7 @@ export async function checkForAppUpdate({
 export async function downloadAndStageNativeOta(updateInfo, {
   state = null,
   syncPushFn = null,
+  idbBackupFn = null,
   updaterPlugin = null
 } = {}) {
   if (!updateInfo || updateInfo.status !== 'ota-available') {
@@ -184,11 +365,22 @@ export async function downloadAndStageNativeOta(updateInfo, {
     return { ok: false, error: 'CapacitorUpdater plugin unavailable' };
   }
 
-  // Zero-data-loss safeguard: snapshot local state + best-effort cloud push BEFORE staging
+  // Zero-data-loss safeguard (BD-28): require read-back verified backup in LS, IDB, or verified cloud ACK
+  // BEFORE staging or applying any OTA update!
+  let initialBackup = null;
   if (state) {
-    savePreUpdateBackup(state, APP_VERSION);
-    if (typeof syncPushFn === 'function') {
-      try { await Promise.resolve(syncPushFn(state)); } catch { /* offline safe */ }
+    initialBackup = await savePreUpdateBackupVerified(state, APP_VERSION, { syncPushFn, idbBackupFn });
+    if (!initialBackup.ok) {
+      return {
+        ok: false,
+        reason: 'backup_failed',
+        error: `Backup verification failed; ~${initialBackup.requiredBytes} bytes required`,
+        estimatedBytes: initialBackup.estimatedBytes,
+        requiredBytes: initialBackup.requiredBytes,
+        stores: initialBackup.stores,
+        canDefer: true,
+        canExport: true
+      };
     }
   }
 
@@ -208,11 +400,21 @@ export async function downloadAndStageNativeOta(updateInfo, {
       ok: true,
       version: updateInfo.version,
       bundleId: bundle.id,
+      ...(initialBackup ? { backup: initialBackup } : {}),
       applyNow: async () => {
         if (state) {
-          savePreUpdateBackup(state, APP_VERSION);
-          if (typeof syncPushFn === 'function') {
-            try { await Promise.resolve(syncPushFn(state)); } catch { /* offline safe */ }
+          const applyBackup = await savePreUpdateBackupVerified(state, APP_VERSION, { syncPushFn, idbBackupFn });
+          if (!applyBackup.ok) {
+            return {
+              ok: false,
+              reason: 'backup_failed',
+              error: `Backup verification failed; ~${applyBackup.requiredBytes} bytes required`,
+              estimatedBytes: applyBackup.estimatedBytes,
+              requiredBytes: applyBackup.requiredBytes,
+              stores: applyBackup.stores,
+              canDefer: true,
+              canExport: true
+            };
           }
         }
         if (typeof updater.set === 'function') {

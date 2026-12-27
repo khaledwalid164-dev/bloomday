@@ -14,6 +14,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Check translation parity
+        run: node scripts/check-i18n-parity.mjs
+      - name: Verify migration rollback and Wave 6
+        run: node --test test/migration-rollback.test.mjs test/wave6-radical-closure.test.mjs
       - name: Build & verify OTA web bundle
         run: npm run build:ota
       - name: Run core & HTTP tests (19)

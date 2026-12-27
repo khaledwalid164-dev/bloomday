@@ -1,5 +1,19 @@
 // Lightweight native app wrapper bridge (Capacitor Android/iOS + Web PWA Install prompt).
 // Zero runtime dependencies; 100% Node.js-safe.
+// Implements namespaced notification ID reconciliation (BD-26, X15) and lock-screen privacy masking.
+
+export const BD_NOTIF_RANGE_START = 100000;
+export const BD_NOTIF_RANGE_END = 199999;
+
+export const BD_NOTIF_SUBRANGES = Object.freeze({
+  reminders: Object.freeze({ start: 100000, end: 119999 }),
+  habits: Object.freeze({ start: 120000, end: 139999 }),
+  study: Object.freeze({ start: 140000, end: 159999 }),
+  timers: Object.freeze({ start: 160000, end: 179999 }),
+  capsule: Object.freeze({ start: 180000, end: 199999 })
+});
+
+const SENSITIVE_MODULES = new Set(['capsule', 'cycle', 'wellness', 'private']);
 
 let deferredPrompt = null;
 const installListeners = new Set();
@@ -78,36 +92,278 @@ export async function promptInstallPWA() {
   return 'unavailable';
 }
 
-export async function scheduleNativeReminders(reminders = [], lang = 'ar') {
-  if (!isNativeApp()) return false;
-  const plugin = window.Capacitor?.Plugins?.LocalNotifications;
+export function isOwnedNotificationId(id) {
+  const num = Number(id);
+  return Number.isInteger(num) && num >= BD_NOTIF_RANGE_START && num <= BD_NOTIF_RANGE_END;
+}
+
+export function getModuleRange(moduleName = 'reminders') {
+  const key = String(moduleName || 'reminders').toLowerCase();
+  return BD_NOTIF_SUBRANGES[key] || BD_NOTIF_SUBRANGES.reminders;
+}
+
+function fnv1a32(str) {
+  let hash = 0x811c9dc5;
+  const s = String(str ?? '');
+  for (let i = 0; i < s.length; i++) {
+    hash ^= s.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
+export function stableNotificationId(moduleName = 'reminders', itemKey = '', fallbackIndex = 0) {
+  if (isOwnedNotificationId(itemKey)) return Number(itemKey);
+  const range = getModuleRange(moduleName);
+  const span = range.end - range.start + 1;
+  const key = `${String(moduleName || 'reminders')}:${String(itemKey || `idx_${fallbackIndex}`)}`;
+  return range.start + (fnv1a32(key) % span);
+}
+
+function parseHourMinute(timeStr) {
+  const m = String(timeStr || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const hour = Number(m[1]);
+  const minute = Number(m[2]);
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23) return null;
+  if (!Number.isInteger(minute) || minute < 0 || minute > 59) return null;
+  return { hour, minute };
+}
+
+function neutralLockScreenCopy(lang = 'ar') {
+  return lang === 'en'
+    ? { title: 'BloomDay', body: 'You have a private reminder.' }
+    : { title: 'BloomDay', body: 'لديكِ تذكير خاص.' };
+}
+
+export function buildOwnedNotification(item, options = {}, index = 0) {
+  if (!item || item.enabled === false) return null;
+  const lang = options.lang === 'en' ? 'en' : 'ar';
+  const moduleName = String(item.module || options.module || 'reminders').toLowerCase();
+  const explicitPrivacyOff = options.privacyMode === false || (options.privacyMode === undefined && item.privacyMode === false);
+  const isSensitive = Boolean(
+    options.privacyMode === true
+    || item.privacyMode === true
+    || item.sensitive
+    || item.private
+    || SENSITIVE_MODULES.has(moduleName)
+    || !explicitPrivacyOff
+  );
+
+  let id = null;
+  if (isOwnedNotificationId(item.notificationId)) {
+    id = Number(item.notificationId);
+  } else if (isOwnedNotificationId(item.id)) {
+    id = Number(item.id);
+  } else {
+    id = stableNotificationId(moduleName, item.id ?? item.key ?? item.time ?? index, index);
+  }
+
+  let schedule = item.schedule || null;
+  if (!schedule && item.time) {
+    const hm = parseHourMinute(item.time);
+    if (!hm) return null;
+    schedule = { on: { hour: hm.hour, minute: hm.minute }, allowWhileIdle: true };
+  }
+  if (!schedule) return null;
+
+  const rawBody = (typeof item.body === 'string' && item.body)
+    || item.label?.[lang]
+    || item.title
+    || (lang === 'en' ? 'Gentle BloomDay check-in' : 'تذكير لطيف من المساعد');
+  const rawTitle = (typeof item.notifTitle === 'string' && item.notifTitle)
+    || (typeof item.title === 'string' && item.body ? item.title : '')
+    || (lang === 'en' ? 'BloomDay' : 'المساعد');
+
+  const copy = isSensitive
+    ? neutralLockScreenCopy(lang)
+    : { title: rawTitle, body: rawBody };
+
+  return {
+    id,
+    title: copy.title,
+    body: copy.body,
+    schedule,
+    extra: {
+      ...(item.extra && typeof item.extra === 'object' ? item.extra : {}),
+      bloomOwned: true,
+      module: moduleName,
+      itemId: item.id !== undefined ? String(item.id) : String(id),
+      privacyMasked: isSensitive,
+      locale: lang,
+      ...(options.tz ? { tz: String(options.tz) } : {})
+    }
+  };
+}
+
+function extractPendingList(existingPending) {
+  if (Array.isArray(existingPending)) return existingPending;
+  if (Array.isArray(existingPending?.notifications)) return existingPending.notifications;
+  return [];
+}
+
+function signatureForNotification(n) {
+  const on = n?.schedule?.on || {};
+  const at = n?.schedule?.at ? String(n.schedule.at) : '';
+  return JSON.stringify({
+    h: on.hour ?? null,
+    m: on.minute ?? null,
+    at,
+    title: n?.title ?? '',
+    body: n?.body ?? '',
+    masked: Boolean(n?.extra?.privacyMasked),
+    locale: n?.extra?.locale ?? '',
+    tz: n?.extra?.tz ?? ''
+  });
+}
+
+function isInScope(id, options = {}) {
+  if (!isOwnedNotificationId(id)) return false;
+  if (options.scopeToModule && options.module) {
+    const r = getModuleRange(options.module);
+    return Number(id) >= r.start && Number(id) <= r.end;
+  }
+  return true;
+}
+
+/**
+ * Diffs desired BloomDay notifications against existing pending system notifications.
+ * Strictly cancels ONLY stale/changed IDs inside [100000..199999] (never cancelAll,
+ * never touches foreign module notification IDs such as 88).
+ */
+export async function reconcileOwnedNotifications(desiredItems = [], existingPending = [], plugin = null, options = {}) {
+  const items = Array.isArray(desiredItems) ? desiredItems : [];
+  const pendingList = extractPendingList(existingPending);
+
+  const desiredMap = new Map();
+  items.forEach((item, idx) => {
+    const built = buildOwnedNotification(item, options, idx);
+    if (!built) return;
+    // Collision guard inside the module's subrange
+    if (desiredMap.has(built.id)) {
+      const range = getModuleRange(built.extra.module);
+      let candidate = built.id;
+      const maxSteps = range.end - range.start + 1;
+      for (let step = 1; step < maxSteps; step++) {
+        candidate = range.start + ((built.id - range.start + step) % maxSteps);
+        if (!desiredMap.has(candidate)) {
+          built.id = candidate;
+          break;
+        }
+      }
+    }
+    desiredMap.set(built.id, built);
+  });
+
+  const existingOwnedMap = new Map();
+  const preservedForeignIds = [];
+  for (const p of pendingList) {
+    const numId = Number(p?.id);
+    if (!Number.isInteger(numId)) continue;
+    if (isOwnedNotificationId(numId)) {
+      if (isInScope(numId, options)) {
+        existingOwnedMap.set(numId, p);
+      }
+    } else {
+      preservedForeignIds.push(numId);
+    }
+  }
+
+  const toCancel = [];
+  const toSchedule = [];
+
+  // Stale owned IDs (deleted/disabled) or owned IDs whose schedule/copy/locale/TZ changed
+  for (const [id, existing] of existingOwnedMap.entries()) {
+    const desired = desiredMap.get(id);
+    if (!desired) {
+      toCancel.push({ id });
+    } else if (options.forceReschedule || signatureForNotification(existing) !== signatureForNotification(desired)) {
+      toCancel.push({ id });
+      toSchedule.push(desired);
+    }
+  }
+
+  // Brand-new desired owned IDs not currently pending
+  for (const [id, desired] of desiredMap.entries()) {
+    if (!existingOwnedMap.has(id)) {
+      toSchedule.push(desired);
+    }
+  }
+
+  try {
+    if (toCancel.length && plugin?.cancel) {
+      await plugin.cancel({ notifications: toCancel });
+    }
+    if (toSchedule.length && plugin?.schedule) {
+      await plugin.schedule({ notifications: toSchedule });
+    }
+    return {
+      ok: true,
+      scheduledIds: toSchedule.map((n) => n.id),
+      cancelledIds: toCancel.map((n) => n.id),
+      activeIds: Array.from(desiredMap.keys()),
+      preservedForeignIds,
+      reason: options.reason || 'reconcile'
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      scheduledIds: [],
+      cancelledIds: [],
+      activeIds: [],
+      preservedForeignIds,
+      reason: options.reason || 'reconcile',
+      error: String(err?.message || err || 'reconcile-failed')
+    };
+  }
+}
+
+export async function scheduleNativeReminders(reminders = [], lang = 'ar', opts = {}) {
+  const plugin = opts.plugin || (isNativeApp() ? window.Capacitor?.Plugins?.LocalNotifications : null);
   if (!plugin) return false;
   try {
-    if (plugin.requestPermissions) {
-      const perm = await plugin.requestPermissions();
-      if (perm?.display && perm.display !== 'granted') return false;
+    const enabled = (Array.isArray(reminders) ? reminders : []).filter((r) => r && r.enabled !== false && (r.time || r.schedule));
+    // BD-26: Do not prompt for notification permission merely because a list exists or is empty.
+    if (enabled.length > 0 && opts.requestPermission !== false) {
+      if (plugin.checkPermissions) {
+        const current = await plugin.checkPermissions().catch(() => null);
+        if (current?.display === 'granted') {
+          // already granted
+        } else if (plugin.requestPermissions) {
+          const perm = await plugin.requestPermissions();
+          if (perm?.display && perm.display !== 'granted') return false;
+        }
+      } else if (plugin.requestPermissions) {
+        const perm = await plugin.requestPermissions();
+        if (perm?.display && perm.display !== 'granted') return false;
+      }
+    } else if (plugin.checkPermissions) {
+      const current = await plugin.checkPermissions().catch(() => null);
+      if (current?.display && current.display !== 'granted') {
+        // Still attempt cancellation of stale owned reminders without prompting if supported.
+        const pendingOnly = await plugin.getPending?.().catch(() => null);
+        const res = await reconcileOwnedNotifications([], pendingOnly, plugin, { ...opts, lang, module: opts.module || 'reminders' });
+        return res.ok;
+      }
     }
-    const enabled = (Array.isArray(reminders) ? reminders : []).filter((r) => r && r.enabled && r.time);
+
     const pending = await plugin.getPending?.().catch(() => null);
-    if (pending?.notifications?.length && plugin.cancel) {
-      await plugin.cancel({ notifications: pending.notifications });
-    }
-    if (!enabled.length) return true;
-    const notifications = enabled.map((rem, idx) => {
-      const [hh, mm] = String(rem.time).split(':').map((n) => Number(n) || 0);
-      const body = rem.label?.[lang] || rem.title || (lang === 'en' ? 'Gentle BloomDay check-in ♡' : 'تذكير لطيف من بلوم ♡');
-      return {
-        id: 1000 + idx,
-        title: lang === 'en' ? 'Bloomie ♡' : 'بلوم ♡',
-        body,
-        schedule: { on: { hour: hh, minute: mm }, allowWhileIdle: true }
-      };
+    const result = await reconcileOwnedNotifications(enabled, pending, plugin, {
+      ...opts,
+      lang,
+      module: opts.module || 'reminders'
     });
-    await plugin.schedule({ notifications });
-    return true;
+    return result.ok;
   } catch {
     return false;
   }
+}
+
+export async function reconcileOnLifecycleEvent(event, items = [], lang = 'ar', opts = {}) {
+  const allowed = new Set(['add', 'edit', 'delete', 'restore', 'locale', 'tz', 'boot']);
+  const reason = allowed.has(event) ? event : 'reconcile';
+  const forceReschedule = reason === 'restore' || reason === 'locale' || reason === 'tz' || reason === 'boot';
+  return scheduleNativeReminders(items, lang, { ...opts, reason, forceReschedule });
 }
 
 export function urlBase64ToUint8Array(base64String) {

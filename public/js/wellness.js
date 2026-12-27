@@ -6,6 +6,49 @@ import { addDays, diffDays, pad } from './i18n.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * Strict Gregorian calendar date validation (YYYY-MM-DD) with UTC round-trip check.
+ * Rejects impossible dates like 2025-02-30, 2026-13-01, 2025-04-31, 2025-00-10,
+ * and non-leap 2025-02-29 while accepting leap dates like 2024-02-29 and 2028-02-29.
+ */
+export function isValidCalendarDate(dateStr) {
+  if (typeof dateStr !== 'string' || !DATE_RE.test(dateStr)) return false;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return false;
+  if (y < 1 || y > 9999 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(0);
+  dt.setUTCFullYear(y, m - 1, d);
+  dt.setUTCHours(0, 0, 0, 0);
+  return dt.getUTCFullYear() === y && (dt.getUTCMonth() + 1) === m && dt.getUTCDate() === d;
+}
+
+function partitionPeriodStarts(rawStarts) {
+  const valid = [];
+  const invalid = [];
+  for (const entry of (Array.isArray(rawStarts) ? rawStarts : [])) {
+    if (isValidCalendarDate(entry)) valid.push(entry);
+    else if (entry !== null && entry !== undefined && String(entry).trim() !== '') invalid.push(String(entry));
+  }
+  return {
+    valid: Array.from(new Set(valid)).sort(),
+    invalid: Array.from(new Set(invalid))
+  };
+}
+
+function parseStrictHour(str, fallback = 9) {
+  const trimmed = String(str ?? '').trim();
+  if (!/^\d{1,2}$/.test(trimmed)) return fallback;
+  const n = Number(trimmed);
+  return Number.isInteger(n) && n >= 0 && n <= 23 ? n : fallback;
+}
+
+function parseStrictMinute(str, fallback = 0) {
+  const trimmed = String(str ?? '').trim();
+  if (!/^\d{1,2}$/.test(trimmed)) return fallback;
+  const n = Number(trimmed);
+  return Number.isInteger(n) && n >= 0 && n <= 59 ? n : fallback;
+}
+
 /* ============ 1. Discreet Optional Cycle Tracker ============ */
 export const CYCLE_SYMPTOMS = [
   { id: 'cramps', icon: '🫶', ar: 'مغص / تقلصات', en: 'Cramps' },
@@ -39,7 +82,7 @@ export function defWellness() {
 
 export function getTodayCycleLog(wellness, dateKey) {
   const logs = wellness && typeof wellness.symptomLogs === 'object' && wellness.symptomLogs ? wellness.symptomLogs : null;
-  if (!logs || !DATE_RE.test(String(dateKey || ''))) return { flow: '', symptoms: [] };
+  if (!logs || !isValidCalendarDate(String(dateKey ?? ''))) return { flow: '', symptoms: [] };
   const entry = logs[dateKey];
   if (!entry || typeof entry !== 'object') return { flow: '', symptoms: [] };
   const flow = VALID_FLOW_IDS.has(entry.flow) ? entry.flow : '';
@@ -53,7 +96,7 @@ export function logCycleSymptoms(wellness, dateKey, { flow, symptoms } = {}) {
   const w = { ...defWellness(), ...(wellness || {}) };
   const prevLogs = wellness && typeof wellness.symptomLogs === 'object' && wellness.symptomLogs ? wellness.symptomLogs : {};
   w.symptomLogs = { ...prevLogs };
-  if (!DATE_RE.test(String(dateKey || ''))) return w;
+  if (!isValidCalendarDate(String(dateKey ?? ''))) return w;
 
   const existing = getTodayCycleLog(w, dateKey);
   const nextFlow = flow === undefined
@@ -71,12 +114,24 @@ export function logCycleSymptoms(wellness, dateKey, { flow, symptoms } = {}) {
   return w;
 }
 
-export function logPeriodStart(wellness, dateKey) {
+export function logPeriodStart(wellness, dateKey, opts = {}) {
   const w = { ...defWellness(), ...(wellness || {}) };
   w.symptomLogs = wellness && typeof wellness.symptomLogs === 'object' && wellness.symptomLogs ? { ...wellness.symptomLogs } : {};
-  if (!DATE_RE.test(String(dateKey || ''))) return w;
-  const set = new Set([...(Array.isArray(w.periodStarts) ? w.periodStarts : []), dateKey]);
-  w.periodStarts = Array.from(set).filter(d => DATE_RE.test(d)).sort().slice(-24);
+  const { valid: existingValid, invalid: existingInvalid } = partitionPeriodStarts(w.periodStarts);
+  const prevQuarantined = Array.isArray(w.quarantinedPeriodStarts) ? w.quarantinedPeriodStarts.map(String) : [];
+  const quarantined = Array.from(new Set([...prevQuarantined, ...existingInvalid]));
+  if (quarantined.length) w.quarantinedPeriodStarts = quarantined;
+  else delete w.quarantinedPeriodStarts;
+
+  if (!isValidCalendarDate(dateKey)) {
+    w.periodStarts = existingValid.slice(-24);
+    return w;
+  }
+  if (opts && isValidCalendarDate(opts.todayKey) && dateKey > opts.todayKey) {
+    w.periodStarts = existingValid.slice(-24);
+    return w;
+  }
+  w.periodStarts = Array.from(new Set([...existingValid, dateKey])).sort().slice(-24);
   return w;
 }
 
@@ -84,86 +139,207 @@ export function removePeriodStart(wellness, dateKey) {
   const w = { ...defWellness(), ...(wellness || {}) };
   w.symptomLogs = wellness && typeof wellness.symptomLogs === 'object' && wellness.symptomLogs ? { ...wellness.symptomLogs } : {};
   w.periodStarts = (Array.isArray(w.periodStarts) ? w.periodStarts : []).filter(d => d !== dateKey);
+  if (Array.isArray(w.quarantinedPeriodStarts)) {
+    const remaining = w.quarantinedPeriodStarts.filter(d => d !== dateKey);
+    if (remaining.length) w.quarantinedPeriodStarts = remaining;
+    else delete w.quarantinedPeriodStarts;
+  }
   return w;
 }
 
 export function getCycleStatus(wellness, todayKeyStr, lang = 'ar') {
   if (!wellness || wellness.cycleEnabled !== true) return null;
-  const starts = (Array.isArray(wellness.periodStarts) ? wellness.periodStarts : []).filter(d => DATE_RE.test(d)).sort();
-  if (!starts.length || !DATE_RE.test(String(todayKeyStr || ''))) return null;
-
+  const isAr = lang !== 'en';
   const cycleLength = Math.max(20, Math.min(45, Math.round(Number(wellness.cycleLength) || 28)));
   const periodLength = Math.max(2, Math.min(10, Math.round(Number(wellness.periodLength) || 5)));
+  const todayValid = isValidCalendarDate(String(todayKeyStr ?? ''));
+  const { valid: starts, invalid: invalidStarts } = partitionPeriodStarts(wellness.periodStarts);
+  const prevQuarantined = Array.isArray(wellness.quarantinedPeriodStarts) ? wellness.quarantinedPeriodStarts.map(String) : [];
+  const quarantinedDates = Array.from(new Set([...prevQuarantined, ...invalidStarts]));
+  const todayLog = todayValid ? getTodayCycleLog(wellness, todayKeyStr) : { flow: '', symptoms: [] };
+
+  if (!todayValid) {
+    const msg = isAr
+      ? 'تعذّر قراءة تاريخ اليوم بشكل صالح. راجعي التاريخ قبل متابعة الحالة. هذه المعلومات إرشادية وليست طبية.'
+      : 'Today’s date could not be validated. Please review the date before showing status. Informational only, not medical advice.';
+    return {
+      status: 'unknown',
+      isEstimated: false,
+      needsConfirmation: false,
+      day: null,
+      cycleLength,
+      periodLength,
+      phase: 'unknown',
+      phaseLabel: isAr ? 'غير معروف' : 'Unknown',
+      nextPeriodKey: null,
+      daysUntilNext: null,
+      daysOverdue: 0,
+      tip: msg,
+      scheduleAdvice: isAr ? 'خططي يومكِ حسب راحتكِ اليومية المعتادة.' : 'Plan your day at your usual comfortable pace.',
+      promptMessage: msg,
+      ...(quarantinedDates.length ? { quarantinedDates } : {}),
+      todayLog
+    };
+  }
+
+  if (!starts.length) {
+    if (!quarantinedDates.length) return null;
+    const msg = isAr
+      ? 'توجد تواريخ مسجّلة غير صالحة تم عزلها للمراجعة — لا توجد بيانات صالحة لعرض الحالة الآن. هذه المعلومات إرشادية وليست طبية.'
+      : 'Invalid logged dates were quarantined for review — no valid cycle date is available right now. Informational only, not medical advice.';
+    return {
+      status: 'unknown',
+      isEstimated: false,
+      needsConfirmation: true,
+      day: null,
+      cycleLength,
+      periodLength,
+      phase: 'unknown',
+      phaseLabel: isAr ? 'غير معروف' : 'Unknown',
+      nextPeriodKey: null,
+      daysUntilNext: null,
+      daysOverdue: 0,
+      tip: msg,
+      scheduleAdvice: isAr ? 'راجعي التواريخ المسجّلة أو أضيفي تاريخًا صحيحًا.' : 'Please review your logged dates or add a valid start date.',
+      promptMessage: msg,
+      quarantinedDates,
+      todayLog
+    };
+  }
 
   const pastStarts = starts.filter(s => s <= todayKeyStr);
-  const anchor = pastStarts.length ? pastStarts[pastStarts.length - 1] : starts[0];
+  const futureStarts = starts.filter(s => s > todayKeyStr);
+
+  if (!pastStarts.length) {
+    const nextFuture = futureStarts[0];
+    const msg = isAr
+      ? 'التاريخ المسجّل في المستقبل، لذا لا يُحتسب كبداية دورة حالية. يمكنكِ تعديله أو حذفه متى شئتِ. هذه المعلومات إرشادية وليست طبية.'
+      : 'The logged date is in the future, so it is not treated as an active cycle start. You can edit or remove it anytime. Informational only, not medical advice.';
+    return {
+      status: 'future_invalid',
+      isEstimated: false,
+      needsConfirmation: true,
+      isFuture: true,
+      day: null,
+      cycleLength,
+      periodLength,
+      phase: 'unknown',
+      phaseLabel: isAr ? 'تاريخ مستقبلي غير مؤكد' : 'Future date (not active)',
+      nextPeriodKey: nextFuture,
+      daysUntilNext: Math.max(0, diffDays(nextFuture, todayKeyStr)),
+      daysOverdue: 0,
+      tip: msg,
+      scheduleAdvice: isAr
+        ? 'لا يوجد يوم دورة نشط لأن التاريخ المسجّل مستقبلي.'
+        : 'No active cycle day is shown because the logged date is in the future.',
+      promptMessage: msg,
+      ...(quarantinedDates.length ? { quarantinedDates } : {}),
+      todayLog
+    };
+  }
+
+  const anchor = pastStarts[pastStarts.length - 1];
   const rawDiff = diffDays(todayKeyStr, anchor);
-  const day = ((rawDiff % cycleLength) + cycleLength) % cycleLength + 1;
-  const cyclesPassed = Math.floor(Math.max(0, rawDiff) / cycleLength);
-  const nextPeriodKey = rawDiff < 0 ? anchor : addDays(anchor, (cyclesPassed + 1) * cycleLength);
-  const daysUntilNext = Math.max(0, diffDays(nextPeriodKey, todayKeyStr));
+  const actualDay = rawDiff + 1;
+  const nextPeriodKey = addDays(anchor, cycleLength);
+
+  if (rawDiff < periodLength) {
+    return {
+      status: 'observed',
+      isEstimated: false,
+      needsConfirmation: false,
+      day: actualDay,
+      cycleLength,
+      periodLength,
+      phase: 'menstrual',
+      phaseLabel: isAr ? 'فترة مسجّلة' : 'Logged period',
+      nextPeriodKey,
+      daysUntilNext: Math.max(0, diffDays(nextPeriodKey, todayKeyStr)),
+      daysOverdue: 0,
+      anchorDate: anchor,
+      tip: isAr
+        ? 'يوم مسجّل بناءً على إدخالكِ. اختاري ما يناسب راحتكِ اليوم. هذه المعلومات إرشادية وليست طبية.'
+        : 'Logged based on your entry. Adjust your day to what feels comfortable. Informational only, not medical advice.',
+      scheduleAdvice: isAr
+        ? 'يمكنكِ تعديل مدة الكتل أو الاستراحات اليوم حسب راحتكِ الفعلية.'
+        : 'Feel free to pace blocks and breaks according to how you feel today.',
+      ...(futureStarts.length ? { futureDatesIgnored: futureStarts } : {}),
+      ...(quarantinedDates.length ? { quarantinedDates } : {}),
+      todayLog
+    };
+  }
+
+  if (rawDiff >= cycleLength) {
+    const daysOverdue = rawDiff - cycleLength + 1;
+    const msg = isAr
+      ? 'تقدير يحتاج تأكيدكِ: مرّ الموعد التقديري دون تسجيل بداية جديدة. لم نبدأ الدورة تلقائيًا لأن اختلاف المواعيد أمر شائع — يمكنكِ تسجيل التاريخ الفعلي أو التخطي أو تعديل طول الدورة. هذه المعلومات إرشادية وليست طبية.'
+      : 'This estimate needs your confirmation: the expected date has passed without a new logged start. We did not automatically restart at Day 1 because variation is common — you can log the actual date, skip, or update your cycle length. Informational only, not medical advice.';
+    return {
+      status: 'overdue_needs_confirm',
+      isEstimated: true,
+      needsConfirmation: true,
+      day: actualDay,
+      cycleLength,
+      periodLength,
+      phase: 'overdue',
+      phaseLabel: isAr ? 'تقدير يحتاج تأكيدكِ' : 'Estimate — needs confirmation',
+      nextPeriodKey,
+      daysUntilNext: 0,
+      daysOverdue,
+      anchorDate: anchor,
+      tip: msg,
+      promptMessage: msg,
+      scheduleAdvice: isAr
+        ? 'تقدير يحتاج تأكيدكِ: رتّبي يومكِ حسب راحتكِ الحالية دون افتراض بداية جديدة.'
+        : 'Estimate needs confirmation: plan around how you feel today without assuming a new cycle start.',
+      ...(futureStarts.length ? { futureDatesIgnored: futureStarts } : {}),
+      ...(quarantinedDates.length ? { quarantinedDates } : {}),
+      todayLog
+    };
+  }
 
   const follEnd = Math.max(periodLength + 1, cycleLength - 15);
   let phase = 'luteal';
-  if (day <= periodLength) phase = 'menstrual';
-  else if (day <= follEnd) phase = 'follicular';
-  else if (day <= follEnd + 3) phase = 'ovulatory';
+  if (actualDay <= follEnd) phase = 'follicular';
+  else if (actualDay <= follEnd + 3) phase = 'mid_cycle';
 
-  const isAr = lang !== 'en';
-  const labels = {
-    menstrual: isAr ? 'أيام الراحة' : 'Menstrual',
-    follicular: isAr ? 'طاقة متجددة' : 'Follicular',
-    ovulatory: isAr ? 'ذروة النشاط' : 'Ovulatory',
-    luteal: isAr ? 'تهدئة ولطف' : 'Luteal'
+  const estLabels = {
+    follicular: isAr ? 'تقدير · ما بعد الفترة' : 'Estimate · post-period',
+    mid_cycle: isAr ? 'تقدير · منتصف الدورة' : 'Estimate · mid-cycle',
+    luteal: isAr ? 'تقدير · أواخر الدورة' : 'Estimate · late cycle'
   };
-  const tips = {
-    menstrual: isAr
-      ? 'كوني ألطف مع نفسكِ اليوم: مشروب دافئ، أهداف أقل وأخف، وراحة كافية.'
-      : 'Go extra gently today: warm tea, lighter goals, and cozy rest.',
-    follicular: isAr
-      ? 'طاقتك تتجدد تدريجيًا — وقت مناسب لبداية هدف أو تعلّم شيء جديد.'
-      : 'Energy tends to rise — lovely time to start something fresh or study deeply.',
-    ovulatory: isAr
-      ? 'وقتكِ حيوي ومناسب للتواصل، الإنجاز، أو قضاء وقت لطيف مع من تحبين.'
-      : 'Bright social energy — great for teamwork, outreach, or tackling a bigger goal.',
-    luteal: isAr
-      ? 'رتّبي أولوياتك بهدوء وخفّفي الضغط، وتذكّري شرب الماء والنوم المبكر.'
-      : 'Slow down gently, keep tasks bite-sized, hydrate well, and protect sleep.'
-  };
-
-  const scheduleAdvices = {
-    menstrual: isAr
-      ? 'خفّفي الكتل الزمنية اليوم إلى جلسات قصيرة (20–25 د) مع استراحات دافئة وأجّلي المهام المرهقة.'
-      : 'Keep schedule blocks light (20–25m) with cozy breaks and defer draining tasks.',
-    follicular: isAr
-      ? 'مثالي لجلسات التركيز العميق، التعلّم الجديد، والتخطيط لبدايات الأسبوع.'
-      : 'Great window for deep-focus blocks, learning new topics, and fresh project kickoffs.',
-    ovulatory: isAr
-      ? 'خصصي وقتكِ للاجتماعات، العروض، المحادثات المهمة، والتعاون مع الآخرين.'
-      : 'Prioritize social blocks, presentations, teamwork, and high-visibility milestones.',
-    luteal: isAr
-      ? 'أنجزي المهام الروتينية، راجعي التفاصيل، واختمي يومكِ مبكرًا بمساحة هدوء.'
-      : 'Favor tidy wrap-ups, review checklists, smaller blocks, and earlier wind-down.'
-  };
+  const estTip = isAr
+    ? 'تقدير إرشادي مبني على طول الدورة المدخل فقط — وليس تشخيصًا أو مؤشرًا للخصوبة أو الطاقة. يمكنكِ التعديل في أي وقت.'
+    : 'Informational estimate based on your entered cycle length only — not a diagnosis, fertility indicator, or energy forecast.';
+  const estSchedule = isAr
+    ? 'تقدير إرشادي فقط: رتّبي يومكِ حسب إحساسكِ الفعلي لا حسب اليوم التقديري.'
+    : 'Estimate only: plan your day around how you actually feel rather than the estimated day.';
 
   return {
-    day,
+    status: 'estimated',
+    isEstimated: true,
+    needsConfirmation: false,
+    day: actualDay,
     cycleLength,
     periodLength,
     phase,
-    phaseLabel: labels[phase],
+    phaseLabel: estLabels[phase],
     nextPeriodKey,
-    daysUntilNext,
-    tip: tips[phase],
-    scheduleAdvice: scheduleAdvices[phase],
-    todayLog: getTodayCycleLog(wellness, todayKeyStr)
+    daysUntilNext: Math.max(0, diffDays(nextPeriodKey, todayKeyStr)),
+    daysOverdue: 0,
+    anchorDate: anchor,
+    tip: estTip,
+    scheduleAdvice: estSchedule,
+    ...(futureStarts.length ? { futureDatesIgnored: futureStarts } : {}),
+    ...(quarantinedDates.length ? { quarantinedDates } : {}),
+    todayLog
   };
 }
 
 export function isPeriodDay(wellness, dateKey) {
-  if (!wellness || wellness.cycleEnabled !== true || !DATE_RE.test(String(dateKey || ''))) return false;
+  if (!wellness || wellness.cycleEnabled !== true || !isValidCalendarDate(String(dateKey ?? ''))) return false;
   const periodLength = Math.max(2, Math.min(10, Math.round(Number(wellness.periodLength) || 5)));
-  const starts = (Array.isArray(wellness.periodStarts) ? wellness.periodStarts : []).filter(d => DATE_RE.test(d));
+  const starts = (Array.isArray(wellness.periodStarts) ? wellness.periodStarts : []).filter(isValidCalendarDate);
   return starts.some((start) => {
     const d = diffDays(dateKey, start);
     return d >= 0 && d < periodLength;
@@ -171,9 +347,9 @@ export function isPeriodDay(wellness, dateKey) {
 }
 
 export function isPredictedPeriodDay(wellness, dateKey) {
-  if (!wellness || wellness.cycleEnabled !== true || !DATE_RE.test(String(dateKey || ''))) return false;
+  if (!wellness || wellness.cycleEnabled !== true || !isValidCalendarDate(String(dateKey ?? ''))) return false;
   if (isPeriodDay(wellness, dateKey)) return false;
-  const starts = (Array.isArray(wellness.periodStarts) ? wellness.periodStarts : []).filter(d => DATE_RE.test(d)).sort();
+  const starts = (Array.isArray(wellness.periodStarts) ? wellness.periodStarts : []).filter(isValidCalendarDate).sort();
   if (!starts.length) return false;
   const latest = starts[starts.length - 1];
   const cycleLength = Math.max(20, Math.min(45, Math.round(Number(wellness.cycleLength) || 28)));
@@ -259,9 +435,10 @@ export async function requestNotificationPermission() {
 }
 
 export function exportReminderICS(reminder, lang = 'ar') {
-  const [hhStr, mmStr] = String(reminder?.time || '09:00').split(':');
-  const hh = pad(Math.max(0, Math.min(23, Number(hhStr) || 9)));
-  const mm = pad(Math.max(0, Math.min(59, Number(mmStr) || 0)));
+  const rawTime = String(reminder?.time ?? '').trim();
+  const [hhStr, mmStr] = rawTime ? rawTime.split(':') : ['09', '00'];
+  const hh = pad(parseStrictHour(hhStr, 9));
+  const mm = pad(parseStrictMinute(mmStr, 0));
   const now = new Date();
   const y = now.getUTCFullYear();
   const mo = pad(now.getUTCMonth() + 1);
@@ -269,11 +446,12 @@ export function exportReminderICS(reminder, lang = 'ar') {
   const dtStamp = `${y}${mo}${d}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
   const dtStart = `${y}${mo}${d}T${hh}${mm}00`;
   const titleRaw = reminder?.label?.[lang] || reminder?.title || (lang === 'en' ? 'BloomDay Reminder' : 'تذكير BloomDay');
-  const summary = String(titleRaw).replace(/[\r\n,;]/g, ' ');
-  const desc = lang === 'en'
+  const summary = escapeICSText(titleRaw);
+  const desc = escapeICSText(lang === 'en'
     ? 'Gentle daily nudge from BloomDay.'
-    : 'تذكير لطيف يومي من تطبيق BloomDay.';
-  const uid = `${String(reminder?.id || 'rem').replace(/[^a-zA-Z0-9_-]/g, '')}@bloomday.app`;
+    : 'تذكير لطيف يومي من تطبيق BloomDay.');
+  const uidBase = String(reminder?.id || 'rem').replace(/[^a-zA-Z0-9_-]/g, '') || 'rem';
+  const uid = `${uidBase}@bloomday.app`;
 
   return [
     'BEGIN:VCALENDAR',
@@ -328,15 +506,15 @@ export function exportAppointmentICS(appt, dateKey, lang = 'ar') {
   const dNow = pad(now.getUTCDate());
   const dtStamp = `${yNow}${moNow}${dNow}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
 
-  const dk = DATE_RE.test(String(dateKey || '')) ? String(dateKey) : `${yNow}-${moNow}-${dNow}`;
+  const dk = isValidCalendarDate(String(dateKey ?? '')) ? String(dateKey) : `${yNow}-${moNow}-${dNow}`;
   const [yStr, mStr, dStr] = dk.split('-');
 
   const parseHHMM = (raw, fallbackH, fallbackM) => {
-    const m = String(raw || '').match(/^(\d{1,2}):(\d{2})$/);
+    const m = String(raw ?? '').trim().match(/^(\d{1,2}):(\d{2})$/);
     if (!m) return { h: fallbackH, mi: fallbackM };
     return {
-      h: Math.max(0, Math.min(23, Number(m[1]))),
-      mi: Math.max(0, Math.min(59, Number(m[2])))
+      h: parseStrictHour(m[1], fallbackH),
+      mi: parseStrictMinute(m[2], fallbackM)
     };
   };
 
@@ -344,8 +522,8 @@ export function exportAppointmentICS(appt, dateKey, lang = 'ar') {
   const startMinsTotal = startT.h * 60 + startT.mi;
   let endDk = dk;
   let endT;
-  if (appt?.end && /^\d{1,2}:\d{2}$/.test(String(appt.end))) {
-    endT = parseHHMM(appt.end, startT.h + 1, startT.mi);
+  if (appt?.end && /^\d{1,2}:\d{2}$/.test(String(appt.end).trim())) {
+    endT = parseHHMM(appt.end, (startT.h + 1) % 24, startT.mi);
     if (endT.h * 60 + endT.mi <= startMinsTotal) endDk = addDays(dk, 1);
   } else {
     const endTotal = startMinsTotal + 60;
@@ -366,7 +544,7 @@ export function exportAppointmentICS(appt, dateKey, lang = 'ar') {
   const locationRaw = String(appt?.location ?? appt?.loc ?? '').trim();
   const descRaw = String(appt?.note ?? appt?.notes ?? appt?.desc ?? (isAr ? 'موعد من تطبيق BloomDay.' : 'Scheduled in BloomDay.')).trim();
   const remMins = Math.max(0, Math.min(1440, Math.round(Number(appt?.reminderMins ?? 15) || 0)));
-  const uidBase = String(appt?.id || `${dk}-${startT.h}${startT.mi}`).replace(/[^a-zA-Z0-9_-]/g, '');
+  const uidBase = String(appt?.id || `${dk}-${startT.h}${startT.mi}`).replace(/[^a-zA-Z0-9_-]/g, '') || 'appt';
 
   const lines = [
     'BEGIN:VCALENDAR',

@@ -1,16 +1,187 @@
-// Live Geocoding & 5-Day Forecast powered by free, keyless Open-Meteo API ($0).
-// 100% Node.js-safe (uses global fetch).
+// City-level Weather & Geocoding adapter backed by optional Open-Meteo ($0 non-commercial free tier).
+// Enforces fail-closed local-only & opt-in flags (BD-39, X19):
+//   - BLOOM_LOCAL_ONLY=true (default) -> ZERO outbound network calls.
+//   - BLOOM_EXTERNAL_MEDIA=false (default) -> local bundled icons only.
+//   - City-level rounding (1 decimal ~11 km) -> never sends exact GPS coordinates.
+//   - City-level cache with 30-minute TTL + graceful offline fallback + Open-Meteo attribution.
+// 100% Node.js-safe (uses global fetch only when explicitly opted in and not local-only).
+
+export const WEATHER_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const CACHE_STORAGE_KEY = 'bloomday_weather_city_cache_v1';
+
+export const WEATHER_ATTRIBUTION = Object.freeze({
+  provider: 'Open-Meteo',
+  tier: 'non-commercial free tier',
+  url: 'https://open-meteo.com/',
+  ar: 'بيانات الطقس: Open-Meteo (الباقة المجانية غير التجارية)',
+  en: 'Weather data: Open-Meteo (non-commercial free tier)'
+});
+
+const memoryCache = new Map();
+const policyState = {
+  optedIn: false,
+  localOnly: null,
+  externalMedia: null
+};
+
+function readBoolFlag(value, fallback) {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    const norm = value.trim().toLowerCase();
+    if (norm === 'true' || norm === '1' || norm === 'yes') return true;
+    if (norm === 'false' || norm === '0' || norm === 'no') return false;
+  }
+  return fallback;
+}
+
+function readEnvFlag(name) {
+  try {
+    if (typeof globalThis !== 'undefined' && globalThis.__BLOOM_FLAGS__ && name in globalThis.__BLOOM_FLAGS__) {
+      return globalThis.__BLOOM_FLAGS__[name];
+    }
+    if (typeof process !== 'undefined' && process?.env && name in process.env) {
+      return process.env[name];
+    }
+  } catch { /* ignore */ }
+  return undefined;
+}
+
+export function setWeatherConsent({ optedIn, localOnly, externalMedia } = {}) {
+  if (typeof optedIn === 'boolean') policyState.optedIn = optedIn;
+  if (typeof localOnly === 'boolean' || localOnly === null) policyState.localOnly = localOnly;
+  if (typeof externalMedia === 'boolean' || externalMedia === null) policyState.externalMedia = externalMedia;
+  return getWeatherPolicy();
+}
+
+export function getWeatherPolicy(options = {}) {
+  const localOnly = options.localOnly !== undefined
+    ? readBoolFlag(options.localOnly, true)
+    : (policyState.localOnly !== null
+      ? policyState.localOnly
+      : readBoolFlag(readEnvFlag('BLOOM_LOCAL_ONLY'), true));
+
+  const externalMedia = options.externalMedia !== undefined
+    ? readBoolFlag(options.externalMedia, false)
+    : (policyState.externalMedia !== null
+      ? policyState.externalMedia
+      : readBoolFlag(readEnvFlag('BLOOM_EXTERNAL_MEDIA'), false));
+
+  const optedIn = options.optedIn !== undefined
+    ? Boolean(options.optedIn)
+    : Boolean(policyState.optedIn);
+
+  return {
+    localOnly,
+    externalMedia,
+    optedIn,
+    networkAllowed: !localOnly && optedIn
+  };
+}
+
+export function getWeatherOfflineMessage(lang = 'ar', reason = 'offline') {
+  const isAr = lang !== 'en';
+  if (reason === 'local-only' || reason === 'opt-in-required') {
+    return isAr
+      ? 'الطقس متوقف في الوضع المحلي لحماية خصوصيتك. يمكنكِ تفعيله اختياريًا بالمدينة فقط بدون إرسال موقعك الدقيق.'
+      : 'Weather is paused in local-only mode for your privacy. You can opt in anytime using city-level lookup only (no exact GPS sent).';
+  }
+  return isAr
+    ? 'الطقس غير متاح حاليًا بدون اتصال — تستمر عاداتكِ ومهامكِ بالعمل محليًا بشكل كامل.'
+    : 'Weather is unavailable offline — your habits and tasks continue working locally.';
+}
+
+function makeWeatherError(code, lang = 'ar', status = 0) {
+  const err = new Error(getWeatherOfflineMessage(lang, code === 'WEATHER_LOCAL_ONLY' ? 'local-only' : (code === 'WEATHER_OPT_IN_REQUIRED' ? 'opt-in-required' : 'offline')));
+  err.code = code;
+  if (status) err.status = status;
+  err.attribution = WEATHER_ATTRIBUTION;
+  return err;
+}
+
+// Round coordinates to 1 decimal place (~11 km city-level granularity; zero exact GPS sent).
+export function roundCityCoords(lat, lon) {
+  const safeLat = Number(lat);
+  const safeLon = Number(lon);
+  if (!Number.isFinite(safeLat) || !Number.isFinite(safeLon) || safeLat < -90 || safeLat > 90 || safeLon < -180 || safeLon > 180) {
+    throw new Error('Invalid coordinates');
+  }
+  return {
+    lat: Math.round(safeLat * 10) / 10,
+    lon: Math.round(safeLon * 10) / 10
+  };
+}
+
+function cacheKeyForCity(cityLat, cityLon, tz = 'auto', cityLabel = '') {
+  const label = String(cityLabel || '').trim().toLowerCase().replace(/\s+/g, '_');
+  const zone = String(tz || 'auto').trim();
+  return label ? `city:${label}:${cityLat},${cityLon}:${zone}` : `coord:${cityLat},${cityLon}:${zone}`;
+}
+
+function loadPersistentCache() {
+  try {
+    if (typeof localStorage === 'undefined') return {};
+    const raw = localStorage.getItem(CACHE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function savePersistentCache(key, entry) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const all = loadPersistentCache();
+    all[key] = entry;
+    // Keep cache bounded to 20 cities
+    const keys = Object.keys(all);
+    if (keys.length > 20) {
+      keys.sort((a, b) => Number(all[a]?.fetchedAt || 0) - Number(all[b]?.fetchedAt || 0));
+      while (keys.length > 20) delete all[keys.shift()];
+    }
+    localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(all));
+  } catch { /* ignore quota or private mode errors */ }
+}
+
+function readCachedWeather(key, ttlMs = WEATHER_CACHE_TTL_MS) {
+  let entry = memoryCache.get(key) || null;
+  if (!entry) {
+    const persisted = loadPersistentCache();
+    if (persisted[key]) {
+      entry = persisted[key];
+      memoryCache.set(key, entry);
+    }
+  }
+  if (!entry || typeof entry !== 'object') return null;
+  const age = Date.now() - Number(entry.fetchedAt || 0);
+  if (!Number.isFinite(age) || age < 0 || age > ttlMs) return null;
+  return { ...entry, cached: true, attribution: WEATHER_ATTRIBUTION };
+}
+
+function writeCachedWeather(key, payload) {
+  const entry = { ...payload, fetchedAt: Number(payload.fetchedAt || Date.now()) };
+  memoryCache.set(key, entry);
+  savePersistentCache(key, entry);
+}
+
+export function clearWeatherCache() {
+  memoryCache.clear();
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(CACHE_STORAGE_KEY);
+  } catch { /* ignore */ }
+}
 
 function normalizeBase(apiBase) {
   return String(apiBase || '').trim().replace(/\/+$/, '');
 }
 
-function normalizeWeatherPayload(data, safeLat, safeLon, tz = 'auto') {
+function normalizeWeatherPayload(data, cityLat, cityLon, tz = 'auto') {
   const cur = data?.current || {};
   const isPreNormalized = cur && typeof cur.temp === 'number' && !('temperature_2m' in cur);
 
   const hourly = Array.isArray(data?.hourly)
-    ? data.hourly.slice(0, 18).map(h => ({
+    ? data.hourly.slice(0, 18).map((h) => ({
       time: h.time,
       temp: Math.round(Number(h.temp ?? 0)),
       code: Number(h.code ?? 0),
@@ -26,7 +197,7 @@ function normalizeWeatherPayload(data, safeLat, safeLon, tz = 'auto') {
       : []);
 
   const daily = Array.isArray(data?.daily)
-    ? data.daily.slice(0, 5).map(d => ({
+    ? data.daily.slice(0, 5).map((d) => ({
       date: d.date,
       code: Number(d.code ?? 0),
       max: Math.round(Number(d.max ?? 0)),
@@ -45,9 +216,12 @@ function normalizeWeatherPayload(data, safeLat, safeLon, tz = 'auto') {
 
   return {
     fetchedAt: Number(data?.fetchedAt || Date.now()),
-    lat: safeLat,
-    lon: safeLon,
+    lat: cityLat,
+    lon: cityLon,
+    precision: 'city',
+    cached: false,
     tz: data?.tz || data?.timezone || (tz && tz !== 'auto' ? tz : 'UTC'),
+    attribution: WEATHER_ATTRIBUTION,
     current: isPreNormalized
       ? {
         temp: Math.round(Number(cur.temp ?? 0)),
@@ -70,9 +244,13 @@ function normalizeWeatherPayload(data, safeLat, safeLon, tz = 'auto') {
   };
 }
 
-export async function searchCities(query, countryCode = '', lang = 'ar', apiBase = '') {
+export async function searchCities(query, countryCode = '', lang = 'ar', apiBase = '', options = {}) {
   const q = String(query || '').trim();
   if (q.length < 2) return [];
+  const policy = getWeatherPolicy(options);
+  // BD-39 / X19: Zero outbound geocoding calls in local-only mode or without explicit opt-in.
+  if (!policy.networkAllowed) return [];
+
   const L = lang === 'en' ? 'en' : 'ar';
   const cc = String(countryCode || '').trim().toUpperCase();
   const base = normalizeBase(apiBase);
@@ -84,18 +262,24 @@ export async function searchCities(query, countryCode = '', lang = 'ar', apiBase
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data?.results)) {
-          return data.results.slice(0, 10).map(c => ({
-            name: c.name || q,
-            admin1: c.admin1 || '',
-            countryCode: String(c.countryCode || c.country_code || cc || '').toUpperCase(),
-            lat: Number(c.lat ?? c.latitude),
-            lon: Number(c.lon ?? c.longitude),
-            tz: c.tz || c.timezone || 'UTC'
-          }));
+          return data.results.slice(0, 10).map((c) => {
+            const rounded = roundCityCoords(c.lat ?? c.latitude, c.lon ?? c.longitude);
+            return {
+              name: c.name || q,
+              admin1: c.admin1 || '',
+              countryCode: String(c.countryCode || c.country_code || cc || '').toUpperCase(),
+              lat: rounded.lat,
+              lon: rounded.lon,
+              tz: c.tz || c.timezone || 'UTC',
+              attribution: WEATHER_ATTRIBUTION
+            };
+          });
         }
       }
-    } catch { /* fall back to direct Open-Meteo */ }
+    } catch { /* fall back to direct Open-Meteo only when opted in */ }
   }
+
+  if (options.allowDirectFallback === false) return [];
 
   try {
     const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=15&language=${L}&format=json`;
@@ -104,46 +288,78 @@ export async function searchCities(query, countryCode = '', lang = 'ar', apiBase
     const data = await res.json();
     let list = Array.isArray(data?.results) ? data.results : [];
     if (cc) {
-      const filtered = list.filter(c => String(c.country_code || '').toUpperCase() === cc);
+      const filtered = list.filter((c) => String(c.country_code || '').toUpperCase() === cc);
       if (filtered.length) list = filtered;
     }
-    return list.slice(0, 10).map(c => ({
-      name: c.name || q,
-      admin1: c.admin1 || '',
-      countryCode: String(c.country_code || cc || '').toUpperCase(),
-      lat: Number(c.latitude),
-      lon: Number(c.longitude),
-      tz: c.timezone || 'UTC'
-    }));
+    return list.slice(0, 10).map((c) => {
+      const rounded = roundCityCoords(c.latitude, c.longitude);
+      return {
+        name: c.name || q,
+        admin1: c.admin1 || '',
+        countryCode: String(c.country_code || cc || '').toUpperCase(),
+        lat: rounded.lat,
+        lon: rounded.lon,
+        tz: c.timezone || 'UTC',
+        attribution: WEATHER_ATTRIBUTION
+      };
+    });
   } catch {
     return [];
   }
 }
 
-export async function fetchWeather(lat, lon, tz = 'auto', apiBase = '') {
-  const safeLat = Number(lat);
-  const safeLon = Number(lon);
-  if (!Number.isFinite(safeLat) || !Number.isFinite(safeLon) || safeLat < -90 || safeLat > 90 || safeLon < -180 || safeLon > 180) {
-    throw new Error('Invalid coordinates');
-  }
-  const base = normalizeBase(apiBase);
+export async function fetchWeather(lat, lon, tz = 'auto', apiBase = '', options = {}) {
+  const { lat: cityLat, lon: cityLon } = roundCityCoords(lat, lon);
+  const lang = options.lang === 'en' ? 'en' : 'ar';
+  const ttlMs = Number.isFinite(Number(options.ttlMs)) ? Math.max(0, Number(options.ttlMs)) : WEATHER_CACHE_TTL_MS;
+  const cacheKey = cacheKeyForCity(cityLat, cityLon, tz, options.city || '');
 
+  // Return valid city-level cache before checking network (TTL 30 min default).
+  if (!options.forceRefresh) {
+    const cached = readCachedWeather(cacheKey, ttlMs);
+    if (cached) return cached;
+  }
+
+  const policy = getWeatherPolicy(options);
+  if (policy.localOnly) {
+    throw makeWeatherError('WEATHER_LOCAL_ONLY', lang);
+  }
+  if (!policy.optedIn) {
+    throw makeWeatherError('WEATHER_OPT_IN_REQUIRED', lang);
+  }
+
+  const base = normalizeBase(apiBase);
   if (base) {
     try {
-      const proxyUrl = `${base}/api/weather?lat=${encodeURIComponent(safeLat)}&lon=${encodeURIComponent(safeLon)}&tz=${encodeURIComponent(tz || 'auto')}`;
+      const proxyUrl = `${base}/api/weather?lat=${encodeURIComponent(cityLat)}&lon=${encodeURIComponent(cityLon)}&tz=${encodeURIComponent(tz || 'auto')}`;
       const res = await fetch(proxyUrl, { signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined });
       if (res.ok) {
         const data = await res.json();
-        return normalizeWeatherPayload(data, safeLat, safeLon, tz);
+        const normalized = normalizeWeatherPayload(data, cityLat, cityLon, tz);
+        writeCachedWeather(cacheKey, normalized);
+        return normalized;
       }
-    } catch { /* fall back to direct Open-Meteo */ }
+    } catch { /* fall back to direct Open-Meteo only when opted in */ }
   }
 
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(safeLat)}&longitude=${encodeURIComponent(safeLon)}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`;
-  const res = await fetch(url, { signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined });
-  if (!res.ok) throw new Error(`Weather HTTP ${res.status}`);
+  if (options.allowDirectFallback === false) {
+    throw makeWeatherError('WEATHER_OFFLINE', lang);
+  }
+
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(cityLat)}&longitude=${encodeURIComponent(cityLon)}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`;
+  let res;
+  try {
+    res = await fetch(url, { signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined });
+  } catch {
+    throw makeWeatherError('WEATHER_OFFLINE', lang);
+  }
+  if (!res.ok) {
+    throw makeWeatherError('WEATHER_HTTP_ERROR', lang, res.status);
+  }
   const data = await res.json();
-  return normalizeWeatherPayload(data, safeLat, safeLon, tz);
+  const normalized = normalizeWeatherPayload(data, cityLat, cityLon, tz);
+  writeCachedWeather(cacheKey, normalized);
+  return normalized;
 }
 
 export function getWeatherHeroMood(code, isDay = true) {
@@ -217,10 +433,12 @@ export function weatherInsights(weather, hour = 12, lang = 'ar') {
   const isAr = lang !== 'en';
   if (!weather || !weather.current) {
     return {
-      summary: isAr ? 'طقس متاح عند الاتصال بالإنترنت' : 'Connect to load live weather tips',
+      summary: getWeatherOfflineMessage(lang, 'local-only'),
       outfitTip: '',
       outlookTips: [],
-      suggestedGoals: []
+      suggestedGoals: [],
+      offline: true,
+      attribution: WEATHER_ATTRIBUTION
     };
   }
 
@@ -231,7 +449,7 @@ export function weatherInsights(weather, hour = 12, lang = 'ar') {
   const outlookTips = [];
   const suggestedGoals = [];
 
-  let summary = isAr
+  const summary = isAr
     ? `${info.label} · ${cur.temp}° (تشعر كأنها ${cur.feelsLike}°)`
     : `${info.label} · ${cur.temp}° (feels like ${cur.feelsLike}°)`;
   let outfitTip = '';
@@ -287,7 +505,6 @@ export function weatherInsights(weather, hour = 12, lang = 'ar') {
     });
   }
 
-  // Upcoming 3-4 day forecast insights
   const daily = weather.daily || [];
   for (let i = 1; i < Math.min(daily.length, 5); i++) {
     const d = daily[i];
@@ -311,5 +528,13 @@ export function weatherInsights(weather, hour = 12, lang = 'ar') {
     }
   }
 
-  return { summary, outfitTip, outlookTips, suggestedGoals };
+  return {
+    summary,
+    outfitTip,
+    outlookTips,
+    suggestedGoals,
+    offline: false,
+    cached: Boolean(weather.cached),
+    attribution: WEATHER_ATTRIBUTION
+  };
 }

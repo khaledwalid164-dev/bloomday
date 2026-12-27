@@ -1,20 +1,37 @@
-// BloomDay v2 — Unified bilingual (Arabic RTL + English LTR) app controller.
-// Zero window.claude dependency; offline-first localStorage + IndexedDB + Sync ID cloud sync.
+// BloomDay v5.3 — Local-first bilingual (Arabic RTL + English LTR) 4-tab app controller.
+// Zero outbound calls on clean boot; opt-in Sync ID op-log sync, assistantName=null customization, modular My Space.
 
 import { flagOf, flagImgHTML, getSortedCountries, findCountry } from '../data/countries.js';
 import { getMajorCities, findMajorCity, searchLocalCities } from '../data/cities.js';
 import {
+  getFeatureFlags, isOutboundAllowed, checkLocalOnlyOrConsent
+} from './feature-flags.js';
+import {
   t, applyLang, CATS, MOODS, ENERGY, LEVELS, BADGES, LIB, RITUALS, REV_TAGS, GRATITUDE_PROMPTS,
   norm, splitInput, parseGoal, readFeelings, targetText, progText, timeLabel, durText,
-  nowParts, K, parseK, addDays, dowOf, satIdx, diffDays, weekStart, daysInMonth, todayKey,
+  nowParts, K, parseK, addDays, dowOf, satIdx, diffDays, weekStart, dowOrder, dowShortOrder,
+  formatLocalizedNumber, daysInMonth, todayKey,
   fmtDate, fmtDateShort, fmtClock, phaseOf, greetOf, periodOfHour, binOfHour,
   BIN_NAMES, DOW, DOW_SAT, DOW_SHORT_SAT, MONTHS
 } from './i18n.js';
-import { searchCities, fetchWeather, describeWeather, weatherInsights, getWeatherHeroMood } from './weather.js';
 import {
-  generateSyncId, normalizeSyncId, isValidSyncId, loadLocalState, saveLocalState, mergeStates,
-  getApiBase, syncPush, syncPull, deleteChatMessage, redactChatMessagePart, deleteChatMessages,
-  addAiMemory, deleteAiMemory, clearAllAiData, buildAiContext, askAiCompanion,
+  searchCities, fetchWeather, describeWeather, weatherInsights, getWeatherHeroMood,
+  setWeatherConsent, getWeatherPolicy, getWeatherOfflineMessage, WEATHER_ATTRIBUTION
+} from './weather.js';
+import {
+  generateSyncId, normalizeSyncId, isValidSyncId, createDefaultLocalState,
+  loadLocalState, saveLocalState, saveSensitiveState, loadSensitiveState, clearSensitiveState,
+  eraseLocalDevice, deleteAllDataEverywhere, queryDeleteReceipt, retryPendingDelete, readLocalDeleteReceipt, resetAfterConfirmedDelete,
+  setClearedField, deleteReminder, clearReminders, restorePreferences, mergeStates,
+  buildSafeSyncPayload, buildScrubbedExport,
+  createSyncOp, enqueueOutboxOp, loadOutboxOps, purgeSensitiveOutboxOps, ackOutboxOps,
+  chunkOutboxBatches, pushOutboxBatch, disableCycleTracking,
+  stageDeviceLink, commitDeviceLink, cancelDeviceLink,
+  getApiBase, syncPush, syncPull,
+  getDoNotLearnCategories, setDoNotLearnCategory, hardDeleteTextEverywhere, hardDeleteChatMessage, hardDeleteAiMemory,
+  deleteChatMessage, redactChatMessagePart, deleteChatMessages,
+  addAiMemory, deleteAiMemory, clearAllAiData,
+  filterMessagesByScope, filterMemoriesByScope, buildAiContext, previewOutboundContext, askAiCompanion,
   transcribeVoiceBlob, synthesizeVoiceTts, analyzeStudySources, askStudyQuestion,
   submitFeedback, fetchUnderstanding, forgetUnderstandingTrait, sendEmotionCheckin,
   fetchVapidPublicKey, subscribeBackgroundPush, updatePushPreferences, unsubscribeBackgroundPush, sendTestPush,
@@ -27,8 +44,14 @@ import {
   buildNotebookLmExportMarkdown, renderMindMapHTML
 } from './study.js';
 import {
+  DEVICE_TIERS, FORMAT_CAPABILITY_MANIFEST, getFormatCapability,
+  buildLocalBm25Index, searchNotebookLocal, validateGroundedCitations,
+  scheduleCardReview, buildStudyHabitProposal
+} from './study-rag.js';
+import {
   onInstallAvailabilityChange, isNativeApp, isStandaloneApp, isIOS,
-  canInstallPWA, promptInstallPWA, scheduleNativeReminders, urlBase64ToUint8Array
+  canInstallPWA, promptInstallPWA, scheduleNativeReminders, urlBase64ToUint8Array,
+  reconcileOwnedNotifications, reconcileOnLifecycleEvent
 } from './native-bridge.js';
 import {
   defWellness, CYCLE_SYMPTOMS, CYCLE_FLOWS, getTodayCycleLog, logCycleSymptoms,
@@ -40,9 +63,44 @@ import {
   defPrintable, syncPrintableFromState, applyPrintablePatch, renderPrintableA4HTML, triggerSinglePagePrint
 } from './printable.js';
 import {
-  APP_VERSION, NATIVE_VERSION_CODE, savePreUpdateBackup, notifyNativeAppReady,
-  checkForAppUpdate, downloadAndStageNativeOta
+  APP_VERSION, NATIVE_VERSION_CODE, savePreUpdateBackup, savePreUpdateBackupVerified,
+  notifyNativeAppReady, checkForAppUpdate, downloadAndStageNativeOta
 } from './ota-updater.js';
+import {
+  getWeekStart, getWeekDates, normalizeWeekStart, isRuleDueOnDate, expandRuleDates,
+  snoozeOccurrence, editHabitSeries, projectDayOccurrences, applyHabitEvent, undoSingleEvent,
+  computeWeeklyProgress, applyRitualTemplate, summarizeDayCompletion, computeStreaks, getLightDayTarget,
+  mergeTombstones, occurrenceId
+} from './habits-engine.js';
+import {
+  parseSmartTask, parseQuickInput, normalizeNumbers, detectDialect
+} from './quantity-parser.js';
+import { mountFaithReader } from './faith-reader.js';
+import {
+  createKitchenSession, refineKitchenSession, filterRecipes, maskCalories,
+  explainKitchenSuggestion, resetKitchenPreferences, createMealPlanEntry,
+  createMealLogEntry, buildShoppingList, scaleRecipe, searchUsdaFoods, KITCHEN_LABELS
+} from './kitchen.js';
+import {
+  createLedgerState, parseFreeTextExpense, parseDelimitedTable, detectDuplicateReceipts, createReceiptDraft, approveDraftEntries,
+  undoLastApproval, summarizeMonthSpending, compareSpendingMonths, formatMinorUnits,
+  toMinorUnits, redactSensitiveReceiptText, OCR_ENGINE_STATUS, SPENDING_LABELS, CURRENCY_DECIMALS
+} from './spending-ledger.js';
+import {
+  evaluateOutfit, GARMENT_CATEGORIES, COLOR_PALETTE, OCCASION_PROFILES, OUTFIT_LABELS
+} from './outfit-style.js';
+import {
+  ROADMAP_MODULE_CATALOG, createRoadmapState, isModuleEnabled, setModuleKillSwitch,
+  pinModuleToToday, runRoadmapModule, createExamPlan, createTrip,
+  createEncryptedCapsuleAsync, openEncryptedCapsuleAsync, CAPSULE_CLOCK_DISCLAIMER,
+  createBoard, buildYearReview, createSoloStudyRoom, createSkillTrack,
+  createWallet, addSavingsEntry, getSavingsSummary, STARTER_ROUTINE_TEMPLATES, importRoutineTemplate
+} from './roadmap-modules.js';
+import {
+  GAME_CATALOG, FIVE_MINUTE_HOBBIES, LOCAL_RECOMMENDATION_CATALOG,
+  createGameSession, applyGameAction, getGameA11yDescriptor,
+  listHobbies, createHobbyPracticeState, getRecommendations, recordRecommendationAction
+} from './play-hobbies.js';
 
 'use strict';
 
@@ -66,11 +124,46 @@ const tz = () => S.profile?.tz || 'UTC';
 const pNow = () => nowParts(tz());
 const tKey = () => todayKey(tz());
 const pc = n => (L() === 'ar' ? `${round(n)}٪` : `${round(n)}%`);
+const honestPct = (done, total) => {
+  if (!total || total <= 0) return null;
+  if (done >= total) return 100;
+  return Math.min(99, Math.floor((done / total) * 100));
+};
 const nm = () => (S.name ? (L() === 'ar' ? ` يا ${S.name}` : `, ${S.name}`) : '');
 const catName = c => (CATS[c] || CATS.general).n[L()];
 const catStyle = c => { const x = CATS[c] || CATS.general; return `--tint:${x.tint};--fg:${x.fg}`; };
 const catIcon = (c, extra = '') => `<span class="ic ${extra}" style="${catStyle(c)}">${ico((CATS[c] || CATS.general).ic)}</span>`;
 const titleKey = g => norm(g?.t || '').replace(/\s+/g, ' ');
+const activeFlags = () => {
+  if (S?.localOnly !== false || globalThis.BLOOM_FLAGS?.BLOOM_LOCAL_ONLY === true) {
+    return getFeatureFlags({ BLOOM_LOCAL_ONLY: true });
+  }
+  return getFeatureFlags({
+    BLOOM_LOCAL_ONLY: false,
+    BLOOM_SYNC_REMOTE: Boolean(S?.consent?.sync),
+    BLOOM_AI_CLOUD: Boolean(S?.consent?.aiCloud || S?.consent?.ai || S?.consent?.studyAi || S?.consent?.voice),
+    BLOOM_EXTERNAL_MEDIA: Boolean(S?.consent?.weather || S?.consent?.externalMedia),
+    BLOOM_PUSH_REMOTE: Boolean(S?.consent?.push)
+  });
+};
+const canExternalMedia = () => Boolean(S?.localOnly === false && S?.consent?.externalMedia === true && isOutboundAllowed('external_media', activeFlags()));
+const canCloudSync = () => Boolean(S?.localOnly === false && S?.consent?.sync === true && isOutboundAllowed('sync', activeFlags()));
+const canWeatherFetch = () => Boolean(S?.localOnly === false && S?.consent?.weather === true && isOutboundAllowed('weather', activeFlags()));
+const canCloudAi = () => Boolean(S?.localOnly === false && (S?.consent?.aiCloud === true || S?.consent?.ai === true) && isOutboundAllowed('ai_cloud', activeFlags()));
+function safeFlagHTML(code, name, w = 22) {
+  if (S?.consent?.externalMedia === true && isOutboundAllowed('external_media', activeFlags())) {
+    return flagImgHTML(code, name, w);
+  }
+  return `<span class="flag-emoji" aria-hidden="true">${esc(flagOf(code))}</span>`;
+}
+function safeModule(label, fn, fallbackHtml = '') {
+  try {
+    return fn();
+  } catch (err) {
+    console.warn(`[BloomDay] module isolated (${label}):`, err);
+    return fallbackHtml || `<div class="module-card"><span class="tiny muted">${esc(L() === 'ar' ? `تعذّر عرض ${label} مؤقتًا — تواصل بقية الأقسام العمل طبيعيًا.` : `${label} is temporarily unavailable — Today continues working normally.`)}</span></div>`;
+  }
+}
 
 const VOICE_PRESETS = {
   female: ['Kore', 'Aoede', 'Leda'],
@@ -81,8 +174,8 @@ function companionAvatarSrc() {
   return S?.settings?.companionGender === 'male' ? './images/companion-male.webp' : './images/bloomie-avatar.webp';
 }
 function syncCompanionAvatar() {
-  const img = $('#btnAi img');
-  if (img) img.setAttribute('src', companionAvatarSrc());
+  const btn = $('#btnAi');
+  if (btn) btn.setAttribute('aria-label', companionTitle());
 }
 function ensureVoicePreset(gender) {
   const g = gender === 'male' ? 'male' : 'female';
@@ -91,10 +184,27 @@ function ensureVoicePreset(gender) {
   return presets.includes(cur) ? cur : presets[0];
 }
 function companionTitle() {
-  if (S?.settings?.companionGender === 'male') {
-    return L() === 'en' ? 'Kareem · Your Companion' : 'كريم · رفيقك الذكي';
-  }
-  return tr('aiTitle');
+  const custom = typeof S?.assistantName === 'string' ? S.assistantName.trim() : '';
+  if (custom) return custom;
+  return L() === 'en' ? 'Assistant' : 'المساعد';
+}
+const getAssistantDisplayName = companionTitle;
+function defaultConsent() {
+  return {
+    sync: false, weather: false, ai: false, aiCloud: false, studyAi: false, voice: false,
+    externalMedia: false, push: false, sensitiveSync: false,
+    shareCycle: false, shareLocation: false, shareWeather: false,
+    shareMood: false, shareChat: false, includeStudy: false, includePrintable: false
+  };
+}
+function defaultSessions() {
+  return [{
+    id: 'default',
+    title: '',
+    ephemeral: false,
+    pinned: false,
+    createdAt: Date.now()
+  }];
 }
 function csvSafeCell(v) {
   let s = String(v ?? '');
@@ -120,36 +230,66 @@ function downloadBlobFile(filename, content, mimeType) {
 
 /* ============ State & Persistence ============ */
 function defState() {
+  const base = createDefaultLocalState();
   return {
+    ...base,
     v: 5,
-    syncId: generateSyncId(),
+    syncId: base.syncId || generateSyncId(),
+    localOnly: true,
+    syncState: 'local',
+    serverRevision: 0,
+    assistantName: null,
     updatedAt: Date.now(),
     name: '',
     lang: 'ar',
     profile: { countryCode: 'EG', city: 'Cairo', cityDisplay: 'القاهرة', lat: 30.0444, lon: 31.2357, tz: 'Africa/Cairo' },
     created: null,
     onboarded: false,
+    demoMode: false,
     days: {},
     repeats: [],
+    habitRules: [],
+    habitEvents: [],
+    habitTombstones: [],
+    restDays: [],
+    lightDays: [],
+    routines: [],
     badges: {},
-    settings: { theme: 'light', ai: true, voiceGender: 'female', voiceName: 'Kore', companionGender: 'female' },
+    settings: {
+      theme: 'light', fontSize: 'md', reduceMotion: false, dataSaver: false,
+      weekStart: 6, units: 'metric', ai: false, aiTone: 'gentle', aiLength: 'concise',
+      voiceGender: 'female', voiceName: 'Kore', companionGender: 'female',
+      lockScreenPrivacy: true, faithEnabled: false,
+      cardOrder: ['hero', 'ring', 'energy', 'pinned', 'sug', 'goals', 'msg', 'finish']
+    },
+    consent: defaultConsent(),
     wellness: defWellness(),
     reminders: defReminders('ar'),
     lastReminderFired: {},
     weatherCache: null,
     aiChat: [],
     aiMemories: [],
+    chatSessions: defaultSessions(),
+    activeSessionId: 'default',
+    doNotLearnCategories: [],
+    reportedAiOutputs: [],
     deletedChatIds: [],
     deletedMemoryIds: [],
     deletedGoalIds: [],
     deletedApptIds: [],
+    deletedReminderIds: [],
     forgottenTopics: [],
     studyNotebooks: [],
     deletedNotebookIds: [],
     printable: defPrintable('ar'),
     voiceDialect: 'auto',
-    pushSettings: { enabled: false, proactiveEnabled: true, quietStart: '23:00', quietEnd: '07:30', telegramChatId: '', endpoint: '' },
+    pushSettings: { enabled: false, proactiveEnabled: false, quietStart: '23:00', quietEnd: '07:30', telegramChatId: '', endpoint: '' },
     pendingFeedback: [],
+    kitchenState: null,
+    ledgerState: null,
+    outfitState: null,
+    roadmapState: createRoadmapState(),
+    playState: null,
     lastGreetKey: null
   };
 }
@@ -160,29 +300,60 @@ function migrate(o) {
   const prevV = Number(o.v || 0);
   const out = { ...d, ...o, v: 5 };
   out.syncId = isValidSyncId(o.syncId) ? normalizeSyncId(o.syncId) : d.syncId;
+  out.localOnly = o.localOnly === false ? false : true;
+  out.syncState = ['local', 'waiting', 'needs_review', 'synced'].includes(o.syncState) ? o.syncState : 'local';
+  out.serverRevision = Number.isFinite(Number(o.serverRevision)) ? Math.max(0, Number(o.serverRevision)) : 0;
+  // C01: assistantName stays strictly null unless user explicitly saved a custom name
+  out.assistantName = typeof o.assistantName === 'string' && o.assistantName.trim()
+    ? o.assistantName.trim().slice(0, 32)
+    : null;
   out.lang = o.lang === 'en' ? 'en' : 'ar';
   out.profile = { ...d.profile, ...(o.profile || {}) };
   out.days = o.days && typeof o.days === 'object' ? o.days : {};
   out.repeats = Array.isArray(o.repeats) ? o.repeats : [];
+  out.habitRules = Array.isArray(o.habitRules) ? o.habitRules : [];
+  out.habitEvents = Array.isArray(o.habitEvents) ? o.habitEvents : [];
+  out.habitTombstones = Array.isArray(o.habitTombstones) ? o.habitTombstones : [];
+  out.restDays = Array.isArray(o.restDays) ? o.restDays : [];
+  out.lightDays = Array.isArray(o.lightDays) ? o.lightDays : [];
+  out.routines = Array.isArray(o.routines) ? o.routines : [];
   out.badges = o.badges && typeof o.badges === 'object' ? o.badges : {};
   out.settings = { ...d.settings, ...(o.settings || {}) };
-  if (prevV < 4 && (!o.settings?.theme || o.settings.theme === 'auto')) {
-    out.settings.theme = 'light';
-  }
+  if (prevV < 4 && (!o.settings?.theme || o.settings.theme === 'auto')) out.settings.theme = 'light';
+  out.settings.weekStart = normalizeWeekStart(out.settings.weekStart ?? 6);
+  out.settings.fontSize = ['sm', 'md', 'lg'].includes(out.settings.fontSize) ? out.settings.fontSize : 'md';
+  out.settings.reduceMotion = Boolean(out.settings.reduceMotion);
+  out.settings.dataSaver = Boolean(out.settings.dataSaver);
+  out.settings.units = out.settings.units === 'imperial' ? 'imperial' : 'metric';
+  out.settings.aiTone = ['gentle', 'concise', 'coach'].includes(out.settings.aiTone) ? out.settings.aiTone : 'gentle';
+  out.settings.aiLength = ['short', 'concise', 'detailed'].includes(out.settings.aiLength) ? out.settings.aiLength : 'concise';
   out.settings.voiceGender = out.settings.voiceGender === 'male' ? 'male' : 'female';
   out.settings.companionGender = out.settings.companionGender === 'male' ? 'male' : 'female';
+  out.settings.lockScreenPrivacy = o.settings?.lockScreenPrivacy !== false;
+  out.settings.faithEnabled = o.settings?.faithEnabled === true;
   out.settings.voiceName = VOICE_PRESETS[out.settings.voiceGender].includes(out.settings.voiceName)
     ? out.settings.voiceName
     : VOICE_PRESETS[out.settings.voiceGender][0];
+  out.settings.cardOrder = Array.isArray(out.settings.cardOrder) && out.settings.cardOrder.length
+    ? out.settings.cardOrder
+    : d.settings.cardOrder;
+  out.consent = { ...defaultConsent(), ...(o.consent || {}) };
   out.wellness = { ...defWellness(), ...(o.wellness || {}) };
-  out.reminders = Array.isArray(o.reminders) && o.reminders.length ? o.reminders : defReminders(out.lang);
+  out.reminders = o._cleared?.reminders
+    ? []
+    : (Array.isArray(o.reminders) ? o.reminders : defReminders(out.lang));
   out.lastReminderFired = o.lastReminderFired && typeof o.lastReminderFired === 'object' ? o.lastReminderFired : {};
   out.aiChat = Array.isArray(o.aiChat) ? o.aiChat : [];
   out.aiMemories = Array.isArray(o.aiMemories) ? o.aiMemories : [];
+  out.chatSessions = Array.isArray(o.chatSessions) && o.chatSessions.length ? o.chatSessions : defaultSessions();
+  out.activeSessionId = typeof o.activeSessionId === 'string' && o.activeSessionId ? o.activeSessionId : out.chatSessions[0].id;
+  out.doNotLearnCategories = Array.isArray(o.doNotLearnCategories) ? o.doNotLearnCategories : [];
+  out.reportedAiOutputs = Array.isArray(o.reportedAiOutputs) ? o.reportedAiOutputs : [];
   out.deletedChatIds = Array.isArray(o.deletedChatIds) ? o.deletedChatIds : [];
   out.deletedMemoryIds = Array.isArray(o.deletedMemoryIds) ? o.deletedMemoryIds : [];
   out.deletedGoalIds = Array.isArray(o.deletedGoalIds) ? o.deletedGoalIds : [];
   out.deletedApptIds = Array.isArray(o.deletedApptIds) ? o.deletedApptIds : [];
+  out.deletedReminderIds = Array.isArray(o.deletedReminderIds) ? o.deletedReminderIds : [];
   out.forgottenTopics = Array.isArray(o.forgottenTopics) ? o.forgottenTopics : [];
   out.studyNotebooks = sanitizeStudyNotebooks(o.studyNotebooks);
   out.deletedNotebookIds = Array.isArray(o.deletedNotebookIds) ? o.deletedNotebookIds : [];
@@ -192,6 +363,10 @@ function migrate(o) {
   out.voiceDialect = typeof o.voiceDialect === 'string' && o.voiceDialect ? o.voiceDialect : 'auto';
   out.pushSettings = { ...d.pushSettings, ...(o.pushSettings || {}) };
   out.pendingFeedback = Array.isArray(o.pendingFeedback) ? o.pendingFeedback : [];
+  out.roadmapState = o.roadmapState && typeof o.roadmapState === 'object'
+    ? createRoadmapState(o.roadmapState)
+    : createRoadmapState();
+  out.demoMode = Boolean(o.demoMode);
   out.updatedAt = Number(o.updatedAt || Date.now());
   return out;
 }
@@ -210,6 +385,8 @@ let liveUnderstanding = null;
 let lastAiSource = '';
 let activeSpeechRec = null;
 
+let sheetOpenerEl = null;
+let faithMounted = null;
 const ui = {
   tab: 'today',
   goalView: 'list',
@@ -235,14 +412,39 @@ const ui = {
   studyAnalyzing: false,
   studyAsking: false,
   studyFilter: 'all',
+  spaceSection: 'overview',
+  custQuery: '',
+  helpQuery: '',
+  welcomePreview: 'habits',
+  stagedLink: null,
+  lastDeleteReceipt: null,
+  pendingCycleHint: false,
   ob: { step: 1, restoreOpen: false, countryQ: '', cityResults: [], cityQ: '' }
 };
+
+function syncOutboxOp(opType, entityType, entityId, payload = {}) {
+  try {
+    const op = createSyncOp({
+      entity: entityType,
+      operation: opType,
+      entityId,
+      payload,
+      deviceId: S.deviceId || 'local',
+      baseRevision: Number(S.serverRevision || 0)
+    });
+    enqueueOutboxOp(op, { consent: S.consent || {} }).catch(() => {});
+  } catch { /* non-blocking local op-log */ }
+}
 
 function persist(triggerCloud = true) {
   S.updatedAt = Date.now();
   saveLocalState(S);
-  if (triggerCloud && S.onboarded && isValidSyncId(S.syncId)) {
+  if (triggerCloud && S.onboarded && canCloudSync() && isValidSyncId(S.syncId)) {
     scheduleSyncPush();
+  } else if (S.localOnly !== false) {
+    S.syncState = 'local';
+    syncStatus = 'local';
+    updateSyncPill();
   }
 }
 function save(triggerCloud = true) {
@@ -254,16 +456,60 @@ function saveNow(triggerCloud = true) {
   persist(triggerCloud);
 }
 function scheduleSyncPush() {
+  if (!canCloudSync()) return;
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => doSyncPush(), 2500);
 }
 async function doSyncPush(retried = false) {
-  if (!isValidSyncId(S.syncId)) return { ok: false };
+  if (!canCloudSync() || !isValidSyncId(S.syncId)) {
+    S.syncState = 'local';
+    syncStatus = 'local';
+    updateSyncPill();
+    return { ok: false, reason: 'local-only' };
+  }
   syncStatus = 'syncing';
+  S.syncState = 'waiting';
   updateSyncPill();
-  const r = await syncPush(S, getApiBase());
+  try {
+    const outbox = await loadOutboxOps();
+    if (Array.isArray(outbox) && outbox.length) {
+      const { batches, oversized } = chunkOutboxBatches(outbox);
+      if (Array.isArray(oversized) && oversized.length) {
+        console.warn(`[BloomDay] Skipping ${oversized.length} oversized outbox op(s) (>64 KiB)`);
+      }
+      const safeAckIds = [];
+      let latestRev = Number(S.serverRevision || 0);
+      for (const batch of batches) {
+        const bRes = await pushOutboxBatch(S.syncId, batch, getApiBase(), {
+          expectedRevision: latestRev,
+          state: S,
+          consent: S.consent || {}
+        });
+        if (!bRes?.ok) {
+          S.syncState = (bRes?.status === 409 || bRes?.conflict) ? 'needs_review' : 'waiting';
+          syncStatus = 'local';
+          updateSyncPill();
+          return bRes || { ok: false };
+        }
+        if (Array.isArray(bRes.appliedOpIds)) safeAckIds.push(...bRes.appliedOpIds);
+        if (Number.isFinite(Number(bRes.serverRevision))) latestRev = Number(bRes.serverRevision);
+      }
+      if (safeAckIds.length) await ackOutboxOps(safeAckIds, latestRev);
+      S.serverRevision = latestRev;
+    }
+  } catch {
+    S.syncState = 'waiting';
+    syncStatus = 'local';
+    updateSyncPill();
+    return { ok: false, reason: 'outbox-error' };
+  }
+  const r = await syncPush(S, getApiBase(), {
+    expectedRevision: S.serverRevision || 0,
+    state: S,
+    consent: S.consent || {}
+  });
   if (r.ok && r.ignored === true && !retried) {
-    const pulled = await syncPull(S.syncId, getApiBase());
+    const pulled = await syncPull(S.syncId, getApiBase(), { state: S, consent: S.consent || {} });
     if (pulled.ok && pulled.found && pulled.state) {
       S = migrate(mergeStates(S, pulled.state));
       S.updatedAt = Math.max(Date.now(), Number(r.updatedAt || 0) + 1);
@@ -271,30 +517,55 @@ async function doSyncPush(retried = false) {
       applyTheme();
       applyStaticLang();
       renderTab(ui.tab);
-    } else {
-      S.updatedAt = Math.max(Date.now(), Number(r.updatedAt || 0) + 1);
-      saveLocalState(S);
+      return doSyncPush(true);
     }
-    return doSyncPush(true);
+    S.syncState = 'needs_review';
+    syncStatus = 'local';
+    updateSyncPill();
+    return { ok: false, reason: 'needs_review' };
   }
-  syncStatus = r.ok ? 'synced' : 'local';
+  if (r.ok && r.ignored !== true) {
+    if (Number.isFinite(Number(r.serverRevision))) S.serverRevision = Number(r.serverRevision);
+    S.syncState = 'synced';
+    syncStatus = 'synced';
+  } else {
+    S.syncState = r?.status === 409 || r?.ignored ? 'needs_review' : 'waiting';
+    syncStatus = 'local';
+  }
   updateSyncPill();
   return r;
 }
 async function doSyncPull(merge = true) {
-  if (!isValidSyncId(S.syncId)) return { ok: false };
+  if (!canCloudSync() || !isValidSyncId(S.syncId)) {
+    S.syncState = 'local';
+    syncStatus = 'local';
+    updateSyncPill();
+    return { ok: false, reason: 'local-only' };
+  }
   syncStatus = 'syncing';
   updateSyncPill();
-  const r = await syncPull(S.syncId, getApiBase());
+  const r = await syncPull(S.syncId, getApiBase(), { state: S, consent: S.consent || {} });
+  if (r.revoked) {
+    S.localOnly = true;
+    S.consent.sync = false;
+    S.syncState = 'local';
+    syncStatus = 'local';
+    saveLocalState(S);
+    updateSyncPill();
+    return r;
+  }
   if (r.ok && r.found && r.state && merge) {
     S = migrate(mergeStates(S, r.state));
+    if (Number.isFinite(Number(r.serverRevision))) S.serverRevision = Number(r.serverRevision);
     saveLocalState(S);
     applyTheme();
     applyStaticLang();
+    S.syncState = 'synced';
     syncStatus = 'synced';
     updateSyncPill();
     return { ok: true, found: true };
   }
+  S.syncState = r.ok ? 'synced' : 'waiting';
   syncStatus = r.ok ? 'synced' : 'local';
   updateSyncPill();
   return r;
@@ -302,19 +573,23 @@ async function doSyncPull(merge = true) {
 function updateSyncPill() {
   const el = $('#syncPillTxt');
   if (!el) return;
-  el.textContent = syncStatus === 'synced' ? tr('synced') : syncStatus === 'syncing' ? tr('syncing') : tr('localOnly');
+  const st = S.syncState || syncStatus;
+  if (st === 'synced') el.textContent = tr('synced');
+  else if (st === 'waiting' || syncStatus === 'syncing') el.textContent = L() === 'ar' ? 'قيد الانتظار' : 'Waiting';
+  else if (st === 'needs_review') el.textContent = L() === 'ar' ? 'يحتاج مراجعة' : 'Needs review';
+  else el.textContent = tr('localOnly');
   const dot = $('#syncPillDot');
-  if (dot) dot.className = `badge-dot ${syncStatus === 'synced' ? '' : 'off'}`;
+  if (dot) dot.className = `badge-dot ${st === 'synced' ? '' : 'off'}`;
 }
 
 window.addEventListener('pagehide', () => {
   saveNow(false);
-  if (S.onboarded && isValidSyncId(S.syncId)) {
-    syncPush(S, getApiBase(), { keepalive: true });
+  if (S.onboarded && canCloudSync() && isValidSyncId(S.syncId)) {
+    syncPush(S, getApiBase(), { keepalive: true, state: S, consent: S.consent || {} });
   }
 });
 window.addEventListener('online', async () => {
-  if (!S.onboarded) return;
+  if (!S.onboarded || !canCloudSync()) return;
   await doSyncPull(true);
   await flushPendingFeedback();
   await doSyncPush();
@@ -323,15 +598,17 @@ window.addEventListener('online', async () => {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
     saveNow(false);
-    if (S.onboarded && isValidSyncId(S.syncId)) {
-      syncPush(S, getApiBase(), { keepalive: true });
+    if (S.onboarded && canCloudSync() && isValidSyncId(S.syncId)) {
+      syncPush(S, getApiBase(), { keepalive: true, state: S, consent: S.consent || {} });
     }
   } else {
     tickAll();
     if (S.onboarded) {
-      flushPendingFeedback();
-      doSyncPull(true).then((r) => { if (r.ok && r.found) renderTab(ui.tab); });
-      refreshWeather(false);
+      if (canCloudSync()) {
+        flushPendingFeedback();
+        doSyncPull(true).then((r) => { if (r.ok && r.found) renderTab(ui.tab); });
+      }
+      if (canWeatherFetch()) refreshWeather(false);
     }
   }
 });
@@ -385,12 +662,21 @@ function dayStats(day) {
 }
 function markDone(g, on) {
   if (on) {
+    g.prevCount = Number(g.count || 0);
     if (g.timer) { g.count = (g.count || 0) + timerElapsedMin(g); g.timer = null; }
     g.done = true; g.doneAt = Date.now(); g.doneH = pNow().h;
     if (g.kind !== 'check') g.count = Math.max(g.count || 0, g.target);
   } else {
     g.done = false; g.doneAt = null; g.doneH = null;
-    if (g.kind !== 'check' && g.count >= g.target) g.count = Math.max(0, g.target - (g.kind === 'time' ? Math.max(1, Math.round(g.target * 0.2)) : 1));
+    // BD-14: exact inverse undo restores prior actual count (e.g. 1/8 -> done -> undo -> 1/8)
+    if (g.kind !== 'check') {
+      if (typeof g.prevCount === 'number' && Number.isFinite(g.prevCount)) {
+        g.count = Math.max(0, Math.min(g.target, g.prevCount));
+        delete g.prevCount;
+      } else if (g.count >= g.target) {
+        g.count = 0;
+      }
+    }
   }
   g.updatedAt = Date.now();
 }
@@ -446,7 +732,7 @@ function totals() {
   for (const k of allKeys()) {
     const d = S.days[k], st = dayStats(d);
     done += st.done; planned += st.n;
-    if (st.n && st.pct >= 99.5) full++;
+    if (st.n > 0 && st.done === st.n) full++;
     if (d.review && d.review.at) reviews++;
     for (const g of (d.goals || [])) if (g.done && g.doneH != null) {
       if (g.doneH >= 4 && g.doneH < 9) early++;
@@ -489,7 +775,7 @@ function checkBadges(silent = false) {
       setTimeout(() => toast(L() === 'ar' ? `وسام جديد: ${fresh[0].ar} ✨` : `New badge: ${fresh[0].en} ✨`), 400);
       showerFx();
     }
-    if (ui.tab === 'ach') renderAch();
+    if (ui.tab !== 'today') renderTab(ui.tab);
   }
 }
 
@@ -562,7 +848,7 @@ function coachNow() {
     if (yp !== null && yp >= 70) return isAr ? `أمس أنجزتِ ${pc(yp)} — نبني على نفس الإيقاع. اختاري 3 أهداف واضحة اليوم.` : `Yesterday was ${pc(yp)}! Pick 3 clear goals for today and keep that lovely rhythm.`;
     return isAr ? `يوم جديد وصفحة بيضاء. اختاري من الاقتراحات أو اكتبي ما في بالك بكلماتك.` : `A fresh page today. Tap a suggestion or write freely in your own words.`;
   }
-  if (pct >= 99) return isAr ? `أنهيتِ كل أهداف اليوم (${st.done}/${n})! وفيتِ بوعدك لنفسك${nm()}. خذي راحة لطيفة ثم قيّمي يومك.` : `You finished every goal today (${st.done}/${n})${nm()}! Take cozy rest, then review your day.`;
+  if (n > 0 && st.done === n) return isAr ? `أنهيتِ كل أهداف اليوم (${st.done}/${n})! وفيتِ بوعدك لنفسك${nm()}. خذي راحة لطيفة ثم قيّمي يومك.` : `You finished every goal today (${st.done}/${n})${nm()}! Take cozy rest, then review your day.`;
   if (energy && energy <= 2 && pct < 60) return isAr ? `طاقتك منخفضة اليوم — نفّذي النسخة الصغيرة من هدف واحد أو اثنين فقط، وسيُحتسب إنجازًا حقيقيًا.${cyNote}` : `Energy is low today — do the tiny version of 1 or 2 goals; rest is part of progress.${cyNote}`;
   const open = goals.filter(g => !g.done);
   const next = open[0];
@@ -578,6 +864,15 @@ function coachNow() {
 
 /* ============ Live Weather Loader ============ */
 async function refreshWeather(force = false) {
+  setWeatherConsent({
+    optedIn: Boolean(S.consent?.weather),
+    localOnly: activeFlags().BLOOM_LOCAL_ONLY,
+    externalMedia: Boolean(S.consent?.externalMedia)
+  });
+  if (!canWeatherFetch()) {
+    renderWeatherCard();
+    return;
+  }
   const cache = S.weatherCache;
   const fresh = cache && cache.fetchedAt && (Date.now() - cache.fetchedAt < 20 * 60 * 1000)
     && Math.abs(Number(cache.lat) - Number(S.profile.lat)) < 0.05
@@ -635,7 +930,8 @@ function renderWeatherCard() {
   if (!w || !w.current) {
     if (heroEl) heroEl.dataset.weather = 'clear';
     el.hidden = false;
-    el.innerHTML = `<div class="weather-main"><span class="tiny muted">${esc(tr('weatherUnavailable'))}</span></div>`;
+    const reason = canWeatherFetch() ? 'offline' : 'local-only';
+    el.innerHTML = `<div class="weather-main"><span class="tiny muted">${esc(getWeatherOfflineMessage(L(), reason))}</span>${!canWeatherFetch() ? `<button type="button" class="weather-toggle" data-act="spaceOpen" data-sec="privacy">${esc(L() === 'ar' ? 'الخصوصية' : 'Privacy')}</button>` : ''}</div>`;
     return;
   }
   const cur = w.current;
@@ -686,14 +982,15 @@ function renderWeatherCard() {
 
 /* ============ Static Language Bindings ============ */
 function applyStaticLang() {
+  const isAr = L() === 'ar';
   applyLang(L());
-  $('#brandSub').textContent = tr('brandSub');
+  $('#brandSub').textContent = isAr ? 'مساحتكِ اليومية الهادئة' : 'Your calm local-first daily space';
   $('#btnCalm').setAttribute('aria-label', tr('calmLabel'));
   const bw = $('#btnWellness'); if (bw) bw.setAttribute('aria-label', tr('wellnessMenu'));
   const bp = $('#btnPrint'); if (bp) bp.setAttribute('aria-label', tr('printBtn'));
   const bs = $('#btnStudy'); if (bs) bs.setAttribute('aria-label', tr('studyBtn'));
   $('#btnReminders').setAttribute('aria-label', tr('remindersLabel'));
-  $('#btnAi').setAttribute('aria-label', tr('aiLabel'));
+  $('#btnAi').setAttribute('aria-label', companionTitle());
   syncCompanionAvatar();
   $('#btnSettings').setAttribute('aria-label', tr('settingsLabel'));
   $('#sugCardTitle span').textContent = tr('sugTitle');
@@ -701,13 +998,32 @@ function applyStaticLang() {
   $('#btnAddGoalTop span').textContent = tr('newGoal');
   $('#fab span').textContent = tr('newGoal');
   $('#footerFeedbackBtn span').textContent = tr('footerFeedback');
+  const fPriv = $('#footerPrivacyLink span');
+  if (fPriv) fPriv.textContent = isAr ? 'الخصوصية وحذف البيانات' : 'Privacy & Data Deletion';
+  const clk = $('#clock');
+  if (clk) clk.setAttribute('aria-label', isAr ? 'الوقت الآن' : 'Current time');
   const instTxt = $('#installBannerTxt');
   if (instTxt) instTxt.textContent = tr('installAppBtn');
-  const navLabels = { today: 'navToday', stats: 'navStats', cal: 'navCal', ach: 'navAch' };
+  const nav = $('#nav');
+  if (nav) nav.setAttribute('aria-label', tr('navAriaLabel'));
+  const navLabels = {
+    today: tr('tabToday'),
+    habits: tr('tabHabits'),
+    weekly: tr('tabWeekly'),
+    space: tr('tabSpace')
+  };
   $$('#nav button').forEach(b => {
     const sp = b.querySelector('span');
-    if (sp && navLabels[b.dataset.tab]) sp.textContent = tr(navLabels[b.dataset.tab]);
+    if (sp && navLabels[b.dataset.tab]) sp.textContent = navLabels[b.dataset.tab];
   });
+  Object.entries(navLabels).forEach(([tab, label]) => {
+    const sec = $(`#page-${tab}`);
+    if (sec) sec.setAttribute('aria-label', label);
+  });
+  const demoTxt = $('#demoBannerTxt');
+  const demoBtn = $('#demoExitBtn');
+  if (demoTxt) demoTxt.textContent = isAr ? 'تتصفحين أمثلة تجريبية مؤقتة.' : 'Exploring temporary demo preview items.';
+  if (demoBtn) demoBtn.textContent = isAr ? 'إنهاء المعاينة التجريبية' : 'Exit demo preview';
 }
 
 /* ============ Today Rendering ============ */
@@ -731,7 +1047,10 @@ function goalRow(g, k, showMenu = true) {
     helper = `<button type="button" class="step sm plus" data-act="goalPlus" data-id="${g.id}" data-k="${k}" aria-label="+${st}">${st > 1 ? `<b class="num" style="font-size:.78rem">+${st}</b>` : ico('s-plus')}</button>`;
   }
   if (!g.done && g.kind === 'time') {
-    helper = `<button type="button" class="step sm ${running ? 'plus' : ''}" data-act="goalTimer" data-id="${g.id}" data-k="${k}" aria-label="timer">${ico(running ? 's-pause' : 's-play').replace('class="ico"', 'class="ico" style="fill:currentColor"')}</button>`;
+    const tLabel = L() === 'ar'
+      ? (running ? `إيقاف مؤقت ${g.t}` : `تشغيل مؤقت ${g.t}`)
+      : (running ? `Pause timer for ${g.t}` : `Start timer for ${g.t}`);
+    helper = `<button type="button" class="step sm ${running ? 'plus' : ''}" data-act="goalTimer" data-id="${g.id}" data-k="${k}" aria-label="${esc(tLabel)}">${ico(running ? 's-pause' : 's-play').replace('class="ico"', 'class="ico" style="fill:currentColor"')}</button>`;
   }
   const focusBtn = (!g.done && showMenu)
     ? `<button type="button" class="tl-mini-btn" data-act="focusOpen" data-id="${g.id}" data-k="${k}" aria-label="${esc(tr('focusStart'))}">${ico('s-focus')}</button>`
@@ -920,7 +1239,7 @@ function renderHero() {
   $('#greet').textContent = `${greetOf(p.h, L())}${nm()} ♡`;
   $('#greetSub').textContent = st.n === 0
     ? (L() === 'ar' ? 'ماذا تريدين أن تنجزي اليوم؟' : 'What gentle step would feel good today?')
-    : st.pct >= 99
+    : st.n > 0 && st.done === st.n
       ? (L() === 'ar' ? 'أنجزتِ كل شيء — يوم يستحق الاحتفال.' : 'You completed everything today — well done.')
       : (L() === 'ar' ? `لديكِ ${st.n} أهداف اليوم — خطوة خطوة.` : `${st.n} goal(s) for today — one step at a time.`);
   $('#dateTxt').textContent = fmtDate(t0, L());
@@ -928,21 +1247,24 @@ function renderHero() {
   const cObj = findCountry(S.profile.countryCode, L());
   const cityLabel = S.profile.cityDisplay || S.profile.city || (cObj ? cObj.defaultCity : '');
   $('#locTxt').innerHTML = cObj
-    ? `${flagImgHTML(cObj.code, cObj.name)} <span>${esc(cityLabel)}, ${esc(cObj.name)}</span>`
+    ? `${safeFlagHTML(cObj.code, cObj.name)} <span>${esc(cityLabel)}, ${esc(cObj.name)}</span>`
     : esc(cityLabel);
 
   renderClock();
   const journey = S.created ? diffDays(t0, S.created) + 1 : 1;
   const streak = streakInfo();
   const cy = getCycleStatus(S.wellness, t0, L());
+  const cyText = !cy
+    ? tr('cycleTitle')
+    : (cy.day == null ? (cy.phaseLabel || tr('cycleTitle')) : tr('cycleDayBadge', { d: cy.day, p: cy.phaseLabel }));
   syncCompanionAvatar();
 
   $('#heroChips').innerHTML = `
     <span class="pill">${ico('s-target')}${esc(tr('dayJourney', { n: journey }))}</span>
     <span class="pill">${ico('s-clock')}<span id="leftTxt"></span></span>
     ${streak >= 1 ? `<span class="pill">${ico('s-flame')}${esc(streak === 1 ? tr('streakDay') : tr('streakDays', { n: streak }))}</span>` : ''}
-    <button type="button" class="pill btn-pill" data-act="syncNow"><span id="syncPillDot" class="badge-dot ${syncStatus === 'synced' ? '' : 'off'}"></span><span id="syncPillTxt">${esc(syncStatus === 'synced' ? tr('synced') : tr('localOnly'))}</span></button>
-    ${S.wellness?.cycleEnabled ? `<button type="button" class="pill btn-pill" data-act="wellnessOpen">${ico('s-droplet')}${esc(cy ? tr('cycleDayBadge', { d: cy.day, p: cy.phaseLabel }) : tr('cycleTitle'))}</button>` : ''}
+    <button type="button" class="pill btn-pill" data-act="syncNow"><span id="syncPillDot" class="badge-dot ${S.syncState === 'synced' ? '' : 'off'}"></span><span id="syncPillTxt">${esc(S.syncState === 'synced' ? tr('synced') : tr('localOnly'))}</span></button>
+    ${S.wellness?.cycleEnabled ? `<button type="button" class="pill btn-pill" data-act="wellnessOpen">${ico('s-droplet')}${esc(cyText)}</button>` : ''}
   `;
   renderLeft();
   renderWeatherCard();
@@ -959,21 +1281,28 @@ function renderLeft() {
   if (el) el.textContent = tr('leftInDay', { t: durText(left, L()) });
 }
 function renderRing() {
-  const t0 = tKey(), day = getDay(t0, true), st = dayStats(day), pct = st.pct === null ? 0 : st.pct, xp = xpInfo();
+  const t0 = tKey(), day = getDay(t0, true), st = dayStats(day), xp = xpInfo();
+  const isRest = (S.restDays || []).includes(t0);
+  const isLight = (S.lightDays || []).includes(t0);
+  const rawPct = st.n ? (honestPct(st.done, st.n) ?? 0) : (st.pct === null ? 0 : st.pct);
+  const pct = isRest ? 0 : rawPct;
   const eObj = day.mood?.morning ? ENERGY[day.mood.morning - 1] : null;
+  const isAr = L() === 'ar';
   $('#ringCard').innerHTML = `
-    <div class="ring"><div style="position:absolute;inset:0">${ringSVG(ui.lastPct === null ? 0 : ui.lastPct)}</div><div class="mid"><b class="num">${round(pct)}%</b><span>${esc(tr('todayProgress'))}</span></div></div>
+    <div class="ring"><div style="position:absolute;inset:0">${ringSVG(ui.lastPct === null ? 0 : ui.lastPct)}</div><div class="mid"><b class="num">${isRest ? '—' : `${pct}%`}</b><span>${esc(isRest ? (isAr ? 'يوم راحة' : 'Rest Day') : tr('todayProgress'))}</span></div></div>
     <div class="ring-info">
       <h3>${esc(tr('yourProgress'))}</h3>
-      <p class="muted">${esc(st.n ? tr('completedOf', { d: st.done, n: st.n }) : tr('addFirstGoal'))}</p>
+      <p class="muted">${esc(isRest ? (isAr ? 'الراحة محفوظة ولا تنقص نسبتكِ.' : 'Rest day excluded from commitment denominator.') : (st.n ? tr('completedOf', { d: st.done, n: st.n }) : tr('addFirstGoal')))}</p>
       <div class="mini">
         <span class="pill">${ico('c-general')}${esc(tr('levelShort', { lv: xp.level, name: xp.name }))}</span>
         <button type="button" class="pill btn-pill" data-act="energyOpen">${eObj ? `${eObj.e} ${esc(eObj[L()])}` : esc(tr('myEnergy'))}</button>
+        <button type="button" class="pill btn-pill" data-act="toggleLightDay" aria-pressed="${isLight}">${esc(isAr ? (isLight ? 'يوم خفيف ✓' : 'يوم خفيف') : (isLight ? 'Light Day ✓' : 'Light Day'))}</button>
+        <button type="button" class="pill btn-pill" data-act="toggleRestDay" aria-pressed="${isRest}">${esc(isAr ? (isRest ? 'يوم راحة ✓' : 'راحة') : (isRest ? 'Rest Day ✓' : 'Rest Day'))}</button>
       </div>
       <div class="lvl"><i style="width:${round(xp.pct * 100)}%"></i></div>
       <span class="tiny muted">${esc(xp.next ? tr('pointsToNext', { p: xp.toNext, n: xp.next.n }) : tr('topLevel'))}</span>
     </div>
-    <svg class="deco" style="inset-inline-end:10px;top:8px;width:24px;height:24px;color:var(--gold);opacity:.6"><use href="#i-star"/></svg>`;
+    <svg class="deco" style="inset-inline-end:10px;top:8px;width:24px;height:24px;color:var(--gold);opacity:.6" aria-hidden="true"><use href="#i-star"/></svg>`;
   const bar = $('#ringCard .bar');
   requestAnimationFrame(() => requestAnimationFrame(() => {
     const R = 52, C = 2 * Math.PI * R;
@@ -1046,16 +1375,41 @@ function renderFinish() {
       <div class="actionrow"><button type="button" class="btn" data-act="report" data-k="${t0}">${esc(tr('viewReport'))}</button><button type="button" class="btn soft" data-act="review" data-k="${t0}">${esc(tr('editReview'))}</button></div>`;
   } else {
     html += `<p class="muted" style="margin-bottom:12px">${esc(st.n ? tr('reviewPrompt') : tr('reviewFirstPrompt'))}</p>
-      <button type="button" class="btn ${h >= 17 || st.pct >= 99 ? '' : 'soft'}" data-act="review" data-k="${t0}" ${st.n ? '' : 'disabled'}>${esc(tr('reviewBtn'))}</button>`;
+      <button type="button" class="btn ${h >= 17 || (st.n > 0 && st.done === st.n) ? '' : 'soft'}" data-act="review" data-k="${t0}" ${st.n ? '' : 'disabled'}>${esc(tr('reviewBtn'))}</button>`;
   }
   if (yMissed) {
     html += `<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><span class="tiny muted">${esc(tr('yesterdayUnreviewed'))}</span> <button type="button" class="btn ghost sm" data-act="review" data-k="${y}" style="margin-inline-start:6px">${esc(tr('reviewNow'))}</button></div>`;
   }
   $('#finishCard').innerHTML = html;
 }
+function renderPinnedModulesCard() {
+  const el = $('#pinnedModulesCard');
+  if (!el) return;
+  const pinnedIds = Array.isArray(S.roadmapState?.pinnedToToday) ? S.roadmapState.pinnedToToday : [];
+  const enabledPinned = ROADMAP_MODULE_CATALOG.filter(m => pinnedIds.includes(m.id) && isModuleEnabled(m.id, S.roadmapState?.enabledModules));
+  if (!enabledPinned.length) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  const isAr = L() === 'ar';
+  el.innerHTML = `
+    <div class="card-h"><h2>${ico('s-space')}<span>${esc(isAr ? 'وحدات مثبّتة على اليوم' : 'Pinned Modules')}</span></h2></div>
+    <div class="btn-row-wrap">
+      ${enabledPinned.map(m => `<button type="button" class="pill btn-pill" data-act="spaceOpen" data-sec="roadmap">${esc(m.title[L()])}</button>`).join('')}
+    </div>`;
+}
+function exitDemoMode() {
+  S.demoMode = false;
+  saveNow(false);
+  renderToday();
+}
 function renderToday() {
   ensureToday();
-  renderHero(); renderRing(); renderEnergy(); renderSuggestions(); renderGoals(); renderMsg(); renderFinish();
+  const demoBar = $('#demoBanner');
+  if (demoBar) {
+    demoBar.hidden = !S.demoMode;
+    const exitBtn = $('#demoExitBtn');
+    if (exitBtn) exitBtn.onclick = exitDemoMode;
+  }
+  renderHero(); renderRing(); renderEnergy(); renderPinnedModulesCard(); renderSuggestions(); renderGoals(); renderMsg(); renderFinish();
 }
 
 /* ============ FX, Toast & Sheet System ============ */
@@ -1097,21 +1451,62 @@ function armBtn(btn, label, fn) {
   const old = btn.innerHTML; btn.dataset.armed = '1'; btn.innerHTML = label;
   setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.innerHTML = old; } }, 4000);
 }
+function getFocusableIn(root) {
+  if (!root) return [];
+  return Array.from(root.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
+    .filter(el => el.offsetParent !== null);
+}
+function handleSheetKeydown(e) {
+  if (!sheetState || e.key !== 'Tab') return;
+  const dialog = $('#sheetRoot .sheet');
+  if (!dialog) return;
+  const focusables = getFocusableIn(dialog);
+  if (!focusables.length) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}
 function openSheet(html, state) {
+  const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   closeSheet(true);
+  sheetOpenerEl = prevFocus;
   const root = $('#sheetRoot');
   const wideCls = state?.wide ? ' sheet-wide' : '';
-  root.innerHTML = `<div class="overlay" data-overlay><div class="sheet${wideCls}" role="dialog" aria-modal="true"><div class="grab"></div><button type="button" class="icon-btn x" data-act="close" aria-label="${esc(tr('close'))}">${ico('s-close')}</button><div id="sheetBody">${html}</div></div></div>`;
+  root.innerHTML = `<div class="overlay" data-overlay><div class="sheet${wideCls}" role="dialog" aria-modal="true" tabindex="-1"><div class="grab"></div><button type="button" class="icon-btn x" data-act="close" aria-label="${esc(tr('close'))}">${ico('s-close')}</button><div id="sheetBody">${html}</div></div></div>`;
   $('[data-overlay]').addEventListener('mousedown', ev => { if (ev.target.hasAttribute('data-overlay')) closeSheet(); });
+  document.addEventListener('keydown', handleSheetKeydown);
+  const appEl = $('#app');
+  if (appEl) appEl.inert = true;
   document.body.style.overflow = 'hidden';
   sheetState = state || { type: 'misc' };
+  const dlg = $('#sheetRoot .sheet');
+  if (dlg) {
+    const firstCtrl = getFocusableIn(dlg)[0];
+    if (firstCtrl) setTimeout(() => { try { firstCtrl.focus(); } catch { /* ignore */ } }, 10);
+    else dlg.focus();
+  }
 }
 function setSheetBody(html) { const b = $('#sheetBody'); if (b) b.innerHTML = html; }
 function closeSheet(silent = false) {
   if (typeof sheetCleanup === 'function') { try { sheetCleanup(); } catch { /* ignore */ } sheetCleanup = null; }
-  $('#sheetRoot').innerHTML = ''; document.body.style.overflow = '';
+  document.removeEventListener('keydown', handleSheetKeydown);
+  $('#sheetRoot').innerHTML = '';
+  const appEl = $('#app');
+  if (appEl) appEl.inert = false;
+  document.body.style.overflow = '';
   const st = sheetState; sheetState = null;
+  const restoreEl = sheetOpenerEl;
+  sheetOpenerEl = null;
   if (!silent && st && st.onClose) st.onClose();
+  if (!silent && restoreEl && restoreEl.isConnected) {
+    try { restoreEl.focus(); } catch { /* ignore */ }
+  }
 }
 
 /* ============ Goal CRUD ============ */
@@ -1122,6 +1517,7 @@ function addGoalTo(k, parsed, rep = false) {
   if (rep) { const r = { ...parsed, id: uid() }; S.repeats.push(r); g.rid = r.id; g.rep = true; }
   d.goals.push(g);
   if (!S.created) S.created = tKey();
+  syncOutboxOp('upsert', 'goal', g.id, { dayKey: k, goal: g });
   return g;
 }
 function removeGoal(k, id) {
@@ -1129,6 +1525,7 @@ function removeGoal(k, id) {
   const i = d.goals.findIndex(g => g.id === id); if (i < 0) return null;
   const [g] = d.goals.splice(i, 1);
   if (!S.deletedGoalIds.includes(id)) S.deletedGoalIds.push(id);
+  syncOutboxOp('delete', 'goal', id, { dayKey: k });
   return { g, i };
 }
 function afterChange(k, opts = {}) {
@@ -1140,19 +1537,22 @@ function afterChange(k, opts = {}) {
     if (el) el.innerHTML = goalListHTML(k, false, false);
   }
   if (ui.tab !== 'today') renderTab(ui.tab);
-  const p = pctOfKey(k);
-  if (k === tKey() && p !== null && p >= 99.5 && !opts.silent && ui.celebrated !== k) {
+  const st = dayStats(S.days[k]);
+  if (k === tKey() && st.n > 0 && st.done === st.n && !opts.silent && ui.celebrated !== k) {
     ui.celebrated = k; showerFx();
     toast(L() === 'ar' ? 'أنهيتِ كل أهداف اليوم! 🎉' : 'You finished every goal today! 🎉');
   }
-  if (p !== null && p < 99.5 && ui.celebrated === k) ui.celebrated = null;
+  if (st.done < st.n && ui.celebrated === k) ui.celebrated = null;
   checkBadges();
 }
 
 /* ============ Add / Edit Goal Sheets ============ */
 function parseHTML(list) {
   if (!list.length) return `<div class="parse empty-p">${ico('s-bulb')}<span>${esc(tr('parseHint'))}</span></div>`;
-  return list.slice(0, 4).map(g => `<div class="parse" style="margin-bottom:8px">${catIcon(g.cat)}<div style="min-width:0"><b>${esc(g.t)}</b><div class="tiny muted">${esc([catName(g.cat), targetText(g, L()), g.time ? timeLabel(g.time, L()) : ''].filter(Boolean).join(' · '))}</div></div></div>`).join('');
+  return list.slice(0, 4).map((g, idx) => {
+    const cands = Array.isArray(g.candidates) && g.candidates.length > 1 ? g.candidates : [];
+    return `<div class="parse" style="margin-bottom:8px">${catIcon(g.cat)}<div style="min-width:0;flex:1"><b>${esc(g.t)}</b><div class="tiny muted">${esc([catName(g.cat), targetText(g, L()), g.time ? timeLabel(g.time, L()) : ''].filter(Boolean).join(' · '))}</div>${g.needsConfirmation && cands.length ? `<div class="actionrow" style="margin-top:6px"><span class="tiny muted">${esc(L() === 'ar' ? 'تأكيد الرقم:' : 'Confirm number:')}</span>${cands.map(c => `<button type="button" class="tab" data-cand-idx="${idx}" data-cand-val="${esc(c)}" aria-pressed="${Number(g.target) === Number(c)}">${esc(c)}</button>`).join('')}</div>` : ''}</div></div>`;
+  }).join('');
 }
 function openAddSheet(k) {
   const libObj = LIB[L()], groups = Object.keys(libObj);
@@ -1166,7 +1566,7 @@ function openAddSheet(k) {
     <p class="muted tiny">${esc(tr('addGoalSheet'))}</p>
     <div class="field"><textarea id="goalIn" class="inp" rows="2" style="min-height:74px" placeholder="${esc(tr('addGoalPh'))}"></textarea></div>
     <div id="parsePrev">${parseHTML([])}</div>
-    <div class="toggle" style="margin:10px 0"><span>${esc(tr('repeatDaily'))}</span><button type="button" class="sw" role="switch" aria-checked="false" id="repSw"></button></div>
+    <div class="toggle" style="margin:10px 0"><span id="repSwLbl">${esc(tr('repeatDaily'))}</span><button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="repSwLbl" id="repSw"></button></div>
     <div class="actionrow"><button type="button" class="btn" id="addBtn" disabled>${ico('s-plus')}${esc(tr('add'))}</button></div>
     <h3 style="margin:16px 0 6px;font-size:1.02rem">${esc(tr('readyTitle'))}</h3>
     <div class="tabs" id="libTabs">${[['__all__', tr('all')], ...groups.map(gn => [gn, gn])].map(([v, label]) => `<button type="button" class="tab" aria-pressed="${ui.addSel === v}" data-lib-tab="${esc(v)}">${esc(label)}</button>`).join('')}</div>
@@ -1176,9 +1576,26 @@ function openAddSheet(k) {
 
   const inp = $('#goalIn'), prev = $('#parsePrev'), btn = $('#addBtn'), sw = $('#repSw');
   let cur = [];
+  const bindCandClicks = () => {
+    $$('[data-cand-idx]', prev).forEach(b => {
+      b.onclick = () => {
+        const idx = +b.dataset.candIdx;
+        const val = Number(b.dataset.candVal);
+        if (cur[idx] && Number.isFinite(val) && val > 0) {
+          cur[idx] = { ...cur[idx], target: val, needsConfirmation: false };
+          prev.innerHTML = parseHTML(cur);
+          bindCandClicks();
+        }
+      };
+    });
+  };
   const upd = () => {
-    cur = splitInput(inp.value).map(s => parseGoal(s, L())).filter(Boolean);
+    const quick = parseQuickInput(inp.value, L());
+    cur = (Array.isArray(quick?.tasks) && quick.tasks.length)
+      ? quick.tasks
+      : splitInput(inp.value).map(s => parseSmartTask(s, { lang: L() }) || parseGoal(s, L())).filter(Boolean);
     prev.innerHTML = parseHTML(cur);
+    bindCandClicks();
     btn.disabled = !cur.length;
   };
   inp.addEventListener('input', upd);
@@ -1230,7 +1647,7 @@ function openGoalMenu(k, id) {
       </div>
     </div>
     <div class="field"><label for="gNote">${esc(tr('goalNote'))}</label><input id="gNote" class="inp" value="${esc(g.note || '')}" maxlength="140"></div>
-    <div class="toggle" style="margin-bottom:12px"><span>${esc(tr('repeatDaily'))}</span><button type="button" class="sw" role="switch" aria-checked="${Boolean(g.rep)}" id="gRep"></button></div>
+    <div class="toggle" style="margin-bottom:12px"><span id="gRepLbl">${esc(tr('repeatDaily'))}</span><button type="button" class="sw" role="switch" aria-checked="${Boolean(g.rep)}" aria-labelledby="gRepLbl" id="gRep"></button></div>
     <div class="actionrow"><button type="button" class="btn" id="gSave">${esc(tr('save'))}</button><button type="button" class="btn soft" id="gFocus">${ico('s-focus')}${esc(tr('focusStart'))}</button><button type="button" class="btn soft" id="gTomorrow">${ico('s-next')}${esc(tr('goalPushTomorrow'))}</button></div>
     <div class="actionrow" style="margin-top:10px"><button type="button" class="btn danger sm" id="gDel">${ico('s-trash')}${esc(tr('goalDelete'))}</button></div>
   `, { type: 'goal', k, id });
@@ -1435,11 +1852,12 @@ function openFocusSheet(k, goalId) {
   draw();
 }
 
-/* ============ Agentic Action Execution + Undo Snapshots ============ */
+/* ============ Agentic Action Execution + Transaction-Scoped Undo (BD-07, BD-19) ============ */
 function executeAiActions(actions) {
-  if (!Array.isArray(actions) || !actions.length) return { appliedLabels: [], undoSnapshot: null };
-  const snapshot = structuredClone(S);
+  if (!Array.isArray(actions) || !actions.length) return { appliedLabels: [], undoTx: null, uiHints: [] };
   const appliedLabels = [];
+  const undoTx = { addedGoals: [], addedAppts: [], completedPrev: [], movedGoals: [], addedReminders: [], prevPrintable: null };
+  const uiHints = [];
   const isAr = L() === 'ar';
   let touchedDay = false;
   let touchedPrint = false;
@@ -1466,33 +1884,31 @@ function executeAiActions(actions) {
         time: act.time || null
       }, false);
       if (act.atTime) g.atTime = act.atTime;
+      undoTx.addedGoals.push({ k: targetKey, id: g.id });
       appliedLabels.push(isAr ? `هدف: ${act.title}` : `Goal: ${act.title}`);
       touchedDay = true;
     } else if (act.type === 'add_appointment' && act.title && act.startTime) {
-      upsertAppointment(targetKey, {
+      const ap = upsertAppointment(targetKey, {
         title: act.title,
         startTime: act.startTime,
         endTime: act.endTime || '',
         location: act.location || '',
         reminderMins: act.reminderMins ?? 30
       });
+      undoTx.addedAppts.push({ k: targetKey, id: ap.id });
       appliedLabels.push(isAr ? `موعد ${act.startTime}: ${act.title}` : `Appt ${act.startTime}: ${act.title}`);
       touchedDay = true;
     } else if (act.type === 'set_schedule' && Array.isArray(act.items) && act.items.length) {
-      const d = getDay(targetKey, true);
-      if (act.replace) {
-        d.goals = [];
-        d.appointments = [];
-      }
       for (const it of act.items) {
         if (!it?.title) continue;
         if (it.kind === 'appointment' && it.startTime) {
-          upsertAppointment(targetKey, {
+          const ap = upsertAppointment(targetKey, {
             title: it.title,
             startTime: it.startTime,
             endTime: it.endTime || '',
             location: it.location || ''
           });
+          undoTx.addedAppts.push({ k: targetKey, id: ap.id });
         } else {
           const g = addGoalTo(targetKey, {
             t: it.title,
@@ -1503,6 +1919,7 @@ function executeAiActions(actions) {
             time: null
           }, false);
           if (it.startTime) g.atTime = it.startTime;
+          undoTx.addedGoals.push({ k: targetKey, id: g.id });
         }
       }
       appliedLabels.push(isAr ? `جدول (${act.items.length} عناصر)` : `Schedule (${act.items.length} items)`);
@@ -1510,6 +1927,7 @@ function executeAiActions(actions) {
     } else if (act.type === 'complete_goal' && act.titleMatch) {
       const g = matchGoal(getDay(tKey(), false), act.titleMatch);
       if (g) {
+        undoTx.completedPrev.push({ k: tKey(), id: g.id, done: g.done, count: g.count, doneAt: g.doneAt, doneH: g.doneH });
         markDone(g, true);
         appliedLabels.push(isAr ? `إنجاز: ${g.t}` : `Completed: ${g.t}`);
         touchedDay = true;
@@ -1525,6 +1943,7 @@ function executeAiActions(actions) {
             const moved = { ...r.g, id: uid(), done: false, doneAt: null, doneH: null, at: Date.now(), updatedAt: Date.now() };
             if (act.atTime) moved.atTime = act.atTime;
             getDay(destKey, true).goals.push(moved);
+            undoTx.movedGoals.push({ fromKey: tKey(), toKey: destKey, oldGoal: r.g, newId: moved.id });
           }
         } else if (act.atTime) {
           g.atTime = act.atTime;
@@ -1534,29 +1953,26 @@ function executeAiActions(actions) {
         touchedDay = true;
       }
     } else if (act.type === 'add_reminder' && act.title && act.time) {
+      const remId = `rem_${uid()}`;
       S.reminders.push({
-        id: `rem_${uid()}`,
+        id: remId,
         time: act.time,
         enabled: true,
         label: { ar: act.title, en: act.title },
         title: act.title
       });
+      undoTx.addedReminders.push(remId);
       if (isNativeApp()) scheduleNativeReminders(S.reminders, L());
       appliedLabels.push(isAr ? `تذكير ${act.time}` : `Reminder ${act.time}`);
-    } else if (act.type === 'enable_cycle_tracker') {
-      S.wellness.cycleEnabled = true;
-      if (act.logStartToday) S.wellness = logPeriodStart(S.wellness, tKey());
-      appliedLabels.push(isAr ? 'تفعيل متابعة الدورة' : 'Enabled cycle tracker');
-      touchedDay = true;
+    } else if (act.type === 'enable_cycle_tracker' || act.type === 'open_settings_cycle') {
+      // BD-07: Assistant NEVER enables cycle tracking directly — non-mutating UI hint ONLY!
+      ui.pendingCycleHint = true;
+      uiHints.push('open_settings_cycle');
     } else if (act.type === 'log_cycle_symptom' && S.wellness?.cycleEnabled === true) {
-      const existing = getTodayCycleLog(S.wellness, tKey());
-      const nextSyms = act.symptom ? Array.from(new Set([...existing.symptoms, act.symptom])) : existing.symptoms;
-      S.wellness = logCycleSymptoms(S.wellness, tKey(), {
-        flow: act.flow || undefined,
-        symptoms: nextSyms
-      });
-      appliedLabels.push(isAr ? 'تسجيل أعراض اليوم' : 'Logged cycle note');
+      ui.pendingCycleHint = true;
+      uiHints.push('open_settings_cycle');
     } else if (act.type === 'update_printable') {
+      if (!undoTx.prevPrintable) undoTx.prevPrintable = structuredClone(S.printable || defPrintable(L()));
       const patch = { ...act };
       if (!S.wellness?.cycleEnabled) patch.includeCycle = false;
       if (Array.isArray(patch.blocks)) {
@@ -1568,19 +1984,45 @@ function executeAiActions(actions) {
     }
   }
 
-  if (!appliedLabels.length) return { appliedLabels: [], undoSnapshot: null };
-  saveNow();
+  if (!appliedLabels.length && !uiHints.length) return { appliedLabels: [], undoSnapshot: null, undoTx: null, uiHints: [] };
+  if (appliedLabels.length) saveNow();
   if (touchedDay) {
     renderHero(); renderRing(); renderGoals(); renderSuggestions(); renderMsg(); renderFinish();
     if (ui.tab !== 'today') renderTab(ui.tab);
   }
-  return { appliedLabels, undoSnapshot: snapshot, touchedPrint };
+  return { appliedLabels, undoSnapshot: appliedLabels.length ? undoTx : null, undoTx: appliedLabels.length ? undoTx : null, uiHints };
 }
 
 function undoAiAction(msgId) {
-  const snap = ui.undoSnapshots.get(msgId);
-  if (!snap) return false;
-  S = migrate(snap);
+  const tx = ui.undoSnapshots.get(msgId);
+  if (!tx) return false;
+  // BD-19: inverse ONLY the IDs created/touched by this assistant transaction
+  if (Array.isArray(tx.addedGoals)) {
+    for (const item of tx.addedGoals) removeGoal(item.k, item.id);
+  }
+  if (Array.isArray(tx.addedAppts)) {
+    for (const item of tx.addedAppts) removeAppointment(item.k, item.id);
+  }
+  if (Array.isArray(tx.completedPrev)) {
+    for (const item of tx.completedPrev) {
+      const g = findGoal(item.k, item.id);
+      if (g) { g.done = item.done; g.count = item.count; g.doneAt = item.doneAt; g.doneH = item.doneH; g.updatedAt = Date.now(); }
+    }
+  }
+  if (Array.isArray(tx.movedGoals)) {
+    for (const item of tx.movedGoals) {
+      removeGoal(item.toKey, item.newId);
+      const fd = getDay(item.fromKey, true);
+      if (fd && !fd.goals.some(g => g.id === item.oldGoal.id)) fd.goals.push(item.oldGoal);
+    }
+  }
+  if (Array.isArray(tx.addedReminders)) {
+    for (const rid of tx.addedReminders) deleteReminder(S, rid);
+    if (tx.addedReminders.length && isNativeApp()) {
+      reconcileOnLifecycleEvent('delete', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() });
+    }
+  }
+  if (tx.prevPrintable) S.printable = tx.prevPrintable;
   ui.undoSnapshots.delete(msgId);
   const msg = (S.aiChat || []).find(m => m.id === msgId);
   if (msg) delete msg.appliedLabels;
@@ -1682,7 +2124,7 @@ async function speakText(text, btnEl = null) {
   const gender = S.settings?.voiceGender === 'male' ? 'male' : 'female';
   const voiceName = ensureVoicePreset(gender);
   try {
-    const r = await synthesizeVoiceTts({ text: clean, gender, voiceName, lang: L() }, getApiBase());
+    const r = await synthesizeVoiceTts({ text: clean, gender, voiceName, lang: L() }, getApiBase(), { state: S, consent: S.consent || {} });
     if (mySeq !== ttsSeq) return;
     let srcUrl = '';
     if (r && r.ok && r.audioBase64) {
@@ -1786,7 +2228,7 @@ function createVoiceController({ onTranscript, onStateChange }) {
           toast(tr('voiceTranscribing'));
           const d = S.voiceDialect || 'auto';
           const langArg = d === 'en' ? 'en' : (d.startsWith('ar-') ? 'ar' : 'auto');
-          const r = await transcribeVoiceBlob(blob, { lang: langArg, dialect: d }, getApiBase());
+          const r = await transcribeVoiceBlob(blob, { lang: langArg, dialect: d }, getApiBase(), { state: S, consent: S.consent || {} });
           onStateChange?.('idle');
           if (r.ok && r.text) onTranscript?.(r.text);
           else toast(tr('voiceFailed'));
@@ -1870,8 +2312,9 @@ function openAiSheet(initialPrompt = '') {
   });
 
   const draw = () => {
-    const msgs = S.aiChat || [];
-    const mems = S.aiMemories || [];
+    const activeSid = S.activeSessionId || 'default';
+    const msgs = filterMessagesByScope(S.aiChat || [], { sessionId: activeSid, guestMode: activeSid === 'guest' });
+    const mems = filterMemoriesByScope(S.aiMemories || [], { sessionId: activeSid, guestMode: activeSid === 'guest' });
     const vGender = S.settings?.voiceGender === 'male' ? 'male' : 'female';
     const memNormSet = new Set(mems.map(m => norm(m.text)).filter(Boolean));
     const forgottenNormSet = new Set((S.forgottenTopics || []).map(norm).filter(Boolean));
@@ -1956,6 +2399,14 @@ function openAiSheet(initialPrompt = '') {
                     <span>✓ ${esc(m.appliedLabels.join(' · '))}</span>
                     ${ui.undoSnapshots.has(m.id) ? `<button type="button" data-ai-undo="${esc(m.id)}">${esc(tr('aiActionUndo'))}</button>` : ''}
                   </div>` : ''}
+                ${!isUser && Array.isArray(m.uiHints) && m.uiHints.includes('open_settings_cycle') ? `
+                  <div class="ai-actions-bar">
+                    <button type="button" class="tiny-link" data-act="wellnessOpen">${esc(L() === 'ar' ? 'فتح إعدادات متابعة الدورة ←' : 'Open Cycle Tracker Settings →')}</button>
+                  </div>` : ''}
+                ${!isUser ? `
+                  <div class="actionrow" style="margin-top:4px;justify-content:flex-end">
+                    <button type="button" class="tiny-link" data-ai-report="${esc(m.id)}">${esc(L() === 'ar' ? 'الإبلاغ عن رد' : 'Report output')}</button>
+                  </div>` : ''}
               </div>
             </div>`;
         }).join('') : `<p class="tiny muted" style="text-align:center;padding:18px 8px">${esc(L() === 'ar' ? 'ابدئي بكلمة أو اضغطي أي اقتراح بالأعلى ♡' : 'Say hi or tap a quick prompt above ♡')}</p>`}
@@ -2005,26 +2456,33 @@ function openAiSheet(initialPrompt = '') {
       if (inp) inp.value = '';
       pendingSuggestedRem = null;
       redactMsgId = null;
-      S.aiChat.push({ id: `m_${uid()}`, role: 'user', text: prompt, ts: Date.now() });
+      const activeSid = S.activeSessionId || 'default';
+      const nowWithScope = { ...buildNowInfo(), sessionId: activeSid, guestMode: activeSid === 'guest' };
+      S.aiChat.push({ id: `m_${uid()}`, role: 'user', text: prompt, ts: Date.now(), sessionId: activeSid });
       saveNow();
       draw();
       const sendBtn = $('#aiSendBtn');
       if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = tr('aiThinking'); }
-      const freshNow = buildNowInfo();
-      const res = await askAiCompanion(prompt, S, S.weatherCache, freshNow, getApiBase(), { mode: 'chat' });
+      const res = await askAiCompanion(prompt, S, S.weatherCache, nowWithScope, getApiBase(), {
+        mode: 'chat',
+        state: S,
+        consent: S.consent || {}
+      });
       lastAiSource = res.source || '';
       if (res.learnedMemory) {
         const lowerForgotten = new Set((S.forgottenTopics || []).map(x => String(x).toLowerCase()));
         if (!lowerForgotten.has(String(res.learnedMemory).toLowerCase())) {
-          addAiMemory(S, res.learnedMemory, 'learned');
+          addAiMemory(S, res.learnedMemory, 'learned', { sessionId: activeSid });
         }
       }
       if (res.suggestedReminder) pendingSuggestedRem = res.suggestedReminder;
       const msgId = `m_${uid()}`;
       let appliedLabels = [];
+      let uiHints = [];
       if (Array.isArray(res.actions) && res.actions.length) {
         const exec = executeAiActions(res.actions);
         appliedLabels = exec.appliedLabels;
+        uiHints = exec.uiHints || [];
         if (exec.undoSnapshot) ui.undoSnapshots.set(msgId, exec.undoSnapshot);
         if (appliedLabels.length) toast(tr('aiActionApplied'));
       }
@@ -2033,16 +2491,20 @@ function openAiSheet(initialPrompt = '') {
         role: 'assistant',
         text: res.text,
         ts: Date.now(),
-        ...(appliedLabels.length ? { appliedLabels } : {})
+        sessionId: activeSid,
+        ...(appliedLabels.length ? { appliedLabels } : {}),
+        ...(uiHints.length ? { uiHints } : {})
       });
       saveNow();
-      fetchUnderstanding(S.syncId, getApiBase()).then(u => {
-        if (u.ok && u.understanding) {
-          liveUnderstanding = u.understanding;
-          if (ui.tab === 'today') renderMsg();
-          if (sheetState?.type === 'ai' && ui.memOpen) draw();
-        }
-      });
+      if (S.localOnly === false) {
+        fetchUnderstanding(S.syncId, getApiBase(), { state: S, consent: S.consent || {} }).then(u => {
+          if (u.ok && u.understanding) {
+            liveUnderstanding = u.understanding;
+            if (ui.tab === 'today') renderMsg();
+            if (sheetState?.type === 'ai' && ui.memOpen) draw();
+          }
+        });
+      }
       if (sheetState?.type === 'ai') draw();
     };
 
@@ -2127,6 +2589,23 @@ function openAiSheet(initialPrompt = '') {
       };
     });
     $$('[data-ai-undo]').forEach(b => { b.onclick = () => { if (undoAiAction(b.dataset.aiUndo)) draw(); }; });
+    $$('[data-ai-report]').forEach(b => {
+      b.onclick = () => {
+        const msg = (S.aiChat || []).find(m => m.id === b.dataset.aiReport);
+        if (!msg) return;
+        S.reportedAiOutputs = Array.isArray(S.reportedAiOutputs) ? S.reportedAiOutputs : [];
+        S.reportedAiOutputs.push({
+          id: `rep_${uid()}`,
+          msgId: msg.id,
+          snippet: String(msg.text || '').slice(0, 200),
+          reason: 'user_reported',
+          at: Date.now()
+        });
+        S.reportedAiOutputs = S.reportedAiOutputs.slice(-50);
+        saveNow();
+        toast(L() === 'ar' ? 'تم تسجيل البلاغ عن الرد محليًا للمراجعة ✓' : 'AI output reported for safety review ✓');
+      };
+    });
     $$('[data-ai-redact]').forEach(b => {
       b.onclick = () => {
         const id = b.dataset.aiRedact;
@@ -2177,7 +2656,7 @@ function openAiSheet(initialPrompt = '') {
               return nx && nx !== nt && !nx.includes(nt) && !nt.includes(nx);
             });
           }
-          forgetUnderstandingTrait(S.syncId, { topic: res.removedSnippet || snippet }, getApiBase());
+          forgetUnderstandingTrait(S.syncId, { topic: res.removedSnippet || snippet }, getApiBase(), { state: S, consent: S.consent || {} });
         }
         redactMsgId = null;
         redactCustomText = '';
@@ -2200,8 +2679,8 @@ function openAiSheet(initialPrompt = '') {
     $('#memToggleBtn').onclick = () => {
       ui.memOpen = !ui.memOpen;
       draw();
-      if (ui.memOpen) {
-        fetchUnderstanding(S.syncId, getApiBase()).then(u => {
+      if (ui.memOpen && S.localOnly === false) {
+        fetchUnderstanding(S.syncId, getApiBase(), { state: S, consent: S.consent || {} }).then(u => {
           if (u.ok && u.understanding) { liveUnderstanding = u.understanding; if (sheetState?.type === 'ai') draw(); }
         });
       }
@@ -2220,7 +2699,7 @@ function openAiSheet(initialPrompt = '') {
             });
           }
           saveNow();
-          await forgetUnderstandingTrait(S.syncId, { topic }, getApiBase());
+          await forgetUnderstandingTrait(S.syncId, { topic }, getApiBase(), { state: S, consent: S.consent || {} });
           toast(tr('aiMemoryRemoved'));
           draw();
         };
@@ -2237,7 +2716,7 @@ function openAiSheet(initialPrompt = '') {
             }
           }
           saveNow();
-          const r = await forgetUnderstandingTrait(S.syncId, { traitId: b.dataset.traitDel, topic: txt }, getApiBase());
+          const r = await forgetUnderstandingTrait(S.syncId, { traitId: b.dataset.traitDel, topic: txt }, getApiBase(), { state: S, consent: S.consent || {} });
           if (liveUnderstanding) {
             liveUnderstanding.traits = r.ok ? r.traits : (liveUnderstanding.traits || []).filter(x => x.id !== b.dataset.traitDel);
           }
@@ -2248,7 +2727,7 @@ function openAiSheet(initialPrompt = '') {
       const addMem = () => {
         const mi = $('#memInput');
         if (!mi) return;
-        const added = addAiMemory(S, mi.value, 'preference');
+        const added = addAiMemory(S, mi.value, 'preference', { sessionId: S.activeSessionId || 'default' });
         if (added) { saveNow(); draw(); }
       };
       $('#memAddBtn').onclick = addMem;
@@ -2260,7 +2739,7 @@ function openAiSheet(initialPrompt = '') {
         aiMultiMode = false;
         redactMsgId = null;
         saveNow();
-        await forgetUnderstandingTrait(S.syncId, { clearAll: true }, getApiBase());
+        await forgetUnderstandingTrait(S.syncId, { clearAll: true }, getApiBase(), { state: S, consent: S.consent || {} });
         liveUnderstanding = null;
         toast(tr('aiMemoryCleared'));
         draw();
@@ -2281,12 +2760,14 @@ function openAiSheet(initialPrompt = '') {
     }
   });
   sheetCleanup = () => { voice.cleanup(); stopActiveAudio(); };
-  fetchUnderstanding(S.syncId, getApiBase()).then(u => {
-    if (u.ok && u.understanding) {
-      liveUnderstanding = u.understanding;
-      if (sheetState?.type === 'ai') draw();
-    }
-  });
+  if (S.localOnly === false) {
+    fetchUnderstanding(S.syncId, getApiBase(), { state: S, consent: S.consent || {} }).then(u => {
+      if (u.ok && u.understanding) {
+        liveUnderstanding = u.understanding;
+        if (sheetState?.type === 'ai') draw();
+      }
+    });
+  }
   draw();
 }
 
@@ -2636,7 +3117,8 @@ function openStudyStudio() {
             break;
           }
           if (f.size > MAX_STUDY_BYTES) {
-            toast(L() === 'en' ? 'File exceeds 6 MB limit' : 'حجم الملف يتجاوز 6 ميجابايت');
+            const maxMb = Math.round(MAX_STUDY_BYTES / (1024 * 1024));
+            toast(L() === 'en' ? `File exceeds ${maxMb} MB limit` : `حجم الملف يتجاوز ${maxMb} ميجابايت`);
             continue;
           }
           const prep = await prepareStudySourceFromFile(f);
@@ -2699,10 +3181,10 @@ function openStudyStudio() {
           syncId: S.syncId,
           sources: ui.studySources,
           goal: ui.studyGoal,
-          context: buildAiContext(S, S.weatherCache, buildNowInfo()),
+          context: buildAiContext(S, S.weatherCache, buildNowInfo(), S.consent || {}),
           lang: L(),
           companionGender: S.settings?.companionGender || 'female'
-        }, getApiBase());
+        }, getApiBase(), { state: S, consent: S.consent || {} });
         ui.studyAnalyzing = false;
         if (r.ok && r.analysis) {
           const built = buildActiveNotebookObject(r.analysis, {
@@ -2776,17 +3258,34 @@ function openStudyStudio() {
       ui.studyAsking = true;
       if (askIn) askIn.value = '';
       draw();
-      const r = await askStudyQuestion({
-        syncId: S.syncId,
-        sources: getSourcesForRequest(),
-        question: q,
-        history: ui.studyQa.slice(-10).map(m => ({ role: m.role, text: m.text })),
-        context: buildAiContext(S, S.weatherCache, buildNowInfo()),
-        lang: L(),
-        companionGender: S.settings?.companionGender || 'female'
-      }, getApiBase());
+      const reqSources = getSourcesForRequest();
+      const totalReqBytes = reqSources.reduce((acc, src) => acc + String(src?.text || '').length, 0);
+      const useLocalRagFallback = S.localOnly !== false || S.consent?.studyAi !== true || reqSources.length > 6 || totalReqBytes > 6 * 1024 * 1024;
+      let r = null;
+      if (!useLocalRagFallback) {
+        r = await askStudyQuestion({
+          syncId: S.syncId,
+          sources: reqSources,
+          question: q,
+          history: ui.studyQa.slice(-10).map(m => ({ role: m.role, text: m.text })),
+          context: buildAiContext(S, S.weatherCache, buildNowInfo(), S.consent || {}),
+          lang: L(),
+          companionGender: S.settings?.companionGender || 'female'
+        }, getApiBase(), { state: S, consent: S.consent || {} });
+      }
+      if (!r || !r.ok) {
+        const saved = ui.studyActiveNb?.notebook;
+        const sources = ui.studySources.length ? ui.studySources : saved?.sources || reqSources;
+        const idx = buildLocalBm25Index(sources.map(s => ({ ...s, text: s.text || s.textPreview || saved?.analysis?.summary || '' })));
+        const hits = searchNotebookLocal(q, idx, { topK: 3 });
+        if (hits.length) {
+          const cites = hits.map(h => h.citation).filter(Boolean);
+          const ans = hits.map(h => h.quote || h.text).filter(Boolean).join('\n\n').slice(0, 1200);
+          r = { ok: true, answer: ans, citations: cites, source: 'local-bm25' };
+        }
+      }
       ui.studyAsking = false;
-      if (r.ok && r.answer) {
+      if (r?.ok && r.answer) {
         ui.studyQa.push({ role: 'assistant', text: r.answer, citations: r.citations || [], ts: Date.now() });
         if (Array.isArray(r.actions) && r.actions.length) {
           const exec = executeAiActions(r.actions);
@@ -2935,7 +3434,10 @@ function openCalmSheet() {
 
 async function enableBackgroundPushFlow() {
   if (isNativeApp()) {
-    const ok = await scheduleNativeReminders(S.reminders, L());
+    const ok = await reconcileOnLifecycleEvent('add', S.reminders, L(), {
+      privacyMode: S.settings?.lockScreenPrivacy !== false,
+      tz: tz()
+    });
     if (ok) {
       S.pushSettings.enabled = true;
       saveNow();
@@ -2946,7 +3448,7 @@ async function enableBackgroundPushFlow() {
   const perm = await requestNotificationPermission();
   if (perm !== 'granted') { toast(tr('pushSubFail')); return false; }
 
-  const vapid = await fetchVapidPublicKey(getApiBase());
+  const vapid = await fetchVapidPublicKey(getApiBase(), { state: S, consent: S.consent || {} });
   let subJson = null;
   if (vapid.configured && vapid.publicKey && 'serviceWorker' in navigator && 'PushManager' in window) {
     try {
@@ -2970,7 +3472,7 @@ async function enableBackgroundPushFlow() {
     proactiveEnabled: S.pushSettings.proactiveEnabled !== false,
     quietStart: S.pushSettings.quietStart || '23:00',
     quietEnd: S.pushSettings.quietEnd || '07:30'
-  }, getApiBase());
+  }, getApiBase(), { state: S, consent: S.consent || {} });
   if (r.ok || subJson) {
     S.pushSettings.enabled = true;
     saveNow();
@@ -2990,12 +3492,12 @@ function openRemindersSheet() {
       <p class="muted tiny" style="margin-bottom:10px">${esc(tr('remSub'))}</p>
       <div class="push-box">
         <div class="toggle" style="margin:0">
-          <div><b>${esc(tr('pushBgTitle'))}</b><div class="tiny muted">${esc(tr('pushBgSub'))}</div></div>
-          <button type="button" class="sw" role="switch" id="pushBgSw" aria-checked="${Boolean(ps.enabled)}"></button>
+          <div><b id="pushBgSwLbl">${esc(tr('pushBgTitle'))}</b><div class="tiny muted">${esc(tr('pushBgSub'))}</div></div>
+          <button type="button" class="sw" role="switch" aria-labelledby="pushBgSwLbl" id="pushBgSw" aria-checked="${Boolean(ps.enabled)}"></button>
         </div>
         <div class="toggle" style="margin:0">
-          <div><b style="font-size:.88rem">${esc(tr('pushProactiveTitle'))}</b><div class="tiny muted">${esc(tr('pushProactiveSub'))}</div></div>
-          <button type="button" class="sw" role="switch" id="pushProSw" aria-checked="${ps.proactiveEnabled !== false}"></button>
+          <div><b id="pushProSwLbl" style="font-size:.88rem">${esc(tr('pushProactiveTitle'))}</b><div class="tiny muted">${esc(tr('pushProactiveSub'))}</div></div>
+          <button type="button" class="sw" role="switch" aria-labelledby="pushProSwLbl" id="pushProSw" aria-checked="${ps.proactiveEnabled !== false}"></button>
         </div>
         <div class="quiet-row">
           <span class="tiny muted">${esc(tr('pushQuietLabel'))}</span>
@@ -3025,7 +3527,7 @@ function openRemindersSheet() {
                 ${!['morning', 'water', 'evening'].includes(r.id) ? `<button type="button" class="tiny-link" data-rem-del="${i}">×</button>` : ''}
               </div>
             </div>
-            <button type="button" class="sw" role="switch" aria-checked="${Boolean(r.enabled)}" data-rem-sw="${i}"></button>
+            <button type="button" class="sw" role="switch" aria-label="${esc(r.label?.[L()] || r.title)}" aria-checked="${Boolean(r.enabled)}" data-rem-sw="${i}"></button>
           </div>
         `).join('')}
       </div>
@@ -3047,14 +3549,14 @@ function openRemindersSheet() {
           proactiveEnabled: ps.proactiveEnabled !== false,
           quietStart: ps.quietStart || '23:00',
           quietEnd: ps.quietEnd || '07:30'
-        }, getApiBase());
+        }, getApiBase(), { state: S, consent: S.consent || {} });
       }
     };
     $('#pushBgSw').onclick = async () => {
       if (ps.enabled) {
         ps.enabled = false;
         saveNow();
-        await unsubscribeBackgroundPush({ syncId: S.syncId, endpoint: ps.endpoint || '' }, getApiBase());
+        await unsubscribeBackgroundPush({ syncId: S.syncId, endpoint: ps.endpoint || '' }, getApiBase(), { state: S, consent: S.consent || {} });
         draw();
       } else {
         await enableBackgroundPushFlow();
@@ -3070,7 +3572,7 @@ function openRemindersSheet() {
     $('#quietStartIn').onchange = e => { ps.quietStart = e.target.value || '23:00'; saveNow(); syncPushPrefsIfActive(); };
     $('#quietEndIn').onchange = e => { ps.quietEnd = e.target.value || '07:30'; saveNow(); syncPushPrefsIfActive(); };
     $('#pushTestBtn').onclick = async () => {
-      const r = await sendTestPush(S.syncId, L(), getApiBase());
+      const r = await sendTestPush(S.syncId, L(), getApiBase(), { state: S, consent: S.consent || {} });
       toast(r.ok ? tr('pushTestOk') : tr('pushTestFail'));
     };
     $('#tgSaveBtn').onclick = async () => {
@@ -3078,7 +3580,7 @@ function openRemindersSheet() {
       ps.telegramChatId = cid;
       saveNow();
       if (!cid) {
-        await unsubscribeBackgroundPush({ syncId: S.syncId, clearTelegram: true }, getApiBase());
+        await unsubscribeBackgroundPush({ syncId: S.syncId, clearTelegram: true }, getApiBase(), { state: S, consent: S.consent || {} });
         toast(tr('save'));
         return;
       }
@@ -3087,20 +3589,27 @@ function openRemindersSheet() {
         city: S.profile.cityDisplay || S.profile.city || '',
         reminders: S.reminders, proactiveEnabled: ps.proactiveEnabled !== false,
         quietStart: ps.quietStart || '23:00', quietEnd: ps.quietEnd || '07:30'
-      }, getApiBase());
+      }, getApiBase(), { state: S, consent: S.consent || {} });
       toast(r.ok ? tr('pushSubOk') : tr('pushSubFail'));
     };
     $$('[data-rem-sw]').forEach(sw => {
       sw.onclick = () => {
         const r = S.reminders[+sw.dataset.remSw]; if (!r) return;
-        r.enabled = !r.enabled; sw.setAttribute('aria-checked', r.enabled); save(); syncPushPrefsIfActive();
-        if (isNativeApp()) scheduleNativeReminders(S.reminders, L());
+        r.enabled = !r.enabled; sw.setAttribute('aria-checked', r.enabled);
+        syncOutboxOp('upsert', 'reminder', r.id, { reminder: r });
+        save(); syncPushPrefsIfActive();
+        if (isNativeApp()) reconcileOnLifecycleEvent('edit', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() });
       };
     });
     $$('[data-rem-time]').forEach(inp => {
       inp.onchange = () => {
         const r = S.reminders[+inp.dataset.remTime];
-        if (r) { r.time = inp.value; save(); syncPushPrefsIfActive(); if (isNativeApp()) scheduleNativeReminders(S.reminders, L()); }
+        if (r) {
+          r.time = inp.value;
+          syncOutboxOp('upsert', 'reminder', r.id, { reminder: r });
+          save(); syncPushPrefsIfActive();
+          if (isNativeApp()) reconcileOnLifecycleEvent('edit', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() });
+        }
       };
     });
     $$('[data-rem-ics]').forEach(btn => {
@@ -3110,16 +3619,27 @@ function openRemindersSheet() {
       };
     });
     $$('[data-rem-del]').forEach(btn => {
-      btn.onclick = () => { S.reminders.splice(+btn.dataset.remDel, 1); save(); syncPushPrefsIfActive(); draw(); };
+      btn.onclick = () => {
+        const rem = S.reminders[+btn.dataset.remDel];
+        if (rem) {
+          deleteReminder(S, rem.id);
+          syncOutboxOp('delete', 'reminder', rem.id);
+        }
+        save(); syncPushPrefsIfActive();
+        if (isNativeApp()) reconcileOnLifecycleEvent('delete', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() });
+        draw();
+      };
     });
     $('#remAddBtn').onclick = () => {
       const title = $('#remNewTitle').value.trim();
       const time = $('#remNewTime').value || '16:00';
       if (!title) return;
-      S.reminders.push({ id: `rem_${uid()}`, time, enabled: true, label: { ar: title, en: title }, title });
+      const newRem = { id: `rem_${uid()}`, time, enabled: true, label: { ar: title, en: title }, title };
+      S.reminders.push(newRem);
+      syncOutboxOp('upsert', 'reminder', newRem.id, { reminder: newRem });
       save();
       syncPushPrefsIfActive();
-      if (isNativeApp()) scheduleNativeReminders(S.reminders, L());
+      if (isNativeApp()) reconcileOnLifecycleEvent('add', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() });
       draw();
     };
   };
@@ -3182,11 +3702,14 @@ function openWellnessSheet() {
       <h2>${ico('s-wellness')} ${esc(tr('wellnessMenu'))}</h2>
       <p class="muted tiny">${esc(tr('cycleNote'))}</p>
       <div class="cycle-card">
-        ${cy ? `
-          <b style="font-size:1.15rem">${esc(tr('cycleDayBadge', { d: cy.day, p: cy.phaseLabel }))}</b>
-          <p class="tiny muted" style="margin-top:4px">${esc(tr('cycleNext', { date: fmtDateShort(cy.nextPeriodKey, L()), n: cy.daysUntilNext }))}</p>
-          <p style="margin-top:8px;font-size:.93rem">${esc(cy.tip)}</p>
-        ` : `<p class="muted">${esc(tr('cycleEmpty'))}</p>`}
+        ${cy ? (
+          cy.day == null
+            ? `<b style="font-size:1.1rem">${esc(cy.phaseLabel || (L() === 'ar' ? 'غير معروف' : 'Unknown'))}</b>
+               <p style="margin-top:8px;font-size:.93rem">${esc(cy.promptMessage || cy.tip)}</p>`
+            : `<b style="font-size:1.15rem">${esc(tr('cycleDayBadge', { d: cy.day, p: cy.phaseLabel }))}</b>
+               ${cy.nextPeriodKey && cy.daysUntilNext != null ? `<p class="tiny muted" style="margin-top:4px">${esc(tr('cycleNext', { date: fmtDateShort(cy.nextPeriodKey, L()), n: cy.daysUntilNext }))}</p>` : ''}
+               <p style="margin-top:8px;font-size:.93rem">${esc(cy.tip)}</p>`
+        ) : `<p class="muted">${esc(tr('cycleEmpty'))}</p>`}
       </div>
       ${cy?.scheduleAdvice ? `<div class="period-schedule-box"><b>${esc(tr('periodScheduleLabel'))}:</b><br>${esc(cy.scheduleAdvice)}</div>` : ''}
       <h3 style="margin:12px 0 4px;font-size:.96rem">${esc(tr('periodFlowTitle'))}</h3>
@@ -3231,21 +3754,36 @@ function openWellnessSheet() {
         save(); draw(); renderMsg();
       };
     });
-    $('#cyLogToday').onclick = () => { S.wellness = logPeriodStart(S.wellness, tk); save(); draw(); renderHero(); renderCal(); };
-    $('#cyLogBtn').onclick = () => { const v = $('#cyDateIn').value; if (v) { S.wellness = logPeriodStart(S.wellness, v); save(); draw(); renderHero(); renderCal(); } };
+    $('#cyLogToday').onclick = () => { S.wellness = logPeriodStart(S.wellness, tk, { todayKey: tk }); save(); draw(); renderHero(); if (ui.tab === 'weekly') renderWeekly(); };
+    $('#cyLogBtn').onclick = () => { const v = $('#cyDateIn').value; if (v) { S.wellness = logPeriodStart(S.wellness, v, { todayKey: tk }); save(); draw(); renderHero(); if (ui.tab === 'weekly') renderWeekly(); } };
     $('#cyLen').onchange = e => { S.wellness.cycleLength = clamp(+e.target.value || 28, 20, 45); save(); draw(); };
-    $('#cyPLen').onchange = e => { S.wellness.periodLength = clamp(+e.target.value || 5, 2, 10); save(); draw(); renderCal(); };
-    $$('[data-cy-rm]').forEach(b => { b.onclick = () => { S.wellness = removePeriodStart(S.wellness, b.dataset.cyRm); save(); draw(); renderHero(); renderCal(); }; });
+    $('#cyPLen').onchange = e => { S.wellness.periodLength = clamp(+e.target.value || 5, 2, 10); save(); draw(); if (ui.tab === 'weekly') renderWeekly(); };
+    $$('[data-cy-rm]').forEach(b => { b.onclick = () => { S.wellness = removePeriodStart(S.wellness, b.dataset.cyRm); save(); draw(); renderHero(); if (ui.tab === 'weekly') renderWeekly(); }; });
     $('#cyAskAi').onclick = () => openAiSheet(L() === 'ar'
       ? 'ساعديني أنظم يومي بلطف على حسب مرحلة الدورة وأعراضي النهارده'
       : 'Help me plan my day gently based on my cycle phase and symptoms today');
     $('#cyDisableBtn').onclick = () => {
-      S.wellness.cycleEnabled = false;
-      if (S.printable) S.printable.includeCycle = false;
-      saveNow();
-      renderHero();
-      if (ui.tab === 'cal') renderCal();
-      draw();
+      const isAr = L() === 'ar';
+      setSheetBody(`
+        <h2>${esc(isAr ? 'إيقاف متابعة الدورة' : 'Disable cycle tracking')}</h2>
+        <p class="muted" style="margin:8px 0 14px">${esc(isAr ? 'اختاري هل تحتفظين بالسجل محليًا على هذا الجهاز أم تحذفين الماضي نهائيًا.' : 'Choose whether to keep past entries locally on this device or delete all cycle history.')}</p>
+        <div class="btn-row-wrap">
+          <button type="button" class="btn soft" id="cyKeepLocalBtn">${esc(isAr ? 'إيقاف والاحتفاظ محليًا' : 'Turn off & keep locally')}</button>
+          <button type="button" class="btn danger" id="cyDeleteHistBtn">${esc(isAr ? 'إيقاف وحذف السجل' : 'Turn off & delete history')}</button>
+          <button type="button" class="btn ghost" id="cyCancelOffBtn">${esc(tr('cancel'))}</button>
+        </div>
+      `);
+      $('#cyKeepLocalBtn').onclick = async () => {
+        await disableCycleTracking(S, { deleteHistory: false });
+        if (S.printable) S.printable.includeCycle = false;
+        saveNow(); renderHero(); if (ui.tab === 'weekly') renderWeekly(); draw();
+      };
+      $('#cyDeleteHistBtn').onclick = async () => {
+        await disableCycleTracking(S, { deleteHistory: true });
+        if (S.printable) S.printable.includeCycle = false;
+        saveNow(); renderHero(); if (ui.tab === 'weekly') renderWeekly(); draw();
+      };
+      $('#cyCancelOffBtn').onclick = draw;
     };
   };
   openSheet('<div></div>', { type: 'wellness' });
@@ -3260,10 +3798,11 @@ function buildPrintableContext() {
   const cityLabel = S.profile.cityDisplay || S.profile.city || (cObj ? cObj.defaultCity : '');
   return {
     lang: L(),
+    dateKey: tk,
     name: S.name || '',
     dateText: fmtDate(tk, L()),
     locationText: cObj ? `${cityLabel}, ${cObj.name}` : cityLabel,
-    flagHtml: cObj ? flagImgHTML(cObj.code, cObj.name, 20) : '',
+    flagHtml: cObj ? safeFlagHTML(cObj.code, cObj.name, 20) : '',
     weather: S.weatherCache,
     cycle: S.wellness?.cycleEnabled === true ? getCycleStatus(S.wellness, tk, L()) : null
   };
@@ -3401,7 +3940,7 @@ function openPrintableStudio() {
       draw();
       const sendBtn = $('#printChatSend');
       if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = tr('aiThinking'); }
-      const res = await askAiCompanion(prompt, S, S.weatherCache, buildNowInfo(), getApiBase(), { mode: 'printable' });
+      const res = await askAiCompanion(prompt, S, S.weatherCache, buildNowInfo(), getApiBase(), { mode: 'printable', state: S, consent: S.consent || {} });
       if (Array.isArray(res.actions) && res.actions.length) {
         executeAiActions(res.actions);
       }
@@ -3420,10 +3959,11 @@ function openPrintableStudio() {
 
 /* ============ Feedback & Owner Insights Sheets ============ */
 async function flushPendingFeedback() {
+  if (S.localOnly !== false) return;
   if (!Array.isArray(S.pendingFeedback) || !S.pendingFeedback.length) return;
   const keep = [];
   for (const item of S.pendingFeedback) {
-    const r = await submitFeedback(item, getApiBase());
+    const r = await submitFeedback(item, getApiBase(), { state: S, consent: S.consent || {} });
     if (!r.ok) keep.push(item);
   }
   if (keep.length !== S.pendingFeedback.length) {
@@ -3479,7 +4019,7 @@ function openFeedbackSheet() {
       ...(selectedRating > 0 ? { rating: selectedRating } : {}),
       surface
     };
-    const r = await submitFeedback(payload, getApiBase());
+    const r = await submitFeedback(payload, getApiBase(), { state: S, consent: S.consent || {} });
     closeSheet();
     if (r.ok) {
       const catLabel = catNames[r.category] || r.category;
@@ -3630,7 +4170,7 @@ function bindCountryCityPicker({
     if (cPicked) {
       cPicked.innerHTML = cObj ? `
         <div class="picked-row">
-          <div class="picked-main">${flagImgHTML(cObj.code, cObj.name)}<div class="picked-meta"><b>${esc(cObj.name)}</b><small>${esc(tr('selectedCountry'))}</small></div></div>
+          <div class="picked-main">${safeFlagHTML(cObj.code, cObj.name)}<div class="picked-meta"><b>${esc(cObj.name)}</b><small>${esc(tr('selectedCountry'))}</small></div></div>
           <button type="button" class="picked-change" id="${esc(cPicked.id)}_btn">${esc(countryExpanded ? tr('close') : tr('changeBtn'))}</button>
         </div>` : '';
       const cBtn = cPicked.querySelector('button');
@@ -3669,7 +4209,7 @@ function bindCountryCityPicker({
     const dateStr = fmtDate(todayKey(pTz), L());
     const cObj = findCountry(S.profile.countryCode, L());
     const cityName = S.profile.cityDisplay || S.profile.city || (cObj ? cObj.defaultCity : '');
-    const flagHtml = cObj ? flagImgHTML(cObj.code, cObj.name) : ico('s-pin');
+    const flagHtml = cObj ? safeFlagHTML(cObj.code, cObj.name) : ico('s-pin');
     const wHtml = liveWeather?.current
       ? (() => {
         const wi = describeWeather(liveWeather.current.code, liveWeather.current.isDay, L());
@@ -3743,7 +4283,7 @@ function bindCountryCityPicker({
     const items = allCountries.filter(c => !q || norm(c.name).includes(q) || norm(c.en).includes(q) || norm(c.ar).includes(q) || c.code.toLowerCase() === q);
     cList.innerHTML = items.map(c => `
       <button type="button" class="picker-item" data-cc="${c.code}" aria-selected="${S.profile.countryCode === c.code}">
-        ${flagImgHTML(c.code, c.name)}<span>${esc(c.name)}</span><small>${esc(c.defaultCity)}</small>
+        ${safeFlagHTML(c.code, c.name)}<span>${esc(c.name)}</span><small>${esc(c.defaultCity)}</small>
       </button>
     `).join('');
     if (scrollSelected && !q) {
@@ -3939,6 +4479,9 @@ function openLocationSheet() {
     if (btn) btn.disabled = true;
     await picker.resolvePendingCity();
     saveNow(); closeSheet(); renderToday(); refreshWeather(true);
+    if (isNativeApp()) {
+      reconcileOnLifecycleEvent('tz', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() });
+    }
     toast(L() === 'ar' ? 'تم تحديث المدينة والطقس ♡' : 'Location & weather updated ♡');
   };
 }
@@ -3996,15 +4539,17 @@ function openOnboard() {
       if (rb) rb.onclick = async () => {
         const id = normalizeSyncId($('#obRestoreIn').value);
         if (!isValidSyncId(id)) { toast(tr('setBadId')); return; }
-        S.syncId = id;
-        const r = await syncPull(id, getApiBase());
+        rb.disabled = true;
+        const r = await syncPull(id, getApiBase(), { state: { ...S, localOnly: false }, consent: { ...S.consent, sync: true } });
+        rb.disabled = false;
         if (r.ok && r.found && r.state) {
-          S = migrate(mergeStates(S, r.state));
-          S.onboarded = true;
-          saveNow(false); applyTheme(); applyStaticLang(); closeSheet(true); renderToday(); refreshWeather(true);
-          toast(tr('setSyncOk'));
+          openStagedLinkModal(id, r.state, {
+            onDone: () => { refreshWeather(true); }
+          });
         } else {
-          toast(L() === 'ar' ? 'لم نجد بيانات لهذا المعرّف بعد.' : 'No cloud data found for that ID yet.');
+          toast(r.revoked
+            ? (L() === 'ar' ? 'تم إلغاء هذا المعرّف نهائيًا.' : 'This Sync ID was permanently revoked.')
+            : (L() === 'ar' ? 'لم نجد بيانات لهذا المعرّف بعد.' : 'No cloud data found for that ID yet.'));
         }
       };
       return;
@@ -4068,8 +4613,8 @@ function openOnboard() {
         <button type="button" class="btn soft sm" id="obCopyBtn">${ico('s-copy')}${esc(tr('obCopyId'))}</button>
       </div>
       <div class="toggle" style="margin:16px 0 8px">
-        <div><span style="font-weight:600;font-size:.92rem">${esc(tr('obCycleOptTitle'))}</span><div class="tiny muted">${esc(tr('obCycleOptSub'))}</div></div>
-        <button type="button" class="sw" role="switch" id="obCycleSw" aria-checked="${Boolean(S.wellness?.cycleEnabled)}"></button>
+        <div id="obCycleSwLbl"><span style="font-weight:600;font-size:.92rem">${esc(tr('obCycleOptTitle'))}</span><div class="tiny muted">${esc(tr('obCycleOptSub'))}</div></div>
+        <button type="button" class="sw" role="switch" id="obCycleSw" aria-labelledby="obCycleSwLbl" aria-checked="${Boolean(S.wellness?.cycleEnabled)}"></button>
       </div>
       <div class="actionrow" style="margin-top:16px">
         <button type="button" class="btn soft" id="obBack3">${esc(tr('obBack'))}</button>
@@ -4142,7 +4687,7 @@ function openReview(k) {
         weatherTemp: S.weatherCache?.current?.temp ?? null,
         weatherCode: S.weatherCache?.current?.code ?? null,
         note: (rev.tags || []).join(', ')
-      }, getApiBase());
+      }, getApiBase(), { state: S, consent: S.consent || {} });
     }
     closeSheet(true); afterChange(k, { silent: true }); openReport(k);
   };
@@ -4158,7 +4703,7 @@ function openReport(k) {
     return;
   }
   const undone = (day.goals || []).filter(g => !g.done).slice(0, 3);
-  const headline = pct >= 90 ? (isAr ? 'يوم مكتمل — أحسنتِ' : 'Complete day — lovely job') : pct >= 60 ? (isAr ? 'يوم قوي ومتوازن' : 'Strong, steady day') : (isAr ? 'يوم هادئ… وأنتِ ما زلتِ هنا' : 'A gentle day — you showed up');
+  const headline = (st.n > 0 && st.done === st.n) ? (isAr ? 'يوم مكتمل — أحسنتِ' : 'Complete day — lovely job') : pct >= 60 ? (isAr ? 'يوم قوي ومتوازن' : 'Strong, steady day') : (isAr ? 'يوم هادئ… وأنتِ ما زلتِ هنا' : 'A gentle day — you showed up');
   const note = feel.tired.length
     ? (isAr ? 'ذكرتِ التعب — خفّفي أهداف الغد وامنحي نفسكِ راحة حقيقية.' : 'You felt tired — lighten tomorrow and prioritize rest.')
     : (feel.stress.length ? (isAr ? 'جرّبي تقسيم المهام لخطوات 5 دقائق وتنفس 4-4-6.' : 'Shrink tasks to 5 gentle minutes and try 4-4-6 breathing.')
@@ -4249,7 +4794,10 @@ function rangeInfo() {
   return { a: K(y, 1, 1), b: K(y, 12, 31), label: `${y}`, y };
 }
 function renderStats() {
-  const R = rangeInfo(), cur = periodStats(R.a, R.b), page = $('#page-stats');
+  if ($('#page-weekly')) { renderWeekly(); return; }
+  const page = $('#page-stats');
+  if (!page) return;
+  const R = rangeInfo(), cur = periodStats(R.a, R.b);
   const hasAny = allKeys().some(k => (S.days[k].goals || []).length);
   const vals = cur.days.map(k => pctOfKey(k));
   const labs = cur.days.map((k, i) => ({ t: fmtDateShort(k, L()), s: ui.stats.range === 'week' ? DOW_SHORT_SAT[L()][i] : ((i + 1) % 5 === 0 || i === 0 ? String(parseK(k).d) : '') }));
@@ -4260,7 +4808,7 @@ function renderStats() {
   page.innerHTML = `<div class="tabcol">
     <div class="rangebar">
       <div class="seg" role="tablist">${[['week', tr('statsWeek')], ['month', tr('statsMonth')], ['year', tr('statsYear')]].map(([r, label]) => `<button type="button" role="tab" data-act="statsRange" data-r="${r}" aria-selected="${ui.stats.range === r}">${esc(label)}</button>`).join('')}</div>
-      <div class="nav-arrows"><button type="button" class="icon-btn" data-act="statsNav" data-d="-1">${ico('s-prev')}</button><span class="period num">${esc(R.label)}</span><button type="button" class="icon-btn" data-act="statsNav" data-d="1">${ico('s-next')}</button></div>
+      <div class="nav-arrows"><button type="button" class="icon-btn" data-act="statsNav" data-d="-1" aria-label="${esc(L() === 'ar' ? 'الفترة السابقة' : 'Previous period')}">${ico('s-prev')}</button><span class="period num">${esc(R.label)}</span><button type="button" class="icon-btn" data-act="statsNav" data-d="1" aria-label="${esc(L() === 'ar' ? 'الفترة التالية' : 'Next period')}">${ico('s-next')}</button></div>
     </div>
     ${!hasAny ? `<section class="card"><div class="empty"><svg viewBox="0 0 80 60"><use href="#i-envelope"/></svg><b>${esc(tr('statsNoData'))}</b><span class="tiny">${esc(tr('statsNoDataSub'))}</span></div></section>` : `
       <section class="card"><div class="card-h"><h2>${ico('s-chart')}${esc(tr('statsDailyChart'))}</h2></div>${lineChart(vals, labs)}</section>
@@ -4280,13 +4828,16 @@ function renderStats() {
 }
 
 function cellStyle(l) {
-  if (l === 0) return '';
-  if (l === 1) return 'background:color-mix(in srgb,var(--primary) 20%,var(--card-2))';
-  if (l === 2) return 'background:color-mix(in srgb,var(--primary) 45%,var(--card-2))';
+  if (l === 0) return 'color:var(--ink)';
+  if (l === 1) return 'background:color-mix(in srgb,var(--primary) 22%,var(--card-2));color:var(--ink)';
+  if (l === 2) return 'background:color-mix(in srgb,var(--primary) 42%,var(--card-2));color:var(--ink)';
   if (l === 3) return 'background:var(--primary);color:var(--on-accent)';
   return 'background:var(--primary);color:var(--on-accent);box-shadow:inset 0 0 0 2.5px var(--gold)';
 }
 function renderCal() {
+  if ($('#page-weekly')) { renderWeekly(); return; }
+  const page = $('#page-cal');
+  if (!page) return;
   const p = parseK(tKey()), mm = p.m - 1 + ui.cal.off, y = p.y + Math.floor(mm / 12), m = ((mm % 12) + 12) % 12 + 1;
   const n = daysInMonth(y, m), first = K(y, m, 1), t0 = tKey(), ps = periodStats(first, K(y, m, n));
   let cells = DOW_SHORT_SAT[L()].map(d => `<div class="dn">${esc(d)}</div>`).join('');
@@ -4299,9 +4850,9 @@ function renderCal() {
       : '';
     cells += `<button type="button" class="cell ${k === t0 ? 'today' : ''} ${k > t0 ? 'future' : ''}" style="${cellStyle(l)}" data-act="openDay" data-k="${k}"><b class="num">${d}</b>${pcv !== null ? `<small>${round(pcv)}%</small>` : ''}${day?.review?.at ? '<i class="rv"></i>' : ''}${cyDot}</button>`;
   }
-  $('#page-cal').innerHTML = `<div class="tabcol">
+  page.innerHTML = `<div class="tabcol">
     <div class="rangebar">
-      <div class="nav-arrows"><button type="button" class="icon-btn" data-act="calNav" data-d="-1">${ico('s-prev')}</button><span class="period">${esc(MONTHS[L()][m - 1])} ${y}</span><button type="button" class="icon-btn" data-act="calNav" data-d="1">${ico('s-next')}</button></div>
+      <div class="nav-arrows"><button type="button" class="icon-btn" data-act="calNav" data-d="-1" aria-label="${esc(L() === 'ar' ? 'الشهر السابق' : 'Previous month')}">${ico('s-prev')}</button><span class="period">${esc(MONTHS[L()][m - 1])} ${y}</span><button type="button" class="icon-btn" data-act="calNav" data-d="1" aria-label="${esc(L() === 'ar' ? 'الشهر التالي' : 'Next month')}">${ico('s-next')}</button></div>
     </div>
     <div class="mini"><span class="pill">${ico('s-target')}${esc(tr('calAvg'))} ${ps.avg === null ? '—' : pc(ps.avg)}</span><span class="pill">${ico('s-flame')}${esc(tr('calFull', { n: ps.full }))}</span><button type="button" class="pill btn-pill" data-act="wellnessOpen">${ico('s-wellness')}${esc(tr('wellnessMenu'))}</button></div>
     <section class="card"><div class="cal">${cells}</div>
@@ -4312,27 +4863,1545 @@ function renderCal() {
 }
 
 function renderAch() {
+  if ($('#page-space')) { renderSpace(); return; }
+  const page = $('#page-ach');
+  if (!page) return;
   const xp = xpInfo(), got = BADGES.filter(b => S.badges[b.id]).length;
-  $('#page-ach').innerHTML = `<div class="tabcol">
+  page.innerHTML = `<div class="tabcol">
     <section class="card"><div class="levelbox"><img class="ach-hero-art" src="./images/trophy-bloom.webp" alt="Achievements" width="68" height="68" decoding="async"><div style="flex:1;min-width:0"><span class="tiny muted">${esc(tr('levelShort', { lv: xp.level, name: xp.name }))}</span><h3>${esc(xp.name)}</h3><div class="lvl" style="margin:8px 0 4px"><i style="width:${round(xp.pct * 100)}%"></i></div><span class="tiny muted">${xp.xp} XP${xp.next ? ` · ${esc(tr('pointsToNext', { p: xp.toNext, n: xp.next.n }))}` : ''}</span></div></div><p class="tiny muted" style="margin-top:10px">${esc(tr('achPoints'))}</p></section>
     <div class="card-h" style="margin:4px 4px 0"><h2>${ico('s-trophy')}${esc(tr('achTitle'))}</h2><span class="tiny muted">${got} / ${BADGES.length}</span></div>
     <div class="badges">${BADGES.map(b => { const on = S.badges[b.id]; return `<div class="badge ${on ? '' : 'lock'}">${on ? '' : ico('s-lock').replace('class="ico"', 'class="ico lk"')}<div class="bi"><svg style="color:${b.c}"><use href="#${b.ic}"/></svg></div><b>${esc(b[L()])}</b><small>${esc(b.desc[L()])}</small></div>`; }).join('')}</div>
   </div>`;
 }
 
+/* ============ BD-05 Staged Device Link Modal & BD-01 Delete Choice Modal ============ */
+function openStagedLinkModal(candidateId, remoteState, { onDone } = {}) {
+  const staged = stageDeviceLink(candidateId, remoteState, S);
+  if (!staged.ok) {
+    toast(staged.error || tr('setBadId'));
+    return;
+  }
+  const isAr = L() === 'ar';
+  const loc = staged.summary.local;
+  const rem = staged.summary.remote;
+  openSheet(`
+    <h2>${ico('s-sync')} ${esc(isAr ? 'معاينة ربط الجهاز' : 'Preview Device Link')}</h2>
+    <p class="muted tiny">${esc(isAr ? 'راجعي الفرق قبل دمج أو استبدال بيانات هذا الجهاز. لم يتم تغيير أي شيء بعد.' : 'Review the summary before replacing or merging this device. Nothing has changed yet.')}</p>
+    <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0">
+      <div class="module-card">
+        <b>${esc(isAr ? 'هذا الجهاز (الحالي)' : 'This device (current)')}</b>
+        <span class="tiny">${esc(loc.name || '—')} · ${esc(loc.city || '—')}</span>
+        <span class="tiny muted">${loc.daysCount} ${esc(isAr ? 'أيام' : 'days')} · ${loc.goalsCount} ${esc(isAr ? 'أهداف' : 'goals')}</span>
+      </div>
+      <div class="module-card">
+        <b>${esc(isAr ? 'النسخة السحابية' : 'Cloud profile')}</b>
+        <span class="tiny">${esc(rem.name || '—')} · ${esc(rem.city || '—')}</span>
+        <span class="tiny muted">${rem.daysCount} ${esc(isAr ? 'أيام' : 'days')} · ${rem.goalsCount} ${esc(isAr ? 'أهداف' : 'goals')}</span>
+      </div>
+    </div>
+    <div class="module-card" style="margin-bottom:12px">
+      <span class="tiny">${esc(isAr ? `أهداف محلية فقط: ${staged.diff.onlyLocalGoalIds.length} · أهداف سحابية فقط: ${staged.diff.onlyRemoteGoalIds.length} · مشتركة: ${staged.diff.sharedGoalIds.length}` : `Local-only goals: ${staged.diff.onlyLocalGoalIds.length} · Remote-only goals: ${staged.diff.onlyRemoteGoalIds.length} · Shared: ${staged.diff.sharedGoalIds.length}`)}</span>
+      ${rem.hasSensitive ? `<span class="tiny" style="color:var(--rose-text)">${esc(isAr ? 'تحتوي النسخة على سجل عناية/دورة — يظل التصدير الحساس معطلًا إلا بموافقتكِ.' : 'Backup includes wellness/cycle logs — sensitive sync stays off unless you opt in.')}</span>` : ''}
+    </div>
+    <div class="actionrow">
+      <button type="button" class="btn" id="linkReplaceBtn">${esc(isAr ? 'استبدال بيانات الجهاز' : 'Replace this device')}</button>
+      <button type="button" class="btn soft" id="linkMergeBtn">${esc(isAr ? 'دمج الاثنين معًا' : 'Merge both')}</button>
+      <button type="button" class="btn ghost" id="linkCancelBtn">${esc(tr('cancel'))}</button>
+    </div>
+  `, {
+    type: 'staged-link',
+    onClose: () => { cancelDeviceLink(staged); }
+  });
+
+  const applyCommit = (mode) => {
+    const res = commitDeviceLink(staged, mode);
+    if (!res.ok) { toast(res.error || tr('setSyncFail')); return; }
+    S = migrate(res.state);
+    S.localOnly = false;
+    S.consent = { ...(S.consent || {}), sync: true };
+    S.onboarded = true;
+    saveNow(true);
+    applyTheme();
+    applyStaticLang();
+    if (isNativeApp()) {
+      reconcileOnLifecycleEvent('restore', S.reminders, L(), {
+        privacyMode: S.settings?.lockScreenPrivacy !== false,
+        tz: tz()
+      });
+    }
+    closeSheet(true);
+    renderTab(ui.tab);
+    toast(tr('setSyncOk'));
+    if (onDone) onDone(res);
+  };
+  $('#linkReplaceBtn').onclick = () => applyCommit('replace');
+  $('#linkMergeBtn').onclick = () => applyCommit('merge');
+  $('#linkCancelBtn').onclick = () => {
+    cancelDeviceLink(staged);
+    closeSheet(true);
+  };
+}
+
+function openDeleteChoiceModal() {
+  const isAr = L() === 'ar';
+  const draw = (receiptInfo = null) => {
+    if (receiptInfo) {
+      const doneRemote = receiptInfo.ok && receiptInfo.status === 'completed';
+      setSheetBody(`
+        <h2>${ico('s-shield')} ${esc(isAr ? 'إيصال حذف البيانات' : 'Deletion Receipt')}</h2>
+        <div class="module-card" style="margin:12px 0">
+          <b>${esc(doneRemote ? (isAr ? 'تم الحذف نهائيًا من هذا الجهاز والخادم ✓' : 'Deleted from this device and server ✓') : (isAr ? 'تم مسح هذا الجهاز والحذف السحابي قيد الانتظار' : 'Device wiped; cloud deletion pending offline'))}</b>
+          <span class="tiny muted" dir="ltr">Receipt: ${esc(receiptInfo.receiptId || '—')}</span>
+          <span class="tiny muted">Scope: ${esc(receiptInfo.scope || 'everywhere')} · Epoch: ${esc(receiptInfo.revocationEpoch ?? 0)}</span>
+        </div>
+        <div class="actionrow">
+          ${!doneRemote ? `<button type="button" class="btn soft sm" id="delCheckReceiptBtn">${esc(isAr ? 'تحقق من الإيصال' : 'Check receipt')}</button>` : ''}
+          <button type="button" class="btn" id="delFreshStartBtn">${esc(isAr ? 'بدء مساحة جديدة نظيفة' : 'Start fresh local space')}</button>
+        </div>
+      `);
+      const chkBtn = $('#delCheckReceiptBtn');
+      if (chkBtn) {
+        chkBtn.onclick = async () => {
+          const retried = await retryPendingDelete({ apiBase: getApiBase() });
+          const q = await queryDeleteReceipt(retried.receiptId || receiptInfo.receiptId, { apiBase: getApiBase() });
+          draw(q.receipt || retried);
+        };
+      }
+      $('#delFreshStartBtn').onclick = () => {
+        S = migrate(resetAfterConfirmedDelete(defState));
+        ui.ob = { step: 1, restoreOpen: false, countryQ: '', cityResults: [], cityQ: '' };
+        applyTheme();
+        applyStaticLang();
+        closeSheet(true);
+        showTab('today');
+        setTimeout(openOnboard, 200);
+      };
+      return;
+    }
+    setSheetBody(`
+      <h2>${ico('s-trash')} ${esc(isAr ? 'مسح أو حذف البيانات' : 'Erase or Delete Data')}</h2>
+      <p class="muted tiny">${esc(isAr ? 'اختاري بين مسح هذا الجهاز فقط (مع بقاء النسخة السحابية إن وُجدت)، أو حذف بياناتك نهائيًا من كل مكان.' : 'Choose between erasing only this device (keeping cloud backup if any), or permanently deleting your data everywhere.')}</p>
+      <div class="module-card" style="margin:12px 0">
+        <b>${esc(isAr ? '1. مسح هذا الجهاز فقط' : '1. Erase this device')}</b>
+        <span class="tiny muted">${esc(isAr ? 'يحذف كل التخزين المحلي والذاكرة المؤقتة على هذا الجهاز فقط.' : 'Clears all local storage, IndexedDB, and caches on this device only.')}</span>
+        <button type="button" class="btn soft sm" id="delLocalBtn">${esc(isAr ? 'مسح هذا الجهاز' : 'Erase this device')}</button>
+      </div>
+      <div class="module-card" style="margin-bottom:12px;border-color:color-mix(in srgb,#C96B84 45%,var(--line))">
+        <b>${esc(isAr ? '2. حذف بياناتي من كل مكان' : '2. Delete my data everywhere')}</b>
+        <span class="tiny muted">${esc(isAr ? 'يحذف البيانات محليًا ومن الخادم مع إصدار إيصال حذف ومنع الاستعادة.' : 'Permanently wipes local + remote server data, issues a deletion receipt, and blocks resurrection.')}</span>
+        <button type="button" class="btn danger sm" id="delEverywhereBtn">${esc(isAr ? 'حذف بياناتي من كل مكان' : 'Delete my data everywhere')}</button>
+      </div>
+      <div class="actionrow"><button type="button" class="btn ghost sm" data-act="close">${esc(tr('cancel'))}</button></div>
+    `);
+    $('#delLocalBtn').onclick = async () => {
+      await eraseLocalDevice();
+      S = defState();
+      saveNow(false);
+      applyTheme();
+      applyStaticLang();
+      ui.ob = { step: 1, restoreOpen: false, countryQ: '', cityResults: [], cityQ: '' };
+      closeSheet(true);
+      showTab('today');
+      setTimeout(openOnboard, 250);
+    };
+    $('#delEverywhereBtn').onclick = async e => armBtn(e.currentTarget, isAr ? 'تأكيد الحذف النهائي من كل مكان؟' : 'Confirm permanent delete everywhere?', async () => {
+      const receipt = await deleteAllDataEverywhere({ syncId: S.syncId, apiBase: getApiBase() });
+      if (receipt.ok) {
+        await queryDeleteReceipt(receipt.receiptId, { apiBase: getApiBase() });
+        S = migrate(resetAfterConfirmedDelete(defState));
+      } else {
+        S = defState();
+      }
+      draw(receipt);
+    });
+  };
+  openSheet('<div></div>', { type: 'delete-choice' });
+  draw(null);
+}
+
+/* ============ Habits Tab (`#page-habits`) ============ */
+function recurrenceLabel(rule, isAr) {
+  const rec = rule?.recurrence || { type: 'daily' };
+  if (rec.type === 'every_n_days') return isAr ? `كل ${rec.interval || 2} أيام` : `Every ${rec.interval || 2} days`;
+  if (rec.type === 'weekdays') return isAr ? 'أيام محددة' : 'Specific weekdays';
+  if (rec.type === 'weekly_quota') return isAr ? `${rec.count || 3} مرات أسبوعيًا` : `${rec.count || 3}× / week`;
+  if (rec.type === 'monthly_quota') return isAr ? `${rec.count || 8} مرات شهريًا` : `${rec.count || 8}× / month`;
+  if (rec.type === 'cycle_on_rest') return isAr ? `${rec.onDays || 2} نشاط / ${rec.restDays || 1} راحة` : `${rec.onDays || 2} on / ${rec.restDays || 1} rest`;
+  return isAr ? 'يوميًا' : 'Daily';
+}
+
+function openHabitScopeSheet(ruleId, dateStr) {
+  const rule = (S.habitRules || []).find(r => r && r.id === ruleId);
+  if (!rule) return;
+  const isAr = L() === 'ar';
+  openSheet(`
+    <h2>${esc(rule.title || rule.t)}</h2>
+    <p class="muted tiny">${esc(isAr ? 'اختاري نطاق التعديل حتى لا يتغير ماضيكِ المسجّل.' : 'Choose edit scope so your past history remains intact.')}</p>
+    <div class="field"><label for="hsTitle">${esc(tr('goalName'))}</label><input id="hsTitle" class="inp" maxlength="80" value="${esc(rule.title || rule.t || '')}"></div>
+    <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field" style="margin:0"><label for="hsTarget">${esc(tr('goalTarget'))}</label><input id="hsTarget" class="inp num" type="number" min="1" max="999" value="${Number(rule.target || 1)}"></div>
+      <div class="field" style="margin:0"><label for="hsLight">${esc(tr('lightDayTargetLabel'))}</label><input id="hsLight" class="inp num" type="number" min="1" max="999" value="${Number(rule.lightDayTarget?.target ?? rule.lightDayTarget ?? 1)}"></div>
+    </div>
+    <div class="actionrow" style="margin-top:14px">
+      <button type="button" class="btn soft sm" id="hsTodayBtn">${esc(tr('habitScopeToday'))}</button>
+      <button type="button" class="btn sm" id="hsFromBtn">${esc(tr('habitScopeFromDate'))}</button>
+      <button type="button" class="btn danger sm" id="hsStopBtn">${esc(tr('habitScopeStop'))}</button>
+    </div>
+  `, { type: 'habit-scope', ruleId });
+
+  const buildPatch = () => {
+    const title = ($('#hsTitle')?.value || '').trim() || rule.title || rule.t;
+    const target = Math.max(1, parseInt($('#hsTarget')?.value || '1', 10) || 1);
+    const lightVal = Math.max(1, parseInt($('#hsLight')?.value || '1', 10) || 1);
+    return { title, t: title, target, lightDayTarget: { target: lightVal, unit: rule.unit || '' } };
+  };
+  const applyScope = (scope) => {
+    const patch = scope === 'stop_series' ? {} : buildPatch();
+    const res = editHabitSeries(rule, scope, dateStr, patch, { deviceId: S.deviceId || 'local' });
+    S.habitRules = (S.habitRules || []).map(r => (r.id === ruleId ? res.rule : r));
+    if (res.tombstone) S.habitTombstones = mergeTombstones(S.habitTombstones || [], [res.tombstone]);
+    syncOutboxOp('upsert', 'habitRule', ruleId, { scope, rule: res.rule, tombstone: res.tombstone });
+    saveNow();
+    closeSheet();
+    renderHabits();
+    if (ui.tab === 'weekly') renderWeekly();
+    toast(tr('save'));
+  };
+  $('#hsTodayBtn').onclick = () => applyScope('today_only');
+  $('#hsFromBtn').onclick = () => applyScope('from_date');
+  $('#hsStopBtn').onclick = () => applyScope('stop_series');
+}
+
+function renderHabits() {
+  const page = $('#page-habits');
+  if (!page) return;
+  const isAr = L() === 'ar';
+  const tk = tKey();
+  const isLight = (S.lightDays || []).includes(tk);
+  const isRest = (S.restDays || []).includes(tk);
+  const ws = S.settings?.weekStart ?? 6;
+  const rules = Array.isArray(S.habitRules) ? S.habitRules : [];
+  const events = Array.isArray(S.habitEvents) ? S.habitEvents : [];
+  const tombs = Array.isArray(S.habitTombstones) ? S.habitTombstones : [];
+
+  const proj = projectDayOccurrences(rules, events, tombs, tk, tz(), {
+    restDays: S.restDays || [],
+    weekStart: ws,
+    isLightDay: isLight
+  });
+  const occs = Array.isArray(proj.occurrences) ? proj.occurrences : [];
+
+  // Map latest non-undone event per occurrence for exact inverse undo
+  const undoneSet = new Set(events.filter(e => e.type === 'undo' && e.reversesEventId).map(e => String(e.reversesEventId)));
+  const lastEventByOcc = new Map();
+  for (const ev of events) {
+    if (!ev || ev.type === 'undo' || ev.type === 'snooze' || undoneSet.has(ev.id)) continue;
+    lastEventByOcc.set(ev.occurrenceId, ev);
+  }
+
+  page.innerHTML = `<div class="tabcol">
+    <section class="card">
+      <div class="card-h">
+        <h2>${ico('s-habits')}<span>${esc(tr('tabHabits'))}</span></h2>
+        <div class="mini">
+          <button type="button" class="pill btn-pill" data-act="toggleLightDay" aria-pressed="${isLight}">${esc(isAr ? (isLight ? 'يوم خفيف ✓' : 'يوم خفيف') : (isLight ? 'Light Day ✓' : 'Light Day'))}</button>
+          <button type="button" class="pill btn-pill" data-act="toggleRestDay" aria-pressed="${isRest}">${esc(isAr ? (isRest ? 'يوم راحة ✓' : 'يوم راحة') : (isRest ? 'Rest Day ✓' : 'Rest Day'))}</button>
+        </div>
+      </div>
+      <p class="tiny muted">${esc(isRest ? (isAr ? 'اليوم محدّد كيوم راحة — مستثنى من حساب التقصير.' : 'Today is marked as a Rest Day — excluded from missed calculations.') : (isLight ? (isAr ? 'وضع اليوم الخفيف مفعّل: يتم عرض الأهداف المخففة بلطف.' : 'Light Day active: showing gentle alternative targets.') : (isAr ? 'تتبع عاداتكِ المتكررة بتعديلات مرنة بدون التأثير على الأيام السابقة.' : 'Track recurring habits with scoped edits that preserve past logs.')))}</p>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h3>${esc(isAr ? 'إضافة عادة متكررة' : 'Add Recurring Habit')}</h3></div>
+      <div style="display:grid;gap:8px">
+        <input id="habAddTitle" class="inp" maxlength="80" placeholder="${esc(isAr ? 'مثال: قراءة 10 صفحات أو مشي 20 دقيقة' : 'e.g. Read 10 pages or walk 20 min')}">
+        <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <select id="habAddFreq" class="inp" aria-label="${esc(isAr ? 'التكرار' : 'Recurrence')}">
+            <option value="daily">${esc(tr('habitFreqDaily'))}</option>
+            <option value="every_n_days">${esc(tr('habitFreqEveryN', { n: 2 }))}</option>
+            <option value="weekdays">${esc(tr('habitFreqWeekdays'))}</option>
+            <option value="weekly_quota">${esc(tr('habitFreqWeeklyQuota', { n: 3 }))}</option>
+            <option value="monthly_quota">${esc(tr('habitFreqMonthlyQuota', { n: 8 }))}</option>
+            <option value="cycle_on_rest">${esc(isAr ? 'نشاط ثم راحة (2/1)' : 'Cycle on/rest (2/1)')}</option>
+          </select>
+          <input id="habAddParam" class="inp num" type="number" min="1" max="30" value="3" aria-label="${esc(isAr ? 'قيمة التكرار' : 'Recurrence parameter')}">
+        </div>
+        <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input id="habAddTarget" class="inp num" type="number" min="1" max="999" value="1" aria-label="${esc(tr('goalTarget'))}" placeholder="${esc(tr('goalTarget'))}">
+          <input id="habAddLightTarget" class="inp num" type="number" min="1" max="999" value="1" aria-label="${esc(tr('lightDayTargetLabel'))}" placeholder="${esc(tr('lightDayTargetLabel'))}">
+        </div>
+        <button type="button" class="btn sm" id="habAddBtn">${ico('s-plus')}<span>${esc(tr('add'))}</span></button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h3>${esc(isAr ? 'عادات اليوم' : 'Today’s Habits')} (${occs.length})</h3></div>
+      ${occs.length ? `<div class="goals">${occs.map(occ => {
+        const lastEv = lastEventByOcc.get(occ.id);
+        const lightInfo = getLightDayTarget({ target: occ.target, unit: occ.unit, kind: occ.kind, lightDayTarget: occ.lightTarget });
+        return `<article class="goal ${occ.done ? 'done' : ''}">
+          ${catIcon(occ.cat || 'general')}
+          <div class="g-main" role="button" tabindex="0" data-hab-scope="${esc(occ.ruleId)}">
+            <div class="g-t">${esc(occ.title || occ.ruleId)}</div>
+            <div class="g-sub">
+              <span>${occ.count || 0}/${occ.target}${occ.unit ? ' ' + esc(occ.unit) : ''}</span>
+              ${isLight && lightInfo.hasLightTarget ? `<span class="space-status">${esc(tr('lightDayLabel'))}</span>` : ''}
+            </div>
+          </div>
+          <div class="g-act">
+            ${lastEv ? `<button type="button" class="btn ghost sm" data-hab-undo="${esc(lastEv.id)}">${esc(tr('undo'))}</button>` : ''}
+            <button type="button" class="btn ghost sm" data-hab-snooze="${esc(occ.id)}" aria-label="${esc(isAr ? 'تأجيل للغد' : 'Snooze to tomorrow')}">${ico('s-next')}</button>
+            ${!occ.done && occ.target > 1 ? `<button type="button" class="step sm plus" data-hab-inc="${esc(occ.id)}" aria-label="+1">${ico('s-plus')}</button>` : ''}
+            <button type="button" class="chk" data-hab-toggle="${esc(occ.id)}" aria-pressed="${Boolean(occ.done)}" aria-label="${esc(occ.title || occ.ruleId)}">${ico('s-check')}</button>
+          </div>
+        </article>`;
+      }).join('')}</div>` : `<p class="tiny muted">${esc(isAr ? 'لا توجد عادات مجدولة لهذا اليوم — أضيفي عادة بالأعلى أو استخدمي قالب روتين.' : 'No habits scheduled for today — add a habit above or try a starter ritual.')}</p>`}
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h3>${esc(isAr ? 'كل سلاسل العادات' : 'All Habit Series')} (${rules.length})</h3></div>
+      ${rules.length ? `<div style="display:grid;gap:8px">${rules.map(r => `
+        <div class="subtle-row">
+          <div style="min-width:0">
+            <b>${esc(r.title || r.t)}</b>
+            <div class="tiny muted">${esc(recurrenceLabel(r, isAr))}${r.stoppedFrom ? ` · ${esc(isAr ? `متوقفة من ${r.stoppedFrom}` : `Stopped from ${r.stoppedFrom}`)}` : ''}</div>
+          </div>
+          <button type="button" class="btn soft sm" data-hab-scope="${esc(r.id)}">${esc(isAr ? 'نطاق التعديل' : 'Edit scope')}</button>
+        </div>
+      `).join('')}</div>` : `<p class="tiny muted">—</p>`}
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h3>${esc(isAr ? 'روتينات سريعة' : 'Quick Rituals')}</h3></div>
+      <div class="ritual-row">${(RITUALS[L()] || []).map(r => `<button type="button" class="ritual-chip" data-act="ritual" data-id="${r.id}">${esc(r.name)}</button>`).join('')}</div>
+    </section>
+  </div>`;
+
+  const addBtn = $('#habAddBtn');
+  if (addBtn) {
+    addBtn.onclick = () => {
+      const rawTitle = ($('#habAddTitle')?.value || '').trim();
+      if (!rawTitle) return;
+      const freqType = $('#habAddFreq')?.value || 'daily';
+      const param = Math.max(1, parseInt($('#habAddParam')?.value || '2', 10) || 2);
+      const parsed = parseSmartTask(rawTitle, { lang: L() }) || parseGoal(rawTitle, L());
+      const target = Math.max(1, parseInt($('#habAddTarget')?.value || String(parsed?.target || 1), 10) || 1);
+      const lightVal = Math.max(1, parseInt($('#habAddLightTarget')?.value || '1', 10) || 1);
+      const recurrence = freqType === 'every_n_days'
+        ? { type: 'every_n_days', interval: param, anchorDate: tk }
+        : freqType === 'weekdays'
+          ? { type: 'weekdays', days: [1, 3, 5] }
+          : freqType === 'weekly_quota'
+            ? { type: 'weekly_quota', count: Math.min(7, param), flexible: true }
+            : freqType === 'monthly_quota'
+              ? { type: 'monthly_quota', count: Math.min(31, param), flexible: true }
+              : freqType === 'cycle_on_rest'
+                ? { type: 'cycle_on_rest', onDays: 2, restDays: 1, anchorDate: tk }
+                : { type: 'daily' };
+      const rule = {
+        id: `hr_${uid()}`,
+        title: parsed?.t || rawTitle,
+        t: parsed?.t || rawTitle,
+        cat: parsed?.cat || 'general',
+        kind: target > 1 ? (parsed?.kind === 'time' ? 'time' : 'count') : 'check',
+        target,
+        unit: parsed?.unit || '',
+        startDate: tk,
+        weekStart: ws,
+        rev: 1,
+        recurrence,
+        lightDayTarget: { target: lightVal, unit: parsed?.unit || '' }
+      };
+      S.habitRules = [...(S.habitRules || []), rule];
+      syncOutboxOp('upsert', 'habitRule', rule.id, { rule });
+      saveNow();
+      renderHabits();
+      toast(isAr ? 'تمت إضافة العادة ✓' : 'Habit series added ✓');
+    };
+  }
+
+  const applyOccAction = (occId, type, delta = 1) => {
+    const occ = occs.find(o => o.id === occId);
+    if (!occ) return;
+    const occMap = Object.fromEntries(occs.map(o => [o.id, { ...o }]));
+    const ev = {
+      id: `hev_${uid()}`,
+      occurrenceId: occ.id,
+      ruleId: occ.ruleId,
+      dueDate: tk,
+      type,
+      delta,
+      appliedAt: Date.now(),
+      deviceId: S.deviceId || 'local'
+    };
+    const nextEngine = applyHabitEvent({ occurrences: occMap, events: S.habitEvents || [], undoneEventIds: [] }, ev);
+    S.habitEvents = nextEngine.events;
+    syncOutboxOp('upsert', 'habitEvent', ev.id, { event: ev });
+    saveNow();
+    renderHabits();
+  };
+
+  $$('[data-hab-toggle]', page).forEach(b => {
+    b.onclick = () => {
+      const occ = occs.find(o => o.id === b.dataset.habToggle);
+      if (!occ) return;
+      applyOccAction(occ.id, occ.done ? 'uncomplete' : 'complete');
+    };
+  });
+  $$('[data-hab-inc]', page).forEach(b => {
+    b.onclick = () => applyOccAction(b.dataset.habInc, 'increment', 1);
+  });
+  $$('[data-hab-undo]', page).forEach(b => {
+    b.onclick = () => {
+      const occMap = Object.fromEntries(occs.map(o => [o.id, { ...o }]));
+      const nextEngine = undoSingleEvent({ occurrences: occMap, events: S.habitEvents || [], undoneEventIds: [] }, b.dataset.habUndo);
+      S.habitEvents = nextEngine.events;
+      syncOutboxOp('upsert', 'habitUndo', b.dataset.habUndo, { reversedId: b.dataset.habUndo });
+      saveNow();
+      renderHabits();
+      toast(tr('aiActionUndone'));
+    };
+  });
+  $$('[data-hab-snooze]', page).forEach(b => {
+    b.onclick = () => {
+      const occ = occs.find(o => o.id === b.dataset.habSnooze);
+      const rule = occ ? rules.find(r => r.id === occ.ruleId) : null;
+      if (!occ || !rule) return;
+      const res = snoozeOccurrence(rule, occ, addDays(tk, 1), 'move', {
+        existingOccurrences: occs,
+        tombstones: tombs,
+        restDays: S.restDays || [],
+        weekStart: ws,
+        deviceId: S.deviceId || 'local'
+      });
+      if (res.tombstones?.length) {
+        S.habitTombstones = mergeTombstones(S.habitTombstones || [], res.tombstones);
+      }
+      saveNow();
+      renderHabits();
+      toast(isAr ? 'تم تأجيل العادة للغد ♡' : 'Snoozed habit to tomorrow ♡');
+    };
+  });
+  $$('[data-hab-scope]', page).forEach(b => {
+    b.onclick = () => openHabitScopeSheet(b.dataset.habScope, tk);
+  });
+}
+
+/* ============ Weekly Tab (`#page-weekly`) ============ */
+function renderWeekly() {
+  const page = $('#page-weekly');
+  if (!page) return;
+  const isAr = L() === 'ar';
+  const tk = tKey();
+  const ws = normalizeWeekStart(S.settings?.weekStart ?? 6);
+  const wp = computeWeeklyProgress(S.habitRules || [], S.habitEvents || [], S.restDays || [], ws, tk, {
+    tombstones: S.habitTombstones || [],
+    tz: tz()
+  });
+
+  // Build day records for streaks & honest completion
+  const dayRecords = {};
+  for (const k of allKeys()) {
+    const d = S.days[k];
+    if (!d) continue;
+    dayRecords[k] = { items: d.goals || [] };
+  }
+  const streaks = computeStreaks(dayRecords, tk, { restDays: S.restDays || [] });
+
+  // Monthly calendar grid with high-contrast numbers (BD-38 / X14)
+  const p = parseK(tk), mm = p.m - 1 + ui.cal.off, y = p.y + Math.floor(mm / 12), m = ((mm % 12) + 12) % 12 + 1;
+  const n = daysInMonth(y, m), first = K(y, m, 1);
+  const dowsOrdered = dowShortOrder(L(), ws);
+  let cells = dowsOrdered.map(d => `<div class="dn">${esc(d)}</div>`).join('');
+  const leadEmpty = (dowOf(first) - ws + 7) % 7;
+  for (let i = 0; i < leadEmpty; i++) cells += '<div class="cell blank"></div>';
+  for (let d = 1; d <= n; d++) {
+    const k = K(y, m, d), day = S.days[k];
+    const st = dayStats(day);
+    const isFull = st.n > 0 && st.done === st.n;
+    const pcv = st.n > 0 ? (isFull ? 100 : honestPct(st.done, st.n)) : null;
+    const l = pcv === null ? 0 : isFull ? 4 : pcv >= 60 ? 3 : pcv >= 30 ? 2 : 1;
+    const isRest = (S.restDays || []).includes(k);
+    const cyDot = S.wellness?.cycleEnabled
+      ? (isPeriodDay(S.wellness, k) ? '<i class="cy-dot"></i>' : (isPredictedPeriodDay(S.wellness, k) ? '<i class="cy-dot pred"></i>' : ''))
+      : '';
+    cells += `<button type="button" class="cell ${k === tk ? 'today' : ''} ${k > tk ? 'future' : ''}" style="${cellStyle(l)}" data-act="openDay" data-k="${k}"><b class="num">${d}</b>${isRest ? `<small>🌿</small>` : (pcv !== null ? `<small>${pcv}%</small>` : '')}${day?.review?.at ? '<i class="rv"></i>' : ''}${cyDot}</button>`;
+  }
+
+  const wm = weatherMoodInsight();
+  const dayNames = DOW[L()];
+
+  page.innerHTML = `<div class="tabcol">
+    <section class="card">
+      <div class="card-h">
+        <h2>${ico('s-cal')}<span>${esc(tr('tabWeekly'))}</span></h2>
+        <div style="display:flex;align-items:center;gap:6px">
+          <label for="wkStartSel" class="tiny muted">${esc(isAr ? 'بداية الأسبوع:' : 'Week starts:')}</label>
+          <select id="wkStartSel" class="dialect-select" style="min-height:34px">
+            ${dayNames.map((dn, idx) => `<option value="${idx}" ${ws === idx ? 'selected' : ''}>${esc(dn)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <p class="tiny muted">${esc(fmtDateShort(wp.weekStartDate, L()))} – ${esc(fmtDateShort(wp.weekEndDate, L()))}</p>
+    </section>
+
+    <div class="kpis">
+      <div class="kpi"><b class="num">${wp.planned}</b><span>${esc(isAr ? 'مخطط' : 'Planned')}</span></div>
+      <div class="kpi"><b class="num">${wp.logged}</b><span>${esc(isAr ? 'مسجّل' : 'Logged')}</span></div>
+      <div class="kpi"><b class="num">${wp.unknown}</b><span>${esc(isAr ? 'غير معروف' : 'Unknown')}</span></div>
+      <div class="kpi"><b class="num">${wp.rest}</b><span>${esc(isAr ? 'راحة' : 'Rest')}</span></div>
+    </div>
+
+    <section class="card">
+      <div class="card-h"><h3>${esc(isAr ? 'السلسلة والاستمرارية' : 'Streaks & Consistency')}</h3></div>
+      <div class="mini">
+        <span class="pill">${ico('s-flame')}${esc(isAr ? `سلسلة متتالية: ${streaks.consecutiveStreak}` : `Consecutive streak: ${streaks.consecutiveStreak}`)}</span>
+        <span class="pill">${ico('s-target')}${esc(isAr ? `أيام نشطة مرنة: ${streaks.flexibleActiveDays}` : `Flexible active days: ${streaks.flexibleActiveDays}`)}</span>
+        <span class="pill">${esc(isAr ? `إنجاز الأسبوع: ${wp.completionRateOfElapsed}%` : `Elapsed rate: ${wp.completionRateOfElapsed}%`)}</span>
+      </div>
+      <div class="cal" style="margin-top:12px">
+        ${wp.days.map(wd => {
+          const dLabel = dayNames[dowOf(wd.dateStr)].slice(0, isAr ? 5 : 3);
+          const bg = wd.isRestDay ? 'background:var(--surface-2);color:var(--ink)' : wd.status === 'logged' ? 'background:var(--primary);color:var(--on-accent)' : 'background:var(--track);color:var(--ink)';
+          return `<button type="button" class="cell ${wd.dateStr === tk ? 'today' : ''}" style="${bg}" data-act="openDay" data-k="${wd.dateStr}"><small>${esc(dLabel)}</small><b class="num">${wd.isRestDay ? '🌿' : `${wd.completed}/${wd.planned}`}</b></button>`;
+        }).join('')}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="rangebar" style="margin-bottom:10px">
+        <div class="nav-arrows">
+          <button type="button" class="icon-btn" data-act="calNav" data-d="-1" aria-label="${esc(isAr ? 'الشهر السابق' : 'Previous month')}">${ico('s-prev')}</button>
+          <span class="period">${esc(MONTHS[L()][m - 1])} ${y}</span>
+          <button type="button" class="icon-btn" data-act="calNav" data-d="1" aria-label="${esc(isAr ? 'الشهر التالي' : 'Next month')}">${ico('s-next')}</button>
+        </div>
+        <button type="button" class="pill btn-pill" data-act="wellnessOpen">${ico('s-wellness')}${esc(tr('wellnessMenu'))}</button>
+      </div>
+      <div class="cal">${cells}</div>
+    </section>
+
+    ${wm ? `<section class="card"><p class="tiny">${esc(wm)}</p></section>` : ''}
+  </div>`;
+
+  const wkSel = $('#wkStartSel');
+  if (wkSel) {
+    wkSel.onchange = () => {
+      S.settings.weekStart = normalizeWeekStart(wkSel.value);
+      syncOutboxOp('upsert', 'settings', 'app', { weekStart: S.settings.weekStart });
+      saveNow();
+      renderWeekly();
+    };
+  }
+}
+
+/* ============ My Space Tab (`#page-space`) ============ */
+let cachedRecipes = null;
+const spaceText = (ar, en) => L() === 'ar' ? ar : en;
+const localized = obj => esc(obj?.[L()] ?? obj?.en ?? '');
+const spaceOptions = (choices, current) => Object.entries(choices).map(([key, label]) =>
+  `<option value="${esc(key)}" ${key === current ? 'selected' : ''}>${esc(label)}</option>`).join('');
+const spaceButton = (text, attrs = '') => `<button type="button" class="btn soft sm" ${attrs}>${esc(text)}</button>`;
+const currencyOptions = () => spaceOptions(Object.fromEntries(Object.keys(CURRENCY_DECIMALS).map(c => [c, c])), 'EGP');
+
+function researchPanel() {
+  const t = spaceText;
+  return `<details class="module-card"><summary>${t('بحث معمّق','Deep Research')}</summary>
+    ${S.localOnly !== false ? t('الوضع المحلي مفعّل. البحث العام متوقف.','Local-only mode is on. Public research is disabled.') :
+      `<form id="spResearch" class="space-stack">
+        <label>${t('موضوع عام فقط، من دون بيانات شخصية','Public topic only, without personal details')}
+          <input class="inp" name="query" required maxlength="150" autocomplete="off"></label>
+        <label><input type="checkbox" required name="optIn"> ${t('أوافق على إرسال هذا البحث العام فقط دون دفاتري','Send only this public query, without my notebooks')}</label>
+        <button class="btn sm">${t('بحث عام','Search public sources')}</button><output></output>
+      </form>`}
+  </details>`;
+}
+
+async function submitResearch(event) {
+  event.preventDefault();
+  const form = event.currentTarget, t = spaceText;
+  const query = form.elements.query.value.trim(), out = form.querySelector('output');
+  if (S.localOnly !== false || !form.elements.optIn.checked) return;
+  const privateTerms = /\b(my|mine|me|our|i|phone|address|password|email|private|ssn|sync_?id|secret|bearer|api[_ -]?key)\b|(?<![\u0600-\u06FF])(?:اسمي|رقمي|هاتفي|عنواني|حسابي|بريدي|كلمة المرور|بياناتي|أنا|دورتي|أعراضي|اعراضي|مذكراتي|يومياتي|تحاليل[يى]|تشخيصي|علاجي|موقع سكني)(?![\u0600-\u06FF])/i;
+  if (!query || privateTerms.test(query) || /[@:/\\]|\bBD-[a-z0-9]{4}-/i.test(query) || query.replace(/\P{N}/gu, '').length > 4) {
+    out.textContent = t('اكتبي موضوعًا عامًا فقط.','Use a public topic only.');
+    return;
+  }
+  const button = form.querySelector('button');
+  button.disabled = true;
+  out.textContent = t('جارٍ البحث…','Searching…');
+  try {
+    const response = await fetch('/api/research/public', {
+      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, lang: L(), kind: 'public' })
+    });
+    if (response.status === 403) {
+      out.textContent = t('البحث العام غير مسموح حاليًا.','Public research is currently blocked.');
+      return;
+    }
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    const lines = (data.items || []).slice(0, 8).map(i => [i.title || i.name, i.snippet || i.description || i.text, i.url].filter(Boolean).join(' · ')).filter(Boolean);
+    out.textContent = lines.length ? [...lines, data.sourceUrl].join('\n') : t('لا توجد نتائج عامة متاحة.','No public results available.');
+  } catch {
+    out.textContent = t('البحث غير متاح. جرّبي البحث المحلي.','Research unavailable. Try local search.');
+  } finally {
+    button.disabled = false;
+    form.elements.optIn.checked = false;
+  }
+}
+
+let cachedUsda = null;
+let kitchenLoading = false;
+const kitchenAllergens = { milk:'الحليب', nuts:'المكسرات', gluten:'الغلوتين', eggs:'البيض', soy:'الصويا', fish:'السمك', shellfish:'المحار', sesame:'السمسم', oats:'الشوفان' };
+const allergenGroup = key => ({
+  nuts: ['tree_nuts','peanuts','almonds'], gluten: ['gluten','wheat','gluten_cross_contact'], eggs: ['egg']
+}[key] || [key]);
+
+function macroText(macros) {
+  const labels = spaceText(['سعرات','بروتين (غ)','دهون (غ)','كربوهيدرات (غ)','ألياف (غ)','صوديوم (ملغ)'],
+    ['kcal','Protein (g)','Fat (g)','Carbs (g)','Fiber (g)','Sodium (mg)']);
+  return ['kcal','protein_g','fat_g','carbohydrate_g','fiber_g','sodium_mg'].map((key, i) =>
+    key in macros ? `${labels[i]} ${macros[key] ?? '—'}` : '').filter(Boolean).join(' · ');
+}
+
+function ingredientList(items) {
+  return `<ul>${items.map(i => `<li>${localized(i.name)} · ${esc(i.grams)} ${spaceText('غ','g')}</li>`).join('')}</ul>`;
+}
+
+function kitchenCards(ks) {
+  const t = spaceText;
+  const { matched } = filterRecipes(cachedRecipes || [], ks);
+  const selected = [], cards = matched.map(({ recipe }) => {
+    const id = recipe.recipeId;
+    const servings = ks.portions?.[id] || ks.servings || recipe.servings;
+    const scaled = scaleRecipe(recipe, servings, { showCalories: ks.showCalories });
+    const checked = ks.shopping?.includes(id);
+    if (checked) selected.push({ recipe, servings });
+    const similar = recipe.imageMatchType === 'similar_dish';
+    return `<article class="module-card">
+      <img class="space-photo" loading="lazy" src="./${esc(recipe.curatedImagePath)}" alt="${localized(recipe.imageMatchLabel)} · ${localized(recipe.title)}">
+      <small>${esc(recipe.imageAttribution.credit)} · ${esc(recipe.imageAttribution.license)}</small>
+      <span class="space-status" data-match="${similar ? 'similar_dish' : 'ingredient_reference'}">${localized(recipe.imageMatchLabel)}</span>
+      <b>${localized(recipe.title)} · ${recipe.minutesEstimated} ${t('د','min')}</b>
+      <label>${t('الحصص','Servings')} <input class="inp" type="number" min="1" max="50" value="${servings}" data-portions="${id}"></label>
+      <small>${t('للحصة','Per serving')} · ${esc(macroText(scaled.visiblePerServing))}</small>
+      ${ingredientList(scaled.ingredients)}
+      <details><summary>${t('الطريقة','Method')}</summary><ol>${recipe.steps[L()].map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>
+      <label><input type="checkbox" data-shop="${id}" ${checked ? 'checked' : ''}> ${t('أضيفي لقائمة التسوق','Include in shopping list')}</label>
+    </article>`;
+  });
+  return `<div class="space-stack">
+    <b>${t('استبعاد مسببات الحساسية','Exclude allergens')}</b>
+    <div class="btn-row-wrap">${Object.entries(kitchenAllergens).map(([key, ar]) =>
+      spaceButton(t(ar,key), `data-exclude="${key}" aria-pressed="${allergenGroup(key).some(a => ks.allergensExclude.includes(a))}"`)).join('')}</div>
+    <small>${localized(cachedRecipes?.[0]?.allergenNotice)}</small>
+    <label>${t('بحث USDA بالإنجليزية أو الرقم · لكل ١٠٠ غ','USDA search by English name or ID · per 100 g')} (${cachedUsda?.rows.length ?? '…'})
+      <input class="inp" type="search" id="spFood" value="${esc(ui.foodQuery)}"></label><div id="spFoods" aria-live="polite"></div>
+    ${selected.length ? `<section class="module-card"><b>${t('قائمة التسوق','Shopping list')}</b>${ingredientList(buildShoppingList(selected).items)}</section>` : ''}
+    ${ui.kitchenFailed ? spaceButton(t('إعادة تحميل البيانات','Retry loading data'),'id="spKitRetry"') : ''}
+    <div class="space-grid">${cards.join('') || (cachedRecipes ? t('لا توجد وصفات مطابقة','No matches') : t('بانتظار الوصفات','Waiting for recipes'))}</div>
+  </div>`;
+}
+
+async function loadKitchen() {
+  if (kitchenLoading || (cachedRecipes && cachedUsda)) return;
+  kitchenLoading = true;
+  const read = async url => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error();
+    return response.json();
+  };
+  await Promise.allSettled([
+    cachedRecipes || read('./data/recipes-bilingual.json').then(d => {
+      const recipes = d?.recipes || (Array.isArray(d) ? d : []);
+      if (recipes.length) cachedRecipes = recipes;
+    }),
+    cachedUsda || read('./data/usda-index.json').then(d => { if (d?.rows?.length) cachedUsda = d; })
+  ]);
+  kitchenLoading = false;
+  ui.kitchenFailed = !cachedRecipes || !cachedUsda;
+  if (ui.spaceSection === 'kitchen' && $('#spFood')) renderSpace();
+}
+
+function bindKitchen(page) {
+  if (!$('#spFood')) return;
+  if (!ui.kitchenFailed) loadKitchen();
+  $('#spKitRetry')?.addEventListener('click', loadKitchen);
+  const ks = S.kitchenState;
+  const refresh = () => { saveNow(); renderSpace(); };
+  $('#spFood').oninput = () => {
+    ui.foodQuery = $('#spFood').value;
+    const foods = cachedUsda && ui.foodQuery.trim() ? searchUsdaFoods(cachedUsda, ui.foodQuery, { limit: 12 }).results : [];
+    $('#spFoods').innerHTML = foods.map(f => `<p><b>${esc(f.description)}</b><br>${esc(macroText(maskCalories(f.nutrients, ks.showCalories)))}</p>`).join('') ||
+      (cachedUsda && ui.foodQuery.trim() ? spaceText('لا نتائج','No results') : '');
+  };
+  $('#spFood').oninput();
+  $('#spKitAskBtn').onclick = () => {
+    const msg = $('#spKitInp').value.trim();
+    if (!msg) return;
+    const { session, parsed, safetyNotices } = refineKitchenSession({ ...ks, locale: L() }, msg, cachedRecipes || []);
+    S.kitchenState = session;
+    if (parsed.servings) session.portions = {};
+    if (parsed.dietBlocked || parsed.servingsOutOfRange) toast(safetyNotices[0]);
+    refresh();
+  };
+  $('#spKitCalSw').onclick = () => { ks.showCalories = !ks.showCalories; refresh(); };
+  $('#spKitResetBtn').onclick = () => {
+    S.kitchenState = { ...resetKitchenPreferences(ks), maxMinutes: null, servings: null, portions: {}, showCalories: false };
+    refresh();
+  };
+  $$('[data-exclude]', page).forEach(b => b.onclick = () => {
+    const group = allergenGroup(b.dataset.exclude);
+    ks.allergensExclude = b.getAttribute('aria-pressed') === 'true'
+      ? ks.allergensExclude.filter(a => !group.includes(a)) : [...ks.allergensExclude, ...group];
+    refresh();
+  });
+  $$('[data-portions]', page).forEach(input => input.onchange = () => {
+    if (input.value && input.checkValidity()) (ks.portions ??= {})[input.dataset.portions] = Number(input.value);
+    refresh();
+  });
+  $$('[data-shop]', page).forEach(input => input.onchange = () => {
+    const ids = new Set(ks.shopping);
+    if (input.checked) ids.add(input.dataset.shop); else ids.delete(input.dataset.shop);
+    ks.shopping = [...ids];
+    refresh();
+  });
+}
+
+function spendingPanel() {
+  const ledger = S.ledgerState ??= createLedgerState();
+  const t = spaceText, today = tKey(), month = today.slice(0, 7);
+  const summary = summarizeMonthSpending(ledger.entries, month);
+  const asOfDay = Math.min(Number(today.slice(8)), new Date(Number(month.slice(0,4)), Number(month.slice(5))-1, 0).getDate());
+  const comparison = compareSpendingMonths(ledger.entries, month, { asOfDay });
+  const money = (amount, currency) => esc(formatMinorUnits(amount, currency) + ' ' + currency);
+  return `<div class="space-panel space-stack">
+    <h3>${t('دفتر المصاريف المحلي','Local spending ledger')}</h3>
+    <form id="spExpense" class="space-stack">
+      <select class="inp" name="mode" aria-label="${t('صيغة الإدخال','Input format')}">
+        <option value="text">${t('نص حر · قهوة ٨٥','Free text · coffee 85')}</option>
+        <option value="table">${t('جدول CSV أو TSV · الصنف والمبلغ','CSV or TSV · item and amount')}</option>
+      </select>
+      <textarea class="inp" id="spExpInp" name="expense" required maxlength="30000" aria-label="${t('المصروف أو الجدول','Expense or table')}"></textarea>
+      <div class="space-fields">
+        <input type="date" class="inp" name="date" required value="${today}" aria-label="${t('التاريخ','Date')}">
+        <select class="inp" name="currency" aria-label="${t('العملة','Currency')}">${currencyOptions()}</select>
+        <button class="btn sm" id="spExpAddBtn">${t('مراجعة','Review')}</button>
+        ${spaceButton(tr('undo'), 'id="spExpUndoBtn"' + (ledger.undoStack.length ? '' : ' disabled'))}
+      </div>
+      <div id="spDraft" aria-live="polite"></div>
+    </form>
+    <section class="module-card"><b>${t('صافي مصاريف الشهر','Monthly net spending')} · ${month}</b>
+      ${Object.entries(summary.byCurrency).map(([c,v]) => money(v.netExpenseMinor,c)).join(' · ') || '—'}
+      <b>${t('مقارنة بالشهر السابق للأيام','Current vs previous month, days')} 1–${asOfDay}</b>
+      ${Object.values(comparison.deltas).map(d => `<div>${money(d.currentMinor,d.currency)} / ${money(d.previousMinor,d.currency)} · Δ ${money(d.deltaMinor,d.currency)}</div>`).join('') || '—'}
+    </section>
+    <b>${t('العمليات المعتمدة','Approved entries')}</b>
+    ${ledger.entries.slice().reverse().map(e => `<article class="module-card"><b>${esc(e.date)} · ${esc(e.merchant)} · ${money(e.total,e.currency)}</b>
+      ${(e.items || []).map(i => `<span>${esc(i.description)} · ${money(i.lineAmountMinor,e.currency)}</span>`).join('')}</article>`).join('') || '—'}
+  </div>`;
+}
+
+function bindSpending() {
+  const form = $('#spExpense'), out = $('#spDraft'), t = spaceText;
+  if (!form) return;
+  form.oninput = () => out.replaceChildren();
+  form.onsubmit = event => {
+    event.preventDefault();
+    const { expense, mode, date, currency } = form.elements;
+    const raw = expense.value.trim();
+    try {
+      let lines, code = currency.value, merchant, recordType = 'expense';
+      if (mode.value === 'table') {
+        lines = parseDelimitedTable(raw, { currency: code }).lines.filter(i => i.kind === 'item');
+        if (!lines.length || lines.some(i => !i.confidence)) throw new Error();
+        merchant = lines.map(i => i.description).join(' · ').slice(0, 80);
+      } else {
+        const p = parseFreeTextExpense(raw, { defaultCurrency: code, defaultDate: date.value });
+        if (!p.expenseCandidate || p.recordType === 'income' || p.recordType === 'debt') throw new Error();
+        code = p.currency;
+        recordType = p.recordType;
+        merchant = p.rawRedacted;
+        lines = [{ description: merchant, lineAmountMinor: p.netMinor, unitPriceMinor: p.netMinor }];
+      }
+      const total = lines.reduce((sum, line) => sum + line.lineAmountMinor, 0);
+      const draft = createReceiptDraft({ lines, total, currency: code, date: date.value, merchant, recordType });
+      const duplicates = detectDuplicateReceipts({ ...draft, total }, S.ledgerState.entries);
+      out.innerHTML = `<div class="module-card">
+        ${duplicates.hasDuplicates ? `<strong class="space-status">${t('عملية مشابهة، راجعي قبل الاعتماد','Possible duplicate — review before approval')}</strong>` : ''}
+        ${lines.map(i => `<span>${esc(i.description)} · ${formatMinorUnits(i.lineAmountMinor,code)} ${esc(code)}</span>`).join('')}
+        ${spaceButton(t('اعتماد ','Approve ') + formatMinorUnits(total,code) + ' ' + code, 'id="spApprove"')}
+      </div>`;
+      $('#spApprove').onclick = () => {
+        const result = approveDraftEntries(S.ledgerState, draft, { approved: true });
+        if (!result.saved) return;
+        result.entry.items = lines.map(({ description, lineAmountMinor }) => ({ description, lineAmountMinor }));
+        S.ledgerState = result.ledger;
+        saveNow(); renderSpace();
+      };
+    } catch {
+      out.textContent = t('راجعي الصنف والمبلغ وصيغة الإدخال.','Check the item, amount and input format.');
+    }
+  };
+  $('#spExpUndoBtn').onclick = () => {
+    S.ledgerState = undoLastApproval(S.ledgerState).ledger;
+    saveNow(); renderSpace();
+  };
+}
+
+function outfitPanel() {
+  const t = spaceText;
+  const state = S.outfitState ??= { items: [], wardrobe: [] };
+  const garments = state.items || [], wardrobe = state.wardrobe || [];
+  const categories = { top:'قطعة علوية', bottom:'قطعة سفلية', outerwear:'ملابس خارجية', shoes:'حذاء', accessory:'إكسسوار' };
+  const labels = Object.fromEntries(GARMENT_CATEGORIES.filter(k => categories[k]).map(k => [k,t(categories[k],k)]));
+  const colors = Object.fromEntries(Object.entries(COLOR_PALETTE).map(([k,v]) => [k,v[L()]]));
+  const occasions = Object.fromEntries(Object.entries(OCCASION_PROFILES).map(([k,v]) => [k,v[L()]]));
+  const occasion = ui.outfitOccasion || 'casual', weatherTempC = S.weatherCache?.current?.temp ?? null;
+  const weather = S.weatherCache?.current;
+  const isRainy = Boolean(ui.outfitRain ?? weather?.isRainy ?? [51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(weather?.code));
+  const result = evaluateOutfit({ garments, occasion, weatherTempC, isRainy, wardrobe, locale: L() });
+  const name = g => [labels[g.category] || g.category, colors[g.color] || g.color].join(' · ');
+  return `<div class="space-panel space-stack"><h3>${t('تنسيق الملابس','Outfit & Style')} ${weatherTempC == null ? '' : esc(weatherTempC)+'°C'}</h3>
+    <div class="space-fields">
+      <label>${t('المناسبة','Occasion')}<select id="spOutfitOcc" class="inp">${spaceOptions(occasions,occasion)}</select></label>
+      <label><input id="spRain" type="checkbox" ${isRainy ? 'checked' : ''}> ${t('ممطر','Rainy')}</label>
+      <label>${t('القطعة','Garment')}<select class="inp" id="spGarment">${spaceOptions(labels,ui.garment)}</select></label>
+      <label>${t('اللون','Color')}<select class="inp" id="spColor">${spaceOptions(colors,ui.color)}</select></label>
+    </div>
+    ${['items','wardrobe'].map((key,i) => `<div class="btn-row-wrap">
+      ${spaceButton(i ? t('إضافة لخزانتي','Add to owned wardrobe') : t('إضافة للإطلالة','Wear this'),`data-wear="${key}"`)}
+      ${(state[key] || []).map((g,j) => spaceButton(name(g)+' ×',`data-remove-piece="${key}" data-index="${j}"`)).join('')}
+    </div>`).join('')}
+    ${garments.length ? `<article class="module-card">
+      ${result.strengths.map(s => `<p>✓ ${localized(s)}</p>`).join('')}
+      <b>${t('اقتراح بسيط','One small adjustment')}</b>${localized(result.gentleTweak)}
+      ${result.alternatives.map(a => `<p>${t('من خزانتك','From your wardrobe')} · ${esc(name(a.item))} — ${localized(a.reason)}</p>`).join('')}
+    </article>` : t('اختاري قطعة للبدء','Choose a piece to start')}
+  </div>`;
+}
+
+function bindOutfit(page) {
+  if (!$('#spOutfitOcc')) return;
+  $('#spOutfitOcc').onchange = e => { ui.outfitOccasion = e.target.value; renderSpace(); };
+  $('#spRain').onchange = e => { ui.outfitRain = e.target.checked; renderSpace(); };
+  $('#spGarment').onchange = e => { ui.garment = e.target.value; };
+  $('#spColor').onchange = e => { ui.color = e.target.value; };
+  $$('[data-wear]', page).forEach(b => b.onclick = () => {
+    const list = S.outfitState[b.dataset.wear] ??= [];
+    list.push({ id: uid(), category: $('#spGarment').value, color: $('#spColor').value });
+    saveNow(); renderSpace();
+  });
+  $$('[data-remove-piece]',page).forEach(b => b.onclick = () => {
+    S.outfitState[b.dataset.removePiece].splice(Number(b.dataset.index),1);
+    saveNow(); renderSpace();
+  });
+}
+
+function roadmapForm(id) {
+  const t = spaceText, today = tKey();
+  const field = (label, name, type = 'text', attrs = '') =>
+    `<label>${label}<input class="inp" name="${name}" type="${type}" required ${attrs}></label>`;
+  const plan = S.examPlan, trip = S.travelPlan;
+  let fields, action, status = '';
+  if (id === 'F01') {
+    fields = field(t('المادة','Course'),'course') + field(t('موعد الامتحان','Deadline'),'deadline','date',`min="${today}" max="${addDays(today,730)}"`) +
+      field(t('دقائق المذاكرة','Study minutes'),'minutes','number','min="1" max="10000" value="60"');
+    action = t('إنشاء خطة','Plan study');
+    if (plan) status = `${esc(plan.title)} · ${esc(plan.deadline)} · ${plan.sessions.length} ${t('جلسات','sessions')} · ${plan.scheduledMinutes} ${t('دقيقة مجدولة','min scheduled')} · ${plan.shortfallMinutes} ${t('دقيقة متبقية','min unscheduled')}`;
+  } else if (id === 'F02') {
+    fields = field(t('منطقة الوجهة','Destination time zone'),'zone','text','placeholder="Asia/Dubai"') +
+      field(t('الذهاب','Depart'),'start','date') + field(t('العودة','Return'),'end','date');
+    action = t('حفظ الرحلة','Save trip');
+    if (trip) status = esc(`${trip.fromZone} (${trip.fromOffsetLabel}) → ${trip.toZone} (${trip.toOffsetLabel}) · ${trip.start} – ${trip.end}`);
+  } else if (id === 'F03') {
+    const password = field(t('عبارة المرور','Passphrase'),'passphrase','password','autocomplete="off"');
+    return `<small>${localized(CAPSULE_CLOCK_DISCLAIMER)}</small>
+      <form data-road-form="F03" class="space-stack" autocomplete="off">
+        <label>${t('الرسالة','Message')}<textarea class="inp" name="message" maxlength="8000" required spellcheck="false"></textarea></label>
+        ${field(t('موعد الفتح','Unlock at'),'openAt','datetime-local')}${password}
+        <small>${t('احفظي عبارة المرور. لا يمكن استعادة الرسالة بدونها.','Keep your passphrase safe. Without it, the message cannot be recovered.')}</small>
+        <button class="btn sm">${t('تشفير وإغلاق','Seal')}</button><output></output>
+      </form>
+      ${S.roadmapState.capsules.map((c, i) => `
+        <form class="module-card space-stack" data-capsule="${i}" autocomplete="off">
+          <b>${t('موعد الفتح','Unlock at')} · ${esc(new Date(c.openAt).toLocaleString(L()))}</b>
+          ${password}
+          <label><input type="checkbox" name="early"> ${t('أؤكد الفتح قبل الموعد','I confirm early opening')}</label>
+          <div class="actionrow"><button class="btn sm">${t('فتح','Unlock')}</button>
+            <button type="button" class="btn soft sm" data-delete-capsule>${t('حذف','Delete')}</button></div>
+          <output dir="auto" style="white-space:pre-wrap;overflow-wrap:anywhere"></output>
+        </form>`).join('')}`;
+  } else if (id === 'F09') {
+    const masked = S.savingsMasked !== false;
+    const totals = getSavingsSummary(S.savingsWallets || [], { maskOverride: masked });
+    fields = `<label>${t('العملة','Currency')}<select class="inp" name="currency">${currencyOptions()}</select></label>
+      ${field(t('المبلغ','Amount'),'amount','text','inputmode="decimal"')}
+      <select class="inp" name="kind" aria-label="${t('الحركة','Transaction')}">${spaceOptions({deposit:t('إيداع','Deposit'),withdrawal:t('سحب','Withdrawal')})}</select>
+      ${spaceButton(masked ? t('إظهار الأرصدة','Reveal balances') : t('إخفاء الأرصدة','Mask balances'),'id="spMask"')}`;
+    action = t('تسجيل الحركة','Record entry');
+    status = totals.currencyCodes.map(c => `<b>${masked ? esc(c) + ' · ' : ''}${esc(totals.byCurrency[c].displayBalance)}</b>`).join(' ');
+  } else return '';
+  return `<form data-road-form="${id}" class="space-stack"><div class="space-fields">${fields}<button class="btn sm">${action}</button></div><output>${status}</output></form>`;
+}
+
+function bindRoadmap(page) {
+  const t = spaceText;
+  function capsuleError(result) {
+    if (result.requiresConfirmation) return t('راجعي ساعة الجهاز أو أكدي الفتح المبكر.','Check the device clock or confirm early opening.');
+    if (result.reason === 'wrong_passphrase_or_corrupted') return t('عبارة المرور خاطئة أو الكبسولة تالفة.','Incorrect passphrase or damaged capsule.');
+    if (result.reason === 'crypto_unavailable') return t('التشفير غير متاح على هذا الجهاز.','Encryption is unavailable on this device.');
+    return t('تعذرت العملية. راجعي البيانات وعبارة المرور.','Could not complete the request. Check the details and passphrase.');
+  }
+  function storeCapsules(capsules) {
+    const roadmapState = { ...S.roadmapState, capsules };
+    if (!saveLocalState({ ...S, roadmapState })) {
+      toast(t('تعذر الحفظ على الجهاز.','Could not save on this device.'));
+      return;
+    }
+    S.roadmapState = roadmapState;
+    renderSpace();
+  }
+  $$('[data-capsule]', page).forEach(form => {
+    const capsule = S.roadmapState.capsules[Number(form.dataset.capsule)];
+    const out = form.querySelector('output');
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const button = form.querySelector('button');
+      if (button.disabled) return;
+      button.disabled = true;
+      out.textContent = '';
+      const pending = openEncryptedCapsuleAsync(capsule, form.elements.passphrase.value,
+        { earlyOpenConfirmed: form.elements.early.checked });
+      form.reset();
+      const result = await pending;
+      button.disabled = false;
+      if (form.isConnected && S.roadmapState.capsules.includes(capsule)) {
+        out.textContent = result.ok ? result.content : capsuleError(result);
+      }
+    };
+    form.querySelector('[data-delete-capsule]').onclick = () => {
+      if (window.confirm(t('حذف الكبسولة نهائيًا؟','Permanently delete this capsule?'))) {
+        storeCapsules(S.roadmapState.capsules.filter(c => c !== capsule));
+      }
+    };
+  });
+  $('#spMask')?.addEventListener('click', () => {
+    S.savingsMasked = S.savingsMasked === false;
+    saveNow(); renderSpace();
+  });
+  $$('[data-road-form]',page).forEach(form => form.onsubmit = async event => {
+    event.preventDefault();
+    const f = Object.fromEntries(new FormData(form));
+    const out = form.querySelector('output');
+    try {
+      switch (form.dataset.roadForm) {
+        case 'F01':
+          S.examPlan = createExamPlan({ courseId: f.course, deadline: f.deadline, tz: tz(), startDate: tKey(),
+            materials: [{ label: f.course, estimatedMinutes: Number(f.minutes) }] });
+          break;
+        case 'F02':
+          S.travelPlan = createTrip({ fromZone: tz(), toZone: f.zone.trim(), start: f.start, end: f.end });
+          break;
+        case 'F03': {
+          const button = form.querySelector('button');
+          if (button.disabled) return;
+          button.disabled = true;
+          try {
+            const result = await createEncryptedCapsuleAsync({ message: f.message, openAt: f.openAt, zone: tz() }, f.passphrase);
+            if (!form.isConnected) return;
+            if (!result.ok) out.textContent = capsuleError(result);
+            else storeCapsules([...S.roadmapState.capsules, result.capsule]);
+          } finally {
+            button.disabled = false;
+            form.elements.passphrase.value = '';
+          }
+          return;
+        }
+        case 'F09': {
+          const wallets = S.savingsWallets || [];
+          const wallet = wallets.find(w => w.currency === f.currency) || createWallet({ currency: f.currency });
+          const result = addSavingsEntry(wallet, { id: uid(), kind: f.kind, currency: f.currency,
+            minorUnits: toMinorUnits(f.amount, f.currency), date: tKey() });
+          if (!result.applied) throw new Error();
+          S.savingsWallets = [...wallets.filter(w => w !== wallet), result.wallet];
+          break;
+        }
+      }
+      saveNow(); renderSpace();
+      toast(t('تم الحفظ','Saved'));
+    } catch {
+      out.textContent = t('راجعي القيم والتواريخ المدخلة.','Check the entered values and dates.');
+    }
+  });
+  $('#spRmYearBtn')?.addEventListener('click', () => {
+    const year = Number(tKey().slice(0,4));
+    const logs = Object.entries(S.days || {}).flatMap(([date, day]) => (day.goals || []).filter(g => g.done)
+      .map((g,i) => ({ date, eventId: `goal-${date}-${g.id || i}`, section: g.cat })));
+    const dates = new Set((S.habitEvents || []).map(e => e.dueDate).filter(d => d?.startsWith(year+'-')));
+    for (const date of dates) {
+      const projection = projectDayOccurrences(S.habitRules, S.habitEvents, S.habitTombstones || [], date, tz(),
+        { restDays: S.restDays || [], weekStart: S.settings?.weekStart ?? 6 });
+      for (const o of projection.occurrences) if (o.done) logs.push({ date, eventId: o.id, section: o.cat });
+    }
+    const review = runRoadmapModule('F05', () => buildYearReview(year, logs, S.restDays || [], { timeZone: tz() }));
+    const rev = review.value;
+    $('#spRmOut').innerHTML = review.ok ? `<article class="module-card"><b>${year} · ${t('إنجازات فريدة','Unique completions')} ${rev.uniqueCompletions}</b>
+      <span>${t('أيام الراحة','Rest days')} ${rev.coverage.restDays} · ${t('أيام غير معروفة','Unknown days')} ${rev.coverage.unknownDays}</span>
+      <small>${t('تُستبعد الأقسام الحساسة من المشاركة','Sensitive sections excluded from sharing')} (${rev.hiddenSections.length})</small></article>` : localized(review.message);
+  });
+  $('#spRmRoutineBtn')?.addEventListener('click', () => {
+    const tpl = STARTER_ROUTINE_TEMPLATES[0];
+    const imp = importRoutineTemplate(tpl);
+    if (!imp.ok) return toast(t('تعذر الاستيراد','Import failed'));
+    const rules = imp.privateCopy.steps.map(step => ({
+      id: `hr_${uid()}`, title: step.label[L()], t: step.label[L()], cat: 'general', kind: 'check',
+      target: 1, unit: '', startDate: tKey(), weekStart: S.settings?.weekStart ?? 6, rev: 1,
+      recurrence: { type: 'daily' }, routineId: imp.privateCopy.copyId
+    }));
+    S.habitRules = [...(S.habitRules || []), ...rules];
+    saveNow();
+    $('#spRmOut').textContent = t('تمت الإضافة إلى عاداتي','Added to My Habits') + ' · ' + rules.length;
+    toast($('#spRmOut').textContent);
+  });
+}
+
+// The engine exposes puzzle and drawing IDs, but keeps its decks private.
+function gamePrompt(session) {
+  const t = spaceText, s = session.state;
+  if (s.deck) {
+    const card = s.deck[s.currentIndex];
+    return localized(card.question) + ' · ' + esc(card.options.join(' / '));
+  }
+  if (s.lines) return s.lines.map(line => typeof line.text === 'string' ? esc(line.text) : localized(line.text)).join('<br>');
+  const prompts = {
+    seq_fib: '2, 3, 5, 8, 13, …', seq_double: '3, 6, 12, 24, …',
+    order_cups: t('B قبل A وC بعد A. أي كوب أول؟ A / B / C','B comes before A and C after A. Which cup is first? A / B / C'),
+    draw_leaf: t('ارسمي ورقة نبات بظل على جانب واحد.','Draw a leaf with one shaded edge.'),
+    draw_window: t('ارسمي منظر النافذة بمربعات وظلال.','Sketch the view from a window using boxes and shadows.'),
+    draw_mug: t('ارسمي كوبًا بثلاثة خطوط متصلة.','Sketch a mug in three continuous strokes.')
+  };
+  return prompts[s.promptId || s.puzzleOrder?.[s.currentIndex]] || '';
+}
+
+function playPanel() {
+  const t = spaceText;
+  const hobbies = listHobbies({ maxMinutes: 5 }).items;
+  return `<div class="space-panel space-stack">
+    <h3>${t('ألعاب وهوايات','Play & hobbies')}</h3>
+    <div class="btn-row-wrap">${GAME_CATALOG.map(g => spaceButton(g.title[L()], `data-play-game="${esc(g.id)}"`)).join('')}</div>
+    <div class="module-card" id="spPlayOut" aria-live="polite"></div>
+    <form id="spRecs" class="module-card">
+      <b>${t('اقتراحات عند الطلب','On-demand recommendations')}</b>
+      <select class="inp" name="category" aria-label="${t('الفئة','Category')}">${spaceOptions({
+        book:t('كتاب','Book'), movie:t('فيلم','Movie'), hobby:t('هواية','Hobby'), activity:t('نشاط','Activity')
+      })}</select>
+      <label><input type="checkbox" name="taste"> ${t('استخدام ذوقي لهذه الجلسة فقط','Use my taste for this session only')}</label>
+      <select name="genre" class="inp" disabled aria-label="${t('التفضيل','Preference')}">${spaceOptions({
+        calm:t('هادئ','Calm'), fiction:t('خيال','Fiction'), painting:t('رسم','Painting'), drama:t('دراما','Drama'), craft:t('حرف','Craft')
+      })}</select>
+      <button class="btn sm">${t('اقتراحات محلية','Get local picks')}</button><output></output>
+    </form>
+    <h3>${t('هوايات في خمس دقائق','Five-minute hobbies')}</h3>
+    <div class="space-grid">${hobbies.map(h => {
+      const credit = h.attribution.credit + ' · ' + h.attribution.license;
+      return `<article class="module-card">
+        <img class="space-photo" src="./images/curated/${esc(h.imageId)}.webp" loading="lazy" alt="${esc(h.alt[L()])}">
+        <small>${esc(credit)}</small>
+        <b>${localized(h.title)}</b><small>${esc(h.tools[L()].join(' · '))}</small>${localized(h.exercise)}
+      </article>`;
+    }).join('')}</div>
+  </div>`;
+}
+
+function bindPlay(page) {
+  const out = $('#spPlayOut'), t = spaceText;
+  if (!out) return;
+  let session, feedback;
+  const start = (id, seed) => {
+    session = createGameSession(id, { locale: L(), seed });
+    feedback = '';
+    if (id === 'word_guess') {
+      const clue = applyGameAction(session, { type:'hint' });
+      session = clue.session;
+      feedback = clue.hint[L()];
+    }
+    draw();
+  };
+  const move = action => {
+    const result = applyGameAction(session, action);
+    session = result.session;
+    feedback = result.hint?.[L()] || (result.correct === true ? t('صحيح','Correct') :
+      result.correct === false ? t('إجابة غير صحيحة','Incorrect') : result.skipped ? t('تم التخطي','Skipped') : '');
+    draw();
+  };
+  const draw = () => {
+    const game = GAME_CATALOG.find(g => g.id === session.gameId);
+    const desc = getGameA11yDescriptor(session,L());
+    const questions = { living:t('حي؟','Living?'), indoor:t('داخلي؟','Indoors?'), handheld:t('يُحمل باليد؟','Handheld?'),
+      kitchen:t('للمطبخ؟','Kitchen?'), round:t('دائري؟','Round?'), edible:t('يؤكل؟','Edible?') };
+    const active = session.status === 'active';
+    const drawing = game.id === 'drawing_challenge', story = game.id === 'story_together';
+    const label = drawing ? t('ملاحظة عن الرسم','Drawing note') : story ? t('سطر جديد','New line') : t('تخمين','Guess');
+    out.innerHTML = `<b>${esc(desc.ariaLabel)}</b>${localized(game.summary)}
+      <small>${t('الجولة','Round')} ${Math.min(session.round,session.maxRounds)}/${session.maxRounds} · ${t('النقاط','Score')} ${session.score}</small>
+      <p>${gamePrompt(session)}</p>
+      ${session.state.questionsAsked?.map(q => esc(questions[q.attr]) + ' ' + (q.answer ? t('نعم','Yes') : t('لا','No'))).join(' · ') || ''}
+      <strong>${esc(feedback)}</strong>
+      ${active ? `${game.id === '20_questions' ? `<div class="btn-row-wrap">${Object.entries(questions).map(([attr,text]) => spaceButton(text,`data-ask="${attr}"`)).join('')}</div>` : ''}
+        <form class="space-fields"><label>${label}<input name="guess" class="inp" maxlength="300" ${drawing ? '' : 'required'} autocomplete="off"></label>
+        <button class="btn sm">${drawing ? t('أنهيت الرسم','Finish drawing') : t('إرسال','Submit')}</button></form>` :
+        `<b>${session.status === 'won' ? t('فوز!','You won!') : t('انتهت الجولة','Round over')}</b>`}
+      <div class="btn-row-wrap">
+        ${active ? spaceButton(t('تلميح','Hint'),'data-move="hint"') + spaceButton(t('تخطّي','Skip'),'data-move="skip"') : ''}
+        ${spaceButton(t('التالي','Next'),'data-move="next"')}
+        ${spaceButton(t('إعادة','Reset'),'data-move="reset"')}
+      </div>`;
+    $$('[data-ask]',out).forEach(b => b.onclick = () => move({ type:'ask', attr:b.dataset.ask }));
+    $$('[data-move]',out).forEach(b => b.onclick = () => {
+      const type = b.dataset.move;
+      if (type === 'reset') start(game.id,session.seed);
+      else if (type === 'next') start(GAME_CATALOG[(GAME_CATALOG.indexOf(game)+1)%GAME_CATALOG.length].id);
+      else move({ type });
+    });
+    const form = out.querySelector('form');
+    if (form) form.onsubmit = e => {
+      e.preventDefault();
+      let value = form.elements.guess.value.trim();
+      if (!value && !drawing) return;
+      if (!story && !drawing) value = value.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+      move({ type: story ? 'add_line' : drawing ? 'complete' : game.id === '20_questions' || game.id === 'word_guess' ? 'guess' : 'answer', value });
+    };
+  };
+  $$('[data-play-game]',page).forEach(b => b.onclick = () => start(b.dataset.playGame));
+  start(GAME_CATALOG[0].id);
+  const recs = $('#spRecs'), f = recs.elements, results = recs.querySelector('output');
+  recs.onchange = () => { f.genre.disabled = !f.taste.checked; results.replaceChildren(); };
+  recs.onsubmit = e => {
+    e.preventDefault();
+    const tastePrefs = f.taste.checked ? { optIn:true, genres:[f.genre.value] } : { optIn:false };
+    const picks = getRecommendations({ category:f.category.value, locale:L(), tastePrefs });
+    results.innerHTML = picks.items.map(p => `<p><b>${localized(p.title)}</b> · ${localized(p.reason)}</p>`).join('') || localized(picks.gapNotice);
+  };
+}
+
+function renderSpace() {
+  const page = $('#page-space');
+  if (!page) return;
+  const isAr = L() === 'ar';
+  const sec = ui.spaceSection || 'overview';
+  const tiles = [
+    { id: 'assistant', title: isAr ? 'المساعد والجلسات' : 'Assistant & Sessions', sub: isAr ? 'محادثات معزولة وجلسة خاصة' : 'Isolated & ephemeral chats' },
+    { id: 'study', title: tr('studyBtn'), sub: isAr ? 'بحث محلي BM25 وبطاقات' : 'Local BM25 & flashcards' },
+    { id: 'kitchen', title: isAr ? 'المطبخ والتغذية' : 'Kitchen & Meals', sub: isAr ? 'وصفات وحساسية بدون ضغط' : 'Safe recipes & meal plan' },
+    { id: 'spending', title: isAr ? 'دفتر المصاريف' : 'Spending Ledger', sub: isAr ? 'محلي بالكامل مع مراجعة' : 'Local-only expense log' },
+    { id: 'outfit', title: isAr ? 'تنسيق الملابس' : 'Outfit & Style', sub: isAr ? 'اختيار ذكي حسب الطقس' : 'Weather-aware outfits' },
+    { id: 'faith', title: isAr ? 'القارئ الإيماني' : 'Faith Reader', sub: isAr ? (S.settings?.faithEnabled ? 'مفعّل محليًا' : 'اختياري (مغلق افتراضيًا)') : (S.settings?.faithEnabled ? 'Enabled locally' : 'Optional (OFF by default)') },
+    { id: 'roadmap', title: isAr ? 'وحدات إضافية' : 'Roadmap Modules', sub: isAr ? 'امتحانات، سفر، كبسولة، مدخرات' : 'Exams, trips, capsules, wallets' },
+    { id: 'play', title: isAr ? 'ألعاب وهوايات 5 دقائق' : 'Play & Hobbies', sub: isAr ? 'ألعاب هادئة وهوايات محلية' : 'Cozy games & 5-min hobbies' },
+    { id: 'printable', title: tr('printBtn'), sub: isAr ? 'صفحة A4 جاهزة للطباعة' : 'Single-page A4 planner' },
+    { id: 'privacy', title: isAr ? 'مركز الخصوصية' : 'Privacy Hub', sub: isAr ? 'ما الذي يُرسل؟ وحذف البيانات' : 'Outbound preview & delete' },
+    { id: 'customize', title: isAr ? 'التخصيص الموحّد' : 'Customization Center', sub: isAr ? 'الاسم، المظهر، الصوت، الأسبوع' : 'Name, theme, voice, week start' }
+  ];
+
+  const renderPanelBody = () => {
+    if (sec === 'overview') {
+      return `<div class="module-card"><b>${esc(isAr ? 'اختاري مساحة للبدء' : 'Pick a module above')}</b><span class="tiny muted">${esc(isAr ? 'كل وحدة تعمل بعزل تام وتبقى على جهازكِ افتراضيًا.' : 'Every module is error-isolated and local-first by default.')}</span></div>`;
+    }
+    if (sec === 'assistant') {
+      return safeModule('Assistant', () => {
+        const sessions = Array.isArray(S.chatSessions) && S.chatSessions.length ? S.chatSessions : defaultSessions();
+        const activeSid = S.activeSessionId || 'default';
+        return `<div class="space-panel">
+          <div class="space-panel-h"><h3>${esc(isAr ? 'جلسات المساعد (معزولة)' : 'Assistant Sessions (Isolated)')}</h3><button type="button" class="btn sm" id="spOpenAiBtn">${ico('s-ai')}${esc(tr('askAiBtn'))}</button></div>
+          <div style="display:grid;gap:6px">
+            ${sessions.map(cs => `
+              <div class="subtle-row">
+                <div><b>${esc(cs.title || (cs.id === 'default' ? (isAr ? 'الجلسة الرئيسية' : 'Main session') : cs.id))}</b>${cs.ephemeral ? ` <span class="space-status">${esc(isAr ? 'مؤقتة' : 'Ephemeral')}</span>` : ''}</div>
+                <div class="actionrow">
+                  <button type="button" class="btn ${activeSid === cs.id ? '' : 'soft'} sm" data-sess-pick="${esc(cs.id)}">${esc(activeSid === cs.id ? (isAr ? 'نشطة ✓' : 'Active ✓') : (isAr ? 'تبديل' : 'Switch'))}</button>
+                  ${cs.id !== 'default' ? `<button type="button" class="btn danger sm" data-sess-del="${esc(cs.id)}">×</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="ai-compose">
+            <input id="spNewSessTitle" class="inp" maxlength="40" placeholder="${esc(isAr ? 'اسم جلسة جديدة' : 'New session title')}">
+            <button type="button" class="btn soft sm" id="spAddSessBtn">${esc(isAr ? 'جلسة جديدة' : 'New session')}</button>
+            <button type="button" class="btn ghost sm" id="spGuestSessBtn">${esc(isAr ? 'جلسة خاصة' : 'Private guest')}</button>
+          </div>
+        </div>`;
+      });
+    }
+    if (sec === 'study') {
+      return safeModule('Study Studio', () => {
+        const nbs = S.studyNotebooks || [];
+        return `<div class="space-panel">
+          <div class="space-panel-h"><h3>${esc(tr('studyTitle'))}</h3><button type="button" class="btn sm" data-act="studyOpen">${ico('s-study')}${esc(tr('studyBtn'))}</button></div>
+          <p class="tiny muted">${esc(isAr ? `دفاتر محفوظة: ${nbs.length} · صيغ مدعومة محليًا: ${FORMAT_CAPABILITY_MANIFEST.length}` : `Saved notebooks: ${nbs.length} · Local format handlers: ${FORMAT_CAPABILITY_MANIFEST.length}`)}</p>
+          <div class="ai-compose">
+            <input id="spStudyBm25Q" class="inp" placeholder="${esc(isAr ? 'ابحثي محليًا داخل دفاتركِ (BM25)…' : 'Local BM25 search across notebooks…')}">
+            <button type="button" class="btn soft sm" id="spStudyBm25Btn">${esc(isAr ? 'بحث محلي' : 'Local Search')}</button>
+          </div>
+          <div id="spStudyBm25Out" class="space-stack" aria-live="polite"></div>
+          ${researchPanel()}
+        </div>`;
+      });
+    }
+    if (sec === 'kitchen') {
+      return safeModule('Kitchen', () => {
+        if (!S.kitchenState) S.kitchenState = createKitchenSession({ locale: L() });
+        const ks = S.kitchenState;
+        return `<div class="space-panel">
+          <div class="space-panel-h"><h3>${esc(isAr ? 'المطبخ والتغذية' : 'Kitchen & Meals')}</h3><button type="button" class="btn ghost sm" id="spKitResetBtn">${esc(isAr ? 'إعادة الضبط' : 'Reset prefs')}</button></div>
+          <div class="ai-compose">
+            <input id="spKitInp" class="inp" placeholder="${esc(isAr ? 'مثال: وجبة سريعة بدون مكسرات' : 'e.g. quick meal, nut-free')}">
+            <button type="button" class="btn sm" id="spKitAskBtn">${esc(isAr ? 'تصفية' : 'Filter')}</button>
+          </div>
+          <div class="toggle" style="margin:4px 0">
+            <span id="spKitCalLbl" class="tiny">${esc(isAr ? 'إظهار السعرات الحرارية' : 'Show calories')}</span>
+            <button type="button" class="sw" role="switch" id="spKitCalSw" aria-labelledby="spKitCalLbl" aria-checked="${Boolean(ks.showCalories)}"></button>
+          </div>
+          ${kitchenCards(ks)}
+        </div>`;
+      });
+    }
+    if (sec === 'spending') return safeModule('Spending Ledger', spendingPanel);
+    if (sec === 'outfit') return safeModule('Outfit Style', outfitPanel);
+    if (sec === 'faith') {
+      return safeModule('Faith Reader', () => {
+        const on = S.settings?.faithEnabled === true;
+        return `<div class="space-panel">
+          <div class="space-panel-h"><h3>${esc(isAr ? 'القارئ الإيماني' : 'Faith Reader')}</h3><button type="button" class="sw" role="switch" id="spFaithSw" aria-label="${esc(isAr ? 'تفعيل القارئ الإيماني' : 'Enable Faith Reader')}" aria-checked="${on}"></button></div>
+          <p class="tiny muted">${esc(isAr ? 'مغلق افتراضيًا ومحلي 100% — لا يُرسل أي محتوى إيماني للخارج أبدًا.' : 'OFF by default & 100% local-only — faith data is never sent outbound.')}</p>
+          ${on ? `<div id="spFaithRoot"></div>` : ''}
+        </div>`;
+      });
+    }
+    if (sec === 'roadmap') {
+      return safeModule('Roadmap Modules', () => {
+        if (!S.roadmapState) S.roadmapState = createRoadmapState();
+        const switches = S.roadmapState.enabledModules || {};
+        const pinned = Array.isArray(S.roadmapState.pinnedToToday) ? S.roadmapState.pinnedToToday : [];
+        return `<div class="space-panel">
+          <div class="space-panel-h"><h3>${esc(isAr ? 'الوحدات الإضافية' : 'Roadmap Modules')}</h3></div>
+          <div style="display:grid;gap:8px">${ROADMAP_MODULE_CATALOG.map(m => {
+            const en = isModuleEnabled(m.id, switches);
+            const pin = pinned.includes(m.id);
+            return `<div class="module-card">
+              <div class="space-panel-h">
+                <b>${localized(m.title)}</b>
+                <div class="actionrow">
+                  <button type="button" class="btn soft sm" data-rm-pin="${esc(m.id)}">${esc(pin ? (isAr ? 'مثبّتة ✓' : 'Pinned ✓') : (isAr ? 'تثبيت باليوم' : 'Pin'))}</button>
+                  <button type="button" class="sw" role="switch" data-rm-sw="${esc(m.id)}" aria-label="${esc(m.id)}" aria-checked="${en}"></button>
+                </div>
+              </div>
+              <span class="tiny muted">${localized(m.summary)}</span>
+              ${en ? roadmapForm(m.id) : ''}
+            </div>`;
+          }).join('')}</div>
+          <div class="actionrow" style="margin-top:8px">
+            ${isModuleEnabled('F05', switches) ? spaceButton(spaceText('ملخص السنة','Year Review'),'id="spRmYearBtn"') : ''}
+            ${isModuleEnabled('F10', switches) ? spaceButton(spaceText('استيراد روتين جاهز','Import Starter Routine'),'id="spRmRoutineBtn"') : ''}
+          </div>
+          <div id="spRmOut" class="tiny muted"></div>
+        </div>`;
+      });
+    }
+    if (sec === 'play') return safeModule('Play & Hobbies', playPanel);
+    if (sec === 'printable') {
+      return safeModule('Printable Studio', () => `<div class="space-panel">
+        <div class="space-panel-h"><h3>${esc(tr('printStudioTitle'))}</h3><button type="button" class="btn sm" data-act="printOpen">${ico('s-print')}${esc(tr('printBtn'))}</button></div>
+        <p class="tiny muted">${esc(tr('printStudioSub'))}</p>
+      </div>`);
+    }
+    if (sec === 'privacy') {
+      return safeModule('Privacy Hub', () => {
+        const previewPurpose = ui.privacyPreviewPurpose || 'chat';
+        const preview = previewOutboundContext(previewPurpose, S, S.consent || {}, S.weatherCache, buildNowInfo());
+        const dnl = getDoNotLearnCategories(S);
+        const consentKeys = [
+          ['sync', isAr ? 'المزامنة السحابية' : 'Cloud Sync'],
+          ['weather', isAr ? 'تحديث الطقس' : 'Weather Fetch'],
+          ['aiCloud', isAr ? 'المساعد السحابي' : 'Cloud AI'],
+          ['studyAi', isAr ? 'تحليل المذاكرة السحابي' : 'Cloud Study AI'],
+          ['voice', isAr ? 'الصوت السحابي' : 'Cloud Voice'],
+          ['externalMedia', isAr ? 'وسائط خارجية (الأعلام)' : 'External Media (Flags)'],
+          ['push', isAr ? 'إشعارات الخلفية' : 'Background Push'],
+          ['sensitiveSync', isAr ? 'مزامنة بيانات الدورة' : 'Sensitive Cycle Sync']
+        ];
+        return `<div class="space-panel">
+          <div class="space-panel-h"><h3>${esc(isAr ? 'مركز الخصوصية والتحكم' : 'Privacy Hub')}</h3></div>
+          <div class="toggle">
+            <div><b id="spLocalSwLbl">${esc(isAr ? 'الوضع المحلي فقط (بدون أي اتصال خارجي)' : 'Local-Only Mode (zero outbound network)')}</b></div>
+            <button type="button" class="sw" role="switch" id="spLocalSw" aria-labelledby="spLocalSwLbl" aria-checked="${S.localOnly !== false}"></button>
+          </div>
+          <div style="display:grid;gap:6px">${consentKeys.map(([k, lbl]) => `
+            <div class="toggle" style="margin:0">
+              <span id="spCon_${k}_lbl" class="tiny">${esc(lbl)}</span>
+              <button type="button" class="sw" role="switch" data-con-key="${k}" aria-labelledby="spCon_${k}_lbl" aria-checked="${Boolean(S.consent?.[k])}"></button>
+            </div>
+          `).join('')}</div>
+          <div class="module-card">
+            <b>${esc(isAr ? 'ماذا سيُرسل؟ (معاينة قبل الإرسال)' : 'What will be sent? (Pre-send preview)')}</b>
+            <select id="spPrevPurpose" class="inp">${['chat', 'habit', 'study', 'weather', 'nutrition', 'faith'].map(p => `<option value="${p}" ${previewPurpose === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
+            <div class="tiny muted">${esc(isAr ? `الحقول المسموحة (${preview.fields.length}): ${preview.fields.join(', ') || 'لا شيء'}` : `Included fields (${preview.fields.length}): ${preview.fields.join(', ') || 'none'}`)}</div>
+            <div class="tiny muted">${esc(isAr ? `الحجم التقديري: ${preview.estimatedBytes} بايت` : `Estimated payload: ${preview.estimatedBytes} bytes`)}</div>
+          </div>
+          <div class="module-card">
+            <b>${esc(isAr ? 'حذف عبارة نهائيًا + عدم التعلّم' : 'Hard Delete Phrase & Do-Not-Learn')}</b>
+            <div class="ai-compose">
+              <input id="spHardDelInp" class="inp" placeholder="${esc(isAr ? 'عبارة لحذفها من كل السجلات…' : 'Phrase to purge everywhere…')}">
+              <button type="button" class="btn danger sm" id="spHardDelBtn">${esc(isAr ? 'حذف نهائي' : 'Purge')}</button>
+            </div>
+            <div class="tiny muted">${esc(isAr ? `فئات ممنوعة من التعلّم: ${dnl.join(', ') || 'لا يوجد'}` : `Do-not-learn categories: ${dnl.join(', ') || 'none'}`)}</div>
+            <div class="btn-row-wrap">${['wellness', 'finance', 'faith', 'private_chat'].map(cat => `<button type="button" class="tab" data-dnl-cat="${cat}" aria-pressed="${dnl.includes(cat)}">${esc(cat)}</button>`).join('')}</div>
+          </div>
+          <div class="module-card">
+            <b>${esc(isAr ? 'الإبلاغ عن ردود الذكاء الاصطناعي' : 'AI Output Safety Reporting')}</b>
+            <span class="tiny muted">${esc(isAr ? `البلاغات المسجّلة: ${(S.reportedAiOutputs || []).length}` : `Reported outputs logged: ${(S.reportedAiOutputs || []).length}`)}</span>
+            <div class="ai-compose">
+              <input id="spReportAiInp" class="inp" maxlength="200" placeholder="${esc(isAr ? 'وصفي الرد غير المناسب أو المشكلة…' : 'Describe the AI output issue…')}">
+              <button type="button" class="btn soft sm" id="spReportAiBtn">${esc(isAr ? 'إبلاغ' : 'Report')}</button>
+            </div>
+          </div>
+          <div class="actionrow">
+            <button type="button" class="btn danger sm" id="spOpenDelModalBtn">${ico('s-trash')}${esc(isAr ? 'مسح الجهاز أو الحذف من كل مكان' : 'Erase device / Delete everywhere')}</button>
+          </div>
+        </div>`;
+      });
+    }
+    if (sec === 'customize') {
+      return safeModule('Customization Center', () => {
+        const ws = normalizeWeekStart(S.settings?.weekStart ?? 6);
+        const th = S.settings?.theme || 'light';
+        return `<div class="space-panel">
+          <div class="space-panel-h"><h3>${esc(isAr ? 'مركز التخصيص الموحّد' : 'Unified Customization Center')}</h3></div>
+          <div class="field">
+            <label for="custAssistantName">${esc(isAr ? 'اسم مخصص للمساعد (اختياري — اتركيه فارغًا للاسم المحايد)' : 'Custom assistant name (optional — leave blank for neutral)')}</label>
+            <div class="ai-compose">
+              <input id="custAssistantName" class="inp" maxlength="32" value="${esc(S.assistantName || '')}">
+              <button type="button" class="btn soft sm" id="custClearNameBtn">${esc(isAr ? 'مسح' : 'Clear')}</button>
+            </div>
+          </div>
+          <div class="field"><label>${esc(tr('setTheme'))}</label>
+            <div class="seg" id="custThemeSeg">${[['light', tr('themeLight')], ['auto', tr('themeAuto')], ['dark', tr('themeDark')]].map(([v, n]) => `<button type="button" data-cust-th="${v}" aria-selected="${th === v}">${esc(n)}</button>`).join('')}</div>
+          </div>
+          <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div class="field" style="margin:0"><label for="custTone">${esc(isAr ? 'أسلوب الرد' : 'Tone')}</label>
+              <select id="custTone" class="inp">${[['gentle', isAr ? 'لطيف' : 'Gentle'], ['concise', isAr ? 'مختصر' : 'Concise'], ['coach', isAr ? 'مشجع' : 'Coach']].map(([v, l]) => `<option value="${v}" ${(S.settings?.aiTone || 'gentle') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+            </div>
+            <div class="field" style="margin:0"><label for="custWeekStart">${esc(isAr ? 'بداية الأسبوع' : 'Week Start')}</label>
+              <select id="custWeekStart" class="inp">${DOW[L()].map((dn, idx) => `<option value="${idx}" ${ws === idx ? 'selected' : ''}>${esc(dn)}</option>`).join('')}</select>
+            </div>
+          </div>
+          <div class="toggle">
+            <span id="custLockPrivLbl">${esc(isAr ? 'إخفاء تفاصيل الإشعارات على شاشة القفل' : 'Hide reminder details on lock screen')}</span>
+            <button type="button" class="sw" role="switch" id="custLockPrivSw" aria-labelledby="custLockPrivLbl" aria-checked="${S.settings?.lockScreenPrivacy !== false}"></button>
+          </div>
+        </div>`;
+      });
+    }
+    return '';
+  };
+
+  page.innerHTML = `<div class="tabcol">
+    <section class="card">
+      <div class="card-h"><h2>${ico('s-space')}<span>${esc(tr('tabSpace'))}</span></h2>${sec !== 'overview' ? `<button type="button" class="btn ghost sm" data-space-sec="overview">${esc(isAr ? 'كل الأقسام' : 'All modules')}</button>` : ''}</div>
+      <div class="space-grid">
+        ${tiles.map(tl => `<button type="button" class="space-tile" data-space-sec="${tl.id}" aria-pressed="${sec === tl.id}"><b>${esc(tl.title)}</b><small>${esc(tl.sub)}</small></button>`).join('')}
+      </div>
+    </section>
+    ${renderPanelBody()}
+  </div>`;
+
+  $$('[data-space-sec]', page).forEach(b => {
+    b.onclick = () => { ui.spaceSection = b.dataset.spaceSec || 'overview'; renderSpace(); };
+  });
+
+  if (sec === 'assistant') {
+    const oBtn = $('#spOpenAiBtn');
+    if (oBtn) oBtn.onclick = () => openAiSheet('');
+    $$('[data-sess-pick]', page).forEach(b => {
+      b.onclick = () => { S.activeSessionId = b.dataset.sessPick; saveNow(); renderSpace(); };
+    });
+    $$('[data-sess-del]', page).forEach(b => {
+      b.onclick = () => {
+        const sid = b.dataset.sessDel;
+        S.chatSessions = (S.chatSessions || []).filter(x => x.id !== sid);
+        if (S.activeSessionId === sid) S.activeSessionId = 'default';
+        saveNow(); renderSpace();
+      };
+    });
+    const addSess = $('#spAddSessBtn');
+    if (addSess) addSess.onclick = () => {
+      const title = ($('#spNewSessTitle')?.value || '').trim();
+      const id = `sess_${uid()}`;
+      S.chatSessions = [...(S.chatSessions || []), { id, title: title || id, ephemeral: false, pinned: false, createdAt: Date.now() }];
+      S.activeSessionId = id;
+      saveNow(); renderSpace();
+    };
+    const guestBtn = $('#spGuestSessBtn');
+    if (guestBtn) guestBtn.onclick = () => {
+      const id = 'guest';
+      if (!(S.chatSessions || []).some(x => x.id === 'guest')) {
+        S.chatSessions = [...(S.chatSessions || []), { id: 'guest', title: isAr ? 'جلسة خاصة' : 'Private Guest', ephemeral: true, pinned: false, createdAt: Date.now() }];
+      }
+      S.activeSessionId = id;
+      saveNow(false); renderSpace(); openAiSheet('');
+    };
+  }
+  if (sec === 'study') {
+    const qBtn = $('#spStudyBm25Btn');
+    if (qBtn) qBtn.onclick = () => {
+      const q = ($('#spStudyBm25Q')?.value || '').trim();
+      // Saved descriptors can be preview-only. Keep full text in the active session.
+      const active = new Map(ui.studySources.filter(s => s.id && s.text).map(s => [s.id, s.text]));
+      const docs = (S.studyNotebooks || []).filter(nb => !(S.deletedNotebookIds || []).includes(nb.id))
+        .flatMap(nb => (nb.sources || []).map(s => {
+          const liveText = nb.id === ui.studyActiveNb?.notebook?.id && active.get(s.id);
+          return { ...s, title: [nb.title, s.title].filter(Boolean).join(' · '),
+            text: s.text || liveText || s.textPreview || nb.analysis?.summary || '' };
+        }));
+      const index = buildLocalBm25Index(docs);
+      const hits = q ? searchNotebookLocal(q, index, { topK: 5 }) : [];
+      const outEl = $('#spStudyBm25Out');
+      outEl.innerHTML = hits.map(h => `<article class="module-card"><b>${esc(h.sourceTitle)} ${esc(h.citation)}</b>
+        <q dir="auto">${esc(h.quote)}</q><small>${spaceText('صفحة','Page')} ${esc(h.page ?? '—')} · ${spaceText('قسم','Section')} ${esc(h.section || '—')}</small></article>`).join('') ||
+        spaceText('لا توجد نتائج محلية مطابقة.','No local matches found.');
+    };
+    $('#spResearch')?.addEventListener('submit', submitResearch);
+  }
+  if (sec === 'kitchen') bindKitchen(page);
+  if (sec === 'spending') bindSpending();
+  if (sec === 'outfit') bindOutfit(page);
+  if (sec === 'faith') {
+    const fSw = $('#spFaithSw');
+    if (fSw) fSw.onclick = () => {
+      S.settings.faithEnabled = !S.settings.faithEnabled;
+      saveNow(); renderSpace();
+    };
+    const root = $('#spFaithRoot');
+    if (root && S.settings?.faithEnabled === true) {
+      if (faithMounted && typeof faithMounted.destroy === 'function') { try { faithMounted.destroy(); } catch {} }
+      faithMounted = mountFaithReader(root, { apiBase: '/api/faith', initialLang: L() });
+    }
+  }
+  if (sec === 'roadmap') {
+    $$('[data-rm-sw]', page).forEach(sw => {
+      sw.onclick = () => {
+        const id = sw.dataset.rmSw;
+        const cur = isModuleEnabled(id, S.roadmapState?.enabledModules);
+        S.roadmapState = setModuleKillSwitch(S.roadmapState, id, !cur);
+        saveNow(); renderSpace();
+      };
+    });
+    $$('[data-rm-pin]', page).forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.rmPin;
+        const pinned = Array.isArray(S.roadmapState?.pinnedToToday) && S.roadmapState.pinnedToToday.includes(id);
+        S.roadmapState = pinModuleToToday(S.roadmapState, id, !pinned);
+        saveNow(); renderSpace();
+        if (ui.tab === 'today') renderPinnedModulesCard();
+      };
+    });
+    bindRoadmap(page);
+  }
+  if (sec === 'play') bindPlay(page);
+  if (sec === 'privacy') {
+    const locSw = $('#spLocalSw');
+    if (locSw) locSw.onclick = () => {
+      S.localOnly = S.localOnly === false;
+      saveNow(); renderHero(); renderSpace();
+    };
+    $$('[data-con-key]', page).forEach(sw => {
+      sw.onclick = () => {
+        const k = sw.dataset.conKey;
+        S.consent = S.consent || defaultConsent();
+        S.consent[k] = !S.consent[k];
+        if (k === 'sync' && S.consent[k]) S.localOnly = false;
+        saveNow(); renderSpace();
+      };
+    });
+    const purpSel = $('#spPrevPurpose');
+    if (purpSel) purpSel.onchange = () => { ui.privacyPreviewPurpose = purpSel.value; renderSpace(); };
+    const hdBtn = $('#spHardDelBtn');
+    if (hdBtn) hdBtn.onclick = () => {
+      const phrase = ($('#spHardDelInp')?.value || '').trim();
+      if (!phrase) return;
+      const res = hardDeleteTextEverywhere(S, phrase);
+      saveNow(); renderSpace();
+      toast(isAr ? `تم الحذف النهائي (${res.removedCount})` : `Purged everywhere (${res.removedCount})`);
+    };
+    $$('[data-dnl-cat]', page).forEach(b => {
+      b.onclick = () => {
+        const cat = b.dataset.dnlCat;
+        const active = getDoNotLearnCategories(S).includes(cat);
+        setDoNotLearnCategory(S, cat, !active);
+        saveNow(); renderSpace();
+      };
+    });
+    const repAiBtn = $('#spReportAiBtn');
+    if (repAiBtn) repAiBtn.onclick = () => {
+      const reason = ($('#spReportAiInp')?.value || '').trim();
+      if (!reason) return;
+      S.reportedAiOutputs = [...(S.reportedAiOutputs || []), { id: `rep_${uid()}`, snippet: reason, reason: 'privacy_hub_report', at: Date.now() }].slice(-50);
+      saveNow(); renderSpace();
+      toast(isAr ? 'تم تسجيل البلاغ ✓' : 'Report saved ✓');
+    };
+    const delModBtn = $('#spOpenDelModalBtn');
+    if (delModBtn) delModBtn.onclick = openDeleteChoiceModal;
+  }
+  if (sec === 'customize') {
+    const anInp = $('#custAssistantName');
+    if (anInp) anInp.addEventListener('input', e => {
+      const val = e.target.value.trim().slice(0, 32);
+      S.assistantName = val || null;
+      syncCompanionAvatar();
+      syncOutboxOp('upsert', 'settings', 'app', { assistantName: S.assistantName });
+      save();
+    });
+    const clrBtn = $('#custClearNameBtn');
+    if (clrBtn) clrBtn.onclick = () => {
+      S.assistantName = null;
+      if (anInp) anInp.value = '';
+      syncCompanionAvatar();
+      syncOutboxOp('upsert', 'settings', 'app', { assistantName: null });
+      saveNow();
+    };
+    $$('[data-cust-th]', page).forEach(b => {
+      b.onclick = () => { S.settings.theme = b.dataset.custTh; applyTheme(); saveNow(); renderSpace(); };
+    });
+    const toneSel = $('#custTone');
+    if (toneSel) toneSel.onchange = () => { S.settings.aiTone = toneSel.value; saveNow(); };
+    const wsSel = $('#custWeekStart');
+    if (wsSel) wsSel.onchange = () => { S.settings.weekStart = normalizeWeekStart(wsSel.value); saveNow(); };
+    const lockSw = $('#custLockPrivSw');
+    if (lockSw) lockSw.onclick = () => {
+      S.settings.lockScreenPrivacy = S.settings.lockScreenPrivacy === false;
+      saveNow();
+      if (isNativeApp()) {
+        reconcileOnLifecycleEvent('edit', S.reminders, L(), { privacyMode: S.settings.lockScreenPrivacy !== false, tz: tz() });
+      }
+      renderSpace();
+    };
+  }
+}
+
 function showTab(tab) {
-  ui.tab = tab;
-  $$('.page').forEach(p => { p.hidden = p.dataset.page !== tab; });
-  $$('#nav button').forEach(b => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  $('#fab').hidden = (tab === 'stats' || tab === 'ach');
-  renderTab(tab);
+  const mapped = tab === 'stats' || tab === 'cal' ? 'weekly' : (tab === 'ach' ? 'space' : tab);
+  ui.tab = mapped;
+  $$('.page').forEach(p => { p.hidden = p.dataset.page !== mapped; });
+  $$('#nav button').forEach(b => { if (b.dataset.tab === mapped) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $('#fab').hidden = (mapped === 'weekly' || mapped === 'space');
+  renderTab(mapped);
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 function renderTab(tab) {
   if (tab === 'today') renderToday();
-  else if (tab === 'stats') renderStats();
-  else if (tab === 'cal') renderCal();
-  else if (tab === 'ach') renderAch();
+  else if (tab === 'habits') renderHabits();
+  else if (tab === 'weekly' || tab === 'stats' || tab === 'cal') renderWeekly();
+  else if (tab === 'space' || tab === 'ach') renderSpace();
 }
 
 /* ============ Settings Sheet ============ */
@@ -4350,7 +6419,7 @@ function openSettings() {
   const voiceGender = S.settings?.voiceGender === 'male' ? 'male' : 'female';
   const voiceName = ensureVoicePreset(voiceGender);
   const cObj = findCountry(S.profile.countryCode, L());
-  const locHtml = `${cObj ? flagImgHTML(cObj.code, cObj.name) : ''} <span>${esc(S.profile.cityDisplay || S.profile.city)}${cObj ? ', ' + esc(cObj.name) : ''}</span>`;
+  const locHtml = `${cObj ? safeFlagHTML(cObj.code, cObj.name) : ''} <span>${esc(S.profile.cityDisplay || S.profile.city)}${cObj ? ', ' + esc(cObj.name) : ''}</span>`;
 
   openSheet(`
     <h2>${esc(tr('setTitle'))}</h2>
@@ -4358,6 +6427,13 @@ function openSettings() {
       <div class="seg" id="setLangSeg">${[['ar', 'العربية'], ['en', 'English']].map(([v, n]) => `<button type="button" data-lg="${v}" aria-selected="${L() === v}">${n}</button>`).join('')}</div>
     </div>
     <div class="field"><label for="setName">${esc(tr('setName'))}</label><input id="setName" class="inp" maxlength="24" value="${esc(S.name)}"></div>
+    <div class="field">
+      <label for="setAssistantName">${esc(L() === 'en' ? 'Assistant name (optional)' : 'اسم المساعد (اختياري)')}</label>
+      <div class="ai-compose">
+        <input id="setAssistantName" class="inp" maxlength="32" value="${esc(S.assistantName || '')}">
+        <button type="button" class="btn soft sm" id="setClearAssistantName">${esc(L() === 'en' ? 'Clear' : 'مسح')}</button>
+      </div>
+    </div>
     <div class="field"><label>${esc(tr('setLocation'))}</label>
       <button type="button" class="subtle-row" id="setLocBtn"><span style="display:inline-flex;align-items:center;gap:7px">${locHtml}</span><span class="tiny muted">${esc(tr('changeLocation'))}</span></button>
     </div>
@@ -4370,10 +6446,10 @@ function openSettings() {
         <label style="font-size:.82rem">${esc(tr('companionStyleLabel'))}</label>
         <div class="comp-choice-grid">
           <button type="button" class="comp-choice" data-comp-gender="female" aria-pressed="${compGender === 'female'}">
-            <img src="./images/bloomie-avatar.webp" alt="Bloomie" width="30" height="30"><span>${esc(L() === 'en' ? 'Bloomie' : 'بلوم')}</span>
+            <img src="./images/bloomie-avatar.webp" alt="${esc(L() === 'en' ? 'Female companion' : 'رفيقة ذكية')}" width="30" height="30"><span>${esc(L() === 'en' ? 'Female' : 'رفيقة')}</span>
           </button>
           <button type="button" class="comp-choice" data-comp-gender="male" aria-pressed="${compGender === 'male'}">
-            <img src="./images/companion-male.webp" alt="Kareem" width="30" height="30"><span>${esc(L() === 'en' ? 'Kareem' : 'كريم')}</span>
+            <img src="./images/companion-male.webp" alt="${esc(L() === 'en' ? 'Male companion' : 'رفيق ذكي')}" width="30" height="30"><span>${esc(L() === 'en' ? 'Male' : 'رفيق')}</span>
           </button>
         </div>
       </div>
@@ -4397,8 +6473,8 @@ function openSettings() {
     </div>
     <h3 style="margin:14px 0 6px;font-size:.98rem">${esc(tr('setOptional'))}</h3>
     <div class="toggle">
-      <div><b>${esc(tr('setCycleToggle'))}</b><div class="tiny muted">${esc(tr('setCycleSub'))}</div></div>
-      <button type="button" class="sw" role="switch" id="setCycleSw" aria-checked="${Boolean(S.wellness?.cycleEnabled)}"></button>
+      <div id="setCycleSwLbl"><b>${esc(tr('setCycleToggle'))}</b><div class="tiny muted">${esc(tr('setCycleSub'))}</div></div>
+      <button type="button" class="sw" role="switch" id="setCycleSw" aria-labelledby="setCycleSwLbl" aria-checked="${Boolean(S.wellness?.cycleEnabled)}"></button>
     </div>
     <button type="button" class="btn soft sm" style="margin-top:8px" data-act="wellnessOpen">${ico('s-wellness')}${esc(tr('wellnessMenu'))}</button>
     <h3 style="margin:16px 0 6px;font-size:.98rem">${esc(tr('setSyncTitle'))}</h3>
@@ -4443,9 +6519,31 @@ function openSettings() {
 
   $('#setLangSeg').onclick = e => {
     const b = e.target.closest('[data-lg]'); if (!b) return;
-    S.lang = b.dataset.lg; localizeDefaultCity(S.lang); applyStaticLang(); save(); renderTab(ui.tab); openSettings();
+    S.lang = b.dataset.lg; localizeDefaultCity(S.lang); applyStaticLang();
+    syncOutboxOp('upsert', 'settings', 'app', { lang: S.lang });
+    save(); renderTab(ui.tab);
+    if (isNativeApp()) {
+      reconcileOnLifecycleEvent('locale', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() });
+    }
+    openSettings();
   };
   $('#setName').addEventListener('input', e => { S.name = e.target.value.trim().slice(0, 24); save(); if (ui.tab === 'today') { renderHero(); renderMsg(); } });
+  const sanInp = $('#setAssistantName');
+  if (sanInp) sanInp.addEventListener('input', e => {
+    const val = e.target.value.trim().slice(0, 32);
+    S.assistantName = val || null;
+    syncCompanionAvatar();
+    syncOutboxOp('upsert', 'settings', 'app', { assistantName: S.assistantName });
+    save();
+  });
+  const sanClr = $('#setClearAssistantName');
+  if (sanClr) sanClr.onclick = () => {
+    S.assistantName = null;
+    if (sanInp) sanInp.value = '';
+    syncCompanionAvatar();
+    syncOutboxOp('upsert', 'settings', 'app', { assistantName: null });
+    saveNow();
+  };
   $('#setLocBtn').onclick = openLocationSheet;
   $('#setThemeSeg').onclick = e => {
     const b = e.target.closest('[data-th]'); if (!b) return;
@@ -4476,18 +6574,20 @@ function openSettings() {
   const vtBtn = $('#setVoiceTestBtn');
   if (vtBtn) {
     vtBtn.onclick = () => {
+      const assistantLabel = getAssistantDisplayName();
+      const hasCustomName = Boolean(typeof S?.assistantName === 'string' && S.assistantName.trim());
       const sample = L() === 'en'
         ? (S.settings.companionGender === 'male'
-          ? `Hey${nm()}, I'm Kareem. Wishing you a calm and focused day ahead.`
-          : `Hey${nm()}, I'm Bloomie. Wishing you a gentle and lovely day ahead.`)
+          ? `Hey${nm()}, ${hasCustomName ? `I'm ${assistantLabel}` : 'your assistant here'}. Wishing you a calm and focused day ahead.`
+          : `Hey${nm()}, ${hasCustomName ? `I'm ${assistantLabel}` : 'your assistant here'}. Wishing you a gentle and lovely day ahead.`)
         : (S.settings.companionGender === 'male'
-          ? `أهلًا${nm()}، أنا كريم. أتمنى لكِ يومًا هادئًا ومثمرًا.`
-          : `أهلًا${nm()}، أنا بلوم. أتمنى لكِ يومًا لطيفًا وهادئًا.`);
+          ? `أهلًا${nm()}، ${hasCustomName ? `أنا ${assistantLabel}` : 'معكِ المساعد'}. أتمنى لكِ يومًا هادئًا ومثمرًا.`
+          : `أهلًا${nm()}، ${hasCustomName ? `أنا ${assistantLabel}` : 'معكِ المساعد'}. أتمنى لكِ يومًا لطيفًا وهادئًا.`);
       speakText(sample, vtBtn);
     };
   }
   $('#setCycleSw').onclick = () => {
-    S.wellness.cycleEnabled = !S.wellness.cycleEnabled; save(); renderHero(); if (ui.tab === 'cal') renderCal(); openSettings();
+    S.wellness.cycleEnabled = !S.wellness.cycleEnabled; save(); renderHero(); if (ui.tab === 'weekly') renderWeekly(); openSettings();
   };
   $('#setCopyId').onclick = () => { navigator.clipboard?.writeText(S.syncId).catch(() => {}); toast(tr('obCopied')); };
   $('#setSyncNow').onclick = async () => {
@@ -4499,11 +6599,17 @@ function openSettings() {
   $('#setLinkBtn').onclick = async () => {
     const nid = normalizeSyncId($('#setLinkIn').value);
     if (!isValidSyncId(nid)) { toast(tr('setBadId')); return; }
-    S.syncId = nid;
-    saveNow(false);
-    const r = await doSyncPull(true);
-    toast(r.ok ? tr('setSyncOk') : tr('setSyncFail'));
-    closeSheet(); renderTab(ui.tab);
+    const btn = $('#setLinkBtn');
+    if (btn) btn.disabled = true;
+    const r = await syncPull(nid, getApiBase(), { state: { ...S, localOnly: false }, consent: { ...S.consent, sync: true } });
+    if (btn) btn.disabled = false;
+    if (r.ok && r.found && r.state) {
+      openStagedLinkModal(nid, r.state);
+    } else {
+      toast(r.revoked
+        ? (L() === 'ar' ? 'تم إلغاء هذا المعرّف نهائيًا.' : 'This Sync ID was permanently revoked.')
+        : tr('setSyncFail'));
+    }
   };
   $('#setOwnerBtn').onclick = openOwnerInsightsSheet;
   const cuBtn = $('#setCheckUpdateBtn');
@@ -4530,15 +6636,13 @@ function openSettings() {
     };
     rd.readAsText(f);
   };
-  $('#setReset').onclick = e => armBtn(e.currentTarget, tr('setResetConfirm'), () => {
-    S = defState(); saveNow(false); applyTheme(); applyStaticLang(); ui.ob = { step: 1, restoreOpen: false }; closeSheet(true); showTab('today'); setTimeout(openOnboard, 250);
-  });
+  $('#setReset').onclick = () => openDeleteChoiceModal();
 }
 
 /* ============ Action Dispatcher ============ */
 const ACT = {
-  goalToggle(el) { const g = findGoal(el.dataset.k, el.dataset.id); if (!g) return; const on = !g.done; markDone(g, on); if (on) sparkFx(el); afterChange(el.dataset.k); },
-  goalPlus(el) { const g = findGoal(el.dataset.k, el.dataset.id); if (!g) return; g.count = Math.min(g.target, (g.count || 0) + stepOf(g)); g.updatedAt = Date.now(); sparkFx(el); if (g.count >= g.target) markDone(g, true); afterChange(el.dataset.k); },
+  goalToggle(el) { const g = findGoal(el.dataset.k, el.dataset.id); if (!g) return; const on = !g.done; markDone(g, on); syncOutboxOp('upsert', 'goal', g.id, { dayKey: el.dataset.k, goal: g }); if (on) sparkFx(el); afterChange(el.dataset.k); },
+  goalPlus(el) { const g = findGoal(el.dataset.k, el.dataset.id); if (!g) return; g.count = Math.min(g.target, (g.count || 0) + stepOf(g)); g.updatedAt = Date.now(); sparkFx(el); if (g.count >= g.target) markDone(g, true); syncOutboxOp('upsert', 'goal', g.id, { dayKey: el.dataset.k, goal: g }); afterChange(el.dataset.k); },
   goalTimer(el) {
     const k = el.dataset.k, g = findGoal(k, el.dataset.id); if (!g) return;
     if (g.timer) { g.count = (g.count || 0) + timerElapsedMin(g); g.timer = null; }
@@ -4554,14 +6658,44 @@ const ACT = {
     sendEmotionCheckin({
       syncId: S.syncId, dayKey: tKey(), emotion: emMap[v] || 'steady', intensity: v <= 2 ? 4 : 3,
       energy: v, weatherTemp: S.weatherCache?.current?.temp ?? null, weatherCode: S.weatherCache?.current?.code ?? null
-    }, getApiBase());
+    }, getApiBase(), { state: S, consent: S.consent || {} });
   },
   energyOpen() { renderEnergy(true); $('#energyCard').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' }); },
   sugAdd(el) { const s = ui.sug[+el.dataset.i]; if (!s) return; addGoalTo(tKey(), s, false); sparkFx(el); afterChange(tKey(), { silent: true }); },
   ritual(el) {
     const r = (RITUALS[L()] || []).find(x => x.id === el.dataset.id); if (!r) return;
-    r.goals.forEach(txt => addGoalTo(tKey(), parseGoal(txt, L()), false));
-    afterChange(tKey(), { silent: true }); toast(tr('ritualApplied', { name: r.name }));
+    const tk = tKey();
+    const d = getDay(tk, true);
+    const parsedTpl = {
+      ...r,
+      goals: (r.goals || []).map(txt => parseGoal(txt, L()))
+    };
+    const res = applyRitualTemplate(d.goals, parsedTpl, tk);
+    if (res.alreadyApplied) {
+      toast(L() === 'ar' ? 'تم تطبيق هذا الروتين اليوم بالفعل ♡' : 'This ritual was already applied today ♡');
+      return;
+    }
+    d.goals = res.goals;
+    afterChange(tk, { silent: true });
+    toast(tr('ritualApplied', { name: r.name }));
+  },
+  toggleLightDay() {
+    const tk = tKey();
+    const cur = Array.isArray(S.lightDays) ? S.lightDays : [];
+    S.lightDays = cur.includes(tk) ? cur.filter(x => x !== tk) : [...cur, tk];
+    saveNow();
+    renderRing();
+    if (ui.tab === 'habits') renderHabits();
+    if (ui.tab === 'weekly') renderWeekly();
+  },
+  toggleRestDay() {
+    const tk = tKey();
+    const cur = Array.isArray(S.restDays) ? S.restDays : [];
+    S.restDays = cur.includes(tk) ? cur.filter(x => x !== tk) : [...cur, tk];
+    saveNow();
+    renderRing();
+    if (ui.tab === 'habits') renderHabits();
+    if (ui.tab === 'weekly') renderWeekly();
   },
   add() { openAddSheet(tKey()); },
   addDay(el) { openAddSheet(el.dataset.k); },
@@ -4583,6 +6717,7 @@ const ACT = {
   statsRange(el) { ui.stats.range = el.dataset.r; ui.stats.off = 0; renderStats(); },
   statsNav(el) { ui.stats.off = Math.min(0, ui.stats.off + (+el.dataset.d)); renderStats(); },
   calNav(el) { ui.cal.off += (+el.dataset.d); renderCal(); },
+  spaceOpen(el) { if (el?.dataset?.sec) ui.spaceSection = el.dataset.sec; showTab('space'); },
   aiOpen: () => openAiSheet(''),
   aiPrompt(el) { openAiSheet(el.dataset.p || ''); },
   calmOpen: openCalmSheet,
@@ -4627,6 +6762,10 @@ function showUpdateBanner({ text, actionLabel, onAction }) {
 }
 
 async function runUpdateCheck({ manual = false } = {}) {
+  if (S.localOnly !== false) {
+    if (manual) toast(L() === 'ar' ? 'الوضع المحلي مفعّل — أوقفيه من الخصوصية لفحص التحديثات.' : 'Local-Only mode is active — enable updates in Privacy Hub.');
+    return;
+  }
   if (manual) toast(tr('updateChecking'));
   // Web/PWA: also nudge Service Worker update check
   if ('serviceWorker' in navigator) {
@@ -4645,7 +6784,7 @@ async function runUpdateCheck({ manual = false } = {}) {
     if (isNativeApp()) {
       const staged = await downloadAndStageNativeOta(info, {
         state: S,
-        syncPushFn: (st) => syncPush(st, getApiBase())
+        syncPushFn: canCloudSync() ? (st) => syncPush(st, getApiBase(), { state: st, consent: S.consent || {} }) : null
       });
       if (staged.ok) {
         pendingOtaApply = staged.applyNow;
@@ -4653,8 +6792,13 @@ async function runUpdateCheck({ manual = false } = {}) {
           text: tr('updateReadyBanner', { v: info.version }),
           actionLabel: tr('updateNowBtn'),
           onAction: async () => {
-            savePreUpdateBackup(S, APP_VERSION);
-            try { await syncPush(S, getApiBase()); } catch { /* offline safe */ }
+            const bak = await savePreUpdateBackupVerified(S, APP_VERSION, {
+              syncPushFn: canCloudSync() ? (st) => syncPush(st, getApiBase(), { state: st, consent: S.consent || {} }) : null
+            });
+            if (!bak.verified) {
+              toast(L() === 'ar' ? 'تعذّر التحقق من النسخة الاحتياطية — أُجِّل التحديث حفاظًا على بياناتكِ.' : 'Backup verification failed — update deferred safely.');
+              return;
+            }
             if (pendingOtaApply) await pendingOtaApply();
           }
         });
@@ -4665,8 +6809,13 @@ async function runUpdateCheck({ manual = false } = {}) {
         text: tr('updateReadyBanner', { v: info.version }),
         actionLabel: tr('updateNowBtn'),
         onAction: async () => {
-          savePreUpdateBackup(S, APP_VERSION);
-          try { await syncPush(S, getApiBase()); } catch { /* offline safe */ }
+          const bak = await savePreUpdateBackupVerified(S, APP_VERSION, {
+            syncPushFn: canCloudSync() ? (st) => syncPush(st, getApiBase(), { state: st, consent: S.consent || {} }) : null
+          });
+          if (!bak.verified) {
+            toast(L() === 'ar' ? 'تعذّر التحقق من النسخة الاحتياطية — أُجِّل التحديث حفاظًا على بياناتكِ.' : 'Backup verification failed — update deferred safely.');
+            return;
+          }
           if (swUpdateWaiting) swUpdateWaiting.postMessage({ type: 'SKIP_WAITING' });
           else location.reload();
         }
@@ -4733,10 +6882,19 @@ async function init() {
   checkBadges(true);
   // Tell CapacitorUpdater that this bundle booted cleanly (prevents rollback!)
   notifyNativeAppReady();
+  if (isNativeApp()) {
+    reconcileOnLifecycleEvent('boot', S.reminders, L(), {
+      privacyMode: S.settings?.lockScreenPrivacy !== false,
+      tz: tz()
+    });
+  }
   setInterval(tickAll, 1000);
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('./sw.js').then((reg) => {
+      try {
+        navigator.serviceWorker.controller?.postMessage({ type: 'BLOOM_APP_HEALTHY', version: APP_VERSION });
+      } catch { /* ignore */ }
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;
         if (!nw) return;
@@ -4747,8 +6905,13 @@ async function init() {
               text: tr('updateReadyBanner', { v: APP_VERSION }),
               actionLabel: tr('updateNowBtn'),
               onAction: async () => {
-                savePreUpdateBackup(S, APP_VERSION);
-                try { await syncPush(S, getApiBase()); } catch { /* offline safe */ }
+                const bak = await savePreUpdateBackupVerified(S, APP_VERSION, {
+                  syncPushFn: canCloudSync() ? (st) => syncPush(st, getApiBase(), { state: st, consent: S.consent || {} }) : null
+                });
+                if (!bak.verified) {
+                  toast(L() === 'ar' ? 'تعذّر التحقق من النسخة الاحتياطية — أُجِّل التحديث حفاظًا على بياناتكِ.' : 'Backup verification failed — update deferred safely.');
+                  return;
+                }
                 nw.postMessage({ type: 'SKIP_WAITING' });
               }
             });
@@ -4758,7 +6921,7 @@ async function init() {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           reg.update().catch(() => {});
-          if (S.onboarded) runUpdateCheck({ manual: false });
+          if (S.onboarded && S.localOnly === false) runUpdateCheck({ manual: false });
         }
       });
     }).catch(() => {});
@@ -4792,10 +6955,12 @@ async function init() {
     setTimeout(openOnboard, 250);
   } else {
     flushPendingFeedback();
-    setTimeout(() => runUpdateCheck({ manual: false }), 2500);
-    fetchUnderstanding(S.syncId, getApiBase()).then(u => {
-      if (u.ok && u.understanding) { liveUnderstanding = u.understanding; if (ui.tab === 'today') renderMsg(); }
-    });
+    if (S.localOnly === false) {
+      setTimeout(() => runUpdateCheck({ manual: false }), 2500);
+      fetchUnderstanding(S.syncId, getApiBase(), { state: S, consent: S.consent || {} }).then(u => {
+        if (u.ok && u.understanding) { liveUnderstanding = u.understanding; if (ui.tab === 'today') renderMsg(); }
+      });
+    }
     doSyncPull(true).then(r => { if (r.ok && r.found) renderTab(ui.tab); });
     if (openParam === 'ai') setTimeout(() => openAiSheet(''), 200);
     else if (openParam === 'add') setTimeout(() => openAddSheet(tKey()), 200);

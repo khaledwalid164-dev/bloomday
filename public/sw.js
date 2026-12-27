@@ -1,6 +1,12 @@
 'use strict';
 
-const CACHE_NAME = 'bloomday-shell-v5.2.0';
+// Immutable versioned cache name (BD-27).
+// Never mutate an existing version's cache, never call skipWaiting() if any critical asset fails,
+// and never delete the last-known-good cache until explicit BLOOM_APP_HEALTHY confirmation.
+const CACHE_VERSION = '6.0.0';
+const CACHE_PREFIX = 'bloomday-shell-';
+const CACHE_NAME = `${CACHE_PREFIX}v${CACHE_VERSION}-usda`;
+
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -24,43 +30,149 @@ const PRECACHE_URLS = [
   './images/weather/night.webp',
   './data/countries.js',
   './data/cities.js',
+  './data/image-catalog.json',
+  './data/recipes-bilingual.json',
+  './data/usda-index.json',
+  './js/feature-flags.js',
   './js/i18n.js',
   './js/weather.js',
   './js/study.js',
+  './js/study-rag.js',
   './js/sync-and-ai.js',
   './js/ota-updater.js',
   './js/wellness.js',
   './js/printable.js',
   './js/native-bridge.js',
+  './js/habits-engine.js',
+  './js/quantity-parser.js',
+  './js/faith-reader.js',
+  './js/kitchen.js',
+  './js/spending-ledger.js',
+  './js/outfit-style.js',
+  './js/roadmap-modules.js',
+  './js/play-hobbies.js',
   './js/app.js'
 ];
 
+let precacheVerified = false;
+let healthyBootConfirmed = false;
+
+async function precacheCriticalShell() {
+  precacheVerified = false;
+  let cache;
+  try {
+    cache = await caches.open(CACHE_NAME);
+    const fetched = await Promise.all(
+      PRECACHE_URLS.map(async (url) => {
+        const resolvedUrl = (self.location && (self.location.href || self.location.origin))
+          ? new URL(url, self.location.href || `${self.location.origin}/`).href
+          : url;
+        const res = await fetch(resolvedUrl, { cache: 'reload' });
+        if (!res || !res.ok) {
+          throw new Error(`Precache failed for ${url}: HTTP ${res ? res.status : 'no-response'}`);
+        }
+        return { url, res };
+      })
+    );
+    await Promise.all(fetched.map(({ url, res }) => cache.put(url, res.clone())));
+    // Read-back verification for critical entry assets
+    const checkHtml = await cache.match('./index.html');
+    const checkApp = await cache.match('./js/app.js');
+    if (!checkHtml || !checkApp) {
+      throw new Error('Precache verification failed for critical shell entries');
+    }
+    precacheVerified = true;
+    return true;
+  } catch (err) {
+    // Roll back ONLY the failed candidate cache; preserve last-known-good previous cache untouched!
+    try {
+      await caches.delete(CACHE_NAME);
+    } catch { /* ignore cleanup error */ }
+    precacheVerified = false;
+    throw err;
+  }
+}
+
+async function cleanupObsoleteBloomCaches() {
+  if (!healthyBootConfirmed) return [];
+  const keys = await caches.keys();
+  const toDelete = keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME);
+  await Promise.all(toDelete.map((k) => caches.delete(k)));
+  return toDelete;
+}
+
+async function matchFromAnyBloomCache(req) {
+  const current = await caches.open(CACHE_NAME);
+  const direct = await current.match(req);
+  if (direct) return direct;
+  // Offline safety: fall back to last-known-good BloomDay shell cache if new cache hasn't been confirmed yet
+  const keys = (await caches.keys()).filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME).sort().reverse();
+  for (const key of keys) {
+    const oldCache = await caches.open(key);
+    const hit = await oldCache.match(req);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting())
+    precacheCriticalShell().then(() => {
+      // Only skipWaiting automatically if there is no existing active worker controlling clients.
+      // When upgrading an active install, wait for safe activation so active inputs/voice/study sessions aren't disrupted.
+      if (!self.registration || !self.registration.active) {
+        return self.skipWaiting();
+      }
+      return undefined;
+    })
   );
 });
 
 self.addEventListener('activate', (event) => {
+  // Keep previous last-known-good cache untouched until explicit BLOOM_APP_HEALTHY confirmation!
   event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+    self.clients && typeof self.clients.claim === 'function'
+      ? self.clients.claim()
+      : Promise.resolve()
   );
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data?.type === 'SKIP_WAITING') {
-    self.skipWaiting();
+  const data = event.data;
+  if (!data || typeof data !== 'object') return;
+
+  if (data.type === 'BLOOM_APP_HEALTHY') {
+    const versionMatches = !data.version || String(data.version) === CACHE_VERSION || String(data.version) === CACHE_NAME;
+    event.waitUntil(
+      (async () => {
+        if (!versionMatches) return;
+        const current = await caches.open(CACHE_NAME);
+        const hasIndex = await current.match('./index.html');
+        if (!hasIndex) return;
+        healthyBootConfirmed = true;
+        const removed = await cleanupObsoleteBloomCaches();
+        const reply = { type: 'BLOOM_APP_HEALTHY_ACK', cacheName: CACHE_NAME, removed };
+        if (event.ports && event.ports[0] && typeof event.ports[0].postMessage === 'function') {
+          event.ports[0].postMessage(reply);
+        } else if (event.source && typeof event.source.postMessage === 'function') {
+          event.source.postMessage(reply);
+        }
+      })()
+    );
+    return;
+  }
+
+  if (data.type === 'SKIP_WAITING') {
+    // NEVER force-activate/reload mid-input, mid-voice, or mid-study session, or before precache succeeded!
+    if (!precacheVerified) return;
+    if (data.hasActiveInput === true || data.activeSession === true || data.unsafeToReload === true) return;
+    event.waitUntil(self.skipWaiting());
   }
 });
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET') return;
+  if (!req || req.method !== 'GET') return;
   let url;
   try {
     url = new URL(req.url);
@@ -68,77 +180,52 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Never cache OTA manifest/bundles — always hit network directly!
+  // NEVER cache OTA manifest/bundles — always hit network directly!
   if (url.pathname.startsWith('/ota/') || url.pathname === '/api/ota/manifest') {
     event.respondWith(fetch(req, { cache: 'no-store' }));
     return;
   }
 
-  // Network-first for API & live weather / geocoding
-  if (url.pathname.startsWith('/api/') || url.hostname.endsWith('open-meteo.com')) {
-    event.respondWith(
-      fetch(req).catch(() => caches.match(req))
-    );
+  // NEVER cache /api/* responses (BD-27) — strict network-only no-store!
+  if (url.pathname.startsWith('/api/')) {
+    event.respondWith(fetch(req, { cache: 'no-store' }));
     return;
   }
 
-  // Stale-while-revalidate for crisp real country flags from flagcdn.com
-  if (url.hostname === 'flagcdn.com') {
-    event.respondWith(
-      caches.open(CACHE_NAME).then((cache) =>
-        cache.match(req).then((cached) => {
-          const network = fetch(req)
-            .then((res) => {
-              if (res && (res.ok || res.type === 'opaque')) {
-                cache.put(req, res.clone()).catch(() => {});
-              }
-              return res;
-            })
-            .catch(() => cached);
-          return cached || network;
-        })
-      )
-    );
+  // Pass through third-party origins without caching in SW (no CDN caching / no Open-Meteo caching)
+  if (url.origin !== self.location.origin) {
     return;
   }
 
-  if (url.origin !== self.location.origin) return;
-
-  // Network-first for HTML navigations so Web/PWA users immediately get new releases on refresh
+  // Network-first for HTML navigations so users get new releases on safe refresh;
+  // offline falls back to verified shell cache (or last-known-good previous cache).
   const isNav = req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html';
   if (isNav) {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.ok && res.type === 'basic') {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
+      fetch(req, { cache: 'no-store' })
+        .catch(() => matchFromAnyBloomCache(req).then((c) => c || matchFromAnyBloomCache('./index.html')))
     );
     return;
   }
 
+  // Immutable shell assets: serve verified cache first, then network (updating cache only if healthy & basic)
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const network = fetch(req)
-        .then((res) => {
-          if (res && res.ok && res.type === 'basic') {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || network;
+    matchFromAnyBloomCache(req).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((res) => {
+        if (res && res.ok && res.type === 'basic' && precacheVerified) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
+        return res;
+      });
     })
   );
 });
 
 self.addEventListener('push', (event) => {
-  let payload = { title: 'Bloomie ♡', body: 'Checking in gently on you ✨', tag: 'bloomday-nudge', url: './?open=ai' };
+  // Neutral lock-screen text (privacy-safe: never expose private cycle/mood/health content)
+  let payload = { title: 'BloomDay', body: 'You have a reminder ready.', tag: 'bloomday-nudge', url: './?open=today' };
   if (event.data) {
     try {
       const parsed = event.data.json();
@@ -169,7 +256,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = event.notification.data?.url || './?open=ai';
+  const targetUrl = event.notification.data?.url || './?open=today';
   let openTarget = '';
   try {
     openTarget = new URL(targetUrl, self.location.origin).searchParams.get('open') || '';

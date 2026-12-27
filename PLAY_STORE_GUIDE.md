@@ -1,69 +1,125 @@
-# دليل نشر BloomDay v5.0 على Google Play وباقي المتاجر
+# دليل نشر BloomDay v6.0.0 على Google Play (محدّث بعد مراجعة BD-08 / BD-30 / BD-31)
 
-كل الجزء التقني **جاهز ومبني تلقائيًا بالكامل** (`targetSdkVersion = 36`, `compileSdkVersion = 36`, `AGP 8.9.1`, Gradle `8.11.1`, أيقونات BloomDay بجميع المقاسات، Splash Screens، صلاحيات الميكروفون والإشعارات، Offline-First Bundle، رابط سياسة الخصوصية داخل التطبيق، وملف `.aab` و`.apk` مبنيان عبر GitHub Actions).
-
----
-
-## 1. التنزيل والتثبيت الفوري مجانًا ($0 — متاح الآن!)
-- **ملف Android APK جاهز للتثبيت المباشر على أي هاتف:**  
-  https://github.com/khaledwalid164-dev/bloomday/releases/tag/v5.0.0
-  1. افتحي/افتح الرابط من الهاتف → حمّل **`BloomDay-v5.0.0-installable.apk`**.
-  2. وافق على «التثبيت من مصادر غير معروفة» وافتح التطبيق مباشرةً.
-- **PWA بدون متجر (Android & iOS):**  
-  https://bloomday-api.khaledwalid164.workers.dev ← «إضافة إلى الشاشة الرئيسية».
-- **تطبيق سطح المكتب (Windows):**  
-  شغّل `Start-BloomDay-App.ps1`.
-- **متاجر Android مجانية (رسوم مطوّر $0):**  
-  **Samsung Galaxy Store** و**Amazon Appstore** تقبلان رفع APK/AAB مباشرةً بدون رسوم تسجيل.
+> **تنبيه حرج (لا يُقرّ نيابةً عن المالك):**
+> للإصدار المستهدف **v6.0.0** راجع [إقرارات Play Console ونصوص المتجر](PLAY_CONSOLE_DECLARATIONS_READY.md). تحقّق من حركة البيانات والتوقيع على جهاز حقيقي قبل الإرسال.
 
 ---
 
-## 2. نشر BloomDay على Google Play Console (الخطوات الـ 3 الوحيدة المتبقية)
+## 1. الحالة التقنية الحالية (API 36)
 
-### الخطوة 1: إنشاء حساب Google Play Developer
-- ادخل إلى https://play.google.com/console/ (رسوم **مرة واحدة $25** فقط — يطلب Google التحقق من الهوية).
+| البند | القيمة الحالية في المشروع | المطلوب قبل رفع `v6.0` |
+|---|---|---|
+| `applicationId` / `namespace` | `app.bloomday.companion` | ثابت — لا تغيّره بعد النشر الأول |
+| `compileSdkVersion` / `targetSdkVersion` | `36` / `36` (Android 16) | مستوفى |
+| `minSdkVersion` | `23` | مستوفى |
+| `versionCode` / `versionName` | `600` / `6.0.0` | طابق القيم مع حزمة AAB الموقّعة |
+| `android:allowBackup` | `false` | مستوفى |
+| `androidTest` package (`BD-31`) | `app.bloomday.companion` (`BloomDayInstrumentedTest`) | **`HOLD`:** شغّل الاختبار فعليًا على محاكي/هاتف حقيقي |
+| خط البناء (`BD-08`) | مفصول: `build-debug` (TEST-ONLY) vs `build-release` (موقّع بصرامة) | **`HOLD`:** أضف أسرار التوقيع الحقيقية في GitHub Secrets |
+| الترخيص والأصول (`BD-32`) | [MIT](LICENSE) للكود | راجع تراخيص الوسائط في [ATTRIBUTIONS.md](ATTRIBUTIONS.md) |
 
-### الخطوة 2: إنشاء مفتاح التوقيع الخاص بك (Keystore) مرة واحدة وتفعيل التوقيع التلقائي
-> **لا تشارك ملف `.keystore` أو كلمات المرور أبدًا في Git أو الشات.**
+---
 
-نفّذ محليًا (بعد تثبيت JDK) أو من أي جهاز موثوق:
+## 2. فصل بناء الاختبار عن التوقيع والنشر (`BD-08`)
+
+تم تحديث `.github/workflows/build-android-apk.yml` ليفصل المسارين بالكامل:
+
+1. **`build-debug` (Test Only):**
+   - يُنتج فقط `BloomDay-v<version>-debug-TEST-ONLY.apk`.
+   - لا يُسمّى أبدًا `installable.apk` أو `playstore.aab` ولا يُنشر كإصدار متجر نهائي.
+2. **`build-release` (Play Store Gate):**
+   - يعمل على دفع الوسوم (`refs/tags/v*` بدون فلتر `paths` حتى لا يُتجاوز أي وسم إطلاق) أو `workflow_dispatch` باختيار `release`/`both`.
+   - **يفشل فورًا (`exit 1`)** إذا غاب أي سر من الأسرار الأربعة، **ولا يُنشئ أي مفتاح بديل أبدًا**.
+   - يتحقق عبر `keytool` و`apksigner verify` و`jarsigner -verify` و`aapt2 dump badging` أن:
+     - الحزمتين (`.aab` و`.apk`) موقّعتان فعلًا.
+     - الشهادة **ليست** شهادة `Android Debug`.
+     - اسم الحزمة هو `app.bloomday.companion`.
+
+### إعداد مفتاح الرفع (Upload Keystore — مسؤولية المالك)
+> **تحذير أمني:** لا ترفع `.keystore` أو كلمات المرور إلى Git أو الشات أبدًا، واحفظ نسخة احتياطية آمنة خارجيًا. فقدان مفتاح التحديث يعني عدم القدرة على تحديث التطبيق فوق النسخة السابقة إلا عبر Play App Signing key reset.
+
 ```bash
-keytool -genkey -v -keystore bloomday-upload.keystore -alias bloomday-key -keyalg RSA -keysize 2048 -validity 10000
+keytool -genkey -v -keystore bloomday-upload.keystore -alias bloomday-key \
+  -keyalg RSA -keysize 2048 -validity 10000
 base64 -w 0 bloomday-upload.keystore > bloomday-upload.keystore.b64
 ```
-ثم أضف هذه الأسرار الأربعة في **GitHub Repo → Settings → Secrets and variables → Actions**:
-1. `ANDROID_KEYSTORE_BASE64` (محتوى الملف `.b64`)
+
+أضف الأسرار الأربعة في **GitHub Repo → Settings → Secrets and variables → Actions**:
+1. `ANDROID_KEYSTORE_BASE64`
 2. `ANDROID_KEYSTORE_PASSWORD`
-3. `ANDROID_KEY_ALIAS` (`bloomday-key`)
+3. `ANDROID_KEY_ALIAS`
 4. `ANDROID_KEY_PASSWORD`
 
-بعدها شغّل Workflow **`Build BloomDay Android APK & AAB`** من تبويب **Actions → Run workflow** ليُنتج لك **`BloomDay-v5.0.0-playstore.aab` موقّعًا وجاهزًا للرفع**!
-
-### الخطوة 3: تعبئة بيانات المتجر واختبار 14 يومًا (شرط الحسابات الشخصية الجديدة)
-- **Privacy Policy URL (جاهز ويعمل حيًّا):**  
-  `https://bloomday-api.khaledwalid164.workers.dev/privacy.html`
-- **Store Assets (جاهزة في مجلد `store-assets/`):**
-  - App Icon: `store-assets/icon-512.png` (`512×512`)
-  - Feature Graphic: `store-assets/feature-graphic-1024x500.png` (`1024×500`)
-- **Application ID / Version:** `app.bloomday.companion` · `versionCode 500` · `versionName 5.0.0` · `targetSdk 36`
-- **Closed Testing (للحسابات الشخصية الجديدة):** ارفع `.aab` في مسار **Closed Testing** وادعُ **20 مختبرًا نشطًا لمدة 14 يومًا متواصلة** (أو استخدم حساب Organization لتجاوز هذا الشرط) ثم اضغط **Apply for Production**.
+> **استمرارية التحديث (BD-08):** فعّل **Play App Signing** على Google Play، وتحقق من ترقية الإصدار الجديد فوق الإصدار الأقدم **على هاتف حقيقي** مع توفير تصدير محلي آمن قبل أي تثبيت يتطلب إزالة النسخة القديمة.
 
 ---
 
-## 3. إجابات نموذج Data Safety (جاهزة للنسخ في Play Console)
-| السؤال | الإجابة |
-|---|---|
-| Does your app collect or share any required user data types? | **Yes** (optional cloud sync & AI requests — **zero** sharing with advertisers, **zero** selling) |
-| Account creation / Email / Password | **No** (anonymous random `Sync ID`, hashed via `SHA-256`) |
-| Data encrypted in transit | **Yes** (HTTPS/TLS everywhere) |
-| Can users request data deletion? | **Yes** (in-app partial/full deletion + `https://bloomday-api.khaledwalid164.workers.dev/privacy.html` + `bloomday@khaled.app`) |
-| Optional health/cycle data | Collected **only** if user voluntarily turns ON optional Period Tracking; **OFF** by default; never sold or shared |
-| Audio (`RECORD_AUDIO`) | Ephemeral only for voice-to-text transcription when user presses the mic button |
-| Files / Photos (Study Studio) | Ephemeral multimodal AI processing only; raw binary blobs are stripped before cloud sync |
+## 3. نوع حساب Google Play والاختبار المغلق
 
-## 4. وصف المتجر الجاهز (Store Listing Copy)
-- **App Name:** `BloomDay — Daily Companion`
-- **Short Description (EN):** `Gentle bilingual daily goals, live weather, AI friend, Study Studio & 1-page PDF.`
-- **Short Description (AR):** `رفيقتك اليومية: أهدافك، الطقس الحي، مساعد ذكي، استوديو مذاكرة وPDF في صفحة واحدة.`
+- **حساب شخصي (Personal):** يشترط Google Play (للحسابات الشخصية المنشأة بعد نوفمبر 2023) مسار **Closed Testing** مع **12 مختبرًا نشطًا لمدة 14 يومًا متواصلة** (النسخة القديمة من هذا الدليل كانت تذكر 20 مختبرًا — **تحقق من الرقم والشرط الدقيق داخل Play Console وقت التقديم** لأن السياسة قابلة للتحديث).
+- **حساب مؤسسة (Organization):** يُعفى عادةً من حاجز الـ 14 يومًا لكن يتطلب تحققًا رسميًا للكيان (مثل D-U-N-S).
+
+---
+
+## 4. سياسة السن والذكاء الاصطناعي التوليدي (`BD-06`, `BD-30`) — **`HOLD` إلزامي**
+
+1. **الفئة العمرية المستهدفة (Target Audience):**
+   - الجمهور مختلط من سن 13 عامًا. اختر 13–15 و16–17 و18 فأكثر. يحظر الخادم Gemini لمن هم دون 18 عامًا أو عند عدم معرفة العمر.
+   - **قاعدة Gemini الإلزامية (`BD-06`):** **لا تستخدم Gemini API داخل تطبيق موجّه لمن دون 18 عامًا أو يُرجّح وصولهم إليه** حيثما تمنع شروط المزوّد ذلك. عند غياب قرار موثق أو أهلية مكتملة، **يجب أن يبقى التطبيق في الوضع المحلي (`BLOOM_LOCAL_ONLY=true`, `BLOOM_AI_CLOUD=false`)**.
+   - راجع شروط كل مزوّد نص/صوت/صورة/دراسة على حدة ولا ترسل بيانات شخصية أو صحية إلى مسارات غير مدفوعة.
+2. **الإبلاغ داخل التطبيق عن مخرجات الذكاء الاصطناعي (`BD-30`):**
+   - تشترط سياسات Google Play لتطبيقات الذكاء الاصطناعي التوليدي توفير **زر إبلاغ داخل التطبيق (In-app reporting)** دون مغادرة الشاشة.
+   - يجب أن يتيح مسار الإبلاغ للمستخدمة **اختيار/معاينة المقطع المُبلَّغ عنه فقط قبل الإرسال**، مع **عدم إرفاق السجل الكامل أو بيانات الدورة/الموقع تلقائيًا**.
+   - **`HOLD`:** تأكد من دمج زر الإبلاغ الفعلي والتحقق منه في رحلة الواجهة قبل رفع `v6.0`.
+
+---
+
+## 5. إقرار تطبيقات الصحة (Health Apps Declaration)
+
+| البند | الحالة / النص الدقيق المطلوب مراجعته |
+|---|---|
+| تتبّع الدورة (Period Tracking) | اختياري بالكامل، **مُغلق افتراضيًا**، محلي افتراضيًا، غير تشخيصي ولا يتنبأ بالخصوبة أو يقدم نصائح طبية. يفرّق بين المسجل (`observed`) والتقدير (`estimated`). |
+| النوم والماء والحركة والعادات | أدوات تنظيم يومي وأسلوب حياة اختيارية غير طبية. لا يُفترض هدف عجز سعرات أو تنحيف أو نصائح أدوية. |
+| مراجعة Play Console | **`HOLD`:** يجب على المالك إكمال نموذج **Health apps** في Play Console بدقة وتأكيد الفئات المطابقة فعليًا للميزات المفعّلة في حزمة `v6.0`. |
+
+---
+
+## 6. مصفوفة Data Safety (وفق الوضع الفعلي للتشغيل)
+
+> **لا تنسخ الإجابات أعمى إلى Play Console.** يجب مطابقتها مع سجل حركة الشبكة الفعلي للحزمة النهائية الموقّعة (`BD-21`, `BD-30`, `BD-39`, `X19`).
+
+| نوع البيانات / الصلاحية | الوضع المحلي الافتراضي (`BLOOM_LOCAL_ONLY=true`) | عند تفعيل المستخدمة لميزة اختيارية (Opt-in فقط) |
+|---|---|---|
+| العادات والمهام واليوميات | محلية على الجهاز فقط (**لا تُجمع ولا تُرسل**) | المزامنة السحابية الاختيارية مشفّرة أثناء النقل (HTTPS/TLS) برمز مزامنة مجهول |
+| بيانات الدورة الاختيارية | محلية فقط؛ **OFF** افتراضيًا | معزولة وبموافقة منفصلة؛ لا تُباع ولا تُشارك مع معلنين |
+| الطقس وتحديد المدينة (`weather.js`) | **صفر استدعاءات خارجية** بدون موافقة صريحة | استعلام على مستوى المدينة فقط (تقريب منزلة عشرية واحدة ~11 كم، **لا يُرسل GPS دقيق**) مع ذاكرة محلية 30 دقيقة ونسبة لـ `Open-Meteo` (الباقة المجانية غير التجارية) |
+| الميكروفون (`RECORD_AUDIO`) | غير مستخدم تلقائيًا | لحظي فقط عند ضغط زر الميكروفون لتحويل الصوت إلى نص |
+| الملفات والصور (Study Studio) | معالجة محلية/اختيارية | حسب مزوّد الدراسة المؤهل فقط؛ لا تُخزّن الملفات الثنائية في المزامنة |
+| الإشعارات (`POST_NOTIFICATIONS`) | محلية بمعرفات `[100000..199999]` ومقنّعة على شاشة القفل عند تفعيل الخصوصية | الدفع الاختياري فقط عند الاشتراك الصريح |
+| الحساب / البريد / الإعلانات | لا إنشاء حساب، لا إعلانات، لا بيع بيانات | بدون تتبع إعلاني |
+| طلب حذف البيانات | مسح محلي فوري داخل التطبيق | حذف شامل مع إيصال عند استخدام المزامنة. للتواصل khaledwalid164@gmail.com |
+
+### صلاحيات `AndroidManifest.xml`
+- `INTERNET`: فقط عند تفعيل الميزات الاختيارية (طقس/مزامنة/مساعد مؤهل).
+- `RECORD_AUDIO` & `MODIFY_AUDIO_SETTINGS`: اختياريان عند الضغط اليدوي على الميكروفون (`microphone required="false"`).
+- `POST_NOTIFICATIONS`: للتذكيرات المحلية الاختيارية (لا يُطلب لمجرد فتح قائمة فارغة — `BD-26`).
+
+---
+
+## 7. وصف المتجر المقترح (AR / EN — بدون وعود مضلّلة)
+
+راجع [نصوص المتجر العربية والإنجليزية](PLAY_CONSOLE_DECLARATIONS_READY.md) للإصدار 6.0.0.
 - **Category:** Lifestyle / Productivity
-- **Content Rating:** Everyone / PEGI 3 (no ads, no gambling, no user-to-user public chat).
+- **Privacy Policy URL:** `https://bloomday-api.khaledwalid164.workers.dev/privacy.html` *(تحقق من تحديثه وتباين زر العودة `BD-38` ونشر بريد اتصال موثّق قبل الإرسال)*
+
+---
+
+## 8. قائمة المراجعة الصادقة قبل الإرسال إلى Google Play (Release Gate)
+
+- [ ] **`HOLD` (المالك):** رفع `versionCode` / `versionName` في `mobile/android/app/build.gradle` و`package.json` لإصدار `v6.0`.
+- [ ] **`HOLD` (المالك):** إضافة أسرار التوقيع الحقيقية في GitHub Secrets وتشغيل `build-release` وتأكيد نجاح `apksigner` و`jarsigner`.
+- [ ] **`HOLD` (جهاز حقيقي — `BD-26`, `BD-31`):** تشغيل `BloomDayInstrumentedTest` + اختبار حذف/إعادة جدولة التذكيرات وإعادة التشغيل + الترقية فوق نسخة سابقة على أجهزة فعلية (Xiaomi / Pixel / Samsung).
+- [ ] **`HOLD` (المالك — `BD-06`, `BD-30`):** توثيق الفئة العمرية (18+ مقابل دون 18)، وأهلية كل مزوّد ذكاء اصطناعي، وتفعيل زر الإبلاغ الداخلي على مخرجات الذكاء الاصطناعي.
+- [ ] **`HOLD` (الشبكة الفعلية — `BD-21`, `BD-39`, `X19`):** فحص سجل الشبكة لبداية نظيفة في الوضع المحلي (صفر اتصالات إلى `fonts.googleapis.com` أو `flagcdn.com` أو `api.open-meteo.com`).
+- [ ] راجع حقوق أصول المتجر والصور ونسبها في `ATTRIBUTIONS.md` وفق نطاق [الترخيص](LICENSE).
+- [ ] **`HOLD` (Play Console):** تأكيد بريد الخصوصية/الأمان الرسمي، وإكمال نماذج **Data Safety** و**Health apps** و**Target Audience** و**Content Rating**، واستيفاء متطلب الاختبار المغلق لحساب المالك.

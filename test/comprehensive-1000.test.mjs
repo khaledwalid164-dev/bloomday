@@ -30,6 +30,7 @@ import {
   MAX_STUDY_BYTES,
   MAX_STUDY_SOURCES,
   MAX_TEXT_CHARS_PER_SOURCE,
+  MAX_NOTEBOOKS,
   extractDocxXmlText,
   normalizeStudySource,
   prepareStudySourceFromFile,
@@ -295,8 +296,8 @@ const PARSE_GOAL_CASES = [
   ['ar-sleep-cat', 'نوم بدري', 'ar', { cat: 'sleep', kind: 'check' }],
   ['ar-health-cat', 'أخذ فيتامين الصبح', 'ar', { cat: 'health', kind: 'check', time: 'morning' }],
   ['ar-money-cat', 'تنظيم ميزانية المصروفات', 'ar', { cat: 'money', kind: 'check' }],
-  ['ar-time-cap-600', 'مذاكرة 999 دقيقة', 'ar', { cat: 'study', kind: 'time', target: 600 }],
-  ['ar-count-cap-500', 'حل 900 مسألة رياضيات', 'ar', { cat: 'study', kind: 'count', target: 500 }],
+  ['ar-time-exact-999', 'مذاكرة 999 دقيقة', 'ar', { cat: 'study', kind: 'time', target: 999 }],
+  ['ar-count-exact-900', 'حل 900 مسألة رياضيات', 'ar', { cat: 'study', kind: 'count', target: 900 }],
   ['en-study-1hr-morning', 'study 1 hour morning', 'en', { cat: 'study', kind: 'time', target: 60, time: 'morning' }],
   ['en-read-20-pages', 'I want to read 20 pages tonight', 'en', { cat: 'read', kind: 'count', target: 20, time: 'evening' }],
   ['en-half-hour-yoga', 'yoga half an hour this morning', 'en', { cat: 'fitness', kind: 'time', target: 30, time: 'morning' }],
@@ -392,7 +393,7 @@ for (const [id, text, lang, expected] of EMOTION_CASES) {
     assert.ok(res.intensity >= 1 && res.intensity <= 5);
     assert.deepEqual(res.actions, []);
     if (id === 'steady-en') {
-      assert.deepEqual(res.suggestedReminder, { time: '09:30', title: 'Friendly Bloomie check-in' });
+      assert.deepEqual(res.suggestedReminder, { time: '09:30', title: 'Friendly Assistant check-in' });
     }
   });
 }
@@ -811,13 +812,13 @@ test('G4 merge [6] deletedNotebookIds tombstone excludes stale remote notebook',
   assert.equal(merged.studyNotebooks.length, 0);
 });
 
-test('G4 merge [7] studyNotebooks capped at 12 keeping newest updatedAt', () => {
+test('G4 merge [7] studyNotebooks preserves all 16 notebooks sorted by newest updatedAt (no silent drop at 12)', () => {
   const localNbs = Array.from({ length: 8 }, (_, i) => ({ id: `l${i}`, title: `L${i}`, updatedAt: 100 + i }));
   const remoteNbs = Array.from({ length: 8 }, (_, i) => ({ id: `r${i}`, title: `R${i}`, updatedAt: 200 + i }));
   const merged = mergeStates(makeBaseSyncState({ studyNotebooks: localNbs }), makeBaseSyncState({ studyNotebooks: remoteNbs }));
-  assert.equal(merged.studyNotebooks.length, 12);
+  assert.equal(merged.studyNotebooks.length, 16);
   assert.equal(merged.studyNotebooks[0].id, 'r7');
-  assert.ok(!merged.studyNotebooks.some(nb => nb.id === 'l0'));
+  assert.ok(merged.studyNotebooks.some(nb => nb.id === 'l0'));
 });
 
 test('G4 merge [8] studyNotebooks strips accidental dataBase64 during merge', () => {
@@ -1008,15 +1009,23 @@ test('G4 syncPush [4] handles network throw cleanly as offline', async () => {
   }
 });
 
-test('G4 syncPush [5] normalizes lowercase syncId in envelope', async () => {
+test('G4 syncPush [5] normalizes lowercase syncId in envelope and verifies server revision on ignored ACK', async () => {
   const origFetch = globalThis.fetch;
   let captured = null;
-  globalThis.fetch = async (_u, o) => { captured = JSON.parse(o.body); return new Response(JSON.stringify({ ok: true, ignored: true }), { status: 200 }); };
+  globalThis.fetch = async (_u, o) => { captured = JSON.parse(o.body); return new Response(JSON.stringify({ ok: true, ignored: true, revision: 2 }), { status: 200 }); };
   try {
     const id = generateSyncId();
     const res = await syncPush(makeBaseSyncState({ syncId: ` ${id.toLowerCase()} ` }), 'https://bloomday.test');
+    assert.equal(res.ok, true);
     assert.equal(res.ignored, true);
+    assert.equal(res.syncState, 'needs_review');
     assert.equal(captured.syncId, id);
+
+    // Without integer revision >= 1, strict ACK guard must reject
+    globalThis.fetch = async () => new Response(JSON.stringify({ ok: true, ignored: true }), { status: 200 });
+    const badAck = await syncPush(makeBaseSyncState({ syncId: id }), 'https://bloomday.test');
+    assert.equal(badAck.ok, false);
+    assert.equal(badAck.reason, 'invalid_server_revision');
   } finally {
     globalThis.fetch = origFetch;
   }
@@ -1131,14 +1140,20 @@ test('G4 buildAiContext [7] STRICTLY OMITS cycle when cycleEnabled is false even
   assert.ok(!JSON.stringify(ctx).includes('cramps'));
 });
 
-test('G4 buildAiContext [8] includes cycle with symptoms & flow when cycleEnabled is true', () => {
+test('G4 buildAiContext [8] includes cycle with symptoms & flow ONLY when cycleEnabled and explicit AI consent are true', () => {
   const s = makeBaseSyncState({
     wellness: { cycleEnabled: true, symptomLogs: { '2026-12-26': { flow: 'medium', symptoms: ['fatigue'] } } }
   });
-  const ctx = buildAiContext(s, null, { todayKey: '2026-12-26', cycle: { day: 2, phase: 'menstrual', phaseLabel: 'Menstrual', tip: 'Rest' } });
+  const ctxNoConsent = buildAiContext(s, null, { todayKey: '2026-12-26', cycle: { day: 2, phase: 'menstrual', phaseLabel: 'Menstrual', tip: 'Rest' } });
+  assert.equal('cycle' in ctxNoConsent, false);
+
+  const ctx = buildAiContext(s, null, { todayKey: '2026-12-26', cycle: { day: 2, phase: 'menstrual', phaseLabel: 'Menstrual', tip: 'Rest' } }, { shareCycle: true });
   assert.equal(ctx.cycle.day, 2);
   assert.equal(ctx.cycle.flow, 'medium');
   assert.deepEqual(ctx.cycle.symptoms, ['fatigue']);
+
+  s.wellness.shareCycleWithAi = true;
+  assert.equal(buildAiContext(s, null, { todayKey: '2026-12-26', cycle: { day: 2, phase: 'menstrual', phaseLabel: 'Menstrual', tip: 'Rest' } }).cycle.day, 2);
 });
 
 test('G4 buildAiContext [9] printable.includeCycle omitted when cycleEnabled is false', () => {
@@ -1147,9 +1162,10 @@ test('G4 buildAiContext [9] printable.includeCycle omitted when cycleEnabled is 
   assert.equal('includeCycle' in ctx.printable, false);
 });
 
-test('G4 buildAiContext [10] printable.includeCycle included when cycleEnabled is true', () => {
+test('G4 buildAiContext [10] printable.includeCycle included ONLY when cycleEnabled and explicit AI consent are true', () => {
   const s = makeBaseSyncState({ wellness: { cycleEnabled: true }, printable: { title: 'Plan', includeCycle: true } });
-  assert.equal(buildAiContext(s).printable.includeCycle, true);
+  assert.equal('includeCycle' in buildAiContext(s).printable, false);
+  assert.equal(buildAiContext(s, null, {}, { shareCycle: true }).printable.includeCycle, true);
 });
 
 test('G4 buildAiContext [11] excludes deleted goals & appointments', () => {
@@ -1198,10 +1214,11 @@ test('G4 buildAiContext [14] formats tomorrow appointments from computed tomorro
  * ========================================================================== */
 
 // 5A. 24 public/js/study.js tests
-test('G5 study.js [1] constants and ALLOWED_STUDY_MIMES match v5 contract', () => {
-  assert.equal(MAX_STUDY_BYTES, 6 * 1024 * 1024);
-  assert.equal(MAX_STUDY_SOURCES, 6);
-  assert.equal(MAX_TEXT_CHARS_PER_SOURCE, 12000);
+test('G5 study.js [1] constants and ALLOWED_STUDY_MIMES match Tier 1 contract', () => {
+  assert.equal(MAX_STUDY_BYTES, 25 * 1024 * 1024);
+  assert.equal(MAX_STUDY_SOURCES, 20);
+  assert.equal(MAX_TEXT_CHARS_PER_SOURCE, 250000);
+  assert.equal(MAX_NOTEBOOKS, 200);
   for (const m of [
     'application/pdf', 'image/jpeg', 'image/png', 'image/webp',
     'text/plain', 'text/markdown', 'text/csv', 'application/json',
@@ -1349,13 +1366,13 @@ test('G5 study.js [21] stripBinaryFromSources drops dataBase64 and caps textPrev
   assert.equal(out[0].textPreview.length, 320);
 });
 
-test('G5 study.js [22] createStudyNotebook & sanitizeStudyNotebooks dedup and cap at 12', () => {
+test('G5 study.js [22] createStudyNotebook & sanitizeStudyNotebooks dedup and preserve all 16 notebooks', () => {
   const nb = createStudyNotebook({ title: 'Physics', sources: [{ id: 's1', title: 'ch1.pdf', kind: 'pdf', dataBase64: 'SECRET_B64' }] });
   assert.equal(JSON.stringify(nb).includes('SECRET_B64'), false);
   const many = Array.from({ length: 16 }, (_, i) => ({ id: `nb_${i}`, title: `N${i}`, updatedAt: 100 + i }));
   many.push({ id: 'nb_15', title: 'Newest Duplicate', updatedAt: 9999 });
   const san = sanitizeStudyNotebooks(many);
-  assert.equal(san.length, 12);
+  assert.equal(san.length, 16);
   assert.equal(san[0].title, 'Newest Duplicate');
 });
 
@@ -1450,7 +1467,9 @@ test('G5 ai-engine [6] synthesizeSpeechCascade returns mocked Gemini audio/wav',
       candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/wav', data: fakeWav } }] } }]
     }), { status: 200 });
   };
-  const r = await synthesizeSpeechCascade({ text: 'Hi **there**', gender: 'female', voiceName: 'Aoede', env: { GEMINI_API_KEY: 'gk' }, fetchImpl: mockFetch });
+  const blocked = await synthesizeSpeechCascade({ text: 'Hi **there**', gender: 'female', voiceName: 'Aoede', env: { GEMINI_API_KEY: 'gk' }, fetchImpl: mockFetch });
+  assert.equal(blocked.ok, false);
+  const r = await synthesizeSpeechCascade({ text: 'Hi **there**', gender: 'female', voiceName: 'Aoede', env: { GEMINI_API_KEY: 'gk', BLOOM_LOCAL_ONLY: 'false', BLOOM_AI_CLOUD: 'true', BLOOM_DATA_CLASS: 'public', BLOOM_AUDIENCE_AGE: 'adult_18_plus' }, fetchImpl: mockFetch });
   assert.equal(r.ok, true);
   assert.equal(sentVoice, 'Aoede');
   assert.equal(r.mimeType, 'audio/wav');
@@ -1464,7 +1483,7 @@ test('G5 ai-engine [7] synthesizeSpeechCascade converts Gemini audio/L16;rate=24
   const mockFetch = async () => new Response(JSON.stringify({
     candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/L16;rate=24000', data: Buffer.from(pcm).toString('base64') } }] } }]
   }), { status: 200 });
-  const r = await synthesizeSpeechCascade({ text: 'أهلا', gender: 'male', voiceName: 'Charon', env: { GEMINI_API_KEY: 'gk' }, fetchImpl: mockFetch });
+  const r = await synthesizeSpeechCascade({ text: 'أهلا', gender: 'male', voiceName: 'Charon', env: { GEMINI_API_KEY: 'gk' }, unsafeUnitTestCompat: true, fetchImpl: mockFetch });
   assert.equal(r.ok, true);
   assert.equal(r.mimeType, 'audio/wav');
   const wav = Buffer.from(r.audioBase64, 'base64');
@@ -1480,7 +1499,7 @@ test('G5 ai-engine [8] synthesizeSpeechCascade falls back to Groq Orpheus AR fem
     reqBody = JSON.parse(o.body);
     return new Response(new Uint8Array([82, 73, 70, 70]), { status: 200 });
   };
-  const r = await synthesizeSpeechCascade({ text: 'صباح الخير', gender: 'female', lang: 'ar', env: { GEMINI_API_KEY: 'gk', GROQ_API_KEY: 'qk' }, fetchImpl: mockFetch });
+  const r = await synthesizeSpeechCascade({ text: 'صباح الخير', gender: 'female', lang: 'ar', env: { GEMINI_API_KEY: 'gk', GROQ_API_KEY: 'qk' }, unsafeUnitTestCompat: true, fetchImpl: mockFetch });
   assert.equal(r.ok, true);
   assert.equal(r.source, 'groq-orpheus');
   assert.equal(reqBody.model, 'canopylabs/orpheus-arabic-saudi');
@@ -1493,7 +1512,7 @@ test('G5 ai-engine [9] synthesizeSpeechCascade Groq Orpheus EN male uses troy', 
     reqBody = JSON.parse(o.body);
     return new Response(new Uint8Array([82, 73, 70, 70]), { status: 200 });
   };
-  const r = await synthesizeSpeechCascade({ text: 'Good morning', gender: 'male', lang: 'en', env: { GROQ_API_KEY: 'qk' }, fetchImpl: mockFetch });
+  const r = await synthesizeSpeechCascade({ text: 'Good morning', gender: 'male', lang: 'en', env: { GROQ_API_KEY: 'qk' }, unsafeUnitTestCompat: true, fetchImpl: mockFetch });
   assert.equal(r.ok, true);
   assert.equal(reqBody.model, 'canopylabs/orpheus-v1-english');
   assert.equal(reqBody.voice, 'troy');
@@ -1505,7 +1524,7 @@ test('G5 ai-engine [10] synthesizeSpeechCascade Groq Orpheus AR male uses fahad'
     reqBody = JSON.parse(o.body);
     return new Response(new Uint8Array([82, 73, 70, 70]), { status: 200 });
   };
-  const r = await synthesizeSpeechCascade({ text: 'أهلًا', gender: 'male', lang: 'ar', env: { GROQ_API_KEY: 'qk' }, fetchImpl: mockFetch });
+  const r = await synthesizeSpeechCascade({ text: 'أهلًا', gender: 'male', lang: 'ar', env: { GROQ_API_KEY: 'qk' }, unsafeUnitTestCompat: true, fetchImpl: mockFetch });
   assert.equal(r.ok, true);
   assert.equal(reqBody.voice, 'fahad');
 });
@@ -1518,7 +1537,7 @@ test('G5 ai-engine [11] synthesizeSpeechCascade falls back to catalog[0] for unk
       candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/wav', data: 'UklGRg==' } }] } }]
     }), { status: 200 });
   };
-  const r = await synthesizeSpeechCascade({ text: 'Test', gender: 'male', voiceName: 'NoSuchVoice', env: { GEMINI_API_KEY: 'gk' }, fetchImpl: mockFetch });
+  const r = await synthesizeSpeechCascade({ text: 'Test', gender: 'male', voiceName: 'NoSuchVoice', env: { GEMINI_API_KEY: 'gk' }, unsafeUnitTestCompat: true, fetchImpl: mockFetch });
   assert.equal(r.ok, true);
   assert.equal(sentVoice, 'Charon');
 });
@@ -1531,7 +1550,7 @@ test('G5 ai-engine [12] synthesizeSpeechCascade strips markdown symbols before T
       candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/wav', data: 'UklGRg==' } }] } }]
     }), { status: 200 });
   };
-  await synthesizeSpeechCascade({ text: '**Bold** [Link](https://x.test) `code`', env: { GEMINI_API_KEY: 'gk' }, fetchImpl: mockFetch });
+  await synthesizeSpeechCascade({ text: '**Bold** [Link](https://x.test) `code`', env: { GEMINI_API_KEY: 'gk' }, unsafeUnitTestCompat: true, fetchImpl: mockFetch });
   assert.equal(sentText, 'Bold Link code');
 });
 
@@ -1631,12 +1650,12 @@ test('G5 ai-engine [19] analyzeStudyMaterialsCascade sends multimodal PDF/image/
     ],
     lang: 'en',
     companionGender: 'male',
-    env: { GEMINI_API_KEY: 'gk' },
+    env: { GEMINI_API_KEY: 'gk', BLOOM_LOCAL_ONLY: 'false', BLOOM_AI_CLOUD: 'true', BLOOM_DATA_CLASS: 'public', BLOOM_AUDIENCE_AGE: 'adult_18_plus' },
     fetchImpl: mockFetch
   });
   assert.equal(r.ok, true);
   assert.equal(r.analysis.title, 'Cell Biology');
-  assert.ok(reqBody.systemInstruction.parts[0].text.includes('Kareem'));
+  assert.ok(reqBody.systemInstruction.parts[0].text.includes('Assistant'));
   assert.ok(reqBody.systemInstruction.parts[0].text.includes('NEVER mention period/cycle'));
   const parts = reqBody.contents[0].parts;
   assert.ok(parts.some(p => p.inlineData?.mimeType === 'application/pdf'));
@@ -1655,6 +1674,7 @@ test('G5 ai-engine [20] analyzeStudyMaterialsCascade falls back to Groq for text
     sources: [{ kind: 'text', title: 'notes.txt', text: 'Physics kinematics' }],
     lang: 'en',
     env: { GEMINI_API_KEY: 'gk', GROQ_API_KEY: 'qk' },
+    unsafeUnitTestCompat: true,
     fetchImpl: mockFetch
   });
   assert.equal(r.ok, true);
@@ -1675,6 +1695,7 @@ test('G5 ai-engine [21] analyzeStudyMaterialsCascade honors cycle presence in sy
     userContext: { cycle: { day: 2, phase: 'menstrual' } },
     lang: 'en',
     env: { GEMINI_API_KEY: 'gk' },
+    unsafeUnitTestCompat: true,
     fetchImpl: mockFetch
   });
   assert.ok(sys.includes('explicitly includes `cycle`'));
@@ -1704,6 +1725,7 @@ test('G5 ai-engine [23] askStudyGroundedCascade returns grounded answer, citatio
     question: 'Where is ATP made?',
     lang: 'en',
     env: { GEMINI_API_KEY: 'gk' },
+    unsafeUnitTestCompat: true,
     fetchImpl: mockFetch
   });
   assert.equal(r.ok, true);
@@ -1725,6 +1747,7 @@ test('G5 ai-engine [24] askStudyGroundedCascade falls back to Groq cleanly', asy
     question: 'What?',
     lang: 'ar',
     env: { GROQ_API_KEY: 'qk' },
+    unsafeUnitTestCompat: true,
     fetchImpl: mockFetch
   });
   assert.equal(r.ok, true);
@@ -1733,16 +1756,16 @@ test('G5 ai-engine [24] askStudyGroundedCascade falls back to Groq cleanly', asy
   assert.ok(sys.includes('لا تذكر الدورة الشهرية إطلاقًا'));
 });
 
-test('G5 ai-engine [25] buildHumanCompanionMessages female AR uses بلوم', () => {
+test('G5 ai-engine [25] buildHumanCompanionMessages female AR uses المساعد', () => {
   const { system } = buildHumanCompanionMessages('مرحبًا', { name: 'سارة' }, null, [], 'ar', { companionGender: 'female' });
-  assert.ok(system.includes('بلوم'));
-  assert.ok(!system.includes('كريم(male)'));
+  assert.ok(system.includes('المساعد'));
+  assert.ok(!system.includes('المساعد(male)'));
 });
 
-test('G5 ai-engine [26] buildHumanCompanionMessages male AR uses كريم', () => {
+test('G5 ai-engine [26] buildHumanCompanionMessages male AR uses المساعد', () => {
   const { system } = buildHumanCompanionMessages('مرحبا', { name: 'أحمد' }, null, [], 'ar', { companionGender: 'male' });
-  assert.ok(system.includes('كريم'));
-  assert.ok(system.includes('الرفيق=كريم(male)'));
+  assert.ok(system.includes('المساعد'));
+  assert.ok(system.includes('الرفيق=المساعد(male)'));
 });
 
 test('G5 ai-engine [27] buildHumanCompanionMessages DZ triggers anti-Egyptian-bleed rule', () => {
@@ -1968,10 +1991,12 @@ test('G6 Wellness [42] getCycleStatus returns follicular phase', () => {
   assert.equal(getCycleStatus(w, '2026-12-26', 'en').phase, 'follicular');
 });
 
-test('G6 Wellness [43] getCycleStatus returns ovulatory phase', () => {
+test('G6 Wellness [43] getCycleStatus returns estimated mid_cycle phase (non-medical label)', () => {
   let w = logPeriodStart(defWellness(), '2026-12-12');
   w.cycleEnabled = true;
-  assert.equal(getCycleStatus(w, '2026-12-26', 'en').phase, 'ovulatory');
+  const st = getCycleStatus(w, '2026-12-26', 'en');
+  assert.equal(st.phase, 'mid_cycle');
+  assert.equal(st.isEstimated, true);
 });
 
 test('G6 Wellness [44] getCycleStatus returns luteal phase', () => {
@@ -2116,7 +2141,11 @@ const srvMock = await createBloomDayServer({
     OPENROUTER_API_KEY: '',
     ZAI_API_KEY: '',
     COHERE_API_KEY: '',
-    FREELLMAPI_URL: ''
+    FREELLMAPI_URL: '',
+    BLOOM_LOCAL_ONLY: 'false',
+    BLOOM_AI_CLOUD: 'true',
+    BLOOM_DATA_CLASS: 'public',
+    BLOOM_AUDIENCE_AGE: 'adult_18_plus'
   }
 });
 
@@ -2146,7 +2175,7 @@ async function withMockedExternalFetch(handler, fn) {
 test('G7 HTTP [1] /api/health unconfigured reports v5.0 flags accurately', async () => {
   const h = await fetch(`${srvUnconf.url}/api/health`).then(r => r.json());
   assert.equal(h.ok, true);
-  assert.equal(h.version, '5.2');
+  assert.equal(h.version, '6.0');
   assert.equal(h.otaConfigured, true);
   assert.equal(h.ttsConfigured, false);
   assert.equal(h.studyConfigured, false);
@@ -2157,7 +2186,7 @@ test('G7 HTTP [1] /api/health unconfigured reports v5.0 flags accurately', async
 test('G7 HTTP [2] /api/health configured reports v5.0 true flags', async () => {
   const h = await fetch(`${srvMock.url}/api/health`).then(r => r.json());
   assert.equal(h.ok, true);
-  assert.equal(h.version, '5.2');
+  assert.equal(h.version, '6.0');
   assert.equal(h.otaConfigured, true);
   assert.equal(h.ttsConfigured, true);
   assert.equal(h.studyConfigured, true);
@@ -2700,8 +2729,8 @@ test('G7 HTTP [47] /api/admin/feedback-summary 200 overview aggregates ratings, 
   assert.equal(ov.users.totalSynced, 2);
   assert.equal(ov.users.byLang.ar, 1);
   assert.equal(ov.users.byLang.en, 1);
-  assert.equal(ov.users.voiceGenderPref.female, 1);
-  assert.equal(ov.users.voiceGenderPref.male, 1);
+  // Wave 1A buildSafeSyncPayload strict allowlist strips non-allowlisted top-level voiceGender
+  assert.deepEqual(ov.users.voiceGenderPref, { female: 0, male: 0, unset: 2 });
   assert.equal(ov.users.studyUsers, 1);
   assert.equal(ov.users.printableUsers, 1);
 
@@ -2737,15 +2766,15 @@ import {
 } from '../public/js/ota-updater.js';
 import { buildOtaBundle } from '../scripts/build-ota-bundle.mjs';
 
-test('G8 OTA [01] APP_VERSION & NATIVE_VERSION_CODE match v5.2.0 / 520', () => {
-  assert.equal(OTA_APP_VERSION, '5.2.0');
-  assert.equal(OTA_NATIVE_CODE, 520);
+test('G8 OTA [01] APP_VERSION & NATIVE_VERSION_CODE match v6.0.0 / 600', () => {
+  assert.equal(OTA_APP_VERSION, '6.0.0');
+  assert.equal(OTA_NATIVE_CODE, 600);
 });
 
 test('G8 OTA [02] compareSemver handles equal, greater, lesser, and v-prefix', () => {
-  assert.equal(compareSemver('5.2.0', '5.2.0'), 0);
+  assert.equal(compareSemver('6.0.0', '6.0.0'), 0);
   assert.equal(compareSemver('v5.3.0', '5.2.9'), 1);
-  assert.equal(compareSemver('5.2.0', '5.2.1'), -1);
+  assert.equal(compareSemver('6.0.0', '6.0.1'), -1);
   assert.equal(compareSemver('6.0.0', '5.99.99'), 1);
 });
 
@@ -2762,7 +2791,7 @@ test('G8 OTA [04] isAllowedOtaBundleUrl allows official Cloudflare Workers /ota/
 });
 
 test('G8 OTA [05] isAllowedOtaBundleUrl allows official GitHub Releases URL', () => {
-  assert.equal(isAllowedOtaBundleUrl('https://github.com/khaledwalid164-dev/bloomday/releases/download/v5.2.0/BloomDay-v5.2.0-ota-web.zip'), true);
+  assert.equal(isAllowedOtaBundleUrl('https://github.com/khaledwalid164-dev/bloomday/releases/download/v6.0.0/BloomDay-v6.0.0-ota-web.zip'), true);
 });
 
 test('G8 OTA [06] isAllowedOtaBundleUrl blocks http, evil hosts, wrong paths, and credentials', () => {
@@ -2785,8 +2814,8 @@ test('G8 OTA [07] checkForAppUpdate skips network check during fresh onboarding 
 
 test('G8 OTA [08] checkForAppUpdate returns up-to-date when manifest matches current version', async () => {
   const r = await checkForAppUpdate({
-    currentVersion: '5.2.0',
-    fetchImpl: async () => new Response(JSON.stringify({ schema: 1, version: '5.2.0', minNativeVersionCode: 520 }))
+    currentVersion: '6.0.0',
+    fetchImpl: async () => new Response(JSON.stringify({ schema: 1, version: '6.0.0', minNativeVersionCode: 600 }))
   });
   assert.equal(r.status, 'up-to-date');
 });
@@ -2794,45 +2823,45 @@ test('G8 OTA [08] checkForAppUpdate returns up-to-date when manifest matches cur
 test('G8 OTA [09] checkForAppUpdate returns ota-available for newer compatible bundle', async () => {
   const hash = 'b'.repeat(64);
   const r = await checkForAppUpdate({
-    currentVersion: '5.2.0',
-    nativeVersionCode: 520,
+    currentVersion: '6.0.0',
+    nativeVersionCode: 600,
     fetchImpl: async () => new Response(JSON.stringify({
       schema: 1,
-      version: '5.3.0',
-      minNativeVersionCode: 520,
+      version: '6.1.0',
+      minNativeVersionCode: 600,
       bundleUrl: 'https://bloomday-api.khaledwalid164.workers.dev/ota/bloomday-web.zip',
       sha256: hash,
       sizeBytes: 500000
     }))
   });
   assert.equal(r.status, 'ota-available');
-  assert.equal(r.version, '5.3.0');
+  assert.equal(r.version, '6.1.0');
   assert.equal(r.sha256, hash);
 });
 
 test('G8 OTA [10] checkForAppUpdate returns native-update-required when minNativeVersionCode exceeds installed', async () => {
   const r = await checkForAppUpdate({
-    currentVersion: '5.2.0',
-    nativeVersionCode: 520,
+    currentVersion: '6.0.0',
+    nativeVersionCode: 600,
     fetchImpl: async () => new Response(JSON.stringify({
       schema: 1,
-      version: '6.0.0',
-      minNativeVersionCode: 600,
+      version: '6.1.0',
+      minNativeVersionCode: 610,
       releaseUrl: 'https://github.com/khaledwalid164-dev/bloomday/releases/latest'
     }))
   });
   assert.equal(r.status, 'native-update-required');
-  assert.equal(r.minNativeVersionCode, 600);
+  assert.equal(r.minNativeVersionCode, 610);
 });
 
 test('G8 OTA [11] checkForAppUpdate rejects untrusted bundleUrl or bad sha256', async () => {
   const r = await checkForAppUpdate({
-    currentVersion: '5.2.0',
-    nativeVersionCode: 520,
+    currentVersion: '6.0.0',
+    nativeVersionCode: 600,
     fetchImpl: async () => new Response(JSON.stringify({
       schema: 1,
-      version: '5.3.0',
-      minNativeVersionCode: 520,
+      version: '6.1.0',
+      minNativeVersionCode: 600,
       bundleUrl: 'https://attacker.example/evil.zip',
       sha256: 'not-a-hash'
     }))
@@ -2842,7 +2871,7 @@ test('G8 OTA [11] checkForAppUpdate rejects untrusted bundleUrl or bad sha256', 
 
 test('G8 OTA [12] checkForAppUpdate handles offline fetch cleanly', async () => {
   const r = await checkForAppUpdate({
-    currentVersion: '5.2.0',
+    currentVersion: '6.0.0',
     fetchImpl: async () => { throw new Error('network down'); }
   });
   assert.equal(r.status, 'offline');
@@ -2851,23 +2880,24 @@ test('G8 OTA [12] checkForAppUpdate handles offline fetch cleanly', async () => 
 test('G8 OTA [13] downloadAndStageNativeOta flushes syncPush, verifies download checksum, stages next(), and exposes applyNow()', async () => {
   const calls = [];
   const fakeUpdater = {
-    async download(opts) { calls.push(['download', opts]); return { id: 'bundle-520' }; },
+    async download(opts) { calls.push(['download', opts]); return { id: 'bundle-600' }; },
     async next(opts) { calls.push(['next', opts]); return { id: opts.id }; },
     async set(opts) { calls.push(['set', opts]); }
   };
   const info = {
     status: 'ota-available',
-    version: '5.2.0',
+    version: '6.0.0',
     bundleUrl: 'https://bloomday-api.khaledwalid164.workers.dev/ota/bloomday-web.zip',
     sha256: 'c'.repeat(64)
   };
   const res = await downloadAndStageNativeOta(info, {
     state: { syncId: 'BD-TEST-1234-5678', name: 'Salma' },
-    syncPushFn: async () => { calls.push(['syncPush']); },
+    syncPushFn: async () => { calls.push(['syncPush']); return { ok: true, revision: 1 }; },
     updaterPlugin: fakeUpdater
   });
   assert.equal(res.ok, true);
-  assert.equal(res.bundleId, 'bundle-520');
+  assert.equal(res.backup?.stores?.cloud, true);
+  assert.equal(res.bundleId, 'bundle-600');
   assert.equal(calls[0][0], 'syncPush');
   assert.equal(calls[1][0], 'download');
   assert.equal(calls[1][1].checksum, info.sha256);
@@ -2879,7 +2909,7 @@ test('G8 OTA [13] downloadAndStageNativeOta flushes syncPush, verifies download 
 test('G8 OTA [14] downloadAndStageNativeOta refuses untrusted bundle URL', async () => {
   const res = await downloadAndStageNativeOta({
     status: 'ota-available',
-    version: '5.2.0',
+    version: '6.0.0',
     bundleUrl: 'https://evil.test/x.zip',
     sha256: 'd'.repeat(64)
   }, { updaterPlugin: { download: async () => ({ id: 'x' }) } });
@@ -2893,12 +2923,12 @@ test('G8 OTA [15] GET /api/ota/manifest returns 200 with Cache-Control: no-store
   const m = await r.json();
   assert.equal(m.schema, 1);
   assert.equal(typeof m.version, 'string');
-  assert.ok(m.minNativeVersionCode >= 520);
+  assert.ok(m.minNativeVersionCode >= 600);
 });
 
 test('G8 OTA [16] buildOtaBundle creates valid non-recursive ZIP with matching SHA-256 manifest', () => {
   const manifest = buildOtaBundle();
-  assert.equal(manifest.version, '5.2.0');
+  assert.equal(manifest.version, '6.0.0');
   assert.equal(isValidSha256(manifest.sha256), true);
   assert.ok(manifest.sizeBytes > 100000);
   assert.ok(manifest.fileCount >= 30);

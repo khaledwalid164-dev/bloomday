@@ -96,6 +96,13 @@ function timeSortValue(timeStr) {
   return Number(m[1]) * 60 + Number(m[2]);
 }
 
+const VALID_SOURCES = new Set(['derived', 'rule', 'manual']);
+
+function normalizeSource(value) {
+  const s = safeStr(value, 16).toLowerCase();
+  return VALID_SOURCES.has(s) ? s : '';
+}
+
 function normalizeCheckItem(item, maxLen = 90) {
   if (typeof item === 'string' || typeof item === 'number') {
     const text = safeStr(item, maxLen);
@@ -104,7 +111,8 @@ function normalizeCheckItem(item, maxLen = 90) {
   if (!item || typeof item !== 'object') return null;
   const text = safeStr(item.text ?? item.t ?? item.title ?? item.label ?? '', maxLen);
   if (!text) return null;
-  return { text, done: Boolean(item.done) };
+  const source = normalizeSource(item.source);
+  return source ? { text, done: Boolean(item.done), source } : { text, done: Boolean(item.done) };
 }
 
 function normalizeBlockItem(item) {
@@ -130,7 +138,15 @@ function normalizeBlockItem(item) {
   if (!text && !time) return null;
   const rawKind = safeStr(item.kind ?? '', 16);
   const kind = rawKind === 'appt' || rawKind === 'goal' ? rawKind : 'custom';
-  return { time, end, text, kind, done: Boolean(item.done) };
+  const source = normalizeSource(item.source);
+  return source
+    ? { time, end, text, kind, done: Boolean(item.done), source }
+    : { time, end, text, kind, done: Boolean(item.done) };
+}
+
+function safeOverflowCount(value) {
+  const n = Math.floor(Number(value));
+  return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
 function clonePrintable(base, lang = 'ar') {
@@ -138,21 +154,38 @@ function clonePrintable(base, lang = 'ar') {
   const src = base && typeof base === 'object' ? base : {};
   const theme = PRINT_THEMES.includes(src.theme) ? src.theme : def.theme;
   const layout = PRINT_LAYOUTS.includes(src.layout) ? src.layout : def.layout;
+  const fullPriorities = Array.isArray(src.priorities)
+    ? src.priorities.map(x => normalizeCheckItem(x, 90)).filter(Boolean)
+    : [];
+  const fullBlocks = Array.isArray(src.blocks)
+    ? src.blocks.map(normalizeBlockItem).filter(Boolean)
+    : [];
+  const fullHabits = Array.isArray(src.habits)
+    ? src.habits.map(x => normalizeCheckItem(x, 70)).filter(Boolean)
+    : [];
+  const prevOv = src.overflow && typeof src.overflow === 'object' ? src.overflow : {};
+  const overflow = {
+    priorities: fullPriorities.length > MAX_PRIORITIES
+      ? fullPriorities.length - MAX_PRIORITIES
+      : (fullPriorities.length >= 3 ? safeOverflowCount(prevOv.priorities) : 0),
+    blocks: fullBlocks.length > MAX_BLOCKS
+      ? fullBlocks.length - MAX_BLOCKS
+      : (fullBlocks.length === MAX_BLOCKS ? safeOverflowCount(prevOv.blocks) : 0),
+    habits: fullHabits.length > MAX_HABITS
+      ? fullHabits.length - MAX_HABITS
+      : (fullHabits.length === MAX_HABITS ? safeOverflowCount(prevOv.habits) : 0)
+  };
   return {
     title: safeStr(src.title, 80) || def.title,
     subtitle: typeof src.subtitle === 'string' ? safeStr(src.subtitle, 120) : def.subtitle,
     theme,
     layout,
     quote: typeof src.quote === 'string' ? safeStr(src.quote, 160) : def.quote,
-    priorities: Array.isArray(src.priorities)
-      ? src.priorities.map(x => normalizeCheckItem(x, 90)).filter(Boolean).slice(0, MAX_PRIORITIES)
-      : [],
-    blocks: Array.isArray(src.blocks)
-      ? src.blocks.map(normalizeBlockItem).filter(Boolean).slice(0, MAX_BLOCKS)
-      : [],
-    habits: Array.isArray(src.habits)
-      ? src.habits.map(x => normalizeCheckItem(x, 70)).filter(Boolean).slice(0, MAX_HABITS)
-      : [],
+    priorities: fullPriorities.slice(0, MAX_PRIORITIES),
+    blocks: fullBlocks.slice(0, MAX_BLOCKS),
+    habits: fullHabits.slice(0, MAX_HABITS),
+    overflow,
+    syncedForDate: typeof src.syncedForDate === 'string' ? safeStr(src.syncedForDate, 10) : '',
     notesHint: typeof src.notesHint === 'string' ? safeStr(src.notesHint, 140) : def.notesHint,
     includeWater: src.includeWater === undefined ? def.includeWater : Boolean(src.includeWater),
     includeMood: src.includeMood === undefined ? def.includeMood : Boolean(src.includeMood),
@@ -176,6 +209,8 @@ export function defPrintable(lang = 'ar') {
     priorities: [],
     blocks: [],
     habits: [],
+    overflow: { priorities: 0, blocks: 0, habits: 0 },
+    syncedForDate: '',
     notesHint: isAr
       ? 'أفكار سريعة، تذكيرات، أو أشياء تودّين الاحتفاظ بها…'
       : 'Quick thoughts, reminders, or gentle notes to keep…',
@@ -188,18 +223,22 @@ export function defPrintable(lang = 'ar') {
   };
 }
 
-export function syncPrintableFromState(state, _weather, todayK, lang = 'ar') {
+export function syncPrintableFromState(state, _weather, todayK, lang = 'ar', options = {}) {
   const safeLang = lang === 'en' ? 'en' : 'ar';
   const base = clonePrintable(state?.printable || defPrintable(safeLang), safeLang);
+  const keepManual = Boolean(options && options.keepManual === true);
+  const ruleProj = options && options.ruleProjections && typeof options.ruleProjections === 'object'
+    ? options.ruleProjections
+    : null;
   const day = todayK && state?.days && typeof state.days === 'object' ? (state.days[todayK] || {}) : {};
   const goals = Array.isArray(day.goals) ? day.goals : [];
 
-  // Top 3 goals -> priorities (prefer incomplete first, then keep order; cap <= 5)
+  // Top 3 goals -> priorities (prefer incomplete first, then keep order; track overflow)
   const orderedGoals = [
     ...goals.filter(g => g && !g.done),
     ...goals.filter(g => g && g.done)
   ];
-  const priorities = [];
+  const allPriorities = [];
   const seenPriorities = new Set();
   for (const g of orderedGoals) {
     const text = safeStr(g?.t ?? g?.text ?? g?.title ?? '', 90);
@@ -207,11 +246,30 @@ export function syncPrintableFromState(state, _weather, todayK, lang = 'ar') {
     const key = safeKeyNorm(text);
     if (seenPriorities.has(key)) continue;
     seenPriorities.add(key);
-    priorities.push({ text, done: Boolean(g.done) });
-    if (priorities.length >= 3) break;
+    allPriorities.push({ text, done: Boolean(g.done), source: 'derived' });
   }
+  if (Array.isArray(ruleProj?.priorities)) {
+    for (const rp of ruleProj.priorities) {
+      const norm = normalizeCheckItem(rp, 90);
+      if (!norm) continue;
+      const key = safeKeyNorm(norm.text);
+      if (seenPriorities.has(key)) continue;
+      seenPriorities.add(key);
+      allPriorities.push({ text: norm.text, done: false, source: 'rule' });
+    }
+  }
+  if (keepManual) {
+    for (const mp of base.priorities) {
+      if (mp.source !== 'manual') continue;
+      const key = safeKeyNorm(mp.text);
+      if (seenPriorities.has(key)) continue;
+      seenPriorities.add(key);
+      allPriorities.push({ text: mp.text, done: false, source: 'manual' });
+    }
+  }
+  const priorities = allPriorities.slice(0, 3);
 
-  // Timed goals & appointments -> blocks (sorted chronologically, cap <= 12)
+  // Timed goals & appointments -> blocks (sorted chronologically, cap <= 12, track overflow)
   const rawBlocks = [];
   const dayAppts = Array.isArray(day.appointments) ? day.appointments : [];
   const rootAppts = Array.isArray(state?.appointments)
@@ -224,7 +282,7 @@ export function syncPrintableFromState(state, _weather, todayK, lang = 'ar') {
     const time = normalizeTime(appt.start ?? appt.time ?? '');
     const end = normalizeTime(appt.end ?? '');
     if (!text && !time) continue;
-    rawBlocks.push({ time, end, text, kind: 'appt', done: Boolean(appt.done) });
+    rawBlocks.push({ time, end, text, kind: 'appt', done: Boolean(appt.done), source: 'derived' });
   }
 
   for (const g of goals) {
@@ -238,22 +296,37 @@ export function syncPrintableFromState(state, _weather, todayK, lang = 'ar') {
       end: normalizeTime(g.end ?? ''),
       text,
       kind: 'goal',
-      done: Boolean(g.done)
+      done: Boolean(g.done),
+      source: 'derived'
     });
+  }
+
+  if (Array.isArray(ruleProj?.blocks)) {
+    for (const rb of ruleProj.blocks) {
+      const norm = normalizeBlockItem(rb);
+      if (!norm) continue;
+      rawBlocks.push({ ...norm, done: false, source: 'rule' });
+    }
+  }
+  if (keepManual) {
+    for (const mb of base.blocks) {
+      if (mb.source !== 'manual') continue;
+      rawBlocks.push({ ...mb, done: false, source: 'manual' });
+    }
   }
 
   rawBlocks.sort((a, b) => timeSortValue(a.time) - timeSortValue(b.time));
   const seenBlocks = new Set();
-  const blocks = [];
+  const allBlocks = [];
   for (const b of rawBlocks) {
     const key = `${b.time}|${safeKeyNorm(b.text)}`;
     if (seenBlocks.has(key)) continue;
     seenBlocks.add(key);
-    blocks.push(b);
-    if (blocks.length >= MAX_BLOCKS) break;
+    allBlocks.push(b);
   }
+  const blocks = allBlocks.slice(0, MAX_BLOCKS);
 
-  // Recurring / top habits -> habits (cap <= 6)
+  // Recurring rule projections -> habits (cap <= 6, track overflow)
   const goalDoneByRid = new Map();
   const goalDoneByName = new Map();
   for (const g of goals) {
@@ -263,12 +336,13 @@ export function syncPrintableFromState(state, _weather, todayK, lang = 'ar') {
     if (nameKey) goalDoneByName.set(nameKey, Boolean(g.done));
   }
 
-  const repeatSources = Array.isArray(state?.repeats) && state.repeats.length
+  const hasRepeats = Array.isArray(state?.repeats) && state.repeats.length > 0;
+  const repeatSources = hasRepeats
     ? state.repeats
     : goals.filter(g => g && g.rep);
 
   const seenHabits = new Set();
-  const habits = [];
+  const allHabits = [];
   for (const r of repeatSources) {
     if (!r || typeof r !== 'object') continue;
     const text = safeStr(r.t ?? r.text ?? r.title ?? '', 70);
@@ -279,15 +353,41 @@ export function syncPrintableFromState(state, _weather, todayK, lang = 'ar') {
     const done = (r.id && goalDoneByRid.has(String(r.id)))
       ? goalDoneByRid.get(String(r.id))
       : Boolean(goalDoneByName.get(key));
-    habits.push({ text, done });
-    if (habits.length >= MAX_HABITS) break;
+    allHabits.push({ text, done, source: hasRepeats ? 'rule' : 'derived' });
   }
+  if (Array.isArray(ruleProj?.habits)) {
+    for (const rh of ruleProj.habits) {
+      const norm = normalizeCheckItem(rh, 70);
+      if (!norm) continue;
+      const key = safeKeyNorm(norm.text);
+      if (seenHabits.has(key)) continue;
+      seenHabits.add(key);
+      allHabits.push({ text: norm.text, done: false, source: 'rule' });
+    }
+  }
+  if (keepManual) {
+    for (const mh of base.habits) {
+      if (mh.source !== 'manual') continue;
+      const key = safeKeyNorm(mh.text);
+      if (seenHabits.has(key)) continue;
+      seenHabits.add(key);
+      allHabits.push({ text: mh.text, done: false, source: 'manual' });
+    }
+  }
+  const habits = allHabits.slice(0, MAX_HABITS);
 
+  // BD-35: Never bleed yesterday's completed/manual blocks into an empty or new day.
   return {
     ...base,
-    priorities: priorities.length ? priorities : base.priorities.slice(0, MAX_PRIORITIES),
-    blocks: blocks.length ? blocks : base.blocks.slice(0, MAX_BLOCKS),
-    habits: habits.length ? habits : base.habits.slice(0, MAX_HABITS),
+    priorities,
+    blocks,
+    habits,
+    overflow: {
+      priorities: Math.max(0, allPriorities.length - priorities.length),
+      blocks: Math.max(0, allBlocks.length - blocks.length),
+      habits: Math.max(0, allHabits.length - habits.length)
+    },
+    syncedForDate: typeof todayK === 'string' ? safeStr(todayK, 10) : '',
     updatedAt: Date.now()
   };
 }
@@ -314,22 +414,19 @@ export function applyPrintablePatch(printable, patch) {
   }
 
   if (has('priorities') && Array.isArray(patch.priorities)) {
-    next.priorities = patch.priorities
-      .map(x => normalizeCheckItem(x, 90))
-      .filter(Boolean)
-      .slice(0, MAX_PRIORITIES);
+    const full = patch.priorities.map(x => normalizeCheckItem(x, 90)).filter(Boolean);
+    next.priorities = full.slice(0, MAX_PRIORITIES);
+    next.overflow.priorities = Math.max(0, full.length - MAX_PRIORITIES);
   }
   if (has('blocks') && Array.isArray(patch.blocks)) {
-    next.blocks = patch.blocks
-      .map(normalizeBlockItem)
-      .filter(Boolean)
-      .slice(0, MAX_BLOCKS);
+    const full = patch.blocks.map(normalizeBlockItem).filter(Boolean);
+    next.blocks = full.slice(0, MAX_BLOCKS);
+    next.overflow.blocks = Math.max(0, full.length - MAX_BLOCKS);
   }
   if (has('habits') && Array.isArray(patch.habits)) {
-    next.habits = patch.habits
-      .map(x => normalizeCheckItem(x, 70))
-      .filter(Boolean)
-      .slice(0, MAX_HABITS);
+    const full = patch.habits.map(x => normalizeCheckItem(x, 70)).filter(Boolean);
+    next.habits = full.slice(0, MAX_HABITS);
+    next.overflow.habits = Math.max(0, full.length - MAX_HABITS);
   }
 
   for (const flag of ['includeWater', 'includeMood', 'includeGratitude', 'includeWeather', 'includeCycle']) {
@@ -381,10 +478,30 @@ function buildScheduleRows(blocks, layout) {
   return rows.slice(0, MAX_BLOCKS);
 }
 
+function overflowBadgeHtml(count, isAr) {
+  const n = Math.floor(Number(count) || 0);
+  if (n <= 0) return '';
+  const text = isAr ? `+${n} أخرى` : `+${n} more`;
+  const aria = isAr
+    ? `${n} عناصر إضافية لم تتسع في الصفحة الواحدة`
+    : `${n} additional items did not fit on one page`;
+  return `<span class="a4-overflow-badge" role="note" aria-label="${esc(aria)}" style="display:inline-block;margin-inline-start:6px;padding:1px 6px;border-radius:999px;font-size:.72em;font-weight:700;background:var(--p-tint);color:var(--p-ink);border:1px solid var(--p-line);vertical-align:middle">${esc(text)}</span>`;
+}
+
 export function renderPrintableA4HTML(printable, ctx = {}) {
   const lang = ctx?.lang === 'en' ? 'en' : 'ar';
   const isAr = lang !== 'en';
   const p = clonePrintable(printable, lang);
+
+  // BD-35: If rendering for a different explicit dateKey than the synced snapshot,
+  // drop stale derived items so yesterday's completed/scheduled blocks never bleed in.
+  const ctxDateKey = typeof ctx?.dateKey === 'string' ? safeStr(ctx.dateKey, 10) : '';
+  if (ctxDateKey && p.syncedForDate && p.syncedForDate !== ctxDateKey) {
+    p.priorities = p.priorities.filter(item => item.source === 'rule');
+    p.blocks = p.blocks.filter(item => item.source === 'rule');
+    p.habits = p.habits.filter(item => item.source === 'rule');
+    p.overflow = { priorities: 0, blocks: 0, habits: 0 };
+  }
 
   const name = safeStr(ctx?.name || '', 60);
   const dateText = safeStr(ctx?.dateText || '', 80);
@@ -415,7 +532,7 @@ export function renderPrintableA4HTML(printable, ctx = {}) {
       mood: 'مزاجي اليوم',
       gratitude: 'امتنان صغير لليوم',
       cycle: 'الدورة والطاقة',
-      cycleDay: `يوم ${esc(cycle?.day ?? '')}`,
+      cycleDay: cycle?.day != null ? `يوم ${esc(cycle.day)}` : '',
       notes: 'مساحة الأفكار والملاحظات',
       moodNames: ['صعب', 'عادي', 'كويس', 'جميل', 'رائع']
     }
@@ -427,7 +544,7 @@ export function renderPrintableA4HTML(printable, ctx = {}) {
       mood: 'Today’s Mood',
       gratitude: 'Today’s Gratitude',
       cycle: 'Cycle & Energy',
-      cycleDay: `Day ${esc(cycle?.day ?? '')}`,
+      cycleDay: cycle?.day != null ? `Day ${esc(cycle.day)}` : '',
       notes: 'Brain Dump & Notes',
       moodNames: ['Hard', 'Okay', 'Good', 'Lovely', 'Amazing']
     };
@@ -484,8 +601,9 @@ export function renderPrintableA4HTML(printable, ctx = {}) {
     : '';
 
   const cycleNote = safeStr(cycle?.scheduleAdvice || cycle?.tip || '', 150);
+  const cyclePillText = [labels.cycleDay, cycle?.phaseLabel ? esc(cycle.phaseLabel) : ''].filter(Boolean).join(' · ');
   const cycleHtml = showCycle
-    ? `<section class="a4-card a4-cycle"><h3 class="a4-sec-title">${esc(labels.cycle)}</h3><div class="a4-cycle-meta"><span class="a4-cycle-pill">${labels.cycleDay}${cycle?.phaseLabel ? ` · ${esc(cycle.phaseLabel)}` : ''}</span></div>${cycleNote ? `<p class="a4-cycle-tip">${esc(cycleNote)}</p>` : ''}</section>`
+    ? `<section class="a4-card a4-cycle"><h3 class="a4-sec-title">${esc(labels.cycle)}</h3>${cyclePillText ? `<div class="a4-cycle-meta"><span class="a4-cycle-pill">${cyclePillText}</span></div>` : ''}${cycleNote ? `<p class="a4-cycle-tip">${esc(cycleNote)}</p>` : ''}</section>`
     : '';
 
   const notesLineCount = layout === 'minimal' ? 4 : (showCycle ? 4 : 5);
@@ -511,9 +629,9 @@ export function renderPrintableA4HTML(printable, ctx = {}) {
       </div>
     </header>`;
 
-  const prioritiesCard = `<section class="a4-card a4-priorities"><h3 class="a4-sec-title">${esc(labels.priorities)}</h3><ul class="a4-list">${prioRows.join('')}</ul></section>`;
-  const scheduleCard = `<section class="a4-card a4-schedule${compactSched ? ' is-compact' : ''}"><h3 class="a4-sec-title">${esc(labels.schedule)}</h3><div class="a4-slots">${schedHtml}</div></section>`;
-  const habitsCard = `<section class="a4-card a4-habits"><h3 class="a4-sec-title">${esc(labels.habits)}</h3><ul class="a4-list">${habitRows.join('')}</ul></section>`;
+  const prioritiesCard = `<section class="a4-card a4-priorities"><h3 class="a4-sec-title">${esc(labels.priorities)}${overflowBadgeHtml(p.overflow.priorities, isAr)}</h3><ul class="a4-list">${prioRows.join('')}</ul></section>`;
+  const scheduleCard = `<section class="a4-card a4-schedule${compactSched ? ' is-compact' : ''}"><h3 class="a4-sec-title">${esc(labels.schedule)}${overflowBadgeHtml(p.overflow.blocks, isAr)}</h3><div class="a4-slots">${schedHtml}</div></section>`;
+  const habitsCard = `<section class="a4-card a4-habits"><h3 class="a4-sec-title">${esc(labels.habits)}${overflowBadgeHtml(p.overflow.habits, isAr)}</h3><ul class="a4-list">${habitRows.join('')}</ul></section>`;
 
   const bodyHtml = layout === 'minimal'
     ? `<div class="a4-grid a4-minimal-stack">

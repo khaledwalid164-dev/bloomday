@@ -1,4 +1,4 @@
-// Zero-dependency Node.js v26+ local server for BloomDay v5.2 (HTTP + node:sqlite).
+// Zero-dependency Node.js v26+ local server for BloomDay v6.0 (HTTP + node:sqlite).
 // Mirrors the Cloudflare Worker /api/* contract identically AND supports optional
 // read-only DPAPI key loading + local background nudge scheduling when run as CLI.
 
@@ -9,7 +9,8 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-import workerEntry, { runDueNudges } from '../worker/src/index.mjs';
+import { createFaithHttpHandler, createFaithService } from './faith-api.mjs';
+import workerEntry, { runDueNudges, ensureExtendedSchema } from '../worker/src/index.mjs';
 import { listConfiguredAiProviders } from '../worker/src/ai-engine.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -35,7 +36,7 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8'
 };
 
-// Minimal D1-compatible wrapper over Node v26 built-in node:sqlite DatabaseSync
+// Minimal D1-compatible wrapper over Node v26 built-in node:sqlite DatabaseSync (with transactional batch)
 function createD1Adapter(sqliteDb) {
   return {
     prepare(sql) {
@@ -59,6 +60,20 @@ function createD1Adapter(sqliteDb) {
           return { success: true, meta: { changes: Number(info?.changes || 0) } };
         }
       };
+    },
+    async batch(statements) {
+      sqliteDb.exec('BEGIN IMMEDIATE');
+      const results = [];
+      try {
+        for (const st of statements) {
+          results.push(await st.run());
+        }
+        sqliteDb.exec('COMMIT');
+        return results;
+      } catch (err) {
+        try { sqliteDb.exec('ROLLBACK'); } catch { /* ignore */ }
+        throw err;
+      }
     }
   };
 }
@@ -107,7 +122,8 @@ function serveStatic(res, publicDir, pathname) {
   if (cleanPath === '/' || !cleanPath) cleanPath = '/index.html';
   const resolvedRoot = path.resolve(publicDir);
   const fullPath = path.resolve(resolvedRoot, '.' + cleanPath);
-  if (fullPath !== resolvedRoot && !fullPath.startsWith(resolvedRoot + path.sep)) {
+  if (/[\\:\x00]/.test(cleanPath) || cleanPath.split('/').includes('..') ||
+      (fullPath !== resolvedRoot && !fullPath.startsWith(resolvedRoot + path.sep))) {
     res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({ ok: false, error: 'Forbidden' }));
     return;
@@ -122,12 +138,20 @@ function serveStatic(res, publicDir, pathname) {
       return;
     }
   }
-  const data = fs.readFileSync(target);
+  // Resolve symlinks and Windows junctions before opening a public file.
+  const realTarget = fs.realpathSync(target);
+  if (!realTarget.startsWith(fs.realpathSync(resolvedRoot) + path.sep)) {
+    res.writeHead(403);
+    res.end();
+    return;
+  }
+  const data = fs.readFileSync(realTarget);
   const ext = path.extname(target).toLowerCase();
   res.writeHead(200, {
     'Content-Type': MIME[ext] || 'application/octet-stream',
     'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=300',
     'X-Content-Type-Options': 'nosniff',
+    ...(ext === '.html' ? { 'Permissions-Policy': 'camera=(), geolocation=()' } : {}),
     'Content-Length': data.length
   });
   res.end(data);
@@ -180,8 +204,22 @@ export async function createBloomDayServer({
     ]));
   }
 
+  const d1 = createD1Adapter(db);
+  await ensureExtendedSchema(d1);
+
+  const policyEnv = {};
+  for (const key of [
+    'BLOOM_LOCAL_ONLY', 'BLOOM_AI_CLOUD', 'BLOOM_BRIDGE_DISPATCH', 'BLOOM_SYNC_REMOTE',
+    'BLOOM_EXTERNAL_MEDIA', 'BLOOM_PUSH_REMOTE', 'BLOOM_ALLOW_BILLING', 'BLOOM_MAX_USD',
+    'BLOOM_AUDIENCE_AGE', 'BLOOM_DATA_CLASS', 'BLOOM_STRICT_ELIGIBILITY',
+    'BLOOM_DISTRIBUTION_MODE', 'BLOOM_GLOBAL_DAILY_AI_LIMIT', 'BLOOM_PUSH_GRACE_WINDOW_MIN',
+    'BLOOM_OPS_MAX_BYTES', 'CROSSREF_MAILTO'
+  ]) {
+    if (process.env[key] !== undefined) policyEnv[key] = process.env[key];
+  }
+
   const workerEnv = {
-    DB: createD1Adapter(db),
+    DB: d1,
     FREELLMAPI_URL: process.env.FREELLMAPI_URL || (loadVaultKeys ? 'http://127.0.0.1:3131/v1' : ''),
     FREELLMAPI_KEY: process.env.FREELLMAPI_KEY || vaultEnv.FREELLMAPI_UNIFIED_KEY || '',
     GEMINI_API_KEY: process.env.GEMINI_API_KEY || vaultEnv.GEMINI_API_KEY || '',
@@ -192,8 +230,9 @@ export async function createBloomDayServer({
     TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || vaultEnv.TELEGRAM_BOT_TOKEN || '',
     VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY || vaultEnv.VAPID_PUBLIC_KEY || '',
     VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY || vaultEnv.VAPID_PRIVATE_KEY || '',
-    VAPID_SUBJECT: process.env.VAPID_SUBJECT || vaultEnv.VAPID_SUBJECT || 'mailto:bloomday@khaled.app',
+    VAPID_SUBJECT: process.env.VAPID_SUBJECT || vaultEnv.VAPID_SUBJECT || 'mailto:khaledwalid164@gmail.com',
     BLOOMDAY_ADMIN_TOKEN: adminToken || vaultEnv.BLOOMDAY_ADMIN_TOKEN || '',
+    ...policyEnv,
     OTA_MANIFEST_JSON: (() => {
       try {
         const mf = path.join(publicDir, 'ota', 'manifest.json');
@@ -211,6 +250,11 @@ export async function createBloomDayServer({
     if (schedulerTimer.unref) schedulerTimer.unref();
   }
 
+  const faithService = createFaithService({
+    faithDbPath: envOverrides.BLOOMDAY_FAITH_DB,
+    englishDbPath: envOverrides.BLOOMDAY_ENGLISH_DB
+  });
+  const handleFaith = createFaithHttpHandler(faithService);
   const server = http.createServer(async (req, res) => {
     let urlObj;
     try { urlObj = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`); }
@@ -220,12 +264,14 @@ export async function createBloomDayServer({
       return;
     }
 
-    if (!urlObj.pathname.startsWith('/api/')) {
-      serveStatic(res, publicDir, urlObj.pathname);
-      return;
-    }
-
     try {
+      if (!urlObj.pathname.startsWith('/api/')) {
+        // URL parsing normalizes dot segments before we can reject them.
+        return serveStatic(res, publicDir, req.url.split(/[?#]/, 1)[0]);
+      }
+      if (urlObj.pathname.startsWith('/api/faith/')) {
+        return handleFaith(req, res, urlObj);
+      }
       const headers = new Headers();
       for (const [k, v] of Object.entries(req.headers)) {
         if (typeof v === 'string') headers.set(k, v);
@@ -257,6 +303,7 @@ export async function createBloomDayServer({
     }
   });
 
+  server.once('close', () => faithService.close());
   await new Promise(resolve => server.listen(port, host, resolve));
   const addr = server.address();
   const actualPort = typeof addr === 'object' && addr ? addr.port : port;
@@ -281,7 +328,7 @@ export async function createBloomDayServer({
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   createBloomDayServer({ loadVaultKeys: true, startScheduler: true }).then(({ url, aiProviders }) => {
-    console.log(`BloomDay v5.2 running at ${url} (providers: ${aiProviders.join(', ') || 'local-fallback'})`);
+    console.log(`BloomDay v6.0 running at ${url} (providers: ${aiProviders.join(', ') || 'local-fallback'})`);
   }).catch(err => {
     console.error('Failed to start BloomDay:', err);
     process.exit(1);

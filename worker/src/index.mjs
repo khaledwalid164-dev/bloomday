@@ -1,11 +1,13 @@
-// BloomDay v5.2 Cloudflare Worker + D1 + Cron backend ($0 free-tier friendly).
-// Public routes: /api/health, /api/weather, /api/geocode, /api/sync/push, /api/sync/pull,
+// BloomDay v6.0 Cloudflare Worker + D1 + Cron backend ($0 free-tier friendly).
+// Public routes: /api/health, /api/weather, /api/geocode,
+//   /api/sync/push, /api/sync/pull, /api/sync/ops, /api/sync/delete, /api/sync/delete-receipt/:id,
+//   /api/research/public,
 //   /api/ai, /api/transcribe, /api/tts, /api/study/analyze, /api/study/ask, /api/feedback,
 //   /api/profile/understanding, /api/profile/understanding/forget,
 //   /api/checkins/emotion, /api/push/vapid-public-key, /api/push/subscribe,
 //   /api/push/unsubscribe, /api/push/test
 // Owner-only fail-closed route: /api/admin/feedback-summary
-// Cron trigger (*/15 * * * *): dispatches due reminders & proactive check-ins.
+// Cron trigger (*/15 * * * *): fair cursor-paginated, atomically reserved nudge dispatch.
 
 import {
   classifyFeedback,
@@ -29,23 +31,338 @@ import {
   listConfiguredAiProviders,
   mergeUnderstandingProfile,
   normalizeTopic,
-  composeProactiveNudge,
   sanitizeUntrustedPromptText,
-  filterUnauthorizedCycleActions
+  filterUnauthorizedCycleActions,
+  createCircuitBreaker
 } from './ai-engine.mjs';
 import {
   sendWebPushNotification,
   sendTelegramNotification
 } from './webpush.mjs';
+import {
+  buildEligibilityReport,
+  parseStrictNumber,
+  resolvePolicyFlags
+} from './provider-registry.mjs';
+import { researchPublicPlanAZ } from './deep-research.mjs';
+import { createBridgeClient } from './bridge-contract.mjs';
 
 const MAX_SYNC_BYTES = 512 * 1024;
+const MAX_OPS_BATCH_BYTES = 64 * 1024;
+const MAX_OPS_PER_BATCH = 50;
+const MAX_REMINDERS = 500;
 const MAX_PROMPT_CHARS = 8 * 1024;
 const MAX_FEEDBACK_CHARS = 2 * 1024;
 const MAX_AUDIO_BYTES = 6 * 1024 * 1024;
 const MAX_STUDY_JSON_CHARS = 9 * 1024 * 1024;
+const MAX_STUDY_TEXT_INPUT_CHARS = 200_000;
 const DAILY_AI_LIMIT = 120;
+const DEFAULT_GLOBAL_DAILY_AI_LIMIT = 2000;
+const DEFAULT_PUSH_GRACE_WINDOW_MIN = 20;
+const DEFAULT_PUSH_PAGE_SIZE = 200;
+const DEFAULT_PUSH_MAX_SUBS_PER_TICK = 5000;
 const ALLOWED_FEEDBACK_SURFACES = new Set(['general', 'chat', 'study', 'print', 'weather', 'cycle', 'voice', 'timeline']);
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const EXTENDED_SCHEMA_DBS = new WeakSet();
+const SHARED_AI_CIRCUIT_BREAKER = createCircuitBreaker();
+const EXTENDED_SCHEMA_DDL = [
+  `CREATE TABLE IF NOT EXISTS applied_ops (sync_id_hash TEXT NOT NULL, op_id TEXT NOT NULL, batch_id TEXT NOT NULL DEFAULT '', revision INTEGER NOT NULL, receipt_json TEXT NOT NULL, applied_at INTEGER NOT NULL, PRIMARY KEY (sync_id_hash, op_id))`,
+  `CREATE TABLE IF NOT EXISTS sync_changes (sync_id_hash TEXT NOT NULL, revision INTEGER NOT NULL, op_id TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'state', body_json TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (sync_id_hash, revision, op_id))`,
+  `CREATE INDEX IF NOT EXISTS idx_sync_changes_rev ON sync_changes(sync_id_hash, revision)`,
+  `CREATE TABLE IF NOT EXISTS sync_payload_hashes (sync_id_hash TEXT NOT NULL, payload_sha256 TEXT NOT NULL, revision INTEGER NOT NULL, updated_at INTEGER NOT NULL, response_json TEXT NOT NULL, PRIMARY KEY (sync_id_hash, payload_sha256))`,
+  `CREATE TABLE IF NOT EXISTS sync_revocations (sync_id_hash TEXT PRIMARY KEY, revocation_epoch INTEGER NOT NULL DEFAULT 1, proof_hash TEXT NOT NULL DEFAULT '', deleted_at INTEGER NOT NULL, receipt_id TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS delete_receipts (receipt_id TEXT PRIMARY KEY, sync_id_hash TEXT NOT NULL, revocation_epoch INTEGER NOT NULL, status TEXT NOT NULL, tables_purged_json TEXT NOT NULL, deleted_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS sync_ownership (sync_id_hash TEXT PRIMARY KEY, ownership_proof_hash TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS ai_global_usage_daily (day_key TEXT PRIMARY KEY, req_count INTEGER NOT NULL DEFAULT 0, max_cost_usd REAL NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS push_dispatch_slots (due_slot_key TEXT PRIMARY KEY, subscription_id TEXT NOT NULL, sync_id_hash TEXT NOT NULL, nudge_key TEXT NOT NULL, scheduled_day TEXT NOT NULL, scheduled_min INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'reserved', reserved_at INTEGER NOT NULL, completed_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS push_scheduler_cursor (cursor_id TEXT PRIMARY KEY, last_updated_at INTEGER NOT NULL DEFAULT 0, last_sub_id TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS push_reminders_queue (sub_id TEXT NOT NULL, sync_id_hash TEXT NOT NULL, reminder_id TEXT NOT NULL, reminder_json TEXT NOT NULL, time_hhmm TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL, PRIMARY KEY (sub_id, reminder_id))`,
+  `CREATE INDEX IF NOT EXISTS idx_push_updated_id ON push_subscriptions(updated_at, id)`
+];
+
+/**
+ * Lazily ensure extended lab/worker tables exist without mutating legacy base migrations.
+ * Uses prepare(...).bind().run() so it works identically on D1, dev-server, services.mjs, and scheduler.mjs.
+ */
+export async function ensureExtendedSchema(db) {
+  if (!db || typeof db.prepare !== 'function' || EXTENDED_SCHEMA_DBS.has(db)) return;
+  for (const sql of EXTENDED_SCHEMA_DDL) {
+    try {
+      await db.prepare(sql).bind().run();
+    } catch {
+      // Ignore if a mocked single-table DB intentionally omits push_subscriptions (e.g. partial index)
+    }
+  }
+  EXTENDED_SCHEMA_DBS.add(db);
+}
+
+function getAffectedRows(runResult) {
+  if (!runResult || typeof runResult !== 'object') return 0;
+  if (typeof runResult?.meta?.changes === 'number') return runResult.meta.changes;
+  if (typeof runResult?.changes === 'number') return runResult.changes;
+  return 0;
+}
+
+function canonicalizeValue(val, depth = 0) {
+  if (val === null || typeof val !== 'object') return val;
+  if (depth >= 12) return Array.isArray(val) ? [] : {};
+  if (Array.isArray(val)) return val.map(v => canonicalizeValue(v, depth + 1));
+  const out = {};
+  for (const k of Object.keys(val).sort()) {
+    if (UNSAFE_KEYS.has(k)) continue;
+    out[k] = canonicalizeValue(val[k], depth + 1);
+  }
+  return out;
+}
+
+async function sha256Hex(input) {
+  const bytes = new TextEncoder().encode(String(input || ''));
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function isPlainObject(val) {
+  return Boolean(val) && typeof val === 'object' && !Array.isArray(val) && !(val instanceof Date);
+}
+
+function canonicalKey(val) {
+  return JSON.stringify(canonicalizeValue(val));
+}
+
+function mergePlainSymmetric(objA, objB, depth = 0) {
+  if (!isPlainObject(objA) || !isPlainObject(objB) || depth >= 12) {
+    return canonicalKey(objA) >= canonicalKey(objB) ? objA : objB;
+  }
+  const keys = [...new Set([...Object.keys(objA), ...Object.keys(objB)])].sort();
+  const out = {};
+  for (const k of keys) {
+    if (UNSAFE_KEYS.has(k)) continue;
+    const hasA = Object.prototype.hasOwnProperty.call(objA, k);
+    const hasB = Object.prototype.hasOwnProperty.call(objB, k);
+    if (!hasA) { out[k] = objB[k]; continue; }
+    if (!hasB) { out[k] = objA[k]; continue; }
+    const va = objA[k];
+    const vb = objB[k];
+    if (k === 'updatedAt' || k === 'editedAt' || k === 'ts') {
+      const na = Number(va);
+      const nb = Number(vb);
+      if (Number.isFinite(na) && Number.isFinite(nb)) {
+        out[k] = Math.max(na, nb);
+        continue;
+      }
+    }
+    if (k === 'created') {
+      const candidates = [va, vb].filter(Boolean).map(String).sort();
+      if (candidates.length) {
+        out[k] = candidates[0];
+        continue;
+      }
+    }
+    if (k === 'done' || k === 'completed' || k === 'redacted') {
+      out[k] = Boolean(va) || Boolean(vb);
+      continue;
+    }
+    if (k === 'conflictVariants') {
+      const mergedVariants = [
+        ...(Array.isArray(va) ? va : []),
+        ...(Array.isArray(vb) ? vb : [])
+      ].map(String);
+      out[k] = [...new Set(mergedVariants)].sort();
+      continue;
+    }
+    if (isPlainObject(va) && isPlainObject(vb)) {
+      if (typeof va.updatedAt === 'number' || typeof vb.updatedAt === 'number') {
+        const ta = Number(va.updatedAt || 0);
+        const tb = Number(vb.updatedAt || 0);
+        if (ta !== tb) {
+          out[k] = ta > tb ? va : vb;
+          continue;
+        }
+      }
+      out[k] = mergePlainSymmetric(va, vb, depth + 1);
+      continue;
+    }
+    out[k] = canonicalKey(va) >= canonicalKey(vb) ? va : vb;
+  }
+  return out;
+}
+
+function mergeItemsSymmetric(itemA, itemB, conflicts = [], pathLabel = '', id = '') {
+  const ca = canonicalKey(itemA);
+  const cb = canonicalKey(itemB);
+  const [first, second] = ca <= cb ? [itemA, itemB] : [itemB, itemA];
+  const tsA = Math.max(Number(first?.editedAt || 0), Number(first?.updatedAt || 0), Number(first?.at || 0), Number(first?.ts || 0));
+  const tsB = Math.max(Number(second?.editedAt || 0), Number(second?.updatedAt || 0), Number(second?.at || 0), Number(second?.ts || 0));
+
+  let merged;
+  if (tsA !== tsB) {
+    const winner = tsA > tsB ? first : second;
+    const loser = tsA > tsB ? second : first;
+    merged = { ...loser, ...winner };
+    if ('done' in first || 'done' in second) merged.done = Boolean(first?.done) || Boolean(second?.done);
+    if ('completed' in first || 'completed' in second) merged.completed = Boolean(first?.completed) || Boolean(second?.completed);
+    if ('redacted' in first || 'redacted' in second) merged.redacted = Boolean(first?.redacted) || Boolean(second?.redacted);
+  } else {
+    merged = mergePlainSymmetric(first, second);
+  }
+
+  const firstText = String(first?.t ?? first?.title ?? first?.text ?? '');
+  const secondText = String(second?.t ?? second?.title ?? second?.text ?? '');
+  if (firstText && secondText && firstText !== secondText) {
+    conflicts.push({ entity: pathLabel, id, existing: first, incoming: second });
+    const variants = [
+      ...(Array.isArray(first?.conflictVariants) ? first.conflictVariants : [firstText]),
+      ...(Array.isArray(second?.conflictVariants) ? second.conflictVariants : [secondText])
+    ].map(String);
+    merged.conflictVariants = [...new Set(variants)].sort();
+  }
+  return merged;
+}
+
+export function mergeArrayById(existingArr = [], incomingArr = [], conflicts = [], pathLabel = '', deletedIds = null) {
+  const deletedSet = deletedIds instanceof Set
+    ? deletedIds
+    : (Array.isArray(deletedIds) ? new Set(deletedIds.map(String)) : null);
+  const map = new Map();
+  const push = (item) => {
+    if (item == null) return;
+    if (typeof item !== 'object') {
+      const k = `prim:${String(item)}`;
+      if (!map.has(k)) map.set(k, item);
+      return;
+    }
+    const id = item.id != null ? String(item.id) : null;
+    if (!id) {
+      const k = `obj:${canonicalKey(item)}`;
+      if (!map.has(k)) map.set(k, item);
+      return;
+    }
+    if (deletedSet && deletedSet.has(id)) return;
+    const key = `id:${id}`;
+    if (!map.has(key)) {
+      map.set(key, item);
+    } else {
+      map.set(key, mergeItemsSymmetric(map.get(key), item, conflicts, pathLabel, id));
+    }
+  };
+  for (const x of (Array.isArray(existingArr) ? existingArr : [])) push(x);
+  for (const x of (Array.isArray(incomingArr) ? incomingArr : [])) push(x);
+  return [...map.keys()].sort().map(k => map.get(k));
+}
+
+const SYNC_TOMBSTONE_FIELDS = [
+  'deletedGoalIds',
+  'deletedChatIds',
+  'deletedMemoryIds',
+  'deletedApptIds',
+  'deletedNotebookIds',
+  'deletedReminderIds',
+  'forgottenTopics'
+];
+
+export function mergeStatesNonDestructive(existingState, incomingState) {
+  const base = existingState && typeof existingState === 'object' ? stripUnsafeKeys(existingState) : {};
+  const inc = incomingState && typeof incomingState === 'object' ? stripUnsafeKeys(incomingState) : {};
+  const conflicts = [];
+  const merged = mergePlainSymmetric(base, inc);
+
+  for (const setField of SYNC_TOMBSTONE_FIELDS) {
+    if (Array.isArray(base[setField]) || Array.isArray(inc[setField])) {
+      merged[setField] = [...new Set([
+        ...(Array.isArray(base[setField]) ? base[setField] : []),
+        ...(Array.isArray(inc[setField]) ? inc[setField] : [])
+      ].map(String))].sort();
+    }
+  }
+
+  const deletedGoalSet = new Set(Array.isArray(merged.deletedGoalIds) ? merged.deletedGoalIds : []);
+  const deletedApptSet = new Set(Array.isArray(merged.deletedApptIds) ? merged.deletedApptIds : []);
+  const deletedChatSet = new Set(Array.isArray(merged.deletedChatIds) ? merged.deletedChatIds : []);
+  const deletedMemorySet = new Set(Array.isArray(merged.deletedMemoryIds) ? merged.deletedMemoryIds : []);
+  const deletedNotebookSet = new Set(Array.isArray(merged.deletedNotebookIds) ? merged.deletedNotebookIds : []);
+  const deletedReminderSet = new Set(Array.isArray(merged.deletedReminderIds) ? merged.deletedReminderIds : []);
+
+  const baseDays = base.days && typeof base.days === 'object' ? base.days : {};
+  const incDays = inc.days && typeof inc.days === 'object' ? inc.days : {};
+  const allDayKeys = [...new Set([...Object.keys(baseDays), ...Object.keys(incDays)])].sort();
+  if (allDayKeys.length > 0) {
+    const daysOut = {};
+    for (const dk of allDayKeys) {
+      const bd = isPlainObject(baseDays[dk]) ? baseDays[dk] : null;
+      const id = isPlainObject(incDays[dk]) ? incDays[dk] : null;
+      if (!bd && !id) continue;
+      const dayMerged = bd && id ? mergePlainSymmetric(bd, id) : { ...(bd || id) };
+      dayMerged.goals = mergeArrayById(bd?.goals, id?.goals, conflicts, `days.${dk}.goals`, deletedGoalSet);
+      if (Array.isArray(bd?.appointments) || Array.isArray(id?.appointments)) {
+        dayMerged.appointments = mergeArrayById(bd?.appointments, id?.appointments, conflicts, `days.${dk}.appointments`, deletedApptSet);
+      }
+      daysOut[dk] = dayMerged;
+    }
+    merged.days = daysOut;
+  }
+
+  const arrayFieldTombstones = {
+    aiMemories: deletedMemorySet,
+    aiChat: deletedChatSet,
+    reminders: deletedReminderSet,
+    studyNotebooks: deletedNotebookSet,
+    notebooks: deletedNotebookSet
+  };
+  for (const [arrField, tombSet] of Object.entries(arrayFieldTombstones)) {
+    if (Array.isArray(base[arrField]) || Array.isArray(inc[arrField])) {
+      merged[arrField] = mergeArrayById(base[arrField], inc[arrField], conflicts, arrField, tombSet);
+    }
+  }
+  return { merged, conflicts };
+}
+
+async function getRevocationRecord(db, hash) {
+  try {
+    return await db.prepare('SELECT revocation_epoch, deleted_at, receipt_id FROM sync_revocations WHERE sync_id_hash = ?').bind(hash).first();
+  } catch {
+    return null;
+  }
+}
+
+async function getChangesSince(db, hash, sinceRev) {
+  try {
+    const res = await db.prepare(
+      'SELECT revision, op_id, kind, body_json, created_at FROM sync_changes WHERE sync_id_hash = ? AND revision > ? ORDER BY revision ASC LIMIT 100'
+    ).bind(hash, Math.max(0, Number(sinceRev) || 0)).all();
+    return (res?.results || []).map(r => ({
+      revision: Number(r.revision || 0),
+      opId: r.op_id || '',
+      kind: r.kind || 'state',
+      body: parseJsonSafe(r.body_json, null),
+      createdAt: Number(r.created_at || 0)
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function syncRemindersQueueForUser(db, hash, reminders, nowMs) {
+  if (!Array.isArray(reminders)) return;
+  const subsRes = await db.prepare('SELECT id FROM push_subscriptions WHERE sync_id_hash = ?').bind(hash).all();
+  const subs = subsRes?.results || [];
+  for (const s of subs) {
+    await db.prepare('DELETE FROM push_reminders_queue WHERE sub_id = ?').bind(s.id).run();
+    for (let i = 0; i < reminders.length; i++) {
+      const rem = reminders[i];
+      if (!rem || typeof rem !== 'object') continue;
+      const rid = String(rem.id || `rem_${i}`).slice(0, 80);
+      await db.prepare(
+        `INSERT INTO push_reminders_queue (sub_id, sync_id_hash, reminder_id, reminder_json, time_hhmm, enabled, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(sub_id, reminder_id) DO UPDATE SET
+           reminder_json = excluded.reminder_json,
+           time_hhmm = excluded.time_hhmm,
+           enabled = excluded.enabled,
+           updated_at = excluded.updated_at`
+      ).bind(s.id, hash, rid, JSON.stringify(rem), String(rem.time || '').slice(0, 5), rem.enabled ? 1 : 0, nowMs).run();
+    }
+  }
+}
 
 export function stripUnsafeKeys(val, depth = 0) {
   if (val === null || typeof val !== 'object') return val;
@@ -72,7 +389,8 @@ function apiSecurityHeaders() {
   return {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
-    'X-Frame-Options': 'DENY'
+    'X-Frame-Options': 'DENY',
+    'Permissions-Policy': 'camera=(), geolocation=()'
   };
 }
 
@@ -100,17 +418,43 @@ async function fetchJsonWithTimeout(url, timeoutMs = 9000) {
   }
 }
 
-async function handleWeather(url) {
+function roundCoord1(n) {
+  const r = Number(Number(n).toFixed(1));
+  return Object.is(r, -0) ? 0 : r;
+}
+
+function checkExternalMediaPolicy(env = {}) {
+  const policyFlags = resolvePolicyFlags(env);
+  if (policyFlags.BLOOM_LOCAL_ONLY || !policyFlags.BLOOM_EXTERNAL_MEDIA) {
+    return json({
+      ok: false,
+      blocked: true,
+      error: policyFlags.BLOOM_LOCAL_ONLY
+        ? 'External weather/geocoding blocked in local-only mode'
+        : 'External media/weather disabled by policy',
+      localOnly: policyFlags.BLOOM_LOCAL_ONLY,
+      externalMedia: policyFlags.BLOOM_EXTERNAL_MEDIA
+    }, 403);
+  }
+  return null;
+}
+
+async function handleWeather(url, env = {}) {
+  const blockedRes = checkExternalMediaPolicy(env);
+  if (blockedRes) return blockedRes;
+
   const rawLat = url.searchParams.get('lat');
   const rawLon = url.searchParams.get('lon');
   if (rawLat === null || rawLon === null || rawLat.trim() === '' || rawLon.trim() === '') {
     return json({ ok: false, error: 'Missing lat/lon coordinates' }, 400);
   }
-  const safeLat = Number(rawLat);
-  const safeLon = Number(rawLon);
-  if (!Number.isFinite(safeLat) || !Number.isFinite(safeLon) || safeLat < -90 || safeLat > 90 || safeLon < -180 || safeLon > 180) {
+  const latNum = Number(rawLat);
+  const lonNum = Number(rawLon);
+  if (!Number.isFinite(latNum) || !Number.isFinite(lonNum) || latNum < -90 || latNum > 90 || lonNum < -180 || lonNum > 180) {
     return json({ ok: false, error: 'Invalid lat/lon coordinates' }, 400);
   }
+  const safeLat = roundCoord1(latNum);
+  const safeLon = roundCoord1(lonNum);
   const reqTz = String(url.searchParams.get('tz') || 'auto').trim();
   const apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(safeLat)}&longitude=${encodeURIComponent(safeLon)}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`;
   try {
@@ -157,7 +501,10 @@ async function handleWeather(url) {
   }
 }
 
-async function handleGeocode(url) {
+async function handleGeocode(url, env = {}) {
+  const blockedRes = checkExternalMediaPolicy(env);
+  if (blockedRes) return blockedRes;
+
   const q = String(url.searchParams.get('q') || '').trim();
   if (q.length < 2) {
     return json({ ok: false, error: 'Query must be at least 2 characters' }, 400);
@@ -172,14 +519,18 @@ async function handleGeocode(url) {
       const filtered = list.filter(c => String(c.country_code || '').toUpperCase() === cc);
       if (filtered.length) list = filtered;
     }
-    const results = list.slice(0, 10).map(c => ({
-      name: c.name || q,
-      admin1: c.admin1 || '',
-      countryCode: String(c.country_code || cc || '').toUpperCase(),
-      lat: Number(c.latitude),
-      lon: Number(c.longitude),
-      tz: c.timezone || 'UTC'
-    }));
+    const results = list.slice(0, 10).map(c => {
+      const latNum = Number(c.latitude);
+      const lonNum = Number(c.longitude);
+      return {
+        name: c.name || q,
+        admin1: c.admin1 || '',
+        countryCode: String(c.country_code || cc || '').toUpperCase(),
+        lat: Number.isFinite(latNum) ? roundCoord1(latNum) : null,
+        lon: Number.isFinite(lonNum) ? roundCoord1(lonNum) : null,
+        tz: c.timezone || 'UTC'
+      };
+    });
     return json({ ok: true, results }, 200, { 'Cache-Control': 'public, max-age=3600' });
   } catch {
     return json({ ok: false, error: 'Geocoding upstream unavailable' }, 502);
@@ -301,10 +652,16 @@ async function upsertUnderstanding(db, hash, u) {
 }
 
 async function handleSyncPush(request, env) {
+  await ensureExtendedSchema(env.DB);
   let raw = '';
   try { raw = await request.text(); } catch { return json({ ok: false, error: 'Bad body' }, 400); }
   if (new TextEncoder().encode(raw).byteLength > MAX_SYNC_BYTES) {
-    return json({ ok: false, error: 'Payload too large (max 512 KB)' }, 413);
+    return json({
+      ok: false,
+      error: 'Payload too large (max 512 KB)',
+      maxBatchBytes: MAX_SYNC_BYTES,
+      suggestedChunkOps: 25
+    }, 413);
   }
   let body;
   try { body = JSON.parse(raw); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
@@ -313,9 +670,45 @@ async function handleSyncPush(request, env) {
   const state = body?.state;
   if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
   if (!state || typeof state !== 'object') return json({ ok: false, error: 'State object required' }, 400);
+  if (Array.isArray(state.reminders) && state.reminders.length > MAX_REMINDERS) {
+    return json({ ok: false, error: `Reminders exceed limit (${MAX_REMINDERS})`, maxReminders: MAX_REMINDERS, received: state.reminders.length }, 400);
+  }
 
   const hash = await hashSyncId(syncId);
+  const revoked = await getRevocationRecord(env.DB, hash);
+  if (revoked) {
+    return json({
+      ok: false,
+      error: 'Profile permanently deleted',
+      revoked: true,
+      revocationEpoch: Number(revoked.revocation_epoch || 1)
+    }, 410);
+  }
+
+  // Register optional decoupled ownership proof (never plaintext, never equal to syncId!)
+  const ownershipProof = typeof body?.ownershipProof === 'string' ? body.ownershipProof.trim() : '';
+  if (ownershipProof) {
+    if (ownershipProof.length < 8 || ownershipProof.toUpperCase() === syncId.toUpperCase()) {
+      return json({ ok: false, error: 'ownershipProof must be >= 8 chars and distinct from syncId' }, 400);
+    }
+    const proofHash = await sha256Hex(`proof:${ownershipProof}`);
+    const nowTs = Date.now();
+    await env.DB.prepare(
+      `INSERT INTO sync_ownership (sync_id_hash, ownership_proof_hash, created_at, updated_at)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(sync_id_hash) DO UPDATE SET ownership_proof_hash = excluded.ownership_proof_hash, updated_at = excluded.updated_at`
+    ).bind(hash, proofHash, nowTs, nowTs).run();
+  }
+
   const incomingUpdatedAt = Number(state.updatedAt || Date.now());
+  const batchId = String(body?.batchId || crypto.randomUUID()).slice(0, 80);
+  const opId = String(body?.opId || `push:${batchId}`).slice(0, 120);
+  const hasExpectedRev = body?.expectedRevision !== undefined && body?.expectedRevision !== null;
+  const expectedRevision = hasExpectedRev ? Number(body.expectedRevision) : undefined;
+  if (hasExpectedRev && (!Number.isInteger(expectedRevision) || expectedRevision < 0)) {
+    return json({ ok: false, error: 'expectedRevision must be a non-negative integer' }, 400);
+  }
+
   const { syncId: _omitSyncId, ...rawStateForDb } = state;
   const stateForDb = stripUnsafeKeys(Array.isArray(rawStateForDb.studyNotebooks)
     ? {
@@ -333,22 +726,79 @@ async function handleSyncPush(request, env) {
       })
     }
     : rawStateForDb);
-  const payloadJson = JSON.stringify(stateForDb);
-  const lang = String(state.lang || 'ar').slice(0, 8);
-  const countryCode = String(state.profile?.countryCode || '').slice(0, 8);
-  const city = String(state.profile?.city || '').slice(0, 80);
-  const cityDisplay = String(state.profile?.cityDisplay || state.profile?.city || '').slice(0, 80);
-  const tz = String(state.profile?.tz || 'UTC').slice(0, 60);
+
+  const canonicalPayload = JSON.stringify(canonicalizeValue(stateForDb));
+  const payloadSha256 = await sha256Hex(canonicalPayload);
 
   const existing = await env.DB.prepare(
-    'SELECT revision, updated_at FROM user_states WHERE sync_id_hash = ?'
+    'SELECT revision, updated_at, payload_json FROM user_states WHERE sync_id_hash = ?'
   ).bind(hash).first();
+  const currentRev = existing ? Number(existing.revision || 1) : 0;
 
-  if (existing && incomingUpdatedAt < Number(existing.updated_at || 0)) {
-    return json({ ok: true, ignored: true, revision: Number(existing.revision || 1), updatedAt: Number(existing.updated_at) });
+  // X06: Identical replay of the current revision MUST NOT increment revision.
+  const dupRow = await env.DB.prepare(
+    'SELECT revision, updated_at, response_json FROM sync_payload_hashes WHERE sync_id_hash = ? AND payload_sha256 = ?'
+  ).bind(hash, payloadSha256).first();
+  if (dupRow && Number(dupRow.revision || 0) === currentRev && (!hasExpectedRev || expectedRevision === currentRev)) {
+    const rev = Number(dupRow.revision || 1);
+    return json({
+      ok: true,
+      deduplicated: true,
+      batchId,
+      appliedOpIds: [opId],
+      revision: rev,
+      serverRevision: rev,
+      syncState: 'synced',
+      updatedAt: Number(dupRow.updated_at || incomingUpdatedAt)
+    });
   }
 
-  const nextRev = existing ? Number(existing.revision || 1) + 1 : 1;
+  // BD-04: Optimistic concurrency check -> 409 Conflict with changesSince.
+  if (hasExpectedRev && expectedRevision !== currentRev) {
+    const changesSince = await getChangesSince(env.DB, hash, expectedRevision);
+    return json({
+      ok: false,
+      conflict: true,
+      error: 'Revision conflict',
+      expectedRevision,
+      serverRevision: currentRev,
+      conflicts: [{ reason: 'expected_revision_mismatch', expectedRevision, serverRevision: currentRev }],
+      changesSince
+    }, 409);
+  }
+
+  if (existing && !hasExpectedRev && incomingUpdatedAt < Number(existing.updated_at || 0)) {
+    return json({
+      ok: true,
+      ignored: true,
+      revision: currentRev,
+      serverRevision: currentRev,
+      syncState: 'stale_ignored',
+      updatedAt: Number(existing.updated_at)
+    });
+  }
+
+  let finalState = stateForDb;
+  let merged = false;
+  let conflicts = [];
+  if (existing && incomingUpdatedAt === Number(existing.updated_at || 0)) {
+    // X04 / BD-04: Equal-clock write must merge non-destructively instead of overwriting existing days!
+    const existingState = parseJsonSafe(existing.payload_json, {});
+    const mergedRes = mergeStatesNonDestructive(existingState, stateForDb);
+    finalState = mergedRes.merged;
+    conflicts = mergedRes.conflicts;
+    merged = true;
+  }
+
+  const payloadJson = JSON.stringify(finalState);
+  const lang = String(finalState.lang || 'ar').slice(0, 8);
+  const countryCode = String(finalState.profile?.countryCode || '').slice(0, 8);
+  const city = String(finalState.profile?.city || '').slice(0, 80);
+  const cityDisplay = String(finalState.profile?.cityDisplay || finalState.profile?.city || '').slice(0, 80);
+  const tz = String(finalState.profile?.tz || 'UTC').slice(0, 60);
+
+  const nextRev = existing ? currentRev + 1 : 1;
+  const nowMs = Date.now();
   await env.DB.prepare(
     `INSERT INTO user_states (sync_id_hash, revision, updated_at, payload_json, lang, country_code, city)
      VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -361,50 +811,312 @@ async function handleSyncPush(request, env) {
        city = excluded.city`
   ).bind(hash, nextRev, incomingUpdatedAt, payloadJson, lang, countryCode, city).run();
 
-  // Keep user_understanding & push_subscriptions synced cleanly
+  const ack = {
+    ok: true,
+    batchId,
+    appliedOpIds: [opId],
+    revision: nextRev,
+    serverRevision: nextRev,
+    syncState: 'synced',
+    updatedAt: incomingUpdatedAt,
+    ...(merged ? { merged: true, conflictsCount: conflicts.length } : {})
+  };
+
+  await env.DB.prepare(
+    `INSERT OR REPLACE INTO sync_payload_hashes (sync_id_hash, payload_sha256, revision, updated_at, response_json)
+     VALUES (?, ?, ?, ?, ?)`
+  ).bind(hash, payloadSha256, nextRev, incomingUpdatedAt, JSON.stringify(ack)).run();
+
+  await env.DB.prepare(
+    `INSERT OR IGNORE INTO sync_changes (sync_id_hash, revision, op_id, kind, body_json, created_at)
+     VALUES (?, ?, ?, 'state', ?, ?)`
+  ).bind(hash, nextRev, opId, payloadJson, nowMs).run();
+
+  // Keep user_understanding & push_subscriptions synced cleanly (X20: NO silent slice(0, 20)!)
   try {
     const curU = await env.DB.prepare(
       'SELECT * FROM user_understanding WHERE sync_id_hash = ?'
     ).bind(hash).first();
-    const mergedU = mergeUnderstandingProfile(curU, { state });
+    const mergedU = mergeUnderstandingProfile(curU, { state: finalState });
     await upsertUnderstanding(env.DB, hash, mergedU);
 
-    if (Array.isArray(state.reminders) || state.pushSettings) {
-      const ps = state.pushSettings && typeof state.pushSettings === 'object' ? state.pushSettings : null;
+    if (Array.isArray(finalState.reminders) || finalState.pushSettings) {
+      const ps = finalState.pushSettings && typeof finalState.pushSettings === 'object' ? finalState.pushSettings : null;
       if (ps) {
         const proVal = ps.proactiveEnabled === false ? 0 : 1;
         const qs = String(ps.quietStart || '23:00').slice(0, 5);
         const qe = String(ps.quietEnd || '07:30').slice(0, 5);
-        if (Array.isArray(state.reminders)) {
+        if (Array.isArray(finalState.reminders)) {
           await env.DB.prepare(
             `UPDATE push_subscriptions
              SET tz = ?, lang = ?, city = ?, reminders_json = ?, proactive_enabled = ?, quiet_start = ?, quiet_end = ?, updated_at = ?
              WHERE sync_id_hash = ?`
-          ).bind(tz, lang, cityDisplay, JSON.stringify(state.reminders.slice(0, 20)), proVal, qs, qe, Date.now(), hash).run();
+          ).bind(tz, lang, cityDisplay, JSON.stringify(finalState.reminders), proVal, qs, qe, nowMs, hash).run();
+          await syncRemindersQueueForUser(env.DB, hash, finalState.reminders, nowMs);
         } else {
           await env.DB.prepare(
             `UPDATE push_subscriptions
              SET tz = ?, lang = ?, city = ?, proactive_enabled = ?, quiet_start = ?, quiet_end = ?, updated_at = ?
              WHERE sync_id_hash = ?`
-          ).bind(tz, lang, cityDisplay, proVal, qs, qe, Date.now(), hash).run();
+          ).bind(tz, lang, cityDisplay, proVal, qs, qe, nowMs, hash).run();
         }
-      } else if (Array.isArray(state.reminders)) {
+      } else if (Array.isArray(finalState.reminders)) {
         await env.DB.prepare(
           `UPDATE push_subscriptions
            SET tz = ?, lang = ?, city = ?, reminders_json = ?, updated_at = ?
            WHERE sync_id_hash = ?`
-        ).bind(tz, lang, cityDisplay, JSON.stringify(state.reminders.slice(0, 20)), Date.now(), hash).run();
+        ).bind(tz, lang, cityDisplay, JSON.stringify(finalState.reminders), nowMs, hash).run();
+        await syncRemindersQueueForUser(env.DB, hash, finalState.reminders, nowMs);
       }
     }
   } catch { /* non-fatal secondary sync */ }
 
-  return json({ ok: true, revision: nextRev, updatedAt: incomingUpdatedAt });
+  return json(ack);
+}
+
+function applySingleOpToState(state, op) {
+  const entity = String(op.entity || '').trim().toLowerCase();
+  const entityId = String(op.entityId || '').trim();
+  const operation = String(op.operation || '').trim().toLowerCase();
+  const val = stripUnsafeKeys(op.value);
+
+  if (entity === 'day_goal' && op.dayKey) {
+    state.days = state.days && typeof state.days === 'object' ? state.days : {};
+    const day = state.days[op.dayKey] && typeof state.days[op.dayKey] === 'object'
+      ? state.days[op.dayKey]
+      : { goals: [] };
+    const goals = Array.isArray(day.goals) ? [...day.goals] : [];
+    const idx = goals.findIndex(g => String(g?.id || '') === entityId);
+    if (operation === 'delete') {
+      if (idx >= 0) goals.splice(idx, 1);
+      state.deletedGoalIds = [...new Set([...(Array.isArray(state.deletedGoalIds) ? state.deletedGoalIds : []), entityId])];
+    } else if (operation === 'increment') {
+      const delta = Number(op.delta ?? val?.delta ?? 1);
+      if (idx >= 0) {
+        const cur = Number(goals[idx].progress ?? goals[idx].doneCount ?? 0);
+        goals[idx] = { ...goals[idx], progress: Math.max(0, cur + (Number.isFinite(delta) ? delta : 0)) };
+      }
+    } else {
+      const next = { ...(idx >= 0 ? goals[idx] : {}), ...(val && typeof val === 'object' ? val : {}), id: entityId };
+      if (idx >= 0) goals[idx] = next;
+      else goals.push(next);
+    }
+    state.days[op.dayKey] = { ...day, goals };
+    return;
+  }
+
+  if (entity === 'reminder') {
+    const list = Array.isArray(state.reminders) ? [...state.reminders] : [];
+    const idx = list.findIndex(r => String(r?.id || '') === entityId);
+    if (operation === 'delete') {
+      if (idx >= 0) list.splice(idx, 1);
+    } else {
+      const next = { ...(idx >= 0 ? list[idx] : {}), ...(val && typeof val === 'object' ? val : {}), id: entityId };
+      if (idx >= 0) list[idx] = next;
+      else list.push(next);
+    }
+    state.reminders = list;
+    return;
+  }
+
+  if (entity === 'setting') {
+    state.settings = state.settings && typeof state.settings === 'object' ? state.settings : {};
+    if (operation === 'delete') delete state.settings[entityId];
+    else state.settings[entityId] = val;
+    return;
+  }
+
+  if (entity === 'day') {
+    state.days = state.days && typeof state.days === 'object' ? state.days : {};
+    if (operation === 'delete') delete state.days[entityId];
+    else state.days[entityId] = val && typeof val === 'object' ? val : {};
+    return;
+  }
+
+  // Generic safe namespaced bucket for custom ops
+  state.opRecords = state.opRecords && typeof state.opRecords === 'object' ? state.opRecords : {};
+  state.opRecords[entity] = state.opRecords[entity] && typeof state.opRecords[entity] === 'object' ? state.opRecords[entity] : {};
+  if (operation === 'delete') delete state.opRecords[entity][entityId];
+  else if (operation === 'increment') {
+    const cur = Number(state.opRecords[entity][entityId] || 0);
+    const delta = Number(op.delta ?? val ?? 1);
+    state.opRecords[entity][entityId] = cur + (Number.isFinite(delta) ? delta : 0);
+  } else {
+    state.opRecords[entity][entityId] = val;
+  }
+}
+
+/**
+ * BD-03, BD-04, X06: Batch idempotent op-log sync endpoint.
+ */
+async function handleSyncOps(request, env) {
+  await ensureExtendedSchema(env.DB);
+  let raw = '';
+  try { raw = await request.text(); } catch { return json({ ok: false, error: 'Bad body' }, 400); }
+  const maxBatchBytes = Math.max(4096, Math.floor(parseStrictNumber(env?.BLOOM_OPS_MAX_BYTES, MAX_OPS_BATCH_BYTES)));
+  const rawBytes = new TextEncoder().encode(raw).byteLength;
+  if (rawBytes > maxBatchBytes) {
+    return json({
+      ok: false,
+      error: `Batch too large (max ${maxBatchBytes} bytes)`,
+      maxBatchBytes,
+      suggestedChunkOps: Math.max(1, Math.min(25, Math.floor(MAX_OPS_PER_BATCH / 2)))
+    }, 413);
+  }
+  let body;
+  try { body = JSON.parse(raw); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
+
+  const syncId = String(body?.syncId || '').trim();
+  if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
+  const ops = Array.isArray(body?.ops) ? body.ops : null;
+  if (!ops || ops.length === 0) return json({ ok: false, error: 'Non-empty ops array required' }, 400);
+  if (ops.length > MAX_OPS_PER_BATCH) {
+    return json({
+      ok: false,
+      error: `Too many ops in batch (max ${MAX_OPS_PER_BATCH})`,
+      maxBatchBytes,
+      suggestedChunkOps: 25
+    }, 413);
+  }
+
+  const hash = await hashSyncId(syncId);
+  const revoked = await getRevocationRecord(env.DB, hash);
+  if (revoked) {
+    return json({
+      ok: false,
+      error: 'Profile permanently deleted',
+      revoked: true,
+      revocationEpoch: Number(revoked.revocation_epoch || 1)
+    }, 410);
+  }
+
+  const batchId = String(body?.batchId || crypto.randomUUID()).slice(0, 80);
+  const hasExpectedRev = body?.expectedRevision !== undefined && body?.expectedRevision !== null;
+  const expectedRevision = hasExpectedRev ? Number(body.expectedRevision) : undefined;
+  if (hasExpectedRev && (!Number.isInteger(expectedRevision) || expectedRevision < 0)) {
+    return json({ ok: false, error: 'expectedRevision must be a non-negative integer' }, 400);
+  }
+
+  const appliedOpIds = [];
+  const deduplicatedOpIds = [];
+  const pendingOps = [];
+  for (const op of ops) {
+    if (!op || typeof op !== 'object') return json({ ok: false, error: 'Invalid op entry' }, 400);
+    const opId = String(op.opId || '').trim();
+    const entity = String(op.entity || '').trim();
+    const entityId = String(op.entityId || '').trim();
+    const operation = String(op.operation || '').trim().toLowerCase();
+    if (!opId || !entity || !entityId || !['upsert', 'set', 'increment', 'delete'].includes(operation)) {
+      return json({ ok: false, error: 'Op requires opId, entity, entityId, and valid operation' }, 400);
+    }
+    const prior = await env.DB.prepare(
+      'SELECT op_id, revision FROM applied_ops WHERE sync_id_hash = ? AND op_id = ?'
+    ).bind(hash, opId).first();
+    if (prior) {
+      deduplicatedOpIds.push(opId);
+      appliedOpIds.push(opId);
+    } else {
+      pendingOps.push({ ...op, opId, entity, entityId, operation });
+    }
+  }
+
+  const existing = await env.DB.prepare(
+    'SELECT revision, updated_at, payload_json FROM user_states WHERE sync_id_hash = ?'
+  ).bind(hash).first();
+  const currentRev = existing ? Number(existing.revision || 1) : 0;
+
+  // X06: Full replay of already-applied ops returns original ACK without bumping revision or false 409!
+  if (pendingOps.length === 0) {
+    return json({
+      ok: true,
+      batchId,
+      appliedOpIds,
+      deduplicatedOpIds,
+      deduplicated: true,
+      serverRevision: currentRev,
+      revision: currentRev,
+      syncState: 'synced',
+      updatedAt: Number(existing?.updated_at || Date.now())
+    });
+  }
+
+  if (hasExpectedRev && expectedRevision !== currentRev) {
+    const changesSince = await getChangesSince(env.DB, hash, expectedRevision);
+    return json({
+      ok: false,
+      conflict: true,
+      error: 'Revision conflict',
+      expectedRevision,
+      serverRevision: currentRev,
+      conflicts: [{ reason: 'expected_revision_mismatch', expectedRevision, serverRevision: currentRev }],
+      changesSince
+    }, 409);
+  }
+
+  const baseState = existing ? parseJsonSafe(existing.payload_json, {}) : { v: 2, days: {} };
+  const nextState = stripUnsafeKeys(baseState && typeof baseState === 'object' ? baseState : {});
+  const nowMs = Date.now();
+  for (const op of pendingOps) {
+    applySingleOpToState(nextState, op);
+  }
+  nextState.updatedAt = nowMs;
+
+  const nextRev = currentRev + 1;
+  const payloadJson = JSON.stringify(nextState);
+  await env.DB.prepare(
+    `INSERT INTO user_states (sync_id_hash, revision, updated_at, payload_json, lang, country_code, city)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(sync_id_hash) DO UPDATE SET
+       revision = excluded.revision,
+       updated_at = excluded.updated_at,
+       payload_json = excluded.payload_json`
+  ).bind(
+    hash, nextRev, nowMs, payloadJson,
+    String(nextState.lang || 'ar').slice(0, 8),
+    String(nextState.profile?.countryCode || '').slice(0, 8),
+    String(nextState.profile?.city || '').slice(0, 80)
+  ).run();
+
+  for (const op of pendingOps) {
+    const receiptJson = JSON.stringify({ opId: op.opId, batchId, revision: nextRev, appliedAt: nowMs });
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO applied_ops (sync_id_hash, op_id, batch_id, revision, receipt_json, applied_at)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    ).bind(hash, op.opId, batchId, nextRev, receiptJson, nowMs).run();
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO sync_changes (sync_id_hash, revision, op_id, kind, body_json, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    ).bind(hash, nextRev, op.opId, `${op.entity}:${op.operation}`, JSON.stringify(op), nowMs).run();
+    appliedOpIds.push(op.opId);
+  }
+
+  return json({
+    ok: true,
+    batchId,
+    appliedOpIds,
+    deduplicatedOpIds,
+    serverRevision: nextRev,
+    revision: nextRev,
+    syncState: 'synced',
+    updatedAt: nowMs
+  });
 }
 
 async function handleSyncPull(url, env) {
+  await ensureExtendedSchema(env.DB);
   const syncId = String(url.searchParams.get('id') || '').trim();
   if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
   const hash = await hashSyncId(syncId);
+  const revoked = await getRevocationRecord(env.DB, hash);
+  if (revoked) {
+    return json({
+      ok: true,
+      found: false,
+      revoked: true,
+      revocationEpoch: Number(revoked.revocation_epoch || 1),
+      state: null
+    });
+  }
   const row = await env.DB.prepare(
     'SELECT revision, updated_at, payload_json FROM user_states WHERE sync_id_hash = ?'
   ).bind(hash).first();
@@ -416,8 +1128,148 @@ async function handleSyncPull(url, env) {
     found: Boolean(state),
     state,
     revision: Number(row.revision || 1),
+    serverRevision: Number(row.revision || 1),
     updatedAt: Number(row.updated_at || 0)
   });
+}
+
+/**
+ * BD-01: Transactional delete-everywhere with ownership proof decoupled from pairing/syncId,
+ * revocation epoch bump, and queryable deletion receipt.
+ */
+async function handleSyncDelete(request, env) {
+  await ensureExtendedSchema(env.DB);
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
+
+  const syncId = String(body?.syncId || '').trim();
+  if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
+  const ownershipProof = String(body?.ownershipProof || '').trim();
+  if (!ownershipProof || ownershipProof.length < 8) {
+    return json({ ok: false, error: 'ownershipProof (>= 8 chars, decoupled from syncId) is required' }, 400);
+  }
+  if (ownershipProof.toUpperCase() === syncId.toUpperCase()) {
+    return json({ ok: false, error: 'ownershipProof must not equal pairing syncId' }, 400);
+  }
+
+  const hash = await hashSyncId(syncId);
+  const proofHash = await sha256Hex(`proof:${ownershipProof}`);
+  const storedOwner = await env.DB.prepare(
+    'SELECT ownership_proof_hash FROM sync_ownership WHERE sync_id_hash = ?'
+  ).bind(hash).first();
+  if (storedOwner?.ownership_proof_hash) {
+    if (!safeEqual(storedOwner.ownership_proof_hash, proofHash)) {
+      return json({ ok: false, error: 'Invalid ownershipProof' }, 403);
+    }
+  } else if (body?.confirmDelete !== true) {
+    return json({ ok: false, error: 'confirmDelete: true required when no prior ownershipProof is registered' }, 400);
+  }
+
+  const prevRevoc = await getRevocationRecord(env.DB, hash);
+  const nextEpoch = Number(prevRevoc?.revocation_epoch || 0) + 1;
+  const receiptId = `del_${crypto.randomUUID().replace(/-/g, '')}`;
+  const deletedAt = Date.now();
+  const tablesToPurge = [
+    'user_states',
+    'user_understanding',
+    'emotional_checkins',
+    'push_subscriptions',
+    'push_reminders_queue',
+    'proactive_nudges',
+    'applied_ops',
+    'sync_changes',
+    'sync_payload_hashes',
+    'sync_ownership',
+    'ai_usage_daily'
+  ];
+
+  const statements = tablesToPurge.map(tbl => env.DB.prepare(`DELETE FROM ${tbl} WHERE sync_id_hash = ?`).bind(hash));
+  statements.push(
+    env.DB.prepare(
+      `INSERT INTO sync_revocations (sync_id_hash, revocation_epoch, proof_hash, deleted_at, receipt_id)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(sync_id_hash) DO UPDATE SET
+         revocation_epoch = excluded.revocation_epoch,
+         proof_hash = excluded.proof_hash,
+         deleted_at = excluded.deleted_at,
+         receipt_id = excluded.receipt_id`
+    ).bind(hash, nextEpoch, proofHash, deletedAt, receiptId),
+    env.DB.prepare(
+      `INSERT INTO delete_receipts (receipt_id, sync_id_hash, revocation_epoch, status, tables_purged_json, deleted_at)
+       VALUES (?, ?, ?, 'completed', ?, ?)`
+    ).bind(receiptId, hash, nextEpoch, JSON.stringify(tablesToPurge), deletedAt)
+  );
+
+  if (typeof env.DB.batch === 'function') {
+    await env.DB.batch(statements);
+  } else {
+    let txStarted = false;
+    try {
+      await env.DB.prepare('BEGIN IMMEDIATE').bind().run();
+      txStarted = true;
+    } catch { /* mock without transaction verb */ }
+    try {
+      for (const st of statements) await st.run();
+      if (txStarted) await env.DB.prepare('COMMIT').bind().run();
+    } catch (err) {
+      if (txStarted) {
+        try { await env.DB.prepare('ROLLBACK').bind().run(); } catch { /* ignore */ }
+      }
+      throw err;
+    }
+  }
+
+  return json({
+    ok: true,
+    receiptId,
+    status: 'completed',
+    revocationEpoch: nextEpoch,
+    tablesPurged: tablesToPurge,
+    deletedAt
+  });
+}
+
+async function handleGetDeleteReceipt(receiptId, env) {
+  await ensureExtendedSchema(env.DB);
+  const row = await env.DB.prepare(
+    'SELECT receipt_id, revocation_epoch, status, tables_purged_json, deleted_at FROM delete_receipts WHERE receipt_id = ?'
+  ).bind(receiptId).first();
+  if (!row) return json({ ok: false, found: false, error: 'Receipt not found' }, 404);
+  return json({
+    ok: true,
+    found: true,
+    receipt: {
+      receiptId: row.receipt_id,
+      status: row.status,
+      revocationEpoch: Number(row.revocation_epoch || 1),
+      tablesPurged: parseJsonSafe(row.tables_purged_json, []),
+      deletedAt: Number(row.deleted_at || 0)
+    }
+  });
+}
+
+async function handleResearchPublic(request, env) {
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
+  const result = await researchPublicPlanAZ({
+    topic: body?.topic || 'general',
+    query: body?.query || '',
+    barcode: body?.barcode || '',
+    countryCode: body?.countryCode || '',
+    year: body?.year,
+    lat: body?.lat,
+    lon: body?.lon,
+    lang: body?.lang === 'ar' ? 'ar' : 'en',
+    kind: body?.kind || 'public',
+    context: body?.context || null,
+    localIndex: Array.isArray(body?.localIndex) ? body.localIndex : [],
+    env,
+    fetchFn: fetch
+  });
+  if (result.rejectedReason) {
+    return json({ ok: false, ...result }, 400);
+  }
+  return json(result, 200);
 }
 
 async function handleAi(request, env) {
@@ -450,20 +1302,11 @@ async function handleAi(request, env) {
   let recentEmotions = [];
 
   if (env.DB && isValidSyncIdFormat(syncId)) {
-    hash = await hashSyncId(syncId);
-    const dayKey = new Date().toISOString().slice(0, 10);
-    const q = await env.DB.prepare(
-      'SELECT req_count FROM ai_usage_daily WHERE day_key = ? AND sync_id_hash = ?'
-    ).bind(dayKey, hash).first();
-    const count = Number(q?.req_count || 0);
-    if (count >= DAILY_AI_LIMIT) {
-      return json({ ok: true, text: buildLocalAiFallback(context, prompt, lang), source: 'quota-fallback', actions: [] });
+    const quota = await consumeDailyAiQuota(env, syncId);
+    if (!quota.allowed) {
+      return json({ ok: true, text: buildLocalAiFallback(context, prompt, lang), source: quota.reason || 'quota-fallback', actions: [] });
     }
-    await env.DB.prepare(
-      `INSERT INTO ai_usage_daily (day_key, sync_id_hash, req_count) VALUES (?, ?, 1)
-       ON CONFLICT(day_key, sync_id_hash) DO UPDATE SET req_count = req_count + 1`
-    ).bind(dayKey, hash).run();
-
+    hash = await hashSyncId(syncId);
     understanding = await env.DB.prepare(
       'SELECT * FROM user_understanding WHERE sync_id_hash = ?'
     ).bind(hash).first();
@@ -473,6 +1316,9 @@ async function handleAi(request, env) {
     recentEmotions = emoRes?.results || [];
   }
 
+  const dataClass = body?.dataClass ?? context?.dataClass ?? env?.BLOOM_DATA_CLASS;
+  const audienceAge = body?.audienceAge ?? context?.audienceAge ?? env?.BLOOM_AUDIENCE_AGE;
+  const assistantName = body?.assistantName ?? context?.assistantName;
   const live = await callFreeAiCascade({
     prompt,
     context,
@@ -482,9 +1328,14 @@ async function handleAi(request, env) {
     mode,
     companionGender,
     voiceGender,
-    env
+    assistantName,
+    env,
+    strictEligibility: true,
+    dataClass,
+    audienceAge,
+    circuitBreaker: SHARED_AI_CIRCUIT_BREAKER
   });
-  const heuristic = detectEmotionAndInsights(prompt, lang);
+  const heuristic = detectEmotionAndInsights(prompt, lang, { assistantName });
   const replyText = live ? live.text : buildLocalAiFallback(context, prompt, lang);
   const source = live ? live.source : 'local-fallback';
   const meta = live?.meta || heuristic;
@@ -579,6 +1430,8 @@ async function handleTranscribe(request, env) {
   let filename = 'voice.webm';
   let lang = 'auto';
   let dialect = 'auto';
+  let dataClass = env?.BLOOM_DATA_CLASS;
+  let audienceAge = env?.BLOOM_AUDIENCE_AGE;
 
   if (isMultipart) {
     let form;
@@ -596,6 +1449,8 @@ async function handleTranscribe(request, env) {
     if (file.name) filename = String(file.name);
     lang = String(form.get('lang') || 'auto').trim().toLowerCase();
     dialect = String(form.get('dialect') || 'auto').trim().slice(0, 40);
+    if (form.get('dataClass') != null) dataClass = form.get('dataClass');
+    if (form.get('audienceAge') != null) audienceAge = form.get('audienceAge');
   } else {
     let raw = '';
     try { raw = await request.text(); } catch { return json({ ok: false, error: 'Bad body' }, 400); }
@@ -617,6 +1472,8 @@ async function handleTranscribe(request, env) {
     if (body.filename) filename = String(body.filename).slice(0, 80);
     lang = String(body.lang || 'auto').trim().toLowerCase();
     dialect = String(body.dialect || 'auto').trim().slice(0, 40);
+    if (body.dataClass !== undefined) dataClass = body.dataClass;
+    if (body.audienceAge !== undefined) audienceAge = body.audienceAge;
   }
 
   if (!audioBytes || audioBytes.byteLength === 0) {
@@ -636,7 +1493,11 @@ async function handleTranscribe(request, env) {
     filename,
     lang: safeLang,
     dialect,
-    env
+    env,
+    strictEligibility: true,
+    dataClass,
+    audienceAge,
+    circuitBreaker: SHARED_AI_CIRCUIT_BREAKER
   });
   if (!result.ok) {
     return json({ ok: false, error: result.error || 'Transcription failed' }, 502);
@@ -655,7 +1516,19 @@ async function handleTts(request, env) {
   const gender = String(body?.gender || 'female').trim().toLowerCase() === 'male' ? 'male' : 'female';
   const voiceName = String(body?.voiceName || '').trim();
   const lang = body?.lang === 'en' ? 'en' : 'ar';
-  const result = await synthesizeSpeechCascade({ text, gender, voiceName, lang, env });
+  const dataClass = body?.dataClass ?? env?.BLOOM_DATA_CLASS;
+  const audienceAge = body?.audienceAge ?? env?.BLOOM_AUDIENCE_AGE;
+  const result = await synthesizeSpeechCascade({
+    text,
+    gender,
+    voiceName,
+    lang,
+    env,
+    strictEligibility: true,
+    dataClass,
+    audienceAge,
+    circuitBreaker: SHARED_AI_CIRCUIT_BREAKER
+  });
   if (!result.ok) {
     return json({ ok: false, error: result.error || 'TTS synthesis failed' }, 502);
   }
@@ -670,14 +1543,19 @@ async function handleTts(request, env) {
 }
 
 async function parseAndValidateStudyRequest(request) {
+  const studyFallbackMeta = {
+    fallback: 'local_bm25',
+    maxSources: STUDY_MAX_SOURCES,
+    maxBytes: STUDY_MAX_BINARY_BYTES
+  };
   const contentLength = Number(request.headers.get('content-length') || 0);
   if (contentLength > 0 && contentLength > MAX_STUDY_JSON_CHARS) {
-    return { errorResponse: json({ ok: false, error: 'Study payload too large (max 9 MB JSON)' }, 413) };
+    return { errorResponse: json({ ok: false, error: 'Study payload too large (max 9 MB JSON)', ...studyFallbackMeta }, 413) };
   }
   let raw = '';
   try { raw = await request.text(); } catch { return { errorResponse: json({ ok: false, error: 'Bad body' }, 400) }; }
   if (raw.length > MAX_STUDY_JSON_CHARS) {
-    return { errorResponse: json({ ok: false, error: 'Study payload too large (max 9 MB JSON)' }, 413) };
+    return { errorResponse: json({ ok: false, error: 'Study payload too large (max 9 MB JSON)', ...studyFallbackMeta }, 413) };
   }
   let body;
   try { body = JSON.parse(raw); } catch { return { errorResponse: json({ ok: false, error: 'Invalid JSON' }, 400) }; }
@@ -686,7 +1564,7 @@ async function parseAndValidateStudyRequest(request) {
     return { errorResponse: json({ ok: false, error: 'Non-empty sources array required' }, 400) };
   }
   if (body.sources.length > STUDY_MAX_SOURCES) {
-    return { errorResponse: json({ ok: false, error: `Maximum ${STUDY_MAX_SOURCES} study sources allowed` }, 400) };
+    return { errorResponse: json({ ok: false, error: `Maximum ${STUDY_MAX_SOURCES} study sources allowed`, ...studyFallbackMeta }, 400) };
   }
 
   const normalized = [];
@@ -716,7 +1594,7 @@ async function parseAndValidateStudyRequest(request) {
       }
       totalBinaryBytes += decoded.bytes.byteLength;
       if (totalBinaryBytes > STUDY_MAX_BINARY_BYTES) {
-        return { errorResponse: json({ ok: false, error: 'Total study files exceed 6 MB limit' }, 413) };
+        return { errorResponse: json({ ok: false, error: 'Total study files exceed 6 MB limit', ...studyFallbackMeta }, 413) };
       }
       let cleanB64 = src.dataBase64.trim();
       const du = cleanB64.match(/^data:[^;,]+;base64,(.*)$/is);
@@ -724,10 +1602,11 @@ async function parseAndValidateStudyRequest(request) {
       cleanB64 = cleanB64.replace(/\s+/g, '');
       normalized.push({ kind, title, mimeType, dataBase64: cleanB64 });
     } else if (kind === 'text') {
-      const text = sanitizeUntrustedPromptText(String(src.text ?? src.content ?? '')).trim().slice(0, 12000);
-      if (!text) {
+      const fullSanitized = sanitizeUntrustedPromptText(String(src.text ?? src.content ?? '')).trim();
+      if (!fullSanitized) {
         return { errorResponse: json({ ok: false, error: 'Empty text study source' }, 400) };
       }
+      const text = fullSanitized.slice(0, MAX_STUDY_TEXT_INPUT_CHARS);
       normalized.push({ kind: 'text', title, text });
     } else {
       return { errorResponse: json({ ok: false, error: `Unsupported source kind: ${kind}` }, 400) };
@@ -738,18 +1617,39 @@ async function parseAndValidateStudyRequest(request) {
 }
 
 async function consumeDailyAiQuota(env, syncId) {
-  if (!env.DB || !isValidSyncIdFormat(syncId)) return { allowed: true };
-  const hash = await hashSyncId(syncId);
+  if (!env.DB) return { allowed: true };
+  await ensureExtendedSchema(env.DB);
   const dayKey = new Date().toISOString().slice(0, 10);
-  const q = await env.DB.prepare(
-    'SELECT req_count FROM ai_usage_daily WHERE day_key = ? AND sync_id_hash = ?'
-  ).bind(dayKey, hash).first();
-  if (Number(q?.req_count || 0) >= DAILY_AI_LIMIT) return { allowed: false };
-  await env.DB.prepare(
-    `INSERT INTO ai_usage_daily (day_key, sync_id_hash, req_count) VALUES (?, ?, 1)
-     ON CONFLICT(day_key, sync_id_hash) DO UPDATE SET req_count = req_count + 1`
-  ).bind(dayKey, hash).run();
-  return { allowed: true };
+  const globalLimit = Math.max(1, Math.floor(parseStrictNumber(env?.BLOOM_GLOBAL_DAILY_AI_LIMIT, DEFAULT_GLOBAL_DAILY_AI_LIMIT)));
+  try {
+    // BD-39: Global per-day quota circuit ceiling (fail-closed) before per-user check.
+    const g = await env.DB.prepare(
+      'SELECT req_count FROM ai_global_usage_daily WHERE day_key = ?'
+    ).bind(dayKey).first();
+    if (Number(g?.req_count || 0) >= globalLimit) {
+      return { allowed: false, reason: 'global-quota-ceiling' };
+    }
+    if (isValidSyncIdFormat(syncId)) {
+      const hash = await hashSyncId(syncId);
+      const q = await env.DB.prepare(
+        'SELECT req_count FROM ai_usage_daily WHERE day_key = ? AND sync_id_hash = ?'
+      ).bind(dayKey, hash).first();
+      if (Number(q?.req_count || 0) >= DAILY_AI_LIMIT) {
+        return { allowed: false, reason: 'quota-fallback' };
+      }
+      await env.DB.prepare(
+        `INSERT INTO ai_usage_daily (day_key, sync_id_hash, req_count) VALUES (?, ?, 1)
+         ON CONFLICT(day_key, sync_id_hash) DO UPDATE SET req_count = req_count + 1`
+      ).bind(dayKey, hash).run();
+    }
+    await env.DB.prepare(
+      `INSERT INTO ai_global_usage_daily (day_key, req_count, max_cost_usd) VALUES (?, 1, 0)
+       ON CONFLICT(day_key) DO UPDATE SET req_count = req_count + 1`
+    ).bind(dayKey).run();
+    return { allowed: true };
+  } catch {
+    return { allowed: false, reason: 'quota-guard-fail-closed' };
+  }
 }
 
 async function handleStudyAnalyze(request, env) {
@@ -770,6 +1670,9 @@ async function handleStudyAnalyze(request, env) {
   const lang = body?.lang === 'en' || userContext?.lang === 'en' ? 'en' : 'ar';
   const companionGender = String(body?.companionGender ?? userContext?.companionGender ?? 'female').trim().toLowerCase() === 'male' ? 'male' : 'female';
   const goal = sanitizeUntrustedPromptText(String(body?.goal || '')).trim().slice(0, 300);
+  const dataClass = body?.dataClass ?? userContext?.dataClass ?? env?.BLOOM_DATA_CLASS;
+  const audienceAge = body?.audienceAge ?? userContext?.audienceAge ?? env?.BLOOM_AUDIENCE_AGE;
+  const assistantName = body?.assistantName ?? userContext?.assistantName;
 
   const result = await analyzeStudyMaterialsCascade({
     sources,
@@ -777,12 +1680,17 @@ async function handleStudyAnalyze(request, env) {
     userContext,
     lang,
     companionGender,
-    env
+    assistantName,
+    env,
+    strictEligibility: true,
+    dataClass,
+    audienceAge,
+    circuitBreaker: SHARED_AI_CIRCUIT_BREAKER
   });
   if (!result.ok) {
     return json({ ok: false, error: result.error || 'Study analysis failed' }, 502);
   }
-  return json({ ok: true, analysis: result.analysis, source: result.source });
+  return json({ ok: true, analysis: result.analysis, source: result.source, truncation: result.truncation });
 }
 
 async function handleStudyAsk(request, env) {
@@ -805,6 +1713,9 @@ async function handleStudyAsk(request, env) {
   const lang = body?.lang === 'en' || userContext?.lang === 'en' ? 'en' : 'ar';
   const companionGender = String(body?.companionGender ?? userContext?.companionGender ?? 'female').trim().toLowerCase() === 'male' ? 'male' : 'female';
   const history = Array.isArray(body?.history) ? body.history : [];
+  const dataClass = body?.dataClass ?? userContext?.dataClass ?? env?.BLOOM_DATA_CLASS;
+  const audienceAge = body?.audienceAge ?? userContext?.audienceAge ?? env?.BLOOM_AUDIENCE_AGE;
+  const assistantName = body?.assistantName ?? userContext?.assistantName;
 
   const result = await askStudyGroundedCascade({
     sources,
@@ -813,7 +1724,12 @@ async function handleStudyAsk(request, env) {
     userContext,
     lang,
     companionGender,
-    env
+    assistantName,
+    env,
+    strictEligibility: true,
+    dataClass,
+    audienceAge,
+    circuitBreaker: SHARED_AI_CIRCUIT_BREAKER
   });
   if (!result.ok) {
     return json({ ok: false, error: result.error || 'Study Q&A failed' }, 502);
@@ -822,6 +1738,9 @@ async function handleStudyAsk(request, env) {
     ok: true,
     answer: result.answer,
     citations: result.citations,
+    invalidCitations: result.invalidCitations || [],
+    grounded: Boolean(result.grounded),
+    truncation: result.truncation,
     actions: result.actions,
     source: result.source
   });
@@ -922,6 +1841,7 @@ async function handleEmotionCheckin(request, env) {
 }
 
 async function handlePushSubscribe(request, env) {
+  await ensureExtendedSchema(env.DB);
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
   const syncId = String(body?.syncId || '').trim();
@@ -931,18 +1851,25 @@ async function handlePushSubscribe(request, env) {
   const tz = String(body?.tz || 'UTC').slice(0, 60);
   const lang = body?.lang === 'en' ? 'en' : 'ar';
   const city = String(body?.city || '').slice(0, 80);
-  const remindersJson = JSON.stringify(Array.isArray(body?.reminders) ? body.reminders.slice(0, 20) : []);
+  const incomingReminders = Array.isArray(body?.reminders) ? body.reminders : [];
+  // X20: Never silently slice(0, 20) — enforce generous explicit cap with clear 400 error.
+  if (incomingReminders.length > MAX_REMINDERS) {
+    return json({ ok: false, error: `Reminders exceed limit (${MAX_REMINDERS})`, maxReminders: MAX_REMINDERS, received: incomingReminders.length }, 400);
+  }
+  const remindersJson = JSON.stringify(incomingReminders);
   const proactiveEnabled = body?.proactiveEnabled === false ? 0 : 1;
   const quietStart = String(body?.quietStart || '23:00').slice(0, 5);
   const quietEnd = String(body?.quietEnd || '07:30').slice(0, 5);
 
   if (body?.updatePreferencesOnly === true) {
+    const nowTs = Date.now();
     await env.DB.prepare(
       `UPDATE push_subscriptions
        SET tz = ?, lang = ?, city = ?, reminders_json = ?, proactive_enabled = ?, quiet_start = ?, quiet_end = ?, updated_at = ?
        WHERE sync_id_hash = ?`
-    ).bind(tz, lang, city, remindersJson, proactiveEnabled, quietStart, quietEnd, Date.now(), hash).run();
-    return json({ ok: true, updated: true, channel: 'preferences' });
+    ).bind(tz, lang, city, remindersJson, proactiveEnabled, quietStart, quietEnd, nowTs, hash).run();
+    await syncRemindersQueueForUser(env.DB, hash, incomingReminders, nowTs);
+    return json({ ok: true, updated: true, channel: 'preferences', reminderCount: incomingReminders.length });
   }
 
   const sub = body?.subscription || null;
@@ -980,7 +1907,8 @@ async function handlePushSubscribe(request, env) {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(id, hash, mergedChannel, endpoint, p256dh, auth, mergedTg, tz, lang, city, remindersJson, proactiveEnabled, quietStart, quietEnd, now).run();
     }
-    return json({ ok: true, id, channel: mergedChannel });
+    await syncRemindersQueueForUser(env.DB, hash, incomingReminders, now);
+    return json({ ok: true, id, channel: mergedChannel, reminderCount: incomingReminders.length });
   }
 
   // Telegram-only payload: merge onto existing subscription row for this user to prevent duplicates
@@ -995,7 +1923,8 @@ async function handlePushSubscribe(request, env) {
            reminders_json = ?, proactive_enabled = ?, quiet_start = ?, quiet_end = ?, updated_at = ?
        WHERE id = ?`
     ).bind(mergedChannel, telegramChatId, tz, lang, city, remindersJson, proactiveEnabled, quietStart, quietEnd, now, existingAny.id).run();
-    return json({ ok: true, id: existingAny.id, channel: mergedChannel });
+    await syncRemindersQueueForUser(env.DB, hash, incomingReminders, now);
+    return json({ ok: true, id: existingAny.id, channel: mergedChannel, reminderCount: incomingReminders.length });
   }
 
   const id = crypto.randomUUID();
@@ -1004,7 +1933,8 @@ async function handlePushSubscribe(request, env) {
       (id, sync_id_hash, channel, endpoint, p256dh, auth, telegram_chat_id, tz, lang, city, reminders_json, proactive_enabled, quiet_start, quiet_end, updated_at)
      VALUES (?, ?, 'telegram', '', '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(id, hash, telegramChatId, tz, lang, city, remindersJson, proactiveEnabled, quietStart, quietEnd, now).run();
-  return json({ ok: true, id, channel: 'telegram' });
+  await syncRemindersQueueForUser(env.DB, hash, incomingReminders, now);
+  return json({ ok: true, id, channel: 'telegram', reminderCount: incomingReminders.length });
 }
 
 async function handlePushUnsubscribe(request, env) {
@@ -1057,7 +1987,7 @@ async function handlePushTest(request, env) {
         {
           vapidPublicKey: env.VAPID_PUBLIC_KEY,
           vapidPrivateKeyJwk: env.VAPID_PRIVATE_KEY,
-          vapidSubject: env.VAPID_SUBJECT || 'mailto:bloomday@khaled.app'
+          vapidSubject: env.VAPID_SUBJECT || 'mailto:khaledwalid164@gmail.com'
         }
       );
       if (r.ok) webpushOk++;
@@ -1076,98 +2006,245 @@ async function handlePushTest(request, env) {
   return json({ ok: webpushOk > 0 || telegramOk > 0, webpushSent: webpushOk, telegramSent: telegramOk });
 }
 
-export async function runDueNudges(env, { now = new Date(), fetchImpl = fetch } = {}) {
+function shiftDayKey(dayKey, deltaDays) {
+  const m = String(dayKey || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return dayKey;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + deltaDays));
+  return d.toISOString().slice(0, 10);
+}
+
+function composeNeutralLockScreenNudge(lang = 'ar') {
+  return lang === 'en'
+    ? { title: 'BloomDay', body: 'You have a gentle scheduled check-in waiting inside BloomDay.' }
+    : { title: 'BloomDay', body: 'لديكِ تذكير لطيف مجدول داخل تطبيق BloomDay.' };
+}
+
+/**
+ * BD-24, BD-25, S1, S2: Fair cursor-paginated push scheduler with:
+ * - Multi-page drain so ALL due subscriptions (250+, 2000+) get served fairly with zero starvation
+ * - Atomic unique due_slot_key reservation BEFORE sending (eliminates S1 concurrent duplicate dispatch)
+ * - Explicit late-delivery graceWindowMin (default 20 min, inclusive) + quiet-hours suppression (fixes S2)
+ * - Neutral lock-screen push payloads (no sensitive habit/cycle/appointment text).
+ */
+export async function runDueNudges(env, {
+  now = new Date(),
+  fetchImpl = fetch,
+  graceWindowMin = undefined,
+  pageSize = DEFAULT_PUSH_PAGE_SIZE,
+  maxSubsPerTick = DEFAULT_PUSH_MAX_SUBS_PER_TICK,
+  deliveryPolicy = 'single_device'
+} = {}) {
   if (!env?.DB) return { checked: 0, sent: 0 };
-  const subsRes = await env.DB.prepare(
-    'SELECT * FROM push_subscriptions ORDER BY updated_at DESC LIMIT 200'
-  ).all();
-  const subs = subsRes?.results || [];
+  await ensureExtendedSchema(env.DB);
+
+  const safeGrace = Math.max(0, Math.min(120, Math.floor(parseStrictNumber(graceWindowMin ?? env?.BLOOM_PUSH_GRACE_WINDOW_MIN, DEFAULT_PUSH_GRACE_WINDOW_MIN))));
+  const safePageSize = Math.max(1, Math.min(500, Math.floor(Number(pageSize) || DEFAULT_PUSH_PAGE_SIZE)));
+  const safeMaxSubs = Math.max(safePageSize, Math.floor(Number(maxSubsPerTick) || DEFAULT_PUSH_MAX_SUBS_PER_TICK));
+  const cursorId = 'default';
+
+  const savedCursor = await env.DB.prepare(
+    'SELECT last_updated_at, last_sub_id FROM push_scheduler_cursor WHERE cursor_id = ?'
+  ).bind(cursorId).first().catch(() => null);
+
+  let cursorUpdatedAt = Number(savedCursor?.last_updated_at || 0);
+  let cursorSubId = String(savedCursor?.last_sub_id || '');
+  let wrappedOnce = false;
+  let checked = 0;
   let sent = 0;
+  const seenSubIds = new Set();
 
-  for (const s of subs) {
-    const { dayKey, h, totalMin } = localTimeParts(s.tz || 'UTC', now);
-    if (isWithinQuietHours(totalMin, s.quiet_start || '23:00', s.quiet_end || '07:30')) continue;
+  while (checked < safeMaxSubs) {
+    const remaining = Math.min(safePageSize, safeMaxSubs - checked);
+    let pageRes;
+    if (cursorUpdatedAt > 0 || cursorSubId) {
+      pageRes = await env.DB.prepare(
+        `SELECT * FROM push_subscriptions
+         WHERE updated_at > ? OR (updated_at = ? AND id > ?)
+         ORDER BY updated_at ASC, id ASC
+         LIMIT ?`
+      ).bind(cursorUpdatedAt, cursorUpdatedAt, cursorSubId, remaining).all();
+    } else {
+      pageRes = await env.DB.prepare(
+        'SELECT * FROM push_subscriptions ORDER BY updated_at ASC, id ASC LIMIT ?'
+      ).bind(remaining).all();
+    }
 
-    const u = await env.DB.prepare(
-      'SELECT display_name, emotional_baseline FROM user_understanding WHERE sync_id_hash = ?'
-    ).bind(s.sync_id_hash).first();
-    const reminders = parseJsonSafe(s.reminders_json, []);
-    const candidates = [];
-
-    for (const rem of (Array.isArray(reminders) ? reminders : [])) {
-      if (!rem || !rem.enabled || !rem.time) continue;
-      const rMin = parseHHMM(rem.time, -999);
-      if (rMin >= 0 && totalMin >= rMin && totalMin - rMin < 15) {
-        const title = rem.label?.[s.lang] || rem.title || '';
-        const kind = rem.id === 'morning' ? 'morning' : rem.id === 'evening' ? 'evening' : 'reminder';
-        candidates.push({ key: `rem:${rem.id}`, kind, reminderTitle: title });
+    const page = pageRes?.results || [];
+    if (page.length === 0) {
+      if (!wrappedOnce && (cursorUpdatedAt > 0 || cursorSubId)) {
+        wrappedOnce = true;
+        cursorUpdatedAt = 0;
+        cursorSubId = '';
+        continue;
       }
+      break;
     }
 
-    if (Number(s.proactive_enabled) === 1 && h === 15 && totalMin >= 15 * 60 && totalMin < 15 * 60 + 15) {
-      candidates.push({ key: 'proactive:care15', kind: 'care', reminderTitle: '' });
-    }
+    for (const s of page) {
+      cursorUpdatedAt = Number(s.updated_at || 0);
+      cursorSubId = String(s.id || '');
+      if (seenSubIds.has(cursorSubId)) continue;
+      seenSubIds.add(cursorSubId);
+      checked++;
 
-    for (const c of candidates) {
-      const exists = await env.DB.prepare(
-        'SELECT id FROM proactive_nudges WHERE sync_id_hash = ? AND nudge_key = ? AND scheduled_day = ?'
-      ).bind(s.sync_id_hash, c.key, dayKey).first();
-      if (exists) continue;
+      const { dayKey, totalMin } = localTimeParts(s.tz || 'UTC', now);
+      if (isWithinQuietHours(totalMin, s.quiet_start || '23:00', s.quiet_end || '07:30')) continue;
 
-      const msg = composeProactiveNudge({
-        name: u?.display_name || '',
-        lang: s.lang || 'ar',
-        city: s.city || '',
-        kind: c.kind,
-        reminderTitle: c.reminderTitle,
-        emotionalBaseline: u?.emotional_baseline || 'steady'
-      });
+      let reminders = [];
+      try {
+        const qRows = await env.DB.prepare(
+          'SELECT reminder_json FROM push_reminders_queue WHERE sub_id = ? ORDER BY reminder_id ASC'
+        ).bind(s.id).all();
+        if (Array.isArray(qRows?.results) && qRows.results.length > 0) {
+          reminders = qRows.results.map(r => parseJsonSafe(r.reminder_json, null)).filter(Boolean);
+        }
+      } catch { /* fallback to column */ }
+      if (!reminders.length) {
+        const parsed = parseJsonSafe(s.reminders_json, []);
+        reminders = Array.isArray(parsed) ? parsed : [];
+      }
 
-      const payload = JSON.stringify({
-        title: msg.title,
-        body: msg.body,
-        tag: `bloomday-${c.key}`,
-        url: './?open=ai'
-      });
-
-      let deliveredChannel = '';
-      if (s.endpoint && s.p256dh && s.auth && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) {
-        const r = await sendWebPushNotification(
-          { endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth },
-          payload,
-          {
-            vapidPublicKey: env.VAPID_PUBLIC_KEY,
-            vapidPrivateKeyJwk: env.VAPID_PRIVATE_KEY,
-            vapidSubject: env.VAPID_SUBJECT || 'mailto:bloomday@khaled.app',
-            fetchImpl
-          }
-        );
-        if (r.ok) deliveredChannel = 'webpush';
-        if (r.gone) {
-          await env.DB.prepare('DELETE FROM push_subscriptions WHERE id = ?').bind(s.id).run();
+      const candidates = [];
+      for (const rem of reminders) {
+        if (!rem || !rem.enabled || !rem.time) continue;
+        const rMin = parseHHMM(rem.time, -999);
+        if (rMin < 0) continue;
+        let diff = totalMin - rMin;
+        let schedDay = dayKey;
+        if (diff < 0 && totalMin + 1440 - rMin <= safeGrace) {
+          diff = totalMin + 1440 - rMin;
+          schedDay = shiftDayKey(dayKey, -1);
+        }
+        // S2: Inclusive grace window delivers late cron ticks (+15 min) once instead of dropping.
+        if (diff >= 0 && diff <= safeGrace) {
+          candidates.push({ key: `rem:${rem.id}`, scheduledDay: schedDay, scheduledMin: rMin });
         }
       }
-      if (s.telegram_chat_id && env.TELEGRAM_BOT_TOKEN) {
-        const r = await sendTelegramNotification({
-          botToken: env.TELEGRAM_BOT_TOKEN,
-          chatId: s.telegram_chat_id,
-          title: msg.title,
-          body: msg.body,
-          fetchImpl
-        });
-        if (r.ok) deliveredChannel = deliveredChannel ? 'both' : 'telegram';
+
+      if (Number(s.proactive_enabled) === 1) {
+        const careMin = 15 * 60;
+        const careDiff = totalMin - careMin;
+        if (careDiff >= 0 && careDiff <= safeGrace) {
+          candidates.push({ key: 'proactive:care15', scheduledDay: dayKey, scheduledMin: careMin });
+        }
       }
 
-      if (deliveredChannel) {
-        await env.DB.prepare(
-          `INSERT OR IGNORE INTO proactive_nudges (id, sync_id_hash, nudge_key, channel, title, body, scheduled_day, sent_at, status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'sent')`
-        ).bind(crypto.randomUUID(), s.sync_id_hash, c.key, deliveredChannel, msg.title, msg.body, dayKey, now.getTime()).run();
-        sent++;
+      for (const c of candidates) {
+        const slotKey = deliveryPolicy === 'all_devices'
+          ? `${s.sync_id_hash}|${s.id}|${c.key}|${c.scheduledDay}`
+          : `${s.sync_id_hash}|${c.key}|${c.scheduledDay}`;
+        const nudgeId = crypto.randomUUID();
+
+        // S1: Atomic unique due-slot reservation BEFORE calling push sender.
+        const slotRes = await env.DB.prepare(
+          `INSERT OR IGNORE INTO push_dispatch_slots
+             (due_slot_key, subscription_id, sync_id_hash, nudge_key, scheduled_day, scheduled_min, status, reserved_at)
+           VALUES (?, ?, ?, ?, ?, ?, 'reserved', ?)`
+        ).bind(slotKey, s.id, s.sync_id_hash, c.key, c.scheduledDay, c.scheduledMin, now.getTime()).run();
+        if (getAffectedRows(slotRes) === 0) continue;
+
+        let nudgeReserved = true;
+        if (deliveryPolicy !== 'all_devices') {
+          const msg = composeNeutralLockScreenNudge(s.lang || 'ar');
+          const resv = await env.DB.prepare(
+            `INSERT OR IGNORE INTO proactive_nudges
+               (id, sync_id_hash, nudge_key, channel, title, body, scheduled_day, sent_at, status)
+             VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, 'reserved')`
+          ).bind(nudgeId, s.sync_id_hash, c.key, msg.title, msg.body, c.scheduledDay, now.getTime()).run();
+          if (getAffectedRows(resv) === 0) {
+            nudgeReserved = false;
+            await env.DB.prepare('UPDATE push_dispatch_slots SET status = ?, completed_at = ? WHERE due_slot_key = ?')
+              .bind('deduped', now.getTime(), slotKey).run();
+            continue;
+          }
+        }
+
+        // Neutral lock-screen push payload (no sensitive habit, appointment, or cycle details).
+        const msg = composeNeutralLockScreenNudge(s.lang || 'ar');
+        const payload = JSON.stringify({
+          title: msg.title,
+          body: msg.body,
+          tag: `bloomday-${c.key}`,
+          url: './?open=today'
+        });
+
+        let deliveredChannel = '';
+        if (s.endpoint && s.p256dh && s.auth && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) {
+          const r = await sendWebPushNotification(
+            { endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth },
+            payload,
+            {
+              vapidPublicKey: env.VAPID_PUBLIC_KEY,
+              vapidPrivateKeyJwk: env.VAPID_PRIVATE_KEY,
+              vapidSubject: env.VAPID_SUBJECT || 'mailto:khaledwalid164@gmail.com',
+              fetchImpl
+            }
+          );
+          if (r.ok) deliveredChannel = 'webpush';
+          if (r.gone) {
+            await env.DB.prepare('DELETE FROM push_subscriptions WHERE id = ?').bind(s.id).run();
+          }
+        }
+        if (s.telegram_chat_id && env.TELEGRAM_BOT_TOKEN) {
+          const r = await sendTelegramNotification({
+            botToken: env.TELEGRAM_BOT_TOKEN,
+            chatId: s.telegram_chat_id,
+            title: msg.title,
+            body: msg.body,
+            fetchImpl
+          });
+          if (r.ok) deliveredChannel = deliveredChannel ? 'both' : 'telegram';
+        }
+
+        if (deliveredChannel) {
+          await env.DB.prepare(
+            'UPDATE push_dispatch_slots SET status = ?, completed_at = ? WHERE due_slot_key = ?'
+          ).bind('sent', now.getTime(), slotKey).run();
+          if (nudgeReserved && deliveryPolicy !== 'all_devices') {
+            await env.DB.prepare(
+              `UPDATE proactive_nudges SET channel = ?, status = 'sent', sent_at = ? WHERE id = ?`
+            ).bind(deliveredChannel, now.getTime(), nudgeId).run();
+          } else {
+            await env.DB.prepare(
+              `INSERT OR IGNORE INTO proactive_nudges
+                 (id, sync_id_hash, nudge_key, channel, title, body, scheduled_day, sent_at, status)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'sent')`
+            ).bind(nudgeId, s.sync_id_hash, c.key, deliveredChannel, msg.title, msg.body, c.scheduledDay, now.getTime()).run();
+          }
+          sent++;
+        } else {
+          // Release failed slot so a later tick can retry cleanly.
+          await env.DB.prepare('DELETE FROM push_dispatch_slots WHERE due_slot_key = ?').bind(slotKey).run();
+          if (nudgeReserved && deliveryPolicy !== 'all_devices') {
+            await env.DB.prepare('DELETE FROM proactive_nudges WHERE id = ?').bind(nudgeId).run();
+          }
+        }
       }
     }
+
+    if (page.length < remaining && wrappedOnce) break;
+    if (page.length < remaining && !wrappedOnce) {
+      // Completed pass through tail; wrap only if we didn't start from the beginning.
+      if (savedCursor && (Number(savedCursor.last_updated_at || 0) > 0 || String(savedCursor.last_sub_id || ''))) {
+        wrappedOnce = true;
+        cursorUpdatedAt = 0;
+        cursorSubId = '';
+        continue;
+      }
+      break;
+    }
   }
-  return { checked: subs.length, sent };
+
+  await env.DB.prepare(
+    `INSERT INTO push_scheduler_cursor (cursor_id, last_updated_at, last_sub_id, updated_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(cursor_id) DO UPDATE SET
+       last_updated_at = excluded.last_updated_at,
+       last_sub_id = excluded.last_sub_id,
+       updated_at = excluded.updated_at`
+  ).bind(cursorId, cursorUpdatedAt, cursorSubId, now.getTime()).run().catch(() => {});
+
+  return { checked, sent };
 }
 
 async function handleFeedback(request, env) {
@@ -1340,8 +2417,8 @@ async function handleOtaManifest(request, env) {
   const noStore = { 'Cache-Control': 'no-store, max-age=0' };
   const fallback = {
     schema: 1,
-    version: '5.2.0',
-    minNativeVersionCode: 520,
+    version: '6.0.0',
+    minNativeVersionCode: 600,
     bundleUrl: '',
     sha256: '',
     sizeBytes: 0,
@@ -1379,10 +2456,12 @@ export default {
 
     try {
       if (request.method === 'GET' && pathname === '/api/health') {
+        const policyFlags = resolvePolicyFlags(env);
+        const bridge = createBridgeClient({ env });
         return json({
           ok: true,
           service: 'bloomday',
-          version: '5.2',
+          version: '6.0',
           db: Boolean(env.DB),
           pushConfigured: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
           telegramConfigured: Boolean(env.TELEGRAM_BOT_TOKEN),
@@ -1392,16 +2471,34 @@ export default {
           notebookLmBridge: true,
           otaConfigured: true,
           securityHardened: true,
+          permissionsPolicy: true,
+          opLogSync: true,
+          transactionalDelete: true,
+          deepResearchPublicOnly: true,
+          quotaCeiling: true,
+          bridgeDispatchEnabled: bridge.isEnabled(),
+          eligibilitySummary: (() => {
+            const rep = buildEligibilityReport({ env });
+            return { providerCount: rep.providerCount, capabilityCount: rep.capabilityCount, allowedCount: rep.allowed.length, blockedCount: rep.blocked.length };
+          })(),
+          localOnlyDefault: policyFlags.BLOOM_LOCAL_ONLY,
           longContextTurns: 24,
           studyClassification: true,
           aiProviders: listConfiguredAiProviders(env)
         });
       }
       if (request.method === 'GET' && pathname === '/api/ota/manifest') return await handleOtaManifest(request, env);
-      if (request.method === 'GET' && pathname === '/api/weather') return await handleWeather(url);
-      if (request.method === 'GET' && pathname === '/api/geocode') return await handleGeocode(url);
+      if (request.method === 'GET' && pathname === '/api/weather') return await handleWeather(url, env);
+      if (request.method === 'GET' && pathname === '/api/geocode') return await handleGeocode(url, env);
       if (request.method === 'POST' && pathname === '/api/sync/push') return await handleSyncPush(request, env);
+      if (request.method === 'POST' && pathname === '/api/sync/ops') return await handleSyncOps(request, env);
+      if (request.method === 'POST' && pathname === '/api/sync/delete') return await handleSyncDelete(request, env);
+      if (request.method === 'GET' && /^\/api\/sync\/delete-receipt\/([A-Za-z0-9_-]{8,128})$/.test(pathname)) {
+        const receiptId = pathname.slice('/api/sync/delete-receipt/'.length);
+        return await handleGetDeleteReceipt(receiptId, env);
+      }
       if (request.method === 'GET' && pathname === '/api/sync/pull') return await handleSyncPull(url, env);
+      if (request.method === 'POST' && pathname === '/api/research/public') return await handleResearchPublic(request, env);
       if (request.method === 'POST' && pathname === '/api/ai') return await handleAi(request, env);
       if (request.method === 'POST' && pathname === '/api/transcribe') return await handleTranscribe(request, env);
       if (request.method === 'POST' && pathname === '/api/tts') return await handleTts(request, env);
