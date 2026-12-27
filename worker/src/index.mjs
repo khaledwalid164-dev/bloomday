@@ -1,4 +1,4 @@
-// BloomDay v6.0 Cloudflare Worker + D1 + Cron backend ($0 free-tier friendly).
+// BloomDay v6.1 Cloudflare Worker + D1 + Cron backend ($0 free-tier friendly).
 // Public routes: /api/health, /api/weather, /api/geocode,
 //   /api/sync/push, /api/sync/pull, /api/sync/ops, /api/sync/delete, /api/sync/delete-receipt/:id,
 //   /api/research/public,
@@ -41,6 +41,7 @@ import {
 } from './webpush.mjs';
 import {
   buildEligibilityReport,
+  normalizeDataClass,
   parseStrictNumber,
   resolvePolicyFlags
 } from './provider-registry.mjs';
@@ -1530,7 +1531,7 @@ async function handleTts(request, env) {
     circuitBreaker: SHARED_AI_CIRCUIT_BREAKER
   });
   if (!result.ok) {
-    return json({ ok: false, error: result.error || 'TTS synthesis failed' }, 502);
+    return json({ ok: false, error: result.error || 'TTS synthesis failed', fallback: true, useBrowserSpeech: true }, 502);
   }
   return json({
     ok: true,
@@ -1688,7 +1689,10 @@ async function handleStudyAnalyze(request, env) {
     circuitBreaker: SHARED_AI_CIRCUIT_BREAKER
   });
   if (!result.ok) {
-    return json({ ok: false, error: result.error || 'Study analysis failed' }, 502);
+    return json({
+      ok: false, error: result.error || 'Study analysis failed',
+      ...(normalizeDataClass(dataClass) === 'private' ? { policyBlocked: true, useLocalRag: true } : {})
+    }, 502);
   }
   return json({ ok: true, analysis: result.analysis, source: result.source, truncation: result.truncation });
 }
@@ -1732,7 +1736,10 @@ async function handleStudyAsk(request, env) {
     circuitBreaker: SHARED_AI_CIRCUIT_BREAKER
   });
   if (!result.ok) {
-    return json({ ok: false, error: result.error || 'Study Q&A failed' }, 502);
+    return json({
+      ok: false, error: result.error || 'Study Q&A failed',
+      ...(normalizeDataClass(dataClass) === 'private' ? { policyBlocked: true, useLocalRag: true } : {})
+    }, 502);
   }
   return json({
     ok: true,
@@ -2417,8 +2424,8 @@ async function handleOtaManifest(request, env) {
   const noStore = { 'Cache-Control': 'no-store, max-age=0' };
   const fallback = {
     schema: 1,
-    version: '6.0.0',
-    minNativeVersionCode: 600,
+    version: '6.1.0',
+    minNativeVersionCode: 610,
     bundleUrl: '',
     sha256: '',
     sizeBytes: 0,
@@ -2461,7 +2468,7 @@ export default {
         return json({
           ok: true,
           service: 'bloomday',
-          version: '6.0',
+          version: '6.1',
           db: Boolean(env.DB),
           pushConfigured: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
           telegramConfigured: Boolean(env.TELEGRAM_BOT_TOKEN),

@@ -1,8 +1,10 @@
-# BloomDay v6.0.0 · Google Play Console
+# BloomDay v6.1.0 · Google Play Console
 
-Package `app.bloomday.companion` · versionCode `600` · Developer Khaled Walid
+Package `app.bloomday.companion` · versionCode `610` · Developer Khaled Walid
 
 Use these answers for the mixed-audience build described below. Before submission, compare the signed AAB and its live network traffic with the form, including third-party SDKs, provider retention and reporting. Hold submission if they differ.
+
+Before submission, review the Arabic and English Play Store screenshots under `store-assets/screenshots/`. Strict TypeScript checks cover 18 modules. For live requests, verify that `dataClass` stays private without category opt-in, in local-only mode or with sensitive context. The optional 18+ toggle sets `audienceAge` to `adult_18_plus`. Otherwise it remains `minor_or_unknown` and Gemini stays blocked.
 
 ## App content
 
@@ -78,7 +80,7 @@ Optional cycle tracking stays on your device. BloomDay is not a medical device a
 
 Browse the optional Faith Reader manually. Automatic matching of Quran or Hadith passages to emotions remains disabled pending scholarly and clinical approval.
 
-**What's new in 6.0.0**
+**What's new in 6.1.0**
 
 Updated the image library, clarified online choices and added a receipt for deletion across linked devices. Automatic faith matching remains off pending scholarly and clinical approval.
 
@@ -102,7 +104,7 @@ Updated the image library, clarified online choices and added a receipt for dele
 
 يمكنك تصفّح القرآن والحديث يدويًا. تظل المطابقة التلقائية للآيات والأحاديث مع المشاعر معطّلة إلى حين موافقة المختصين الشرعيين والسريريين.
 
-**الجديد في الإصدار 6.0.0**
+**الجديد في الإصدار 6.1.0**
 
 حدّثنا مكتبة الصور ووضّحنا خيارات الاتصال وأضفنا إيصالًا للحذف عبر الأجهزة المرتبطة. تبقى المطابقة الدينية التلقائية مع المشاعر معطّلة بانتظار الموافقة الشرعية والسريرية.
 

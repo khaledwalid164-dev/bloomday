@@ -1,3 +1,13 @@
+// @ts-check
+/**
+ * @typedef {{optedIn?:boolean, localOnly?:boolean|null, externalMedia?:boolean|null, allowDirectFallback?:boolean, forceRefresh?:boolean, ttlMs?:number, lang?:string, city?:string}} WeatherOptions
+ * @typedef {typeof globalThis & {__BLOOM_FLAGS__?: Record<string,unknown>, process?: {env?:Record<string,string|undefined>}}} WeatherGlobals
+ * @typedef {{time:string[], [field:string]: (string|number)[]}} ForecastSeries
+ * @typedef {{current:Record<string,unknown>, hourly: ForecastSeries|Record<string,unknown>[], daily:ForecastSeries|Record<string,unknown>[], fetchedAt?:number, tz?:string, timezone?:string}} ForecastInput
+ * @typedef {ReturnType<typeof normalizeWeatherPayload>} Forecast
+ * @typedef {{name:string, lat:number, lon:number, latitude:number, longitude:number, countryCode:string, country_code:string, admin1:string, tz:string, timezone:string}} City
+ */
+
 // City-level Weather & Geocoding adapter backed by optional Open-Meteo ($0 non-commercial free tier).
 // Enforces fail-closed local-only & opt-in flags (BD-39, X19):
 //   - BLOOM_LOCAL_ONLY=true (default) -> ZERO outbound network calls.
@@ -17,13 +27,19 @@ export const WEATHER_ATTRIBUTION = Object.freeze({
   en: 'Weather data: Open-Meteo (non-commercial free tier)'
 });
 
+/** @type {Map<string,Forecast>} */
 const memoryCache = new Map();
+/** @type {WeatherOptions} */
 const policyState = {
   optedIn: false,
   localOnly: null,
   externalMedia: null
 };
 
+/**
+ * @param {unknown} value
+ * @param {boolean} fallback
+ */
 function readBoolFlag(value, fallback) {
   if (typeof value === 'boolean') return value;
   if (typeof value === 'string') {
@@ -34,18 +50,21 @@ function readBoolFlag(value, fallback) {
   return fallback;
 }
 
+/** @param {string} name */
 function readEnvFlag(name) {
   try {
-    if (typeof globalThis !== 'undefined' && globalThis.__BLOOM_FLAGS__ && name in globalThis.__BLOOM_FLAGS__) {
-      return globalThis.__BLOOM_FLAGS__[name];
+    const runtime = /** @type {WeatherGlobals} */ (globalThis);
+    if (typeof globalThis !== 'undefined' && runtime.__BLOOM_FLAGS__ && name in runtime.__BLOOM_FLAGS__) {
+      return runtime.__BLOOM_FLAGS__[name];
     }
-    if (typeof process !== 'undefined' && process?.env && name in process.env) {
-      return process.env[name];
+    if (typeof runtime.process !== 'undefined' && runtime.process?.env && name in runtime.process.env) {
+      return runtime.process.env[name];
     }
   } catch { /* ignore */ }
   return undefined;
 }
 
+/** @param {WeatherOptions} consent */
 export function setWeatherConsent({ optedIn, localOnly, externalMedia } = {}) {
   if (typeof optedIn === 'boolean') policyState.optedIn = optedIn;
   if (typeof localOnly === 'boolean' || localOnly === null) policyState.localOnly = localOnly;
@@ -53,6 +72,7 @@ export function setWeatherConsent({ optedIn, localOnly, externalMedia } = {}) {
   return getWeatherPolicy();
 }
 
+/** @param {WeatherOptions} options */
 export function getWeatherPolicy(options = {}) {
   const localOnly = options.localOnly !== undefined
     ? readBoolFlag(options.localOnly, true)
@@ -90,7 +110,9 @@ export function getWeatherOfflineMessage(lang = 'ar', reason = 'offline') {
     : 'Weather is unavailable offline — your habits and tasks continue working locally.';
 }
 
+/** @param {string} code */
 function makeWeatherError(code, lang = 'ar', status = 0) {
+  /** @type {Error & {code?:string,status?:number,attribution?:typeof WEATHER_ATTRIBUTION}} */
   const err = new Error(getWeatherOfflineMessage(lang, code === 'WEATHER_LOCAL_ONLY' ? 'local-only' : (code === 'WEATHER_OPT_IN_REQUIRED' ? 'opt-in-required' : 'offline')));
   err.code = code;
   if (status) err.status = status;
@@ -99,6 +121,10 @@ function makeWeatherError(code, lang = 'ar', status = 0) {
 }
 
 // Round coordinates to 1 decimal place (~11 km city-level granularity; zero exact GPS sent).
+/**
+ * @param {number} lat
+ * @param {number} lon
+ */
 export function roundCityCoords(lat, lon) {
   const safeLat = Number(lat);
   const safeLon = Number(lon);
@@ -111,12 +137,17 @@ export function roundCityCoords(lat, lon) {
   };
 }
 
+/**
+ * @param {number} cityLat
+ * @param {number} cityLon
+ */
 function cacheKeyForCity(cityLat, cityLon, tz = 'auto', cityLabel = '') {
   const label = String(cityLabel || '').trim().toLowerCase().replace(/\s+/g, '_');
   const zone = String(tz || 'auto').trim();
   return label ? `city:${label}:${cityLat},${cityLon}:${zone}` : `coord:${cityLat},${cityLon}:${zone}`;
 }
 
+/** @returns {Record<string,Forecast>} */
 function loadPersistentCache() {
   try {
     if (typeof localStorage === 'undefined') return {};
@@ -129,6 +160,10 @@ function loadPersistentCache() {
   }
 }
 
+/**
+ * @param {string} key
+ * @param {Forecast} entry
+ */
 function savePersistentCache(key, entry) {
   try {
     if (typeof localStorage === 'undefined') return;
@@ -138,12 +173,13 @@ function savePersistentCache(key, entry) {
     const keys = Object.keys(all);
     if (keys.length > 20) {
       keys.sort((a, b) => Number(all[a]?.fetchedAt || 0) - Number(all[b]?.fetchedAt || 0));
-      while (keys.length > 20) delete all[keys.shift()];
+      while (keys.length > 20) delete all[/** @type {string} */ (keys.shift())];
     }
     localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(all));
   } catch { /* ignore quota or private mode errors */ }
 }
 
+/** @param {string} key */
 function readCachedWeather(key, ttlMs = WEATHER_CACHE_TTL_MS) {
   let entry = memoryCache.get(key) || null;
   if (!entry) {
@@ -159,6 +195,10 @@ function readCachedWeather(key, ttlMs = WEATHER_CACHE_TTL_MS) {
   return { ...entry, cached: true, attribution: WEATHER_ATTRIBUTION };
 }
 
+/**
+ * @param {string} key
+ * @param {Forecast} payload
+ */
 function writeCachedWeather(key, payload) {
   const entry = { ...payload, fetchedAt: Number(payload.fetchedAt || Date.now()) };
   memoryCache.set(key, entry);
@@ -172,10 +212,16 @@ export function clearWeatherCache() {
   } catch { /* ignore */ }
 }
 
+/** @param {string} apiBase */
 function normalizeBase(apiBase) {
   return String(apiBase || '').trim().replace(/\/+$/, '');
 }
 
+/**
+ * @param {ForecastInput} data
+ * @param {number} cityLat
+ * @param {number} cityLon
+ */
 function normalizeWeatherPayload(data, cityLat, cityLon, tz = 'auto') {
   const cur = data?.current || {};
   const isPreNormalized = cur && typeof cur.temp === 'number' && !('temperature_2m' in cur);
@@ -190,9 +236,9 @@ function normalizeWeatherPayload(data, cityLat, cityLon, tz = 'auto') {
     : (Array.isArray(data?.hourly?.time)
       ? data.hourly.time.slice(0, 18).map((time, i) => ({
         time,
-        temp: Math.round(Number(data.hourly.temperature_2m?.[i] ?? 0)),
-        code: Number(data.hourly.weather_code?.[i] ?? 0),
-        rainProb: Number(data.hourly.precipitation_probability?.[i] ?? 0)
+        temp: Math.round(Number(/** @type {ForecastSeries} */ (data.hourly).temperature_2m?.[i] ?? 0)),
+        code: Number(/** @type {ForecastSeries} */ (data.hourly).weather_code?.[i] ?? 0),
+        rainProb: Number(/** @type {ForecastSeries} */ (data.hourly).precipitation_probability?.[i] ?? 0)
       }))
       : []);
 
@@ -207,10 +253,10 @@ function normalizeWeatherPayload(data, cityLat, cityLon, tz = 'auto') {
     : (Array.isArray(data?.daily?.time)
       ? data.daily.time.slice(0, 5).map((date, i) => ({
         date,
-        code: Number(data.daily.weather_code?.[i] ?? 0),
-        max: Math.round(Number(data.daily.temperature_2m_max?.[i] ?? 0)),
-        min: Math.round(Number(data.daily.temperature_2m_min?.[i] ?? 0)),
-        rainProb: Number(data.daily.precipitation_probability_max?.[i] ?? 0)
+        code: Number(/** @type {ForecastSeries} */ (data.daily).weather_code?.[i] ?? 0),
+        max: Math.round(Number(/** @type {ForecastSeries} */ (data.daily).temperature_2m_max?.[i] ?? 0)),
+        min: Math.round(Number(/** @type {ForecastSeries} */ (data.daily).temperature_2m_min?.[i] ?? 0)),
+        rainProb: Number(/** @type {ForecastSeries} */ (data.daily).precipitation_probability_max?.[i] ?? 0)
       }))
       : []);
 
@@ -244,6 +290,10 @@ function normalizeWeatherPayload(data, cityLat, cityLon, tz = 'auto') {
   };
 }
 
+/**
+ * @param {string} query
+ * @param {WeatherOptions} options
+ */
 export async function searchCities(query, countryCode = '', lang = 'ar', apiBase = '', options = {}) {
   const q = String(query || '').trim();
   if (q.length < 2) return [];
@@ -262,7 +312,7 @@ export async function searchCities(query, countryCode = '', lang = 'ar', apiBase
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data?.results)) {
-          return data.results.slice(0, 10).map((c) => {
+          return data.results.slice(0, 10).map(/** @param {City} c */ (c) => {
             const rounded = roundCityCoords(c.lat ?? c.latitude, c.lon ?? c.longitude);
             return {
               name: c.name || q,
@@ -288,10 +338,10 @@ export async function searchCities(query, countryCode = '', lang = 'ar', apiBase
     const data = await res.json();
     let list = Array.isArray(data?.results) ? data.results : [];
     if (cc) {
-      const filtered = list.filter((c) => String(c.country_code || '').toUpperCase() === cc);
+      const filtered = list.filter(/** @param {City} c */ (c) => String(c.country_code || '').toUpperCase() === cc);
       if (filtered.length) list = filtered;
     }
-    return list.slice(0, 10).map((c) => {
+    return list.slice(0, 10).map(/** @param {City} c */ (c) => {
       const rounded = roundCityCoords(c.latitude, c.longitude);
       return {
         name: c.name || q,
@@ -308,6 +358,11 @@ export async function searchCities(query, countryCode = '', lang = 'ar', apiBase
   }
 }
 
+/**
+ * @param {number} lat
+ * @param {number} lon
+ * @param {WeatherOptions} options
+ */
 export async function fetchWeather(lat, lon, tz = 'auto', apiBase = '', options = {}) {
   const { lat: cityLat, lon: cityLon } = roundCityCoords(lat, lon);
   const lang = options.lang === 'en' ? 'en' : 'ar';
@@ -362,6 +417,7 @@ export async function fetchWeather(lat, lon, tz = 'auto', apiBase = '', options 
   return normalized;
 }
 
+/** @param {number} code */
 export function getWeatherHeroMood(code, isDay = true) {
   const c = Number(code ?? 0);
   void isDay;
@@ -384,6 +440,7 @@ const WEATHER_IMG = {
   'w-night': './images/weather/night.webp'
 };
 
+/** @param {number} code */
 export function describeWeather(code, isDay = true, lang = 'ar') {
   const c = Number(code ?? 0);
   const isAr = lang !== 'en';
@@ -429,6 +486,7 @@ export function describeWeather(code, isDay = true, lang = 'ar') {
   };
 }
 
+/** @param {Forecast|null} weather */
 export function weatherInsights(weather, hour = 12, lang = 'ar') {
   const isAr = lang !== 'en';
   if (!weather || !weather.current) {

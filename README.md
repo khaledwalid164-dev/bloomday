@@ -1,4 +1,4 @@
-# BloomDay · بلوم داي (v6.0.0)
+# BloomDay · بلوم داي (v6.1.0)
 
 [![CI](https://github.com/khaledwalid164-dev/bloomday/actions/workflows/ci.yml/badge.svg)](https://github.com/khaledwalid164-dev/bloomday/actions/workflows/ci.yml)
 [![Android Build](https://github.com/khaledwalid164-dev/bloomday/actions/workflows/build-android-apk.yml/badge.svg)](https://github.com/khaledwalid164-dev/bloomday/actions/workflows/build-android-apk.yml)
@@ -17,7 +17,7 @@ Local-only mode is the default. Cycle tracking, the spending ledger and the opti
 
 ## Content review
 
-The v6.0.0 media cleanup covers the curated WebP library. The catalog reports `additionalReviewFlagged=0`, `identityReviewFlagged=0` and `ownerApprovedIdentity=1`. BD000 has owner approval (`identityApprovedByOwner=true`, `riskFlag=false`). BD130 and BD199 are excluded. Zero flags describe the review queue, not a guarantee of legal clearance.
+The v6.1.0 media cleanup covers the curated WebP library. The catalog reports `additionalReviewFlagged=0`, `identityReviewFlagged=0` and `ownerApprovedIdentity=1`. BD000 has owner approval (`identityApprovedByOwner=true`, `riskFlag=false`). BD130 and BD199 are excluded. Zero flags describe the review queue, not a guarantee of legal clearance.
 
 R03 remains on **`approval_required_hold`**. Automated emotional matching of Quran or Hadith passages stays disabled pending both scholarly and clinical approval. Manual reading is separate.
 
@@ -25,7 +25,9 @@ R03 remains on **`approval_required_hold`**. Automated emotional matching of Qur
 
 Run `npm start` from the repository root with Node.js 26+ and open http://127.0.0.1:8787. After integrating all slices, use `npm run test:all` and `npm run release:check` before considering publication. See the [verification report](VERIFICATION_REPORT.md) for the scope of current evidence.
 
-The Android release pipeline targets `app.bloomday.companion`, versionName `6.0.0`, versionCode `600`. Use the signed release AAB for Play and a signed APK for direct installation. Debug builds are test-only. Verify signing and device behavior before distribution. See the [publishing guide](PLAY_STORE_GUIDE.md) and [Play Console declarations](PLAY_CONSOLE_DECLARATIONS_READY.md).
+The Android release pipeline targets `app.bloomday.companion`, versionName `6.1.0`, versionCode `610`. Use the signed release AAB for Play and a signed APK for direct installation. Debug builds are test-only. Verify signing and device behavior before distribution. See the [publishing guide](PLAY_STORE_GUIDE.md) and [Play Console declarations](PLAY_CONSOLE_DECLARATIONS_READY.md).
+
+Strict TypeScript checks cover 18 JavaScript modules through JSDoc and `@ts-check`. Live cloud requests carry `dataClass` and `audienceAge`. Only non-sensitive content with category opt-in and local-only mode off qualifies as public. The optional 18+ toggle sets the audience flag. Gemini also requires provider eligibility. Review Arabic and English Play Store screenshots under `store-assets/screenshots/`.
 
 For web updates, `scripts/build-ota-bundle.mjs` generates `public/ota/bloomday-web.zip` and writes its SHA-256 and byte count to `public/ota/manifest.json`. Use the manifest from the same build as the ZIP. Native changes require a new signed Android build.
 

@@ -1,3 +1,15 @@
+// @ts-check
+/**
+ * @typedef {Event & {prompt(): void, userChoice: Promise<{outcome: string}>}} InstallPrompt
+ * @typedef {{on?: {hour?: number, minute?: number}, at?: Date|string, allowWhileIdle?: boolean}} Schedule
+ * @typedef {{id?: string|number, key?: string, module?: string, enabled?: boolean, privacyMode?: boolean, private?: boolean, sensitive?: boolean, notificationId?: number, schedule?: Schedule, time?: string, body?: string, label?: Record<string,string>, title?: string, notifTitle?: string, extra?: Record<string,unknown>}} Reminder
+ * @typedef {Reminder[]|{notifications: Reminder[]}|null} Pending
+ * @typedef {() => Promise<{display: string}>} PermissionCheck
+ * @typedef {{cancel?(input: {notifications: {id:number}[]}): Promise<void>, schedule?(input: {notifications: Reminder[]}): Promise<void>, getPending?(): Promise<Pending>, checkPermissions?: PermissionCheck, requestPermissions?: PermissionCheck}} NotificationPlugin
+ * @typedef {{plugin?: NotificationPlugin, module?: string, lang?: string, reason?: string, privacyMode?: boolean, tz?: string, scopeToModule?: boolean, forceReschedule?: boolean, requestPermission?: boolean}} NotificationOptions
+ * @typedef {Window & {Capacitor?: {isNativePlatform?(): boolean, Plugins?: {LocalNotifications?: NotificationPlugin}}}} NativeWindow
+ */
+
 // Lightweight native app wrapper bridge (Capacitor Android/iOS + Web PWA Install prompt).
 // Zero runtime dependencies; 100% Node.js-safe.
 // Implements namespaced notification ID reconciliation (BD-26, X15) and lock-screen privacy masking.
@@ -15,13 +27,15 @@ export const BD_NOTIF_SUBRANGES = Object.freeze({
 
 const SENSITIVE_MODULES = new Set(['capsule', 'cycle', 'wellness', 'private']);
 
+/** @type {InstallPrompt|null} */
 let deferredPrompt = null;
+/** @type {Set<(available:boolean)=>void>} */
 const installListeners = new Set();
 
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
-    deferredPrompt = e;
+    deferredPrompt = /** @type {InstallPrompt} */ (e);
     installListeners.forEach((fn) => {
       try { fn(true); } catch { /* ignore */ }
     });
@@ -34,6 +48,7 @@ if (typeof window !== 'undefined') {
   });
 }
 
+/** @param {(available:boolean)=>void} fn */
 export function onInstallAvailabilityChange(fn) {
   if (typeof fn !== 'function') return () => {};
   installListeners.add(fn);
@@ -42,7 +57,7 @@ export function onInstallAvailabilityChange(fn) {
 
 export function isNativeApp() {
   try {
-    return typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
+    return typeof window !== 'undefined' && Boolean(/** @type {NativeWindow} */ (window).Capacitor?.isNativePlatform?.());
   } catch {
     return false;
   }
@@ -53,7 +68,7 @@ export function isStandaloneApp() {
     if (typeof window === 'undefined') return false;
     return Boolean(
       window.matchMedia?.('(display-mode: standalone)')?.matches
-      || window.navigator?.standalone === true
+      || /** @type {Navigator & {standalone?:boolean}} */ (window.navigator)?.standalone === true
       || isNativeApp()
     );
   } catch {
@@ -92,6 +107,7 @@ export async function promptInstallPWA() {
   return 'unavailable';
 }
 
+/** @param {unknown} id */
 export function isOwnedNotificationId(id) {
   const num = Number(id);
   return Number.isInteger(num) && num >= BD_NOTIF_RANGE_START && num <= BD_NOTIF_RANGE_END;
@@ -99,9 +115,10 @@ export function isOwnedNotificationId(id) {
 
 export function getModuleRange(moduleName = 'reminders') {
   const key = String(moduleName || 'reminders').toLowerCase();
-  return BD_NOTIF_SUBRANGES[key] || BD_NOTIF_SUBRANGES.reminders;
+  return BD_NOTIF_SUBRANGES[/** @type {keyof typeof BD_NOTIF_SUBRANGES} */ (key)] || BD_NOTIF_SUBRANGES.reminders;
 }
 
+/** @param {string} str */
 function fnv1a32(str) {
   let hash = 0x811c9dc5;
   const s = String(str ?? '');
@@ -112,6 +129,7 @@ function fnv1a32(str) {
   return hash >>> 0;
 }
 
+/** @param {string|number} itemKey */
 export function stableNotificationId(moduleName = 'reminders', itemKey = '', fallbackIndex = 0) {
   if (isOwnedNotificationId(itemKey)) return Number(itemKey);
   const range = getModuleRange(moduleName);
@@ -120,6 +138,7 @@ export function stableNotificationId(moduleName = 'reminders', itemKey = '', fal
   return range.start + (fnv1a32(key) % span);
 }
 
+/** @param {string} timeStr */
 function parseHourMinute(timeStr) {
   const m = String(timeStr || '').trim().match(/^(\d{1,2}):(\d{2})$/);
   if (!m) return null;
@@ -136,6 +155,10 @@ function neutralLockScreenCopy(lang = 'ar') {
     : { title: 'BloomDay', body: 'لديكِ تذكير خاص.' };
 }
 
+/**
+ * @param {Reminder} item
+ * @param {NotificationOptions} options
+ */
 export function buildOwnedNotification(item, options = {}, index = 0) {
   if (!item || item.enabled === false) return null;
   const lang = options.lang === 'en' ? 'en' : 'ar';
@@ -196,12 +219,14 @@ export function buildOwnedNotification(item, options = {}, index = 0) {
   };
 }
 
+/** @param {Pending} existingPending */
 function extractPendingList(existingPending) {
   if (Array.isArray(existingPending)) return existingPending;
   if (Array.isArray(existingPending?.notifications)) return existingPending.notifications;
   return [];
 }
 
+/** @param {Reminder} n */
 function signatureForNotification(n) {
   const on = n?.schedule?.on || {};
   const at = n?.schedule?.at ? String(n.schedule.at) : '';
@@ -217,6 +242,10 @@ function signatureForNotification(n) {
   });
 }
 
+/**
+ * @param {number} id
+ * @param {NotificationOptions} options
+ */
 function isInScope(id, options = {}) {
   if (!isOwnedNotificationId(id)) return false;
   if (options.scopeToModule && options.module) {
@@ -230,6 +259,12 @@ function isInScope(id, options = {}) {
  * Diffs desired BloomDay notifications against existing pending system notifications.
  * Strictly cancels ONLY stale/changed IDs inside [100000..199999] (never cancelAll,
  * never touches foreign module notification IDs such as 88).
+ */
+/**
+ * @param {Reminder[]} desiredItems
+ * @param {Pending} existingPending
+ * @param {NotificationPlugin|null} plugin
+ * @param {NotificationOptions} options
  */
 export async function reconcileOwnedNotifications(desiredItems = [], existingPending = [], plugin = null, options = {}) {
   const items = Array.isArray(desiredItems) ? desiredItems : [];
@@ -313,13 +348,17 @@ export async function reconcileOwnedNotifications(desiredItems = [], existingPen
       activeIds: [],
       preservedForeignIds,
       reason: options.reason || 'reconcile',
-      error: String(err?.message || err || 'reconcile-failed')
+      error: String(/** @type {Error} */ (err)?.message || err || 'reconcile-failed')
     };
   }
 }
 
+/**
+ * @param {Reminder[]} reminders
+ * @param {NotificationOptions} opts
+ */
 export async function scheduleNativeReminders(reminders = [], lang = 'ar', opts = {}) {
-  const plugin = opts.plugin || (isNativeApp() ? window.Capacitor?.Plugins?.LocalNotifications : null);
+  const plugin = opts.plugin || (isNativeApp() ? /** @type {NativeWindow} */ (window).Capacitor?.Plugins?.LocalNotifications : null);
   if (!plugin) return false;
   try {
     const enabled = (Array.isArray(reminders) ? reminders : []).filter((r) => r && r.enabled !== false && (r.time || r.schedule));
@@ -359,6 +398,11 @@ export async function scheduleNativeReminders(reminders = [], lang = 'ar', opts 
   }
 }
 
+/**
+ * @param {string} event
+ * @param {Reminder[]} items
+ * @param {NotificationOptions} opts
+ */
 export async function reconcileOnLifecycleEvent(event, items = [], lang = 'ar', opts = {}) {
   const allowed = new Set(['add', 'edit', 'delete', 'restore', 'locale', 'tz', 'boot']);
   const reason = allowed.has(event) ? event : 'reconcile';
@@ -366,6 +410,7 @@ export async function reconcileOnLifecycleEvent(event, items = [], lang = 'ar', 
   return scheduleNativeReminders(items, lang, { ...opts, reason, forceReschedule });
 }
 
+/** @param {string} base64String */
 export function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');

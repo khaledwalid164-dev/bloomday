@@ -1,8 +1,10 @@
-# BloomDay v6.0.0 verification report
+# BloomDay v6.1.0 verification report
 
-**2026-12-27 · Slice A3 · Release status HOLD**
+**2026-12-28 · Slice 2 · Release status HOLD**
 
-The Android target is `app.bloomday.companion`, versionCode `600`. This report covers documentation and test updates during parallel integration. Previous release test counts and deployment results do not establish v6.0.0 readiness.
+The Android target is `app.bloomday.companion`, versionCode `610`. This report covers strict JSDoc, release metadata, documentation and test updates during parallel integration. Previous release test counts and deployment results do not establish v6.1.0 readiness.
+
+Slice 2 covers 18 modules under strict TypeScript checking. The classifier tests cover live request fields `dataClass` and `audienceAge`, including category opt-in, local-only mode, the optional 18+ toggle and sensitive context. Run these cases after integration and review Arabic and English Play Store screenshots under `store-assets/screenshots/` before submission.
 
 ## Evidence and remaining checks
 
@@ -19,7 +21,13 @@ The Android target is `app.bloomday.companion`, versionCode `600`. This report c
 
 The catalog changed during parallel generation. The latest A3 snapshot had 96 entries. The hobby list still referenced BD209, BD216 and BD220, which were absent from that snapshot. Reconcile these references before release. The Wave 6 test retains its exact hobby mapping and per-item credit checks.
 
-## Syntax checks
+## Slice 2 verification
+
+`tsc --noEmit -p tsconfig.json` exited 0 with no diagnostics. All 18 entries use `@ts-check` with `strict: true`. Imported JavaScript outside this list opts in separately.
+
+`node --check` passed for the six newly typed modules, the service worker and the three edited test files. All four JSON files parsed successfully, including both 6.1.0 version fields in the mobile lockfile. Functional suites, packaging and deployment were outside this check.
+
+## Earlier A3 syntax checks
 
 Each command exited 0. These checks parse JavaScript without running the tests.
 

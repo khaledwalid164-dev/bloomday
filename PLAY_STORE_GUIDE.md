@@ -1,18 +1,20 @@
-# دليل نشر BloomDay v6.0.0 على Google Play (محدّث بعد مراجعة BD-08 / BD-30 / BD-31)
+# دليل نشر BloomDay v6.1.0 على Google Play (محدّث بعد مراجعة BD-08 / BD-30 / BD-31)
 
 > **تنبيه حرج (لا يُقرّ نيابةً عن المالك):**
-> للإصدار المستهدف **v6.0.0** راجع [إقرارات Play Console ونصوص المتجر](PLAY_CONSOLE_DECLARATIONS_READY.md). تحقّق من حركة البيانات والتوقيع على جهاز حقيقي قبل الإرسال.
+> للإصدار المستهدف **v6.1.0** راجع [إقرارات Play Console ونصوص المتجر](PLAY_CONSOLE_DECLARATIONS_READY.md). تحقّق من حركة البيانات والتوقيع على جهاز حقيقي قبل الإرسال.
 
 ---
 
+يشمل فحص TypeScript الصارم 18 وحدة. راجع لقطات Google Play العربية والإنجليزية في `store-assets/screenshots/`. تحقّق من أن الطلبات الفعلية تستخدم `dataClass` و`audienceAge`. تبقى البيانات خاصة عند غياب الموافقة على الفئة أو تفعيل الوضع المحلي أو وجود محتوى حساس. خيار تأكيد عمر 18 عامًا فأكثر اختياري، وبدونه يبقى Gemini محظورًا.
+
 ## 1. الحالة التقنية الحالية (API 36)
 
-| البند | القيمة الحالية في المشروع | المطلوب قبل رفع `v6.0` |
+| البند | القيمة الحالية في المشروع | المطلوب قبل رفع `v6.1` |
 |---|---|---|
 | `applicationId` / `namespace` | `app.bloomday.companion` | ثابت — لا تغيّره بعد النشر الأول |
 | `compileSdkVersion` / `targetSdkVersion` | `36` / `36` (Android 16) | مستوفى |
 | `minSdkVersion` | `23` | مستوفى |
-| `versionCode` / `versionName` | `600` / `6.0.0` | طابق القيم مع حزمة AAB الموقّعة |
+| `versionCode` / `versionName` | `610` / `6.1.0` | طابق القيم مع حزمة AAB الموقّعة |
 | `android:allowBackup` | `false` | مستوفى |
 | `androidTest` package (`BD-31`) | `app.bloomday.companion` (`BloomDayInstrumentedTest`) | **`HOLD`:** شغّل الاختبار فعليًا على محاكي/هاتف حقيقي |
 | خط البناء (`BD-08`) | مفصول: `build-debug` (TEST-ONLY) vs `build-release` (موقّع بصرامة) | **`HOLD`:** أضف أسرار التوقيع الحقيقية في GitHub Secrets |
@@ -70,7 +72,7 @@ base64 -w 0 bloomday-upload.keystore > bloomday-upload.keystore.b64
 2. **الإبلاغ داخل التطبيق عن مخرجات الذكاء الاصطناعي (`BD-30`):**
    - تشترط سياسات Google Play لتطبيقات الذكاء الاصطناعي التوليدي توفير **زر إبلاغ داخل التطبيق (In-app reporting)** دون مغادرة الشاشة.
    - يجب أن يتيح مسار الإبلاغ للمستخدمة **اختيار/معاينة المقطع المُبلَّغ عنه فقط قبل الإرسال**، مع **عدم إرفاق السجل الكامل أو بيانات الدورة/الموقع تلقائيًا**.
-   - **`HOLD`:** تأكد من دمج زر الإبلاغ الفعلي والتحقق منه في رحلة الواجهة قبل رفع `v6.0`.
+   - **`HOLD`:** تأكد من دمج زر الإبلاغ الفعلي والتحقق منه في رحلة الواجهة قبل رفع `v6.1`.
 
 ---
 
@@ -80,7 +82,7 @@ base64 -w 0 bloomday-upload.keystore > bloomday-upload.keystore.b64
 |---|---|
 | تتبّع الدورة (Period Tracking) | اختياري بالكامل، **مُغلق افتراضيًا**، محلي افتراضيًا، غير تشخيصي ولا يتنبأ بالخصوبة أو يقدم نصائح طبية. يفرّق بين المسجل (`observed`) والتقدير (`estimated`). |
 | النوم والماء والحركة والعادات | أدوات تنظيم يومي وأسلوب حياة اختيارية غير طبية. لا يُفترض هدف عجز سعرات أو تنحيف أو نصائح أدوية. |
-| مراجعة Play Console | **`HOLD`:** يجب على المالك إكمال نموذج **Health apps** في Play Console بدقة وتأكيد الفئات المطابقة فعليًا للميزات المفعّلة في حزمة `v6.0`. |
+| مراجعة Play Console | **`HOLD`:** يجب على المالك إكمال نموذج **Health apps** في Play Console بدقة وتأكيد الفئات المطابقة فعليًا للميزات المفعّلة في حزمة `v6.1`. |
 
 ---
 
@@ -108,7 +110,7 @@ base64 -w 0 bloomday-upload.keystore > bloomday-upload.keystore.b64
 
 ## 7. وصف المتجر المقترح (AR / EN — بدون وعود مضلّلة)
 
-راجع [نصوص المتجر العربية والإنجليزية](PLAY_CONSOLE_DECLARATIONS_READY.md) للإصدار 6.0.0.
+راجع [نصوص المتجر العربية والإنجليزية](PLAY_CONSOLE_DECLARATIONS_READY.md) للإصدار 6.1.0.
 - **Category:** Lifestyle / Productivity
 - **Privacy Policy URL:** `https://bloomday-api.khaledwalid164.workers.dev/privacy.html` *(تحقق من تحديثه وتباين زر العودة `BD-38` ونشر بريد اتصال موثّق قبل الإرسال)*
 
@@ -116,7 +118,7 @@ base64 -w 0 bloomday-upload.keystore > bloomday-upload.keystore.b64
 
 ## 8. قائمة المراجعة الصادقة قبل الإرسال إلى Google Play (Release Gate)
 
-- [ ] **`HOLD` (المالك):** رفع `versionCode` / `versionName` في `mobile/android/app/build.gradle` و`package.json` لإصدار `v6.0`.
+- [ ] **`HOLD` (المالك):** تحقّق من أن الحزمة الموقّعة تحمل `versionCode 610` و`versionName 6.1.0`.
 - [ ] **`HOLD` (المالك):** إضافة أسرار التوقيع الحقيقية في GitHub Secrets وتشغيل `build-release` وتأكيد نجاح `apksigner` و`jarsigner`.
 - [ ] **`HOLD` (جهاز حقيقي — `BD-26`, `BD-31`):** تشغيل `BloomDayInstrumentedTest` + اختبار حذف/إعادة جدولة التذكيرات وإعادة التشغيل + الترقية فوق نسخة سابقة على أجهزة فعلية (Xiaomi / Pixel / Samsung).
 - [ ] **`HOLD` (المالك — `BD-06`, `BD-30`):** توثيق الفئة العمرية (18+ مقابل دون 18)، وأهلية كل مزوّد ذكاء اصطناعي، وتفعيل زر الإبلاغ الداخلي على مخرجات الذكاء الاصطناعي.

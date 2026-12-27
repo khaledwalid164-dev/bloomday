@@ -1,11 +1,19 @@
+// @ts-check
+/**
+ * @typedef {boolean|{ok: boolean, revision?: number, serverRevision?: number}} CloudAck
+ * @typedef {{syncPushFn?: ((state: object) => CloudAck|Promise<CloudAck>)|null, idbBackupFn?: ((state: object, version: string) => boolean|Promise<boolean>)|null}} BackupOptions
+ * @typedef {{notifyAppReady?(): Promise<unknown>, download(input: {url:string, version:string, checksum:string}): Promise<{id:string}>, next?(bundle:{id:string}): Promise<void>, set?(bundle:{id:string}): Promise<void>}} Updater
+ * @typedef {Window & {Capacitor?: {Plugins?: {CapacitorUpdater?: Updater}}}} UpdaterWindow
+ */
+
 // Self-hosted $0 OTA update engine + zero-data-loss pre-update backup guard.
 // Compliant with Google Play Device & Network Abuse policy: updates WebView assets ONLY
 // (never native .dex/.so/.apk), validates HTTPS allowlist + SHA-256 checksum + strict SemVer 2.0.0,
 // requires read-back verified backup before staging/applying, and calls notifyAppReady().
 // 100% pure ESM & Node.js-safe.
 
-export const APP_VERSION = '6.0.0';
-export const NATIVE_VERSION_CODE = 600;
+export const APP_VERSION = '6.1.0';
+export const NATIVE_VERSION_CODE = 610;
 export const PRE_UPDATE_BACKUP_KEY = 'bloomday.v2.pre_update_bak';
 
 const ALLOWED_OTA_HOSTS = new Set([
@@ -20,6 +28,7 @@ const DIGITS_RE = /^\d+$/;
 
 const hasWindow = () => typeof window !== 'undefined' && window !== null;
 
+/** @param {unknown} raw */
 function parseSemverParts(raw) {
   const s = String(raw ?? '').trim();
   const m = SEMVER_RE.exec(s) || LOOSE_VERSION_RE.exec(s);
@@ -38,10 +47,12 @@ function parseSemverParts(raw) {
   return { major, minor, patch, prerelease };
 }
 
+/** @param {unknown} v */
 export function isValidSemver(v) {
   return SEMVER_RE.test(String(v ?? '').trim());
 }
 
+/** @param {unknown} v */
 export function isPrereleaseVersion(v) {
   const parsed = parseSemverParts(v);
   return Boolean(parsed && parsed.prerelease.length > 0);
@@ -54,6 +65,10 @@ export function isPrereleaseVersion(v) {
  * - Numeric pre-release identifiers compare numerically; alphanumeric compare lexically in ASCII order;
  *   numeric identifiers have lower precedence than non-numeric identifiers.
  * Returns 1 if a > b, -1 if a < b, 0 if equal.
+ */
+/**
+ * @param {string} a
+ * @param {string} b
  */
 export function compareSemver(a, b) {
   const pa = parseSemverParts(a);
@@ -95,10 +110,12 @@ export function compareSemver(a, b) {
 
 export const compareVersions = compareSemver;
 
+/** @param {unknown} hex */
 export function isValidSha256(hex) {
   return /^[a-f0-9]{64}$/i.test(String(hex || '').trim());
 }
 
+/** @param {string} rawUrl */
 export function isAllowedOtaBundleUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return false;
   let parsed;
@@ -120,9 +137,10 @@ export function isAllowedOtaBundleUrl(rawUrl) {
   return true;
 }
 
+/** @param {unknown} state */
 export function estimateStateBytes(state) {
   try {
-    const copy = state && typeof state === 'object' ? { ...state } : {};
+    /** @type {{weatherCache?:unknown}} */ const copy = state && typeof state === 'object' ? { ...state } : {};
     delete copy.weatherCache;
     const json = JSON.stringify(copy);
     if (typeof TextEncoder === 'function') {
@@ -134,8 +152,12 @@ export function estimateStateBytes(state) {
   }
 }
 
+/**
+ * @param {object} state
+ * @param {string} version
+ */
 function buildBackupEnvelope(state, version, savedAt = Date.now()) {
-  const copy = { ...state };
+  /** @type {{weatherCache?:unknown}} */ const copy = { ...state };
   delete copy.weatherCache;
   return {
     savedAt,
@@ -144,6 +166,11 @@ function buildBackupEnvelope(state, version, savedAt = Date.now()) {
   };
 }
 
+/**
+ * @param {{savedAt?:number, fromVersion?:string, state?:unknown}} parsed
+ * @param {number} expectedSavedAt
+ * @param {string} expectedVersion
+ */
 function verifyBackupEnvelopeObject(parsed, expectedSavedAt, expectedVersion) {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
   if (Number(parsed.savedAt) !== Number(expectedSavedAt)) return false;
@@ -152,6 +179,11 @@ function verifyBackupEnvelopeObject(parsed, expectedSavedAt, expectedVersion) {
   return true;
 }
 
+/**
+ * @param {object} state
+ * @param {string} version
+ * @param {number} savedAt
+ */
 function writeAndVerifyLsBackup(state, version, savedAt) {
   if (!hasWindow() || typeof window.localStorage === 'undefined' || !state || typeof state !== 'object') {
     return false;
@@ -169,6 +201,7 @@ function writeAndVerifyLsBackup(state, version, savedAt) {
   }
 }
 
+/** @param {object} state */
 export function savePreUpdateBackup(state, version = APP_VERSION) {
   if (!hasWindow() || !state || typeof state !== 'object') return false;
   const savedAt = Date.now();
@@ -183,6 +216,7 @@ export function savePreUpdateBackup(state, version = APP_VERSION) {
   return lsOk;
 }
 
+/** @param {CloudAck} res */
 function isVerifiedCloudAck(res) {
   if (res === true) return true;
   if (!res || typeof res !== 'object') return false;
@@ -195,6 +229,11 @@ function isVerifiedCloudAck(res) {
 /**
  * Verify a readable backup exists in at least one durable store (LS read-back, IDB read-back,
  * or verified cloud sync ACK) BEFORE allowing an OTA update to stage or apply.
+ */
+/**
+ * @param {object} state
+ * @param {string} version
+ * @param {BackupOptions} options
  */
 export async function savePreUpdateBackupVerified(state, version = APP_VERSION, {
   syncPushFn = null,
@@ -262,7 +301,7 @@ export async function savePreUpdateBackupVerified(state, version = APP_VERSION, 
 let appReadyNotified = false;
 export async function notifyNativeAppReady() {
   if (appReadyNotified || !hasWindow()) return false;
-  const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
+  const updater = /** @type {UpdaterWindow} */ (window).Capacitor?.Plugins?.CapacitorUpdater;
   if (!updater || typeof updater.notifyAppReady !== 'function') return false;
   try {
     await updater.notifyAppReady();
@@ -348,6 +387,10 @@ export async function checkForAppUpdate({
   };
 }
 
+/**
+ * @param {{status:string, bundleUrl:string, sha256:string, version:string}} updateInfo
+ * @param {BackupOptions & {state?:object|null, updaterPlugin?:Updater|null}} options
+ */
 export async function downloadAndStageNativeOta(updateInfo, {
   state = null,
   syncPushFn = null,
@@ -360,7 +403,7 @@ export async function downloadAndStageNativeOta(updateInfo, {
   if (!isAllowedOtaBundleUrl(updateInfo.bundleUrl) || !isValidSha256(updateInfo.sha256)) {
     return { ok: false, error: 'Invalid OTA bundle URL or SHA-256 checksum' };
   }
-  const updater = updaterPlugin || (hasWindow() ? window.Capacitor?.Plugins?.CapacitorUpdater : null);
+  const updater = updaterPlugin || (hasWindow() ? /** @type {UpdaterWindow} */ (window).Capacitor?.Plugins?.CapacitorUpdater : null);
   if (!updater || typeof updater.download !== 'function') {
     return { ok: false, error: 'CapacitorUpdater plugin unavailable' };
   }
@@ -424,6 +467,6 @@ export async function downloadAndStageNativeOta(updateInfo, {
       }
     };
   } catch (e) {
-    return { ok: false, error: e?.message || 'OTA download failed' };
+    return { ok: false, error: /** @type {Error} */ (e)?.message || 'OTA download failed' };
   }
 }

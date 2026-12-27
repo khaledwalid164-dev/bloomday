@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "$comment": "Strict JSDoc checks for the twelve core engines.",
+  "$comment": "Strict JSDoc checks via @ts-check in all 18 included modules. Imported dependencies opt in separately.",
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
@@ -8,7 +8,6 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": [],
     "allowJs": true,
-    "checkJs": true,
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
@@ -16,6 +15,12 @@
     "resolveJsonModule": true
   },
   "include": [
+    "public/js/native-bridge.js",
+    "public/js/ota-updater.js",
+    "public/js/study.js",
+    "public/js/wellness.js",
+    "public/js/weather.js",
+    "public/js/printable.js",
     "public/js/habits-engine.js",
     "public/js/quantity-parser.js",
     "public/js/feature-flags.js",

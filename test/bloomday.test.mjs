@@ -13,7 +13,7 @@ import { getMajorCities, findMajorCity, searchLocalCities } from '../public/data
 import worker from '../worker/src/index.mjs';
 import {
   generateSyncId, isValidSyncId, normalizeSyncId, mergeStates,
-  deleteChatMessage, addAiMemory, deleteAiMemory, clearAllAiData, buildAiContext
+  deleteChatMessage, addAiMemory, deleteAiMemory, clearAllAiData, buildAiContext, classifyOutboundPayload
 } from '../public/js/sync-and-ai.js';
 import {
   defWellness, CYCLE_SYMPTOMS, CYCLE_FLOWS, getTodayCycleLog, logCycleSymptoms,
@@ -106,6 +106,24 @@ test('weather.js maps WMO codes to pastel icons and generates bilingual insights
   const insEn = weatherInsights(hotWeather, 10, 'en');
   assert.ok(insEn.outfitTip.toLowerCase().includes('warm'));
   assert.ok(insEn.outlookTips.length >= 1);
+});
+
+test('outbound AI classification respects local mode, category consent, age and sensitive context', () => {
+  const classify = ({ localOnly = false, adult = false, consent = { aiCloud: true }, context = { topic: 'study' } } = {}) =>
+    classifyOutboundPayload({
+      category: 'ai',
+      state: { localOnly, profile: { isAdult18Plus: adult } },
+      context,
+      consent
+    });
+
+  assert.equal(classify({ localOnly: true }).dataClass, 'private');
+  assert.equal(classify({ consent: { studyAi: true } }).dataClass, 'private');
+  assert.deepEqual(classify(), { dataClass: 'public', audienceAge: 'minor_or_unknown' });
+  assert.deepEqual(classify({ adult: true }), { dataClass: 'public', audienceAge: 'adult_18_plus' });
+  for (const key of ['cycle', 'faith', 'finance']) {
+    assert.equal(classify({ adult: true, context: { [key]: { note: 'personal' } } }).dataClass, 'private', key);
+  }
 });
 
 test('sync-and-ai.js enforces deletion tombstones across merge and excludes deleted data + disabled cycle from AI context', () => {
@@ -419,7 +437,7 @@ test('v3 HTTP routes: understanding learning, permanent forget, push subscriptio
     const syncId = generateSyncId();
     // 1. Health & VAPID key
     const health = await fetch(`${srv.url}/api/health`).then(r => r.json());
-    assert.equal(health.version, '6.0');
+    assert.equal(health.version, '6.1');
     assert.equal(health.otaConfigured, true);
     assert.equal(typeof health.voiceConfigured, 'boolean');
     assert.equal(health.pushConfigured, true);
@@ -668,11 +686,11 @@ test('v3.2 weather.js hero mood + proxy-first fetchWeather/searchCities with Ope
   }
 });
 
-test('v3.2 Worker routes: /api/health v6.0, /api/weather & /api/geocode validation, caching & CORS', async () => {
+test('v3.2 Worker routes: /api/health v6.1, /api/weather & /api/geocode validation, caching & CORS', async () => {
   const healthRes = await worker.fetch(new Request('https://bloomday.test/api/health'), {}, { waitUntil() {} });
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
-  assert.equal(health.version, '6.0');
+  assert.equal(health.version, '6.1');
   assert.equal(health.otaConfigured, true);
   assert.equal(typeof health.voiceConfigured, 'boolean');
 

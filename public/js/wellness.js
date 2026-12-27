@@ -1,3 +1,11 @@
+// @ts-check
+/**
+ * @typedef {{flow:string, symptoms:string[], updatedAt?:number}} CycleLog
+ * @typedef {{cycleEnabled?:boolean, cycleLength?:number, periodLength?:number, periodStarts?:string[], symptomLogs?:Record<string,CycleLog>, dismissedBanner?:boolean, quarantinedPeriodStarts?:string[]}} Wellness
+ * @typedef {{id:string, enabled?:boolean, title?:string, label?:Record<string,string>, time?:string}} Reminder
+ * @typedef {{id?:string, start?:string, end?:string, time?:string, title?:string, text?:string, t?:string, location?:string, loc?:string, note?:string, notes?:string, desc?:string, reminderMins?:number}} Appointment
+ */
+
 // Discreet optional Cycle Tracker, Smart Reminders (+ .ics export),
 // and Calm Breathing (4-4-6) + 5-4-3-2-1 Grounding micro-tool.
 // 100% Node.js-safe (browser globals guarded).
@@ -11,6 +19,10 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
  * Rejects impossible dates like 2025-02-30, 2026-13-01, 2025-04-31, 2025-00-10,
  * and non-leap 2025-02-29 while accepting leap dates like 2024-02-29 and 2028-02-29.
  */
+/**
+ * @param {unknown} dateStr
+ * @returns {dateStr is string}
+ */
 export function isValidCalendarDate(dateStr) {
   if (typeof dateStr !== 'string' || !DATE_RE.test(dateStr)) return false;
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -22,6 +34,7 @@ export function isValidCalendarDate(dateStr) {
   return dt.getUTCFullYear() === y && (dt.getUTCMonth() + 1) === m && dt.getUTCDate() === d;
 }
 
+/** @param {unknown} rawStarts */
 function partitionPeriodStarts(rawStarts) {
   const valid = [];
   const invalid = [];
@@ -35,6 +48,7 @@ function partitionPeriodStarts(rawStarts) {
   };
 }
 
+/** @param {string} str */
 function parseStrictHour(str, fallback = 9) {
   const trimmed = String(str ?? '').trim();
   if (!/^\d{1,2}$/.test(trimmed)) return fallback;
@@ -42,6 +56,7 @@ function parseStrictHour(str, fallback = 9) {
   return Number.isInteger(n) && n >= 0 && n <= 23 ? n : fallback;
 }
 
+/** @param {string} str */
 function parseStrictMinute(str, fallback = 0) {
   const trimmed = String(str ?? '').trim();
   if (!/^\d{1,2}$/.test(trimmed)) return fallback;
@@ -69,6 +84,7 @@ export const CYCLE_FLOWS = [
 const VALID_FLOW_IDS = new Set(['light', 'medium', 'heavy']);
 const VALID_SYMPTOM_IDS = new Set(CYCLE_SYMPTOMS.map(s => s.id));
 
+/** @returns {Wellness} */
 export function defWellness() {
   return {
     cycleEnabled: false,
@@ -80,6 +96,10 @@ export function defWellness() {
   };
 }
 
+/**
+ * @param {Wellness} wellness
+ * @param {string} dateKey
+ */
 export function getTodayCycleLog(wellness, dateKey) {
   const logs = wellness && typeof wellness.symptomLogs === 'object' && wellness.symptomLogs ? wellness.symptomLogs : null;
   if (!logs || !isValidCalendarDate(String(dateKey ?? ''))) return { flow: '', symptoms: [] };
@@ -92,6 +112,11 @@ export function getTodayCycleLog(wellness, dateKey) {
   return { flow, symptoms };
 }
 
+/**
+ * @param {Wellness} wellness
+ * @param {string} dateKey
+ * @param {Partial<CycleLog>} entry
+ */
 export function logCycleSymptoms(wellness, dateKey, { flow, symptoms } = {}) {
   const w = { ...defWellness(), ...(wellness || {}) };
   const prevLogs = wellness && typeof wellness.symptomLogs === 'object' && wellness.symptomLogs ? wellness.symptomLogs : {};
@@ -114,6 +139,11 @@ export function logCycleSymptoms(wellness, dateKey, { flow, symptoms } = {}) {
   return w;
 }
 
+/**
+ * @param {Wellness} wellness
+ * @param {string} dateKey
+ * @param {{todayKey?:string}} opts
+ */
 export function logPeriodStart(wellness, dateKey, opts = {}) {
   const w = { ...defWellness(), ...(wellness || {}) };
   w.symptomLogs = wellness && typeof wellness.symptomLogs === 'object' && wellness.symptomLogs ? { ...wellness.symptomLogs } : {};
@@ -135,6 +165,10 @@ export function logPeriodStart(wellness, dateKey, opts = {}) {
   return w;
 }
 
+/**
+ * @param {Wellness} wellness
+ * @param {string} dateKey
+ */
 export function removePeriodStart(wellness, dateKey) {
   const w = { ...defWellness(), ...(wellness || {}) };
   w.symptomLogs = wellness && typeof wellness.symptomLogs === 'object' && wellness.symptomLogs ? { ...wellness.symptomLogs } : {};
@@ -147,6 +181,10 @@ export function removePeriodStart(wellness, dateKey) {
   return w;
 }
 
+/**
+ * @param {Wellness} wellness
+ * @param {string} todayKeyStr
+ */
 export function getCycleStatus(wellness, todayKeyStr, lang = 'ar') {
   if (!wellness || wellness.cycleEnabled !== true) return null;
   const isAr = lang !== 'en';
@@ -303,6 +341,7 @@ export function getCycleStatus(wellness, todayKeyStr, lang = 'ar') {
   if (actualDay <= follEnd) phase = 'follicular';
   else if (actualDay <= follEnd + 3) phase = 'mid_cycle';
 
+  /** @type {Record<string,string>} */
   const estLabels = {
     follicular: isAr ? 'تقدير · ما بعد الفترة' : 'Estimate · post-period',
     mid_cycle: isAr ? 'تقدير · منتصف الدورة' : 'Estimate · mid-cycle',
@@ -336,6 +375,10 @@ export function getCycleStatus(wellness, todayKeyStr, lang = 'ar') {
   };
 }
 
+/**
+ * @param {Wellness} wellness
+ * @param {string} dateKey
+ */
 export function isPeriodDay(wellness, dateKey) {
   if (!wellness || wellness.cycleEnabled !== true || !isValidCalendarDate(String(dateKey ?? ''))) return false;
   const periodLength = Math.max(2, Math.min(10, Math.round(Number(wellness.periodLength) || 5)));
@@ -346,6 +389,10 @@ export function isPeriodDay(wellness, dateKey) {
   });
 }
 
+/**
+ * @param {Wellness} wellness
+ * @param {string} dateKey
+ */
 export function isPredictedPeriodDay(wellness, dateKey) {
   if (!wellness || wellness.cycleEnabled !== true || !isValidCalendarDate(String(dateKey ?? ''))) return false;
   if (isPeriodDay(wellness, dateKey)) return false;
@@ -390,6 +437,13 @@ export function defReminders(lang = 'ar') {
   ];
 }
 
+/**
+ * @param {{reminders:Reminder[], lastReminderFired?:Record<string,string>, lang?:string}} state
+ * @param {{h:number,mi:number}} nowP
+ * @param {string} todayK
+ * @param {{current?:{temp:number}}|null} weather
+ * @param {((rem:Reminder,msg:string)=>void)|undefined} onTrigger
+ */
 export function checkDueReminders(state, nowP, todayK, weather, onTrigger) {
   if (!state || !Array.isArray(state.reminders) || !nowP || !todayK) return [];
   state.lastReminderFired = state.lastReminderFired && typeof state.lastReminderFired === 'object' ? state.lastReminderFired : {};
@@ -434,6 +488,7 @@ export async function requestNotificationPermission() {
   }
 }
 
+/** @param {Reminder} reminder */
 export function exportReminderICS(reminder, lang = 'ar') {
   const rawTime = String(reminder?.time ?? '').trim();
   const [hhStr, mmStr] = rawTime ? rawTime.split(':') : ['09', '00'];
@@ -475,6 +530,7 @@ export function exportReminderICS(reminder, lang = 'ar') {
   ].join('\r\n');
 }
 
+/** @param {Reminder} reminder */
 export function downloadICS(reminder, lang = 'ar') {
   if (typeof document === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') return false;
   const ics = exportReminderICS(reminder, lang);
@@ -490,6 +546,7 @@ export function downloadICS(reminder, lang = 'ar') {
   return true;
 }
 
+/** @param {unknown} value */
 function escapeICSText(value) {
   return String(value ?? '')
     .replace(/\\/g, '\\\\')
@@ -498,6 +555,10 @@ function escapeICSText(value) {
     .replace(/,/g, '\\,');
 }
 
+/**
+ * @param {Appointment} appt
+ * @param {string} dateKey
+ */
 export function exportAppointmentICS(appt, dateKey, lang = 'ar') {
   const isAr = lang !== 'en';
   const now = new Date();
@@ -509,6 +570,11 @@ export function exportAppointmentICS(appt, dateKey, lang = 'ar') {
   const dk = isValidCalendarDate(String(dateKey ?? '')) ? String(dateKey) : `${yNow}-${moNow}-${dNow}`;
   const [yStr, mStr, dStr] = dk.split('-');
 
+  /**
+   * @param {unknown} raw
+   * @param {number} fallbackH
+   * @param {number} fallbackM
+   */
   const parseHHMM = (raw, fallbackH, fallbackM) => {
     const m = String(raw ?? '').trim().match(/^(\d{1,2}):(\d{2})$/);
     if (!m) return { h: fallbackH, mi: fallbackM };
@@ -572,6 +638,10 @@ export function exportAppointmentICS(appt, dateKey, lang = 'ar') {
   return lines.join('\r\n');
 }
 
+/**
+ * @param {Appointment} appt
+ * @param {string} dateKey
+ */
 export function downloadAppointmentICS(appt, dateKey, lang = 'ar') {
   if (typeof document === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') return false;
   const ics = exportAppointmentICS(appt, dateKey, lang);
@@ -665,6 +735,7 @@ export function calmBreathingHTML(lang = 'ar') {
   `;
 }
 
+/** @param {HTMLElement} rootEl */
 export function mountCalmBreathing(rootEl, lang = 'ar') {
   if (!rootEl) return () => {};
   const isAr = lang !== 'en';
@@ -672,10 +743,15 @@ export function mountCalmBreathing(rootEl, lang = 'ar') {
   const phaseEl = rootEl.querySelector('#calmPhase');
   const countEl = rootEl.querySelector('#calmCount');
   const toggleBtn = rootEl.querySelector('#calmToggle');
+  /** @type {HTMLElement|null} */
   const paneBreath = rootEl.querySelector('#calmPaneBreath');
+  /** @type {HTMLElement|null} */
   const paneGround = rootEl.querySelector('#calmPaneGround');
+  /** @type {HTMLElement|null} */
   const paneReframe = rootEl.querySelector('#calmPaneReframe');
+  /** @type {HTMLTextAreaElement|null} */
   const thoughtInput = rootEl.querySelector('#calmThoughtInput');
+  /** @type {HTMLElement|null} */
   const reframeOut = rootEl.querySelector('#calmReframeOut');
   const reframeTitle = rootEl.querySelector('#calmReframeTitle');
   const reframeBody = rootEl.querySelector('#calmReframeBody');
@@ -733,6 +809,7 @@ export function mountCalmBreathing(rootEl, lang = 'ar') {
     { cls: 'exhale', dur: 6, label: isAr ? 'زفير عميق…' : 'Exhale slowly…' }
   ];
 
+  /** @type {number|null} */
   let timer = null;
   let running = false;
   let idx = 0;
@@ -772,7 +849,7 @@ export function mountCalmBreathing(rootEl, lang = 'ar') {
   }
   rootEl.querySelectorAll('[data-calm-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const tab = btn.dataset.calmTab;
+      const tab = /** @type {HTMLElement} */ (btn).dataset.calmTab;
       rootEl.querySelectorAll('[data-calm-tab]').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
       if (paneBreath) paneBreath.hidden = tab !== 'breath';
       if (paneGround) paneGround.hidden = tab !== 'ground';
@@ -783,8 +860,8 @@ export function mountCalmBreathing(rootEl, lang = 'ar') {
 
   rootEl.querySelectorAll('[data-reframe-chip]').forEach((chip) => {
     chip.addEventListener('click', () => {
-      const id = chip.dataset.reframeChip;
-      const entry = reframeMap[id];
+      const id = /** @type {HTMLElement} */ (chip).dataset.reframeChip;
+      const entry = reframeMap[/** @type {keyof typeof reframeMap} */ (id)];
       if (!entry || !reframeOut) return;
       rootEl.querySelectorAll('[data-reframe-chip]').forEach(c => c.classList.toggle('is-active', c === chip));
       if (reframeTitle) reframeTitle.textContent = entry.title;

@@ -283,7 +283,7 @@ function checkOutboundGate(category, state, opts = {}) {
       (cat === 'sync' || cat === 'sync_remote') ? effConsent.sync === false :
       (cat === 'push' || cat === 'push_remote') ? effConsent.push === false :
       (cat === 'study_ai') ? effConsent.studyAi === false :
-      (cat === 'stt' || cat === 'tts' || cat === 'voice') ? effConsent.voice === false :
+      (cat === 'stt' || cat === 'tts') ? effConsent.voice === false && effConsent[cat] !== true :
       (cat === 'weather') ? effConsent.weather === false :
       (cat === 'ai' || cat === 'ai_cloud' || cat === 'aicloud') ? (effConsent.ai === false && effConsent.aiCloud !== true) || (effConsent.aiCloud === false && effConsent.ai !== true) :
       effConsent[cat] === false;
@@ -840,6 +840,7 @@ export async function deleteAllDataEverywhere({
   setWriteFrozen(true, 'global_delete_in_progress');
 
   // 6. Attempt remote deletion (unless blocked by local-only flag or invalid/missing syncId/network)
+  /** @type {{ok: boolean, offline?: boolean, reason?: string, status?: number, error?: string, deleted?: boolean, receiptId?: string, revocationEpoch?: number, deletedAt?: number}} */
   let remoteResult = { ok: false, offline: true, reason: 'no_remote_sync_id' };
   const flagBlocked = flags !== undefined && !isOutboundAllowed('sync', getFeatureFlags(flags));
   if (flagBlocked) {
@@ -1698,6 +1699,10 @@ async function persistOutboxOps(ops) {
   return lsOk || idbOk || true;
 }
 
+/**
+ * @param {NonNullable<Parameters<typeof createSyncOp>[0]>} op
+ * @param {{consent?: {sensitiveSync?: boolean}}} [options]
+ */
 export async function enqueueOutboxOp(op, { consent = {} } = {}) {
   if (isWriteFrozen()) return { ok: false, reason: 'write_frozen' };
   const normalized = op && op.opId ? op : createSyncOp(op);
@@ -2081,12 +2086,13 @@ export function cancelDeviceLink(stagedLink) {
 const PROD_API_BASE = 'https://bloomday-api.khaledwalid164.workers.dev';
 
 export function getApiBase() {
-  if (hasWindow() && typeof window.BLOOMDAY_API_BASE === 'string') {
-    return window.BLOOMDAY_API_BASE.trim().replace(/\/+$/, '');
-  }
   if (hasWindow()) {
+    const runtime = /** @type {Window & {BLOOMDAY_API_BASE?: string, Capacitor?: {isNativePlatform?: () => boolean}}} */ (window);
+    if (typeof runtime.BLOOMDAY_API_BASE === 'string') {
+      return runtime.BLOOMDAY_API_BASE.trim().replace(/\/+$/, '');
+    }
     const isNativeCap = Boolean(
-      (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())
+      (runtime.Capacitor && typeof runtime.Capacitor.isNativePlatform === 'function' && runtime.Capacitor.isNativePlatform())
       || window.location?.protocol === 'capacitor:'
       || window.location?.protocol === 'file:'
     );
@@ -2921,6 +2927,34 @@ function localCompanionReply(prompt, ctx) {
   return parts.join('\n\n');
 }
 
+/** @param {unknown} value @returns {boolean} */
+function hasSensitiveValue(value) {
+  if (value == null || value === false) return false;
+  if (typeof value === 'string') return value.trim().length > 0;
+  if (typeof value === 'object') return Object.values(value).some(hasSensitiveValue);
+  return true;
+}
+
+/** @typedef {Record<string, boolean>} OutboundConsent */
+/**
+ * @param {{category?: string, state?: {localOnly?: boolean, profile?: {isAdult18Plus?: boolean}, consent?: OutboundConsent}, context?: Record<string, unknown> | null, consent?: OutboundConsent}} [options]
+ */
+export function classifyOutboundPayload({ category, state, context, consent } = {}) {
+  const audienceAge = state?.profile?.isAdult18Plus === true ? 'adult_18_plus' : 'minor_or_unknown';
+  const effConsent = consent ?? state?.consent ?? {};
+  let allowed = false;
+  switch (category) {
+    case 'ai':
+    case 'ai_cloud': allowed = Boolean(effConsent.aiCloud || effConsent.ai); break;
+    case 'study_ai': allowed = Boolean(effConsent.studyAi); break;
+    case 'stt': allowed = Boolean(effConsent.stt || effConsent.voice); break;
+    case 'tts': allowed = Boolean(effConsent.tts || effConsent.voice); break;
+  }
+  const sensitive = ['cycle', 'faith', 'finance', 'privateChats', 'privateChat', 'wellness']
+    .some(key => hasSensitiveValue(context?.[key]));
+  return { dataClass: state?.localOnly === false && allowed && !sensitive ? 'public' : 'private', audienceAge };
+}
+
 export async function askAiCompanion(prompt, state, weather = null, nowInfo = {}, apiBase = getApiBase(), opts = {}) {
   const cleanPrompt = String(prompt || '').trim();
   const lang = state?.lang === 'en' ? 'en' : 'ar';
@@ -2959,6 +2993,7 @@ export async function askAiCompanion(prompt, state, weather = null, nowInfo = {}
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         syncId: state?.syncId || '',
+        ...classifyOutboundPayload({ category: 'ai', state, context, consent: opts?.consent }),
         prompt: cleanPrompt,
         context,
         lang,
@@ -3011,6 +3046,9 @@ export async function transcribeVoiceBlob(blob, { lang = 'auto', dialect = 'auto
   try {
     const form = new FormData();
     form.append('file', blob, `voice.${ext}`);
+    const { dataClass, audienceAge } = classifyOutboundPayload({ ...opts, category: 'stt' });
+    form.append('dataClass', dataClass);
+    form.append('audienceAge', audienceAge);
     form.append('lang', lang === 'ar' || lang === 'en' ? lang : 'auto');
     form.append('dialect', String(dialect || 'auto').slice(0, 40));
     const res = await fetch(`${apiBase}/api/transcribe`, {
@@ -3028,6 +3066,7 @@ export async function transcribeVoiceBlob(blob, { lang = 'auto', dialect = 'auto
   }
 }
 
+/** @param {{text?: string, gender?: string, voiceName?: string, lang?: string}} [input] */
 export async function synthesizeVoiceTts({ text, gender = 'female', voiceName = '', lang = 'ar' } = {}, apiBase = getApiBase(), opts = {}) {
   const gate = checkOutboundGate('tts', opts?.state, opts);
   if (!gate.ok) return { ok: false, blocked: true, fallback: true, error: gate.reason };
@@ -3038,6 +3077,7 @@ export async function synthesizeVoiceTts({ text, gender = 'female', voiceName = 
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        ...classifyOutboundPayload({ ...opts, category: 'tts' }),
         text: cleanText,
         gender: gender === 'male' ? 'male' : 'female',
         voiceName: String(voiceName || '').trim().slice(0, 80),
@@ -3087,6 +3127,7 @@ export async function analyzeStudySources(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        ...classifyOutboundPayload({ ...opts, category: 'study_ai', context }),
         syncId: normId,
         sources,
         goal: String(goal || '').trim().slice(0, 300),
@@ -3125,6 +3166,7 @@ export async function askStudyQuestion(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        ...classifyOutboundPayload({ ...opts, category: 'study_ai', context }),
         syncId: normId,
         sources: Array.isArray(sources) ? sources : [],
         question: cleanQuestion,

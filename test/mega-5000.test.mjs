@@ -1,4 +1,4 @@
-// BloomDay v6.0.0 Mega-5000 Deterministic Test Suite (>= 4,150 distinct test() cases).
+// BloomDay v6.1.0 Mega-5000 Deterministic Test Suite (>= 4,150 distinct test() cases).
 // Combined with bloomday.test.mjs (19) and comprehensive-1000.test.mjs (891) -> 5,060+ tests.
 // Zero external npm deps — uses only node:test, node:assert/strict, node:zlib, node:crypto, node:fs, node:path.
 // All temp SQLite DBs live in E:\AI-Workspace\tmp\ and are cleaned up in after()/finally.
@@ -644,7 +644,7 @@ for (let i = 0; i < 50; i++) {
         [PRE_UPDATE_BACKUP_KEY]: JSON.stringify({ savedAt: 1, state: 'not-an-object' })
       });
       const idb = makeFakeIndexedDB({
-        pre_update_bak: { savedAt: Date.now(), fromVersion: '6.0.0', state: { v: 2, name: `IdbPre_${i}` } }
+        pre_update_bak: { savedAt: Date.now(), fromVersion: '6.1.0', state: { v: 2, name: `IdbPre_${i}` } }
       });
       await withMockBrowserGlobals({ localStorage: ls, indexedDB: idb }, async () => {
         const res = await loadLocalState(defFn);
@@ -669,10 +669,10 @@ for (let i = 0; i < 50; i++) {
       const idb = makeFakeIndexedDB();
       const rawState = JSON.parse(`{"name":"Saved_${i}","weatherCache":{"hot":true},"__proto__":{"bad":1},"constructor":{"x":1}}`);
       await withMockBrowserGlobals({ localStorage: undefined, indexedDB: idb }, async () => {
-        const ok = await savePreUpdateBackupToIdb(rawState, '6.0.0');
+        const ok = await savePreUpdateBackupToIdb(rawState, '6.1.0');
         assert.equal(ok, true);
         const rec = idb._kv.get('pre_update_bak');
-        assert.equal(rec.fromVersion, '6.0.0');
+        assert.equal(rec.fromVersion, '6.1.0');
         assert.equal('weatherCache' in rec.state, false);
         assert.equal(Object.prototype.hasOwnProperty.call(rec.state, '__proto__'), false);
         assert.equal(Object.prototype.hasOwnProperty.call(rec.state, 'constructor'), false);
@@ -899,16 +899,16 @@ for (let i = 0; i < 100; i++) {
 
 const OTA_URL_CASES = [
   ['https://bloomday-api.khaledwalid164.workers.dev/ota/bloomday-web.zip', true],
-  ['https://bloomday-api.khaledwalid164.workers.dev/ota/v6.0.0/app.zip', true],
-  ['https://github.com/khaledwalid164-dev/bloomday/releases/download/v6.0.0/BloomDay-v6.0.0-ota-web.zip', true],
+  ['https://bloomday-api.khaledwalid164.workers.dev/ota/v6.1.0/app.zip', true],
+  ['https://github.com/khaledwalid164-dev/bloomday/releases/download/v6.1.0/BloomDay-v6.1.0-ota-web.zip', true],
   ['https://objects.githubusercontent.com/github-production-release-asset/123/abc.zip', true],
   ['http://bloomday-api.khaledwalid164.workers.dev/ota/bloomday-web.zip', false],
-  ['http://github.com/khaledwalid164-dev/bloomday/releases/download/v6.0.0/a.zip', false],
+  ['http://github.com/khaledwalid164-dev/bloomday/releases/download/v6.1.0/a.zip', false],
   ['https://bloomday-api.khaledwalid164.workers.dev/api/health', false],
   ['https://bloomday-api.khaledwalid164.workers.dev/', false],
   ['https://bloomday-api.khaledwalid164.workers.dev/ota2/evil.zip', false],
-  ['https://github.com/otheruser/bloomday/releases/download/v6.0.0/a.zip', false],
-  ['https://github.com/khaledwalid164-dev/other/releases/download/v6.0.0/a.zip', false],
+  ['https://github.com/otheruser/bloomday/releases/download/v6.1.0/a.zip', false],
+  ['https://github.com/khaledwalid164-dev/other/releases/download/v6.1.0/a.zip', false],
   ['https://github.com/khaledwalid164-dev/bloomday/archive/main.zip', false],
   ['https://evil.com/ota/bloomday-web.zip', false],
   ['https://bloomday-api.khaledwalid164.workers.dev.evil.com/ota/a.zip', false],
@@ -1769,7 +1769,7 @@ for (let i = 0; i < 100; i++) {
 const ORDERED_VERSIONS = [
   '0.0.0', '0.0.1', '0.1.0', '1.0.0', '1.0.1', '1.2.0',
   '2.0.0', '4.9.9', '5.0.0', '5.1.0', '5.1.9', '5.1.10',
-  '5.2.1', '5.3.0', '5.10.0', '6.0.0', '10.0.0', '12.3.4'
+  '5.2.1', '5.3.0', '5.10.0', '6.1.0', '10.0.0', '12.3.4'
 ];
 for (let i = 0; i < 180; i++) {
   const aIdx = i % ORDERED_VERSIONS.length;
@@ -1830,18 +1830,18 @@ for (let i = 0; i < 100; i++) {
       assert.equal(r.status, 'up-to-date');
     } else if (i < 45) {
       const r = await checkForAppUpdate({
-        currentVersion: '6.0.0',
-        nativeVersionCode: 600,
-        fetchImpl: async () => new Response(JSON.stringify({ schema: 1, version: `6.${3 + (i % 5)}.0`, minNativeVersionCode: 600, bundleUrl: goodUrl, sha256: goodHash, sizeBytes: 12345 }))
+        currentVersion: '6.1.0',
+        nativeVersionCode: 610,
+        fetchImpl: async () => new Response(JSON.stringify({ schema: 1, version: `6.${3 + (i % 5)}.0`, minNativeVersionCode: 610, bundleUrl: goodUrl, sha256: goodHash, sizeBytes: 12345 }))
       });
       assert.equal(r.status, 'ota-available');
       assert.equal(r.sha256, goodHash);
     } else if (i < 60) {
       const r = await checkForAppUpdate({
-        currentVersion: '6.0.0',
-        nativeVersionCode: 600,
+        currentVersion: '6.1.0',
+        nativeVersionCode: 610,
         fetchImpl: async () => new Response(JSON.stringify({
-          schema: 1, version: '6.1.0', minNativeVersionCode: 600 + i,
+          schema: 1, version: '6.2.0', minNativeVersionCode: 610 + i,
           releaseUrl: i % 2 === 0 ? 'https://github.com/khaledwalid164-dev/bloomday/releases/latest' : 'http://evil.test'
         }))
       });
@@ -1851,8 +1851,8 @@ for (let i = 0; i < 100; i++) {
       const badBundle = i % 2 === 0 ? 'http://bloomday-api.khaledwalid164.workers.dev/ota/x.zip' : 'https://evil.test/x.zip';
       const badHash = i % 3 === 0 ? 'badhash' : goodHash;
       const r = await checkForAppUpdate({
-        currentVersion: '6.0.0', nativeVersionCode: 600,
-        fetchImpl: async () => new Response(JSON.stringify({ schema: 1, version: '6.9.0', minNativeVersionCode: 600, bundleUrl: badBundle, sha256: badHash }))
+        currentVersion: '6.1.0', nativeVersionCode: 610,
+        fetchImpl: async () => new Response(JSON.stringify({ schema: 1, version: '6.9.0', minNativeVersionCode: 610, bundleUrl: badBundle, sha256: badHash }))
       });
       assert.equal(r.status, 'invalid-bundle');
     } else if (i < 85) {
@@ -1875,7 +1875,7 @@ for (let i = 0; i < 50; i++) {
   test(`M5D stageOta [${String(i + 1).padStart(3, '0')}] case ${i}`, async () => {
     const validInfo = {
       status: 'ota-available',
-      version: '6.1.0',
+      version: '6.2.0',
       bundleUrl: 'https://bloomday-api.khaledwalid164.workers.dev/ota/bloomday-web.zip',
       sha256: 'c'.repeat(64)
     };

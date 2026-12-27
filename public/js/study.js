@@ -1,3 +1,20 @@
+// @ts-check
+/**
+ * @typedef {<T extends object>(value:T|null) => value is T} Present
+ * @typedef {typeof globalThis & {Buffer?: Function & {from(buffer:ArrayBufferLike, offset:number, length:number): {toString(encoding:string):string}, byteLength(value:string, encoding:string):number}, process?:{versions?:{node?:string}}}} StudyRuntime
+ * @typedef {{tier?:number,maxBytes?:number,maxChars?:number,maxPages?:number}} SourceOptions
+ * @typedef {{id?:string, title?:string, name?:string, kind?:string, mimeType?:string, tier?:number, text?:string, version?:string, dataBase64?:string, sizeBytes?:number, binaryRef?:string, hasBinaryLocal?:boolean, truncated?:boolean, originalChars?:number}} SourceInput
+ * @typedef {string|{label?:string,text?:string,title?:string}} MapLeaf
+ * @typedef {string|{label?:string,title?:string,name?:string,topic?:string,children?:MapLeaf[],items?:MapLeaf[]}} MapBranch
+ * @typedef {{root?:string,title?:string,topic?:string,branches?:MapBranch[],nodes?:MapBranch[],children?:MapBranch[]}} MindMap
+ * @typedef {{front:string,back:string,repetitions?:number,intervalDays?:number,easeFactor?:number,lapses?:number,dueDate?:string,lastReviewed?:string,state?:string}} Card
+ * @typedef {Partial<Card> & {q?:string,a?:string,question?:string,answer?:string}} CardInput
+ * @typedef {{domain?:string,subject?:string,difficulty?:string,tags?:string[],estimatedStudyMins?:number}} Classification
+ * @typedef {{summary?:string,citations?:(string|Record<string,string>)[],keyPoints?:(string|Record<string,string>)[],topics?:string[],flashcards?:CardInput[],quiz?:{question?:string,q?:string,options?:string[],answerIndex?:number,answer?:string,explanation?:string}[],audioScript?:string,podcastScript?:string,mindMap?:MindMap,studyPlan?:(string|Record<string,string|number>)[],classification?:Classification}} Analysis
+ * @typedef {{id?:string,title?:string,goal?:string,sources?:SourceInput[],analysis?:Analysis,classification?:Classification,qaHistory?:{role:string,text:string,ts?:number}[],createdAt?:number,updatedAt?:number}} Notebook
+ * @typedef {{maxNotebooks?:number,onCapacityWarning?:(capacity:ReturnType<typeof checkNotebookCapacity>)=>void}} NotebookOptions
+ */
+
 // BloomDay v5.0 Study Studio helpers:
 // Pure-JS DOCX ZIP extractor, chunked ingestion (via study-rag.js), binary stripping for cloud sync,
 // notebook sanitization (zero silent notebook drop!), Google NotebookLM Markdown export & XSS-safe mind-map renderer.
@@ -106,7 +123,7 @@ const TEXT_MIMES = new Set([
   'application/x-subrip',
   DOCX_MIME
 ]);
-const EXT_TO_MIME = {
+/** @type {Record<string,string>} */ const EXT_TO_MIME = {
   pdf: 'application/pdf',
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
@@ -148,6 +165,7 @@ function shortId() {
   return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 }
 
+/** @param {unknown} value */
 function esc(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -157,19 +175,26 @@ function esc(value) {
     .replace(/'/g, '&#39;');
 }
 
+/** @param {unknown} value */
 function cleanText(value, maxLen = 400) {
   if (typeof value !== 'string' && typeof value !== 'number') return '';
   return String(value).replace(/\u0000/g, '').trim().slice(0, maxLen);
 }
 
+/** @param {unknown} value */
 function cleanOneLine(value, maxLen = 200) {
   return cleanText(value, maxLen * 2).replace(/\s+/g, ' ').trim().slice(0, maxLen);
 }
 
+/** @param {unknown} value */
 function stripUnsafeControlChars(value) {
   return String(value ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
 }
 
+/**
+ * @param {unknown} raw
+ * @param {string} mimeType
+ */
 function sanitizeMarkupToPlainText(raw, mimeType) {
   let s = String(raw || '');
   // Remove active script/style elements and XML comments before stripping tags
@@ -193,19 +218,21 @@ function sanitizeMarkupToPlainText(raw, mimeType) {
     .trim();
 }
 
+/** @param {Uint8Array} bytes */
 function decodeUtf8(bytes) {
   if (textDecoder) return textDecoder.decode(bytes);
-  if (typeof globalThis.Buffer === 'function') {
-    return globalThis.Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('utf8');
+  if (typeof /** @type {StudyRuntime} */ (globalThis).Buffer === 'function') {
+    return /** @type {Required<StudyRuntime>} */ (globalThis).Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('utf8');
   }
   let out = '';
   for (let i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
   return out;
 }
 
+/** @param {Uint8Array} bytes */
 function bytesToBase64(bytes) {
-  if (typeof globalThis.Buffer === 'function') {
-    return globalThis.Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64');
+  if (typeof /** @type {StudyRuntime} */ (globalThis).Buffer === 'function') {
+    return /** @type {Required<StudyRuntime>} */ (globalThis).Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64');
   }
   if (typeof globalThis.btoa === 'function') {
     const CHUNK = 0x8000;
@@ -218,6 +245,7 @@ function bytesToBase64(bytes) {
   throw new Error('Base64 encoder unavailable');
 }
 
+/** @param {unknown} raw */
 function normalizeBase64(raw) {
   const s = String(raw || '').trim();
   if (!s) return '';
@@ -226,12 +254,14 @@ function normalizeBase64(raw) {
   return stripped;
 }
 
+/** @param {string} b64 */
 function estimateBase64Bytes(b64) {
   if (!b64) return 0;
   const pad = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
   return Math.max(0, Math.floor((b64.length * 3) / 4) - pad);
 }
 
+/** @param {unknown} input */
 function toUint8Array(input) {
   if (input instanceof Uint8Array) return input;
   if (input instanceof ArrayBuffer) return new Uint8Array(input);
@@ -239,19 +269,32 @@ function toUint8Array(input) {
   return null;
 }
 
+/**
+ * @param {DataView} view
+ * @param {number} offset
+ */
 function readU16(view, offset) {
   return view.getUint16(offset, true);
 }
 
+/**
+ * @param {DataView} view
+ * @param {number} offset
+ */
 function readU32(view, offset) {
   return view.getUint32(offset, true);
 }
 
+/** @param {string} entryName */
 function isTargetDocxXml(entryName) {
   const norm = String(entryName || '').replace(/\\/g, '/').replace(/^\.\//, '').toLowerCase();
   return norm === 'word/document.xml';
 }
 
+/**
+ * @param {Uint8Array} bytes
+ * @param {DataView} view
+ */
 function findEntryViaLocalHeaders(bytes, view) {
   let pos = 0;
   let entries = 0;
@@ -296,6 +339,10 @@ function findEntryViaLocalHeaders(bytes, view) {
   return null;
 }
 
+/**
+ * @param {Uint8Array} bytes
+ * @param {DataView} view
+ */
 function findEocdOffset(bytes, view) {
   const minOffset = Math.max(0, bytes.length - 65557);
   for (let i = bytes.length - 22; i >= minOffset; i--) {
@@ -304,6 +351,14 @@ function findEocdOffset(bytes, view) {
   return -1;
 }
 
+/**
+ * @param {Uint8Array} bytes
+ * @param {DataView} view
+ * @param {number} localOffset
+ * @param {number} compSize
+ * @param {number} method
+ * @param {number} uncompSize
+ */
 function readLocalEntryData(bytes, view, localOffset, compSize, method, uncompSize) {
   if (localOffset < 0 || localOffset + 30 > bytes.length) return null;
   if (readU32(view, localOffset) !== SIG_LOCAL_HEADER) return null;
@@ -318,6 +373,10 @@ function readLocalEntryData(bytes, view, localOffset, compSize, method, uncompSi
   };
 }
 
+/**
+ * @param {Uint8Array} bytes
+ * @param {DataView} view
+ */
 function findEntryViaCentralDirectory(bytes, view) {
   let pos = -1;
   let end = bytes.length;
@@ -369,6 +428,7 @@ function findEntryViaCentralDirectory(bytes, view) {
   return null;
 }
 
+/** @param {Uint8Array} compressed */
 async function inflateRawBytes(compressed) {
   if (typeof globalThis.DecompressionStream === 'function') {
     let cancelled = false;
@@ -377,7 +437,7 @@ async function inflateRawBytes(compressed) {
       const writer = ds.writable.getWriter();
       const reader = ds.readable.getReader();
 
-      const writeTask = writer.write(compressed).then(() => writer.close());
+      const writeTask = writer.write(/** @type {Uint8Array<ArrayBuffer>} */ (compressed)).then(() => writer.close());
       const readTask = (async () => {
         const chunks = [];
         let total = 0;
@@ -409,11 +469,11 @@ async function inflateRawBytes(compressed) {
       if (cancelled) throw readRes.reason;
       throw readRes.reason;
     } catch (err) {
-      if (err && /safe size limit/i.test(String(err.message))) throw err;
+      if (err && /safe size limit/i.test(String(/** @type {Error} */ (err).message))) throw err;
     }
   }
 
-  if (typeof process !== 'undefined' && process?.versions?.node) {
+  if (typeof /** @type {StudyRuntime} */ (globalThis).process !== 'undefined' && /** @type {StudyRuntime} */ (globalThis).process?.versions?.node) {
     const nodeZlib = 'node:zlib';
     const zlib = await import(/* @vite-ignore */ nodeZlib);
     if (typeof zlib.inflateRawSync === 'function') {
@@ -425,6 +485,7 @@ async function inflateRawBytes(compressed) {
   throw new Error('DOCX deflate-raw decompression is unavailable in this environment');
 }
 
+/** @param {string} str */
 function decodeXmlEntities(str) {
   return String(str || '').replace(/&(#x[0-9a-fA-F]+|#\d+|lt|gt|quot|apos|amp);/g, (full, ent) => {
     if (ent === 'lt') return '<';
@@ -444,6 +505,7 @@ function decodeXmlEntities(str) {
   });
 }
 
+/** @param {string} xml */
 function xmlToPlainText(xml) {
   const withBreaks = String(xml || '')
     .replace(/<w:tab\b[^>]*\/>/gi, '\t')
@@ -463,6 +525,7 @@ function xmlToPlainText(xml) {
     .trim();
 }
 
+/** @param {unknown} arrayBuffer */
 export async function extractDocxXmlText(arrayBuffer) {
   const bytes = toUint8Array(arrayBuffer);
   if (!bytes || bytes.length < 30) {
@@ -496,6 +559,7 @@ export async function extractDocxXmlText(arrayBuffer) {
   return xmlToPlainText(decodeUtf8(xmlBytes));
 }
 
+/** @param {File} file */
 function inferMimeFromFile(file) {
   const rawType = String(file?.type || '').trim().toLowerCase().split(';')[0];
   if (rawType === 'image/jpg') return 'image/jpeg';
@@ -509,6 +573,10 @@ function inferMimeFromFile(file) {
   return rawType || '';
 }
 
+/**
+ * @param {File} file
+ * @param {string} mode
+ */
 function readFileWithReader(file, mode) {
   return new Promise((resolve, reject) => {
     if (typeof globalThis.FileReader !== 'function') {
@@ -526,6 +594,7 @@ function readFileWithReader(file, mode) {
   });
 }
 
+/** @param {File} file */
 async function readFileAsArrayBuffer(file) {
   if (file && typeof file.arrayBuffer === 'function') {
     return await file.arrayBuffer();
@@ -533,6 +602,7 @@ async function readFileAsArrayBuffer(file) {
   return await readFileWithReader(file, 'buffer');
 }
 
+/** @param {File} file */
 async function readFileAsText(file) {
   if (file && typeof file.text === 'function') {
     return await file.text();
@@ -544,12 +614,17 @@ async function readFileAsText(file) {
   return String(await readFileWithReader(file, 'text') || '');
 }
 
+/** @param {string} str */
 function utf8Length(str) {
   if (typeof TextEncoder === 'function') return new TextEncoder().encode(str).byteLength;
-  if (typeof globalThis.Buffer === 'function') return globalThis.Buffer.byteLength(str, 'utf8');
+  if (typeof /** @type {StudyRuntime} */ (globalThis).Buffer === 'function') return /** @type {Required<StudyRuntime>} */ (globalThis).Buffer.byteLength(str, 'utf8');
   return str.length * 2;
 }
 
+/**
+ * @param {SourceInput} raw
+ * @param {SourceOptions} options
+ */
 export function normalizeStudySource(raw, options = {}) {
   if (!raw || typeof raw !== 'object') return null;
 
@@ -594,6 +669,7 @@ export function normalizeStudySource(raw, options = {}) {
   let keptChars = 0;
   let omittedChunks = 0;
   let warningKey = null;
+  /** @type {ReturnType<typeof ingestTextInChunks>['checkpoints']} */
   let checkpoints = [];
   let coverage = null;
 
@@ -658,6 +734,10 @@ export function normalizeStudySource(raw, options = {}) {
   };
 }
 
+/**
+ * @param {File} file
+ * @param {SourceOptions} options
+ */
 export async function prepareStudySourceFromFile(file, options = {}) {
   try {
     if (!file || typeof file !== 'object') {
@@ -750,7 +830,7 @@ export async function prepareStudySourceFromFile(file, options = {}) {
     if (!source) return { ok: false, error: 'Could not normalize text source', capability };
     return { ok: true, source, capability };
   } catch (err) {
-    return { ok: false, error: err?.message || 'Failed to prepare study file' };
+    return { ok: false, error: /** @type {Error} */ (err)?.message || 'Failed to prepare study file' };
   }
 }
 
@@ -758,6 +838,10 @@ export async function prepareStudySourceFromFile(file, options = {}) {
  * Strips raw binary blobs (`dataBase64`) for cloud sync payloads while preserving
  * local binary metadata references and explicit preview truncation metadata.
  * Never silently drops sources beyond legacy caps.
+ */
+/**
+ * @param {SourceInput[]|undefined} sources
+ * @param {{previewChars?:number}} options
  */
 export function stripBinaryFromSources(sources, options = {}) {
   if (!Array.isArray(sources)) return [];
@@ -776,6 +860,7 @@ export function stripBinaryFromSources(sources, options = {}) {
   return out;
 }
 
+/** @param {unknown} list */
 export function checkNotebookCapacity(list, maxNotebooks = MAX_NOTEBOOKS) {
   const count = Array.isArray(list) ? list.length : 0;
   const limit = Number.isFinite(Number(maxNotebooks)) && Number(maxNotebooks) > 0
@@ -792,6 +877,7 @@ export function checkNotebookCapacity(list, maxNotebooks = MAX_NOTEBOOKS) {
   };
 }
 
+/** @param {MindMap|undefined} raw */
 function sanitizeMindMap(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const root = cleanOneLine(raw.root || raw.title || raw.topic, 120);
@@ -816,29 +902,32 @@ function sanitizeMindMap(raw) {
         .filter(Boolean);
       return { label, children };
     })
-    .filter(Boolean);
+    .filter(/** @type {Present} */ (/** @type {Function} */ (Boolean)));
 
   if (!root && !branches.length) return null;
   return { root: root || 'Study Map', branches };
 }
 
+/** @param {CardInput} card */
 function sanitizeFlashcard(card) {
   if (!card || typeof card !== 'object') return null;
   const front = cleanText(card.front ?? card.q ?? card.question, 300);
   const back = cleanText(card.back ?? card.a ?? card.answer, 600);
   if (!front || !back) return null;
+  /** @type {Card} */
   const out = { front, back };
   // Preserve optional SM-2 review fields if already scheduled
-  if (Number.isInteger(card.repetitions) && card.repetitions >= 0) out.repetitions = card.repetitions;
-  if (Number.isFinite(card.intervalDays) && card.intervalDays >= 0) out.intervalDays = Math.round(card.intervalDays);
-  if (Number.isFinite(card.easeFactor) && card.easeFactor >= 1.3) out.easeFactor = card.easeFactor;
-  if (Number.isInteger(card.lapses) && card.lapses >= 0) out.lapses = card.lapses;
+  if (Number.isInteger(card.repetitions) && /** @type {number} */ (card.repetitions) >= 0) out.repetitions = card.repetitions;
+  if (Number.isFinite(card.intervalDays) && /** @type {number} */ (card.intervalDays) >= 0) out.intervalDays = Math.round(/** @type {number} */ (card.intervalDays));
+  if (Number.isFinite(card.easeFactor) && /** @type {number} */ (card.easeFactor) >= 1.3) out.easeFactor = card.easeFactor;
+  if (Number.isInteger(card.lapses) && /** @type {number} */ (card.lapses) >= 0) out.lapses = card.lapses;
   if (typeof card.dueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(card.dueDate)) out.dueDate = card.dueDate;
   if (typeof card.lastReviewed === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(card.lastReviewed)) out.lastReviewed = card.lastReviewed;
   if (card.state === 'review' || card.state === 'relearning') out.state = card.state;
   return out;
 }
 
+/** @param {Analysis|undefined} raw */
 function sanitizeAnalysis(raw) {
   if (!raw || typeof raw !== 'object') {
     return {
@@ -876,7 +965,7 @@ function sanitizeAnalysis(raw) {
   const flashcards = (Array.isArray(raw.flashcards) ? raw.flashcards : [])
     .slice(0, 24)
     .map(sanitizeFlashcard)
-    .filter(Boolean);
+    .filter(/** @type {Present} */ (/** @type {Function} */ (Boolean)));
 
   const quiz = (Array.isArray(raw.quiz) ? raw.quiz : [])
     .slice(0, 15)
@@ -894,7 +983,7 @@ function sanitizeAnalysis(raw) {
       const explanation = cleanText(item.explanation, 400);
       return { question, options, answerIndex, answer, explanation };
     })
-    .filter(Boolean);
+    .filter(/** @type {Present} */ (/** @type {Function} */ (Boolean)));
 
   const audioScript = cleanText(raw.audioScript || raw.podcastScript, 4500);
   const mindMap = sanitizeMindMap(raw.mindMap);
@@ -917,11 +1006,12 @@ function sanitizeAnalysis(raw) {
       const cat = cleanOneLine(step.cat || 'study', 24) || 'study';
       return { title, durationMin, tip, dayOffset, cat };
     })
-    .filter(Boolean);
+    .filter(/** @type {Present} */ (/** @type {Function} */ (Boolean)));
 
   return { summary, citations, keyPoints, topics, flashcards, quiz, audioScript, mindMap, studyPlan };
 }
 
+/** @param {Notebook['qaHistory']} history */
 function sanitizeQaHistory(history) {
   if (!Array.isArray(history)) return [];
   return history
@@ -934,9 +1024,10 @@ function sanitizeQaHistory(history) {
       const ts = Number.isFinite(Number(m.ts)) ? Number(m.ts) : 0;
       return { role, text, ts };
     })
-    .filter(Boolean);
+    .filter(/** @type {Present} */ (/** @type {Function} */ (Boolean)));
 }
 
+/** @param {Classification|undefined} raw */
 export function sanitizeClassification(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const rawDomain = String(raw.domain || '').trim().toLowerCase();
@@ -962,6 +1053,7 @@ export function sanitizeClassification(raw) {
   return { domain, subject, difficulty, tags, estimatedStudyMins };
 }
 
+/** @param {Notebook} notebook */
 export function createStudyNotebook({ id, title, goal, sources, analysis, classification, qaHistory, createdAt, updatedAt } = {}) {
   const now = Date.now();
   const safeSources = stripBinaryFromSources(sources);
@@ -984,6 +1076,10 @@ export function createStudyNotebook({ id, title, goal, sources, analysis, classi
  * Sanitizes and deduplicates study notebooks by id (keeping newest updatedAt).
  * NEVER silently slices/drops older notebooks (fixes BD-36); callers receive an explicit
  * capacity warning via `onCapacityWarning`, non-enumerable `__capacity`, or `sanitizeStudyNotebooksWithMeta`.
+ */
+/**
+ * @param {Notebook[]} list
+ * @param {NotebookOptions} options
  */
 export function sanitizeStudyNotebooks(list, options = {}) {
   if (!Array.isArray(list)) return [];
@@ -1018,6 +1114,10 @@ export function sanitizeStudyNotebooks(list, options = {}) {
   return sorted;
 }
 
+/**
+ * @param {Notebook[]} list
+ * @param {NotebookOptions} options
+ */
 export function sanitizeStudyNotebooksWithMeta(list, options = {}) {
   const maxNotebooks = Number.isFinite(Number(options.maxNotebooks)) && Number(options.maxNotebooks) > 0
     ? Math.floor(Number(options.maxNotebooks))
@@ -1027,10 +1127,12 @@ export function sanitizeStudyNotebooksWithMeta(list, options = {}) {
   return { notebooks, ...capacity };
 }
 
+/** @param {unknown} value */
 function escapeMdCell(value) {
   return String(value ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
 }
 
+/** @param {Notebook} notebook */
 export function buildNotebookLmExportMarkdown(notebook, lang = 'ar') {
   const isAr = lang !== 'en';
   const nb = createStudyNotebook(notebook || {});
@@ -1174,6 +1276,7 @@ export function buildNotebookLmExportMarkdown(notebook, lang = 'ar') {
   return lines.join('\n').trim() + '\n';
 }
 
+/** @param {MindMap} mindMap */
 export function renderMindMapHTML(mindMap, lang = 'ar') {
   const safe = sanitizeMindMap(mindMap);
   if (!safe) return '';

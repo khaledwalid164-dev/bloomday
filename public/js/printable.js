@@ -1,3 +1,15 @@
+// @ts-check
+/**
+ * @typedef {<T extends object>(value:T|null) => value is T} Present
+ * @typedef {{text?:string, t?:string, title?:string, label?:string, done?:boolean, source?:string, time?:string, start?:string, end?:string, kind?:string, date?:string, rep?:unknown, id?:string, rid?:string}} PlanItem
+ * @typedef {PlanItem|string|number} ItemInput
+ * @typedef {{priorities?:ItemInput[], blocks?:ItemInput[], habits?:ItemInput[]}} PlanLists
+ * @typedef {{includeWater?:boolean, includeMood?:boolean, includeGratitude?:boolean, includeWeather?:boolean, includeCycle?:boolean}} PrintFlags
+ * @typedef {PrintFlags & PlanLists & {title?:string, subtitle?:string, theme?:string, layout?:string, quote?:string, overflow?:Partial<Record<keyof PlanLists,number>>, syncedForDate?:string, notesHint?:string, updatedAt?:number}} Printable
+ * @typedef {{printable?:Printable, days?:Record<string,{goals?:PlanItem[], appointments?:PlanItem[]}>, appointments?:PlanItem[]|Record<string,PlanItem[]>, repeats?:PlanItem[]}} Planner
+ * @typedef {{lang?:string, dateKey?:string, name?:string, dateText?:string, locationText?:string, flagHtml?:string, weather?:{current:{code:number,isDay:boolean,temp:number}}, cycle?:{day?:number,phaseLabel?:string,scheduleAdvice?:string,tip?:string}}} PrintContext
+ */
+
 // AI-Co-Designed 1-Page A4 Printable Daily Planner Studio.
 // Clean ESM, zero external deps, 100% Node.js-safe (guards window/document).
 
@@ -10,6 +22,7 @@ const MAX_PRIORITIES = 5;
 const MAX_BLOCKS = 12;
 const MAX_HABITS = 6;
 
+/** @type {Record<string,string>} */
 const SLOT_TIME_MAP = {
   morning: '08:30',
   noon: '13:00',
@@ -23,6 +36,7 @@ const DEFAULT_WELLNESS_HOURS = ['08:00', '10:30', '13:00', '16:00', '18:30', '21
 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
+/** @param {unknown} value */
 function esc(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -32,15 +46,18 @@ function esc(value) {
     .replace(/'/g, '&#39;');
 }
 
+/** @param {unknown} value */
 function safeStr(value, maxLen = 120) {
   if (typeof value !== 'string' && typeof value !== 'number') return '';
   return String(value).replace(/\s+/g, ' ').trim().slice(0, maxLen);
 }
 
+/** @param {unknown} value */
 function safeKeyNorm(value) {
   return safeStr(value, 140).toLowerCase();
 }
 
+/** @param {unknown} url */
 function safeImgUrl(url) {
   const s = safeStr(url, 300);
   if (!s) return '';
@@ -49,6 +66,7 @@ function safeImgUrl(url) {
   return '';
 }
 
+/** @param {unknown} raw */
 function sanitizeFlagHtml(raw) {
   if (typeof raw !== 'string') return '';
   const s = raw.trim();
@@ -77,6 +95,7 @@ function sanitizeFlagHtml(raw) {
   return `<img class="flag-img" src="${safeSrc}"${srcsetAttr} width="22" height="15" alt="${safeAlt}" loading="lazy" decoding="async">`;
 }
 
+/** @param {unknown} value */
 function normalizeTime(value) {
   const s = safeStr(value, 20);
   if (!s) return '';
@@ -90,6 +109,7 @@ function normalizeTime(value) {
   return s;
 }
 
+/** @param {string|undefined} timeStr */
 function timeSortValue(timeStr) {
   const m = String(timeStr || '').match(/^(\d{2}):(\d{2})$/);
   if (!m) return 9999;
@@ -98,11 +118,13 @@ function timeSortValue(timeStr) {
 
 const VALID_SOURCES = new Set(['derived', 'rule', 'manual']);
 
+/** @param {unknown} value */
 function normalizeSource(value) {
   const s = safeStr(value, 16).toLowerCase();
   return VALID_SOURCES.has(s) ? s : '';
 }
 
+/** @param {ItemInput} item */
 function normalizeCheckItem(item, maxLen = 90) {
   if (typeof item === 'string' || typeof item === 'number') {
     const text = safeStr(item, maxLen);
@@ -115,6 +137,7 @@ function normalizeCheckItem(item, maxLen = 90) {
   return source ? { text, done: Boolean(item.done), source } : { text, done: Boolean(item.done) };
 }
 
+/** @param {ItemInput} item */
 function normalizeBlockItem(item) {
   if (typeof item === 'string' || typeof item === 'number') {
     const raw = safeStr(item, 120);
@@ -144,24 +167,26 @@ function normalizeBlockItem(item) {
     : { time, end, text, kind, done: Boolean(item.done) };
 }
 
+/** @param {unknown} value */
 function safeOverflowCount(value) {
   const n = Math.floor(Number(value));
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
+/** @param {Printable} base */
 function clonePrintable(base, lang = 'ar') {
   const def = defPrintable(lang);
   const src = base && typeof base === 'object' ? base : {};
-  const theme = PRINT_THEMES.includes(src.theme) ? src.theme : def.theme;
-  const layout = PRINT_LAYOUTS.includes(src.layout) ? src.layout : def.layout;
+  const theme = PRINT_THEMES.includes(/** @type {string} */ (src.theme)) ? /** @type {string} */ (src.theme) : def.theme;
+  const layout = PRINT_LAYOUTS.includes(/** @type {string} */ (src.layout)) ? /** @type {string} */ (src.layout) : def.layout;
   const fullPriorities = Array.isArray(src.priorities)
-    ? src.priorities.map(x => normalizeCheckItem(x, 90)).filter(Boolean)
+    ? src.priorities.map(x => normalizeCheckItem(x, 90)).filter(/** @type {Present} */ (/** @type {Function} */ (Boolean)))
     : [];
   const fullBlocks = Array.isArray(src.blocks)
-    ? src.blocks.map(normalizeBlockItem).filter(Boolean)
+    ? src.blocks.map(normalizeBlockItem).filter(/** @type {Present} */ (/** @type {Function} */ (Boolean)))
     : [];
   const fullHabits = Array.isArray(src.habits)
-    ? src.habits.map(x => normalizeCheckItem(x, 70)).filter(Boolean)
+    ? src.habits.map(x => normalizeCheckItem(x, 70)).filter(/** @type {Present} */ (/** @type {Function} */ (Boolean)))
     : [];
   const prevOv = src.overflow && typeof src.overflow === 'object' ? src.overflow : {};
   const overflow = {
@@ -223,6 +248,12 @@ export function defPrintable(lang = 'ar') {
   };
 }
 
+/**
+ * @param {Planner} state
+ * @param {unknown} _weather
+ * @param {string} todayK
+ * @param {{keepManual?:boolean,ruleProjections?:PlanLists}} options
+ */
 export function syncPrintableFromState(state, _weather, todayK, lang = 'ar', options = {}) {
   const safeLang = lang === 'en' ? 'en' : 'ar';
   const base = clonePrintable(state?.printable || defPrintable(safeLang), safeLang);
@@ -338,7 +369,7 @@ export function syncPrintableFromState(state, _weather, todayK, lang = 'ar', opt
 
   const hasRepeats = Array.isArray(state?.repeats) && state.repeats.length > 0;
   const repeatSources = hasRepeats
-    ? state.repeats
+    ? /** @type {PlanItem[]} */ (state.repeats)
     : goals.filter(g => g && g.rep);
 
   const seenHabits = new Set();
@@ -392,10 +423,15 @@ export function syncPrintableFromState(state, _weather, todayK, lang = 'ar', opt
   };
 }
 
+/**
+ * @param {Printable} printable
+ * @param {Printable} patch
+ */
 export function applyPrintablePatch(printable, patch) {
   const next = clonePrintable(printable);
   if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return next;
 
+  /** @type {(key:string)=>boolean} */
   const has = key => Object.prototype.hasOwnProperty.call(patch, key) && !UNSAFE_KEYS.has(key);
 
   if (has('title')) {
@@ -414,22 +450,22 @@ export function applyPrintablePatch(printable, patch) {
   }
 
   if (has('priorities') && Array.isArray(patch.priorities)) {
-    const full = patch.priorities.map(x => normalizeCheckItem(x, 90)).filter(Boolean);
+    const full = patch.priorities.map(x => normalizeCheckItem(x, 90)).filter(/** @type {Present} */ (/** @type {Function} */ (Boolean)));
     next.priorities = full.slice(0, MAX_PRIORITIES);
     next.overflow.priorities = Math.max(0, full.length - MAX_PRIORITIES);
   }
   if (has('blocks') && Array.isArray(patch.blocks)) {
-    const full = patch.blocks.map(normalizeBlockItem).filter(Boolean);
+    const full = patch.blocks.map(normalizeBlockItem).filter(/** @type {Present} */ (/** @type {Function} */ (Boolean)));
     next.blocks = full.slice(0, MAX_BLOCKS);
     next.overflow.blocks = Math.max(0, full.length - MAX_BLOCKS);
   }
   if (has('habits') && Array.isArray(patch.habits)) {
-    const full = patch.habits.map(x => normalizeCheckItem(x, 70)).filter(Boolean);
+    const full = patch.habits.map(x => normalizeCheckItem(x, 70)).filter(/** @type {Present} */ (/** @type {Function} */ (Boolean)));
     next.habits = full.slice(0, MAX_HABITS);
     next.overflow.habits = Math.max(0, full.length - MAX_HABITS);
   }
 
-  for (const flag of ['includeWater', 'includeMood', 'includeGratitude', 'includeWeather', 'includeCycle']) {
+  for (const flag of /** @type {const} */ (['includeWater', 'includeMood', 'includeGratitude', 'includeWeather', 'includeCycle'])) {
     if (has(flag) && typeof patch[flag] === 'boolean') next[flag] = patch[flag];
   }
 
@@ -443,8 +479,9 @@ function dropletSVG() {
     + 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 }
 
+/** @param {number} level */
 function moodFaceSVG(level) {
-  const mouths = {
+  /** @type {Record<number,string>} */ const mouths = {
     1: 'M8 17.5c1.2-1.8 6.8-1.8 8 0',
     2: 'M8.5 16.5h7',
     3: 'M8.5 15.5c1.2 1.8 5.8 1.8 7 0',
@@ -458,6 +495,10 @@ function moodFaceSVG(level) {
     + `</svg>`;
 }
 
+/**
+ * @param {PlanItem[]} blocks
+ * @param {string} layout
+ */
 function buildScheduleRows(blocks, layout) {
   const clean = Array.isArray(blocks) ? blocks.slice(0, MAX_BLOCKS) : [];
   if (clean.length >= 8) return clean;
@@ -478,6 +519,10 @@ function buildScheduleRows(blocks, layout) {
   return rows.slice(0, MAX_BLOCKS);
 }
 
+/**
+ * @param {number} count
+ * @param {boolean} isAr
+ */
 function overflowBadgeHtml(count, isAr) {
   const n = Math.floor(Number(count) || 0);
   if (n <= 0) return '';
@@ -488,6 +533,10 @@ function overflowBadgeHtml(count, isAr) {
   return `<span class="a4-overflow-badge" role="note" aria-label="${esc(aria)}" style="display:inline-block;margin-inline-start:6px;padding:1px 6px;border-radius:999px;font-size:.72em;font-weight:700;background:var(--p-tint);color:var(--p-ink);border:1px solid var(--p-line);vertical-align:middle">${esc(text)}</span>`;
 }
 
+/**
+ * @param {Printable} printable
+ * @param {PrintContext} ctx
+ */
 export function renderPrintableA4HTML(printable, ctx = {}) {
   const lang = ctx?.lang === 'en' ? 'en' : 'ar';
   const isAr = lang !== 'en';
@@ -666,6 +715,7 @@ export function renderPrintableA4HTML(printable, ctx = {}) {
   return `<article class="a4-sheet theme-${theme} layout-${layout}" dir="${isAr ? 'rtl' : 'ltr'}" lang="${lang}">${headerHtml}${bodyHtml}${footerHtml}</article>`;
 }
 
+/** @param {string} a4Html */
 export function triggerSinglePagePrint(a4Html, { lang = 'ar', dir = 'rtl', title = 'BloomDay Daily Planner' } = {}) {
   if (typeof window === 'undefined' || typeof document === 'undefined' || typeof window.print !== 'function') {
     return false;
@@ -689,7 +739,7 @@ export function triggerSinglePagePrint(a4Html, { lang = 'ar', dir = 'rtl', title
   document.body.dataset.printing = '1';
 
   let cleaned = false;
-  let fallbackTimer = null;
+  /** @type {number|null} */ let fallbackTimer = null;
   const cleanup = () => {
     if (cleaned) return;
     cleaned = true;

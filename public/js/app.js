@@ -242,7 +242,7 @@ function defState() {
     updatedAt: Date.now(),
     name: '',
     lang: 'ar',
-    profile: { countryCode: 'EG', city: 'Cairo', cityDisplay: 'القاهرة', lat: 30.0444, lon: 31.2357, tz: 'Africa/Cairo' },
+    profile: { isAdult18Plus: false, countryCode: 'EG', city: 'Cairo', cityDisplay: 'القاهرة', lat: 30.0444, lon: 31.2357, tz: 'Africa/Cairo' },
     created: null,
     onboarded: false,
     demoMode: false,
@@ -308,7 +308,7 @@ function migrate(o) {
     ? o.assistantName.trim().slice(0, 32)
     : null;
   out.lang = o.lang === 'en' ? 'en' : 'ar';
-  out.profile = { ...d.profile, ...(o.profile || {}) };
+  out.profile = { ...d.profile, ...(o.profile || {}), isAdult18Plus: o.profile?.isAdult18Plus === true };
   out.days = o.days && typeof o.days === 'object' ? o.days : {};
   out.repeats = Array.isArray(o.repeats) ? o.repeats : [];
   out.habitRules = Array.isArray(o.habitRules) ? o.habitRules : [];
@@ -4337,6 +4337,7 @@ function bindCountryCityPicker({
     const cc = pickCity.countryCode || S.profile.countryCode;
     const major = findMajorCity(cc, pickCity.en || pickCity.name, L());
     S.profile = {
+      isAdult18Plus: S.profile.isAdult18Plus === true,
       countryCode: cc,
       city: major ? major.en : (pickCity.en || pickCity.name),
       cityDisplay: major ? major.name : pickCity.name,
@@ -4360,6 +4361,7 @@ function bindCountryCityPicker({
     const majors = getMajorCities(c.code, L());
     const defMajor = majors.find(x => norm(x.en) === norm(c.defaultCityEn)) || null;
     S.profile = {
+      isAdult18Plus: S.profile.isAdult18Plus === true,
       countryCode: c.code,
       city: defMajor ? defMajor.en : c.defaultCityEn,
       cityDisplay: defMajor ? defMajor.name : c.defaultCity,
@@ -6136,6 +6138,12 @@ function renderSpace() {
             <div><b id="spLocalSwLbl">${esc(isAr ? 'الوضع المحلي فقط (بدون أي اتصال خارجي)' : 'Local-Only Mode (zero outbound network)')}</b></div>
             <button type="button" class="sw" role="switch" id="spLocalSw" aria-labelledby="spLocalSwLbl" aria-checked="${S.localOnly !== false}"></button>
           </div>
+          <div class="toggle">
+            <div><b id="spAdult18Lbl">${esc(tr('adult18Label'))}</b>
+              <div class="tiny muted" id="spAdult18Hint">${esc(tr('adult18Hint'))}</div>
+            </div>
+            <button type="button" class="sw" role="switch" id="spAdult18Sw" aria-labelledby="spAdult18Lbl" aria-describedby="spAdult18Hint" aria-checked="${S.profile.isAdult18Plus === true}"></button>
+          </div>
           <div style="display:grid;gap:6px">${consentKeys.map(([k, lbl]) => `
             <div class="toggle" style="margin:0">
               <span id="spCon_${k}_lbl" class="tiny">${esc(lbl)}</span>
@@ -6310,6 +6318,11 @@ function renderSpace() {
   if (sec === 'play') bindPlay(page);
   if (sec === 'privacy') {
     const locSw = $('#spLocalSw');
+    const adultSw = $('#spAdult18Sw');
+    if (adultSw) adultSw.onclick = () => {
+      S.profile.isAdult18Plus = !S.profile.isAdult18Plus;
+      saveNow(); renderSpace();
+    };
     if (locSw) locSw.onclick = () => {
       S.localOnly = S.localOnly === false;
       saveNow(); renderHero(); renderSpace();
