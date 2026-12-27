@@ -287,11 +287,22 @@ jobs:
             exit 1
           fi
 
-          # 3. Verify AAB JAR signature via jarsigner -strict + reject Android Debug cert + match decoded keystore SHA-256
-          AAB_SIG="$(jarsigner -verify -strict -verbose -certs "$AAB_PATH")"
+          # 3. Verify AAB JAR signature via jarsigner -strict (exit 0 = clean, exit 4 = self-signed Android upload cert ONLY)
+          set +e
+          AAB_SIG="$(jarsigner -verify -strict -verbose -certs "$AAB_PATH" 2>&1)"
+          JS_RC=$?
+          set -e
           echo "$AAB_SIG"
+          if [ "$JS_RC" -ne 0 ] && [ "$JS_RC" -ne 4 ]; then
+            echo "::error::BD-08 HARD FAIL — Release AAB failed jarsigner -strict verification (exit code $JS_RC)."
+            exit 1
+          fi
           if ! echo "$AAB_SIG" | grep -q "jar verified."; then
-            echo "::error::BD-08 HARD FAIL — Release AAB failed jarsigner -strict verification (unsigned or tampered)."
+            echo "::error::BD-08 HARD FAIL — Release AAB failed jarsigner verification (unsigned or tampered)."
+            exit 1
+          fi
+          if echo "$AAB_SIG" | grep -Eqi 'jar is unsigned|invalid SHA|tampered|SecurityException|expired'; then
+            echo "::error::BD-08 HARD FAIL — Release AAB signature output reported unsigned/tampered/expired state."
             exit 1
           fi
           AAB_CERT="$(keytool -printcert -jarfile "$AAB_PATH")"
