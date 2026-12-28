@@ -1,8 +1,8 @@
 {
   "name": "bloomday-mobile",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "private": true,
-  "description": "Capacitor native Android/iOS wrapper for BloomDay v7.0.0 (with self-hosted $0 OTA)",
+  "description": "Capacitor native Android/iOS wrapper for BloomDay v7.1.0 (with self-hosted $0 OTA)",
   "scripts": {
     "sync": "cap sync",
     "android:add": "cap add android",

@@ -33,6 +33,32 @@ const checks = {
     assert.match(await r.text(), /BloomDay/i);
     assert.equal(r.headers.get('permissions-policy'),'camera=(), geolocation=()');
   },
+  async install() {
+    const options = {redirect:'manual', cache:'no-store', signal:AbortSignal.timeout(90000)};
+    let r = await fetch(origin + '/install', options);
+    if (r.status === 404) r = await fetch(origin + '/install.html', options);
+    if (r.status === 307) {
+      const target = new URL(r.headers.get('location'), origin);
+      assert.equal(target.origin, origin);
+      assert.ok(['/install', '/install.html'].includes(target.pathname) && !target.search);
+      r = await request(target.pathname);
+    }
+    assert.equal(r.status, 200);
+    const html = await r.text();
+    for (const [id, pattern] of [['android', /Android[\s\S]*APK/i], ['ios', /Safari[\s\S]*Add to Home Screen/i],
+      ['windows', /Windows[\s\S]*portable/i]]) {
+      const section = html.split('id="' + id + '"')[1]?.split('</section>')[0];
+      assert.ok(section && pattern.test(section), 'Missing install instructions for ' + id);
+    }
+  },
+  async galleryImage() {
+    const r = await request('/images/gallery/X001.webp');
+    assert.match(r.headers.get('content-type') || '', /^image\/webp\b/i);
+    const bytes = Buffer.from(await r.arrayBuffer());
+    assert.equal(bytes.toString('latin1', 0, 4), 'RIFF');
+    assert.equal(bytes.toString('latin1', 8, 12), 'WEBP');
+    assert.equal(bytes.readUInt32LE(4) + 8, bytes.length);
+  },
   async privacy() {
     const response = await fetch(origin + '/privacy.html', {
       method:'GET', redirect:'follow', cache:'no-store', signal:AbortSignal.timeout(90000)
@@ -47,7 +73,7 @@ const checks = {
   },
   async health() {
     const h = await json('/api/health');
-    assert.equal(h.version,'7.0');
+    assert.equal(h.version,'7.1');
     for (const flag of ['ok','e2eeVault','developerTelemetryScoped','fxRates']) assert.equal(h[flag],true,flag);
   },
   feedback: () => request('/api/admin/feedback-summary',undefined,401),
@@ -56,8 +82,8 @@ const checks = {
     const r = await request('/api/ota/manifest');
     published = await r.json();
     assert.match(r.headers.get('cache-control') || '', /(?:^|,)\s*no-store\s*(?:,|$)/i);
-    assert.equal(published.version,'7.0.0');
-    assert.equal(published.minNativeVersionCode,700);
+    assert.equal(published.version,'7.1.0');
+    assert.equal(published.minNativeVersionCode,710);
     assert.match(published.sha256,/^[a-f0-9]{64}$/);
     assert.ok(Number.isSafeInteger(published.sizeBytes) && published.sizeBytes > 0);
     const local = JSON.parse(readFileSync(new URL('../public/ota/manifest.json',import.meta.url),'utf8'));

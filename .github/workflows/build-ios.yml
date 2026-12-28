@@ -30,6 +30,8 @@ jobs:
         run: |
           set -euo pipefail
           VER=$(node -p "require('./package.json').version")
+          VCODE=$(awk '$1 == "versionCode" {print $2}' mobile/android/app/build.gradle)
+          [[ "$VCODE" =~ ^[0-9]+$ ]]
           DERIVED_DATA_PATH="$RUNNER_TEMP/BloomDayDerivedData"
           if [[ -d mobile/ios/App/App.xcworkspace && -f mobile/ios/App/Podfile ]]; then
             project=(-workspace mobile/ios/App/App.xcworkspace)
@@ -45,7 +47,7 @@ jobs:
           app="$DERIVED_DATA_PATH/Build/Products/Release-iphonesimulator/App.app"
           [[ "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" == app.bloomday.companion ]]
           [[ "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" == "$VER" ]]
-          [[ "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" == 700 ]]
+          [[ "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" == "$VCODE" ]]
           zip="BloomDay-v${VER}-ios-simulator.zip"
           ditto -c -k --keepParent "$app" "$zip"
           shasum -a 256 "$zip" > "$zip.sha256"

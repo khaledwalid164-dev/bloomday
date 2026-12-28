@@ -1,6 +1,6 @@
 // @ts-check
 /** @typedef {{ar?:string,en?:string,name?:string,label?:string,id?:string,kind?:string,type?:string,
- * private?:boolean,isPrivate?:boolean,isHome?:boolean,home?:boolean,privateHome?:boolean,isPrivateHome?:boolean,
+ * hub?:string,photo?:string,private?:boolean,isPrivate?:boolean,isHome?:boolean,home?:boolean,privateHome?:boolean,isPrivateHome?:boolean,
  * verifyAR?:string,verifyEN?:string,activity_ar?:string,activity_en?:string}} Place */
 /** @typedef {{ordinal:number,stopIds:string[],activityMinutesOnly:number}} Day */
 /** @typedef {{id:string,country:string,hub:string,days:number,title_ar?:string,title_en?:string,schedule:Day[]}} Trip */
@@ -8,6 +8,106 @@
 
 /** @type {Map<string, Promise<TravelPack>>} */
 const travelCache = new Map();
+
+/** @typedef {{p:string,w:number,h:number,a:string,t:string,cr:string,l:string,lu:string,su:string}} GalleryItem */
+/** @typedef {{id:string,path:string,width:number,height:number,altAr:string,altEn:string,credit:string,license:string,licenseUrl:string,sourceUrl:string}} CuratedItem */
+/** @typedef {{items:Record<string,GalleryItem>,curated:Record<string,string>,metadata?:Record<string,CuratedItem>}} GalleryCatalog */
+/** @type {Map<string, Promise<GalleryCatalog>>} */
+const galleryCache = new Map();
+
+/** Curated entries in the gallery contain paths only. Join their sibling catalog on demand.
+ * @param {string} [url] @param {typeof fetch} [fetchImpl] */
+export function loadGalleryCatalog(url = 'data/gallery-catalog.json', fetchImpl = fetch) {
+  const cached = galleryCache.get(url);
+  if (cached) return cached;
+  const pending = (async () => {
+    const response = await fetchImpl(url);
+    if (!response.ok) throw new Error('Could not load gallery-catalog');
+    /** @type {GalleryCatalog} */
+    const catalog = await response.json();
+    if (!Object.keys(catalog.curated).length) return catalog;
+    const sibling = url.replace(/[^/?#]*(?:[?#].*)?$/, 'image-catalog.json');
+    const images = await fetchImpl(sibling);
+    if (!images.ok) throw new Error('Could not load image-catalog');
+    /** @type {{items:CuratedItem[]}} */
+    const data = await images.json();
+    return { ...catalog, metadata: Object.fromEntries(data.items.map(item => [item.id, item])) };
+  })().catch(error => {
+    galleryCache.delete(url);
+    throw error;
+  });
+  galleryCache.set(url, pending);
+  return pending;
+}
+
+/** @param {string} value */
+function httpsLink(value) {
+  if (!/^https:\/\/[^/\s]/i.test(value)) return '';
+  try { return new URL(value).protocol === 'https:' ? value : ''; }
+  catch { return ''; }
+}
+
+/** @param {string|undefined} id @param {GalleryCatalog} catalog */
+export function resolvePhotoAsset(id, catalog) {
+  if (!id || id === 'BD130' || id === 'BD199' || !/^(?:BD|X)\d{3}$/.test(id)) return null;
+  const curated = catalog?.curated?.[id];
+  const item = catalog?.items?.[id];
+  /** @type {'curated'|'gallery'} */
+  const source = curated ? 'curated' : 'gallery';
+  const src = curated || item?.p;
+  if (src !== `images/${source}/${id}.webp`) return null;
+  const meta = catalog?.metadata?.[id];
+  const info = curated && meta?.path === src ? meta : undefined;
+  return {
+    id, src, source,
+    altAr: info?.altAr || item?.a || id, altEn: info?.altEn || item?.t || id,
+    credit: info?.credit || item?.cr || '', license: info?.license || item?.l || '',
+    licenseUrl: httpsLink(info?.licenseUrl || item?.lu || ''),
+    sourceUrl: httpsLink(info?.sourceUrl || item?.su || ''),
+    width: info?.width || item?.w || 0, height: info?.height || item?.h || 0,
+  };
+}
+
+/** @param {Place} place @param {GalleryCatalog} catalog */
+export function resolvePlacePhoto(place, catalog) {
+  return resolvePhotoAsset(place?.photo, catalog);
+}
+
+/** @param {string} hubCode @param {Record<string,Place>} placesById @param {GalleryCatalog} catalog */
+export function getHubPreviewPhoto(hubCode, placesById, catalog) {
+  for (const place of Object.values(placesById)) {
+    if (place.hub !== hubCode) continue;
+    const asset = resolvePlacePhoto(place, catalog);
+    if (asset) return asset;
+  }
+  return null;
+}
+
+/** @param {string} text */
+function escapeHtml(text) {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+}
+
+/** @param {string} url @param {string} text */
+function attribution(url, text) {
+  return httpsLink(url) ? `<a href="${escapeHtml(url)}">${escapeHtml(text)}</a>` : escapeHtml(text);
+}
+
+/** @param {(NonNullable<ReturnType<typeof resolvePhotoAsset>> & {labelAr?:string,labelEn?:string})|null} asset
+ * @param {{lang?:string,labelAr?:string,labelEn?:string}} [options] */
+export function renderPhotoFigureHtml(asset, { lang = 'ar', labelAr = '', labelEn = '' } = {}) {
+  if (!asset || !/^images\/(?:gallery|curated)\/(?:BD|X)\d{3}\.webp$/.test(asset.src)) return '';
+  const { width, height, src, credit, license, licenseUrl, sourceUrl } = asset;
+  const dimensions = Number.isInteger(width) && width > 0 && Number.isInteger(height) && height > 0
+    ? ` width="${width}" height="${height}"` : '';
+  const caption = [
+    escapeHtml(lang === 'ar' ? labelAr || asset.labelAr || '' : labelEn || asset.labelEn || ''), escapeHtml(credit),
+    license && attribution(licenseUrl, license),
+    httpsLink(sourceUrl) && attribution(sourceUrl, 'Wikimedia Commons'),
+  ].filter(Boolean).join(' · ');
+  return `<figure class="bd-photo-fig"><img loading="lazy" decoding="async"${dimensions} src="${escapeHtml(src)}" alt="${escapeHtml(lang === 'ar' ? asset.altAr : asset.altEn)}"><figcaption>${caption}</figcaption></figure>`;
+}
 
 /** @param {string} [url] @param {typeof fetch} [fetchImpl] */
 export function loadTravelPack(url = 'data/travel-pack.json', fetchImpl = fetch) {

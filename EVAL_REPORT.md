@@ -1,6 +1,6 @@
 # BloomDay v4.0 — 100-Persona Multi-AI Stress Evaluation Report
 
-**Date:** 2026-12-28T10:26:36.157Z
+**Date:** 2026-12-28T11:45:26.204Z
 **Total Personas:** 100 | **Passed:** 33 (**33%**) | **Meta Leaks:** 0
 **Providers Used:** `local-fallback`: 96, `safety`: 4
 

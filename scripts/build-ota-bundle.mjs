@@ -12,7 +12,10 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
-const OTA_DIR = path.join(PUBLIC_DIR, 'ota');
+// Allow a verification build without replacing the tracked release manifest.
+const OTA_DIR = process.env.BLOOMDAY_OTA_DIR
+  ? path.resolve(ROOT, process.env.BLOOMDAY_OTA_DIR)
+  : path.join(PUBLIC_DIR, 'ota');
 const BUNDLE_NAME = 'bloomday-web.zip';
 const BUNDLE_URL = 'https://bloomday-api.khaledwalid164.workers.dev/ota/bloomday-web.zip';
 const RELEASE_URL = 'https://github.com/khaledwalid164-dev/bloomday/releases/latest';
@@ -181,7 +184,10 @@ export function buildOtaBundle({ dryRun = false } = {}) {
   const version = String(pkg.version || '5.1.0');
   const minNativeVersionCode = readMinNativeVersionCode();
 
-  const files = walkFiles(PUBLIC_DIR);
+  // Keep the shared walker inclusive for offline Windows packages.
+  const files = walkFiles(PUBLIC_DIR).filter(({ rel, full }) =>
+    !rel.startsWith('images/gallery/') &&
+    (rel !== 'data/gallery-catalog.json' || fs.statSync(full).size <= 200_000));
   const zipBuf = buildZipBuffer(files);
   const zipPath = path.join(OTA_DIR, BUNDLE_NAME);
 

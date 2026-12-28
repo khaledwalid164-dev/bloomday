@@ -164,3 +164,7 @@
 - Local fonts (when bundled offline for `X19`) — verify OFL/license file accompanies every shipped font.
 
 Owner must record provenance and rights for these pre-existing files before publishing a public open-source license (`LICENSE_OPTIONS.md`).
+
+## Blueprint gallery
+
+See [gallery credits, licenses and modifications](GALLERY_ATTRIBUTIONS.md).

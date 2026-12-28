@@ -1,4 +1,10 @@
 // @ts-check
+import { resolvePhotoAsset } from './travel-planner.js';
+
+/** @param {string} id @param {import('./travel-planner.js').GalleryCatalog} catalog */
+export function resolveKitchenPhoto(id, catalog) {
+  return resolvePhotoAsset(id, catalog);
+}
 
 /** @type {Map<string, Promise<Array<{name_ar:string,name_en:string,state:string,days:Record<string,string|number>[]}>>>} */
 const menuCache = new Map();

@@ -1,6 +1,18 @@
 // @ts-check
+import { resolvePhotoAsset } from './travel-planner.js';
 
-/** @type {Map<string, Promise<Array<{id:string,ar:string,en:string,colors:string[],occasion:string,outfit:string,accent:string}>>>} */
+/** @param {{illustrativeReferences?:string[]}} palette
+ * @param {import('./travel-planner.js').GalleryCatalog} catalog */
+export function resolvePaletteReferences(palette, catalog) {
+  return (palette?.illustrativeReferences ?? []).flatMap(id => {
+    const asset = resolvePhotoAsset(id, catalog);
+    return asset ? [{
+      ...asset, labelAr: 'صورة خامة/قصة توضيحية', labelEn: 'Illustrative fabric/cut reference',
+    }] : [];
+  });
+}
+
+/** @type {Map<string, Promise<Array<{id:string,ar:string,en:string,colors:string[],occasion:string,outfit:string,accent:string,illustrativeReferences?:string[]}>>>} */
 const paletteCache = new Map();
 
 /** @param {string} [url] @param {typeof fetch} [fetchImpl] */

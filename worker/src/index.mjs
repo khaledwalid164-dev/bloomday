@@ -86,7 +86,7 @@ const V7_SCHEMA_DDL = [
   last_active_at INTEGER NOT NULL,
   is_online INTEGER NOT NULL DEFAULT 0,
   platform TEXT NOT NULL DEFAULT 'web',
-  app_version TEXT NOT NULL DEFAULT '7.0.0',
+  app_version TEXT NOT NULL DEFAULT '7.1.0',
   lang TEXT NOT NULL DEFAULT 'ar',
   updated_at INTEGER NOT NULL
 )`,
@@ -2452,8 +2452,8 @@ async function handleOtaManifest(request, env) {
   const noStore = { 'Cache-Control': 'no-store, max-age=0' };
   const fallback = {
     schema: 1,
-    version: '7.0.0',
-    minNativeVersionCode: 700,
+    version: '7.1.0',
+    minNativeVersionCode: 710,
     bundleUrl: '',
     sha256: '',
     sizeBytes: 0,
@@ -2495,7 +2495,7 @@ function telemetryFields(input) {
     countryCode: text(input.countryCode, 8).toUpperCase().replace(/[^A-Z0-9-]/g, ''),
     sectionSeconds, isOnline: input.isOnline === true,
     platform: ['web', 'android', 'ios', 'windows'].includes(input.platform) ? input.platform : 'web',
-    appVersion: /^\d+\.\d+\.\d+(?:[-+][a-zA-Z0-9.-]+)?$/.test(version) ? version : '7.0.0',
+    appVersion: /^\d+\.\d+\.\d+(?:[-+][a-zA-Z0-9.-]+)?$/.test(version) ? version : '7.1.0',
     lang: input.lang === 'en' ? 'en' : 'ar'
   };
 }
@@ -2645,7 +2645,7 @@ export default {
         return json({
           ok: true,
           service: 'bloomday',
-          version: '7.0',
+          version: '7.1',
           e2eeVault: true, developerTelemetryScoped: true, fxRates: true,
           db: Boolean(env.DB),
           pushConfigured: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),

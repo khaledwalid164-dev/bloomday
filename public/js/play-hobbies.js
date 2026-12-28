@@ -1,4 +1,10 @@
 // @ts-check
+import { resolvePhotoAsset } from './travel-planner.js';
+
+/** @param {{photo?:string}} activity @param {import('./travel-planner.js').GalleryCatalog} catalog */
+export function resolvePlayActivityPhoto(activity, catalog) {
+  return resolvePhotoAsset(activity?.photo, catalog);
+}
 
 /** @typedef {{id:string,minutes:number,energy:string,ar:string,en:string,photo:string}} MicroActivity */
 

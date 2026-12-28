@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#FCECEC">
+<title>تثبيت BloomDay</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--bg:#FCECEC;--paper:#fffafa;--ink:#6B4A55;--line:#D99AA8;--accent:#84445b}
+@media(prefers-color-scheme:dark){:root{--bg:#241b23;--paper:#332630;--ink:#fff0f3;--accent:#f4b6c4}}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 system-ui,Tahoma,sans-serif;overflow-wrap:break-word}
+main{width:min(100%,640px);padding:clamp(12px,4vw,28px);margin:auto}
+header,nav,.actions,.steps,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between}
+a,button{display:inline-flex;justify-content:center;align-items:center;min-height:44px;color:var(--accent);font:inherit;font-weight:650;cursor:pointer}
+button,.action{background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:8px 14px;text-decoration:none}
+header a{gap:9px;text-decoration:none;font-size:1.15rem}
+h1{font-size:clamp(1.5rem,5vw,2rem);margin:22px 0 12px}
+nav{gap:4px}
+nav button{flex:1 0 auto;font-size:.88rem;padding-inline:7px}
+button[aria-pressed=true],.primary{background:#6B4A55;color:white;border-color:#6B4A55}
+article{background:var(--paper);border-radius:26px;margin-block:14px;padding:clamp(14px,4vw,26px);box-shadow:0 8px 32px #6b4a5510}
+h2{margin:0 0 14px;font-size:1.18rem}
+.actions>*{flex:1 1 190px}
+.steps{align-items:stretch;margin-block:16px}
+.steps div{flex:1 1 100px;text-align:center;border-radius:18px;padding:12px 6px;background:color-mix(in srgb,#D8C1E8 28%,var(--paper));font-weight:650;font-size:.94rem}
+.steps div+div{background:color-mix(in srgb,#B8C49A 28%,var(--paper))}
+svg{display:block;margin:0 auto 8px;width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+p,footer{font-size:.92rem;margin:10px 0}
+aside{font-size:.92rem;padding-inline-start:12px;border-inline-start:4px solid #C98296}
+footer{border-top:2px solid #E6B77A;padding-top:10px;justify-content:space-between}
+[hidden],html[lang=ar] [lang=en],html[lang=en] [lang=ar]{display:none}
+</style>
+</head>
+<body>
+<main>
+<header><a href="./"><img src="icons/apple-touch-icon.png" width="40" height="40" alt="">BloomDay</a><button id="language">English</button></header>
+<h1><span lang="ar">ثبّتي BloomDay بدون متجر</span><span lang="en">Install BloomDay without a store</span></h1>
+<nav dir="ltr" aria-label="Device">
+<button data-os="android">Android</button><button data-os="ios">iPhone / iPad</button><button data-os="windows">Windows</button>
+</nav>
+<article>
+<section id="android">
+<h2><span lang="ar">مباشرة على أندرويد</span><span lang="en">Direct to Android</span></h2>
+<div class="actions"><a class="action primary" href="https://github.com/khaledwalid164-dev/bloomday/releases/download/v7.1.0/BloomDay-v7.1.0-installable.apk"><span lang="ar">حمّلي ملف APK</span><span lang="en">Download APK</span></a></div>
+<div class="steps">
+<div><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M16 4v16m-7-7 7 7 7-7M5 21v6h22v-6"/></svg><span lang="ar">١. حمّلي</span><span lang="en">1. Download</span></div>
+<div><svg aria-hidden="true" viewBox="0 0 32 32"><rect x="7" y="2" width="18" height="28" rx="4"/><path d="m11 15 4 4 6-7M15 26h2"/></svg><span lang="ar">٢. افتحي للتثبيت</span><span lang="en">2. Open to install</span></div>
+</div>
+<p lang="ar">لو طُلب إذن التثبيت، اسمحي لهذا المصدر الموثوق فقط، ثم أغلقي الإذن بعد التثبيت.</p>
+<p lang="en">If prompted, allow installs from this trusted source only. Turn the permission off afterwards.</p>
+</section>
+<section id="ios" hidden>
+<h2><span lang="ar">افتحي الصفحة في Safari</span><span lang="en">Open this page in Safari</span></h2>
+<div class="steps">
+<div><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M10 12H5v17h22V12h-5M16 20V3m-6 6 6-6 6 6"/></svg><span lang="ar">١. مشاركة</span><span lang="en">1. Share</span></div>
+<div><svg aria-hidden="true" viewBox="0 0 32 32"><rect x="3" y="3" width="26" height="26" rx="6"/><path d="M9 16h14M16 9v14"/></svg><span lang="ar">٢. إضافة إلى الشاشة الرئيسية، ثم «إضافة»</span><span lang="en">2. Add to Home Screen, then Add</span></div>
+</div>
+<p lang="ar">مجاني ($0) وبدون انتهاء صلاحية أو App Store. يفتح بملء الشاشة مثل التطبيق ويعمل دون اتصال بعد أول تحميل. تصلكِ التحديثات عند الاتصال وإعادة الفتح.</p>
+<p lang="en">Free ($0), no expiry and no App Store. Opens full-screen like an app and works offline after first load. Updates arrive automatically when you reopen online.</p>
+</section>
+<section id="windows" hidden>
+<h2><span lang="ar">ويندوز بدون صلاحيات مسؤول</span><span lang="en">Windows without admin rights</span></h2>
+<div class="actions"><a class="action" href="https://github.com/khaledwalid164-dev/bloomday/releases/download/v7.1.0/BloomDay-v7.1.0-windows-portable.zip"><span lang="ar">حمّلي النسخة المحمولة ZIP</span><span lang="en">Download portable ZIP</span></a></div>
+</section>
+<div id="web">
+<p class="actions"><button id="pwa" class="primary"><span lang="ar">ثبّتي كتطبيق ويب</span><span lang="en">Install web app</span></button></p>
+<p id="manual" role="status" hidden><span lang="ar">من قائمة Chrome أو Edge اختاري «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</span><span lang="en">In the Chrome or Edge menu, choose Install app or Add to Home Screen.</span></p>
+</div>
+</article>
+<aside lang="ar">تُحفظ بياناتكِ تلقائيًا على جهازكِ. فعّلي المزامنة بنفس معرّف Sync ID على أندرويد وآيفون وويندوز للمزامنة التلقائية المشفّرة من طرف إلى طرف عند الاتصال.</aside>
+<aside lang="en">Your data saves automatically on this device. Enable sync with the same Sync ID on Android, iPhone and Windows for automatic end-to-end encrypted sync when online.</aside>
+<footer>
+<span lang="ar">v7.1.0 · HTTPS فقط · بدون تتبّع · إزالة في أي وقت</span>
+<span lang="en">v7.1.0 · HTTPS only · No trackers · Uninstall anytime</span>
+<a href="https://github.com/khaledwalid164-dev/bloomday/releases/download/v7.1.0/SHA256SUMS.txt">SHA256SUMS.txt</a>
+<a href="https://github.com/khaledwalid164-dev/bloomday/releases/latest"><span lang="ar">آخر إصدار</span><span lang="en">Latest release</span></a>
+</footer>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const ua = navigator.userAgent;
+const os = /android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/i.test(ua) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : /windows/i.test(ua) ? 'windows' : 'other';
+const devices = document.querySelectorAll('[data-os]');
+function select(device) {
+  for (const button of devices) {
+    const active = button.dataset.os === device;
+    button.setAttribute('aria-pressed', String(active));
+    byId(button.dataset.os).hidden = !active;
+  }
+  byId('web').hidden = device === 'ios';
+  byId('manual').hidden = true;
+}
+for (const button of devices) button.onclick = () => select(button.dataset.os);
+select(os === 'other' ? 'android' : os);
+function language(en) {
+  document.documentElement.lang = en ? 'en' : 'ar';
+  document.documentElement.dir = en ? 'ltr' : 'rtl';
+  document.title = en ? 'Install BloomDay' : 'تثبيت BloomDay';
+  byId('language').textContent = en ? 'العربية' : 'English';
+  document.querySelector('nav').setAttribute('aria-label', en ? 'Device' : 'الجهاز');
+}
+language(location.hash === '#en');
+byId('language').onclick = () => language(document.documentElement.lang === 'ar');
+let pending;
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  pending = event;
+  byId('manual').hidden = true;
+});
+byId('pwa').onclick = async () => {
+  const prompt = pending;
+  pending = null;
+  if (prompt) {
+    try { await prompt.prompt(); return; } catch {}
+  }
+  byId('manual').hidden = false;
+};
+window.addEventListener('appinstalled', () => { byId('pwa').hidden = true; });
+navigator.serviceWorker?.register('./sw.js').catch(() => {});
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-// BloomDay v7.0.0 — Local-first bilingual (Arabic RTL + English LTR) 4-tab app controller.
+// BloomDay v7.1.0 — Local-first bilingual (Arabic RTL + English LTR) 4-tab app controller.
 // Zero outbound calls on clean boot; opt-in Sync ID op-log sync, assistantName=null customization, modular My Space.
 
 import * as continuity from './sync-and-ai.js';
@@ -703,7 +703,7 @@ async function heartbeat() {
   try {
     await continuity.sendDeveloperHeartbeat({
       syncId: S.syncId, displayName: S.name, countryCode: S.profile?.countryCode || S.profile?.country,
-      sectionSeconds, isOnline: !document.hidden, platform: detectPlatform(), appVersion: '7.0.0', lang: L()
+      sectionSeconds, isOnline: !document.hidden, platform: detectPlatform(), appVersion: APP_VERSION, lang: L()
     }, getApiBase(), { state: S, consent: S.consent });
   } catch { /* Optional diagnostics must never interrupt a save. */ }
 }
@@ -1131,7 +1131,7 @@ function applyStaticLang() {
   const clk = $('#clock');
   if (clk) clk.setAttribute('aria-label', isAr ? 'الوقت الآن' : 'Current time');
   const instTxt = $('#installBannerTxt');
-  if (instTxt) instTxt.textContent = tr('installAppBtn');
+  if (instTxt) instTxt.textContent = tr('installShort');
   const nav = $('#nav');
   if (nav) nav.setAttribute('aria-label', tr('navAriaLabel'));
   const navLabels = {
@@ -1530,6 +1530,10 @@ function exitDemoMode() {
   renderToday();
 }
 function renderToday() {
+  const todayPage = $('#page-today');
+  const guide = todayPage?.querySelector('.how-pill');
+  if (!guide) todayPage?.insertAdjacentHTML('afterbegin', howGuide('today'));
+  else if (guide.lang !== L()) guide.outerHTML = howGuide('today');
   ensureToday();
   const demoBar = $('#demoBanner');
   if (demoBar) {
@@ -3779,24 +3783,24 @@ function openRemindersSheet() {
 
 function openInstallSheet() {
   openSheet(`
-    <h2>${ico('s-install')} ${esc(tr('installIosTitle'))}</h2>
+    <h2>${ico('s-install')} ${esc(tr('installShort'))} BloomDay</h2>
     <div class="ios-guide">
-      <p>${esc(tr('installIosStep1'))}</p>
-      <p>${esc(tr('installIosStep2'))}</p>
+      ${isIOS() ? `<p>${esc(tr('installIosStep1'))}</p><p>${esc(tr('installIosStep2'))}</p>` :
+        `<p>${L() === 'ar' ? 'ثبّتي من قائمة المتصفح أو اختاري نسخة جهازك من الدليل.' : 'Install from the browser menu or choose your device in the guide.'}</p>`}
+      ${canInstallPWA() && !isIOS() ? `<button class="btn" id="promptPwa">${esc(tr('installAppBtn'))}</button>` : ''}
+      <a class="btn soft" href="install.html${L() === 'en' ? '#en' : ''}">${esc(tr('installGuide'))}</a>
+      <button type="button" class="btn ghost" data-act="close">${esc(tr('done'))}</button>
     </div>
-    <div style="margin-top:14px"><button type="button" class="btn soft" style="width:100%" data-act="close">${esc(tr('done'))}</button></div>
   `, { type: 'install' });
-}
-
-async function handleInstallClick() {
-  const res = await promptInstallPWA();
-  if (res === 'accepted') {
-    toast(tr('installOk'));
-    const b = $('#installBannerBtn');
-    if (b) b.hidden = true;
-  } else if (res === 'ios-guide' || isIOS()) {
-    openInstallSheet();
-  }
+  const prompt = $('#promptPwa');
+  if (prompt) prompt.onclick = async () => {
+    prompt.hidden = true;
+    if (await promptInstallPWA() === 'accepted') {
+      closeSheet();
+      toast(tr('installOk'));
+      $('#installBannerBtn').hidden = true;
+    }
+  };
 }
 
 function openWellnessSheet() {
@@ -5234,6 +5238,7 @@ function renderHabits() {
   }
 
   page.innerHTML = `<div class="tabcol">
+    ${howGuide('habits')}
     <section class="card">
       <div class="card-h">
         <h2>${ico('s-habits')}<span>${esc(tr('tabHabits'))}</span></h2>
@@ -6119,6 +6124,90 @@ function bindPlay(page) {
   };
 }
 
+function howGuide(tab) {
+  const ar = L() === 'ar';
+  const steps = {
+    today: ar ? ['حددي طاقتك', 'أضيفي هدفًا', 'علّميه عند الإنجاز'] : ['Set your energy', 'Add a goal', 'Tick it off'],
+    habits: ar ? ['اختاري عادة', 'حددي أيامها', 'سجّلي تقدّمك'] : ['Pick a habit', 'Choose days', 'Log progress'],
+    space: ar ? ['ابحثي عن أداة', 'افتحيها', 'ارجعي لكل الأقسام'] : ['Search tools', 'Open one', 'Return to All modules']
+  }[tab];
+  const paths = ['M10 6a5 5 0 1 0 .01 0M14 15l5 5', 'M6 12h12M12 6v12', 'M5 12l5 5L19 7'];
+  return `<details class="how-pill" lang="${L()}"><summary>${esc(tr('howGuide'))}</summary><ol>${steps.map((step,i) =>
+    `<li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="${['#D8C1E8','#FCECEC','#B8C49A'][i]}"/><path d="${paths[i]}" fill="none" stroke="#6B4A55" stroke-width="2" stroke-linecap="round"/></svg>${step}</li>`).join('')}</ol></details>`;
+}
+
+function recentTools() {
+  try {
+    const ids = JSON.parse(localStorage.getItem('bloomday.space.recent'));
+    return Array.isArray(ids) ? ids.slice(0, 2) : [];
+  } catch { return []; }
+}
+
+function spaceOverview(tiles, ar) {
+  const categories = [
+    ['learn','s-study',ar ? 'أتعلم' : 'Learn',ar ? 'دراسة وقراءة' : 'Study and reflection',['study','roadmap','faith']],
+    ['care','s-wellness',ar ? 'أعتني بنفسي' : 'Care',ar ? 'طعام وملابس وخصوصية' : 'Meals, style and privacy',['kitchen','outfit','palettes','privacy']],
+    ['manage','s-cal',ar ? 'أدير يومي' : 'Manage',ar ? 'ميزانية وتخطيط' : 'Budget and planning',['spending','fx','printable','customize']],
+    ['explore','s-space',ar ? 'أستكشف' : 'Explore',ar ? 'رحلات وأفكار جديدة' : 'Trips and new ideas',['travel','ideas','play','assistant']]
+  ];
+  const buttons = (ids, recent = false) => ids.map(id => {
+    const tile = tiles.find(item => item.id === id);
+    return tile ? `<button type="button" class="space-tile" data-space-${recent ? 'recent' : 'sec'}="${tile.id}" title="${esc(tile.sub)}">${esc(tile.title)}</button>` : '';
+  }).join('');
+  ui.spaceRecent ??= recentTools();
+  const recent = buttons(ui.spaceRecent, true);
+  return `${howGuide('space')}
+    <input type="search" id="spaceSearchIn" placeholder="${esc(tr('spaceSearch'))}" aria-label="${esc(tr('spaceSearch'))}">
+    ${recent ? `<div class="space-recent"><small>${esc(tr('spaceRecent'))}</small>${recent}</div>` : ''}
+    <div class="space-categories">${categories.map(([kind,icon,title,sub,ids]) =>
+      `<section class="space-category ${kind}"><h3>${ico(icon)} ${title}</h3><small>${sub}</small><div>${buttons(ids)}</div></section>`).join('')}</div>
+    <p id="spaceEmpty" role="status" hidden>${ar ? 'جرّبي كلمة أخرى' : 'Try another search'}</p>`;
+}
+
+async function spacePhotos(sec, lang, travel, tools) {
+  let catalog;
+  try { catalog = await travel.loadGalleryCatalog?.(); } catch {}
+  if (!catalog) {
+    const read = name => fetch('./data/' + name + '.json').then(r => r.ok ? r.json() : null).catch(() => null);
+    const [gallery, images] = await Promise.all([read('gallery-catalog'), read('image-catalog')]);
+    const rows = Array.isArray(images?.items) ? images.items : [];
+    catalog = { items: gallery?.items || {}, curated: gallery?.curated || Object.fromEntries(rows.map(x => [x.id,x.path])),
+      metadata: Object.fromEntries(rows.map(x => [x.id,x])) };
+  }
+  // Excluded originals get explicitly illustrative, locally credited alternatives.
+  const alternatives = { BD209:'BD207', BD253:'BD252', BD221:'BD214', BD220:'BD263',
+    BD216:'BD218', BD170:'BD163', BD229:sec === 'travel' ? 'BD257' : 'BD167' };
+  return row => {
+    try {
+      let asset = sec === 'travel' ? travel.resolvePlacePhoto?.(row, catalog)
+        : sec === 'palettes' ? tools.resolvePaletteReferences?.(row, catalog)?.[0]
+        : tools.resolvePlayActivityPhoto?.(row, catalog);
+      const illustrative = !asset || sec === 'palettes';
+      if (!asset) {
+        const id = alternatives[row.photo] || row.photo || row.illustrativeReferences?.[0];
+        asset = travel.resolvePhotoAsset?.(id, catalog);
+        // Older packs may ship without Slice B's resolver. Only use catalog-owned filenames.
+        if (!travel.resolvePhotoAsset && /^(BD|X)\d{3}$/.test(id) && id !== 'BD130' && id !== 'BD199') {
+          const item = catalog.items?.[id];
+          const meta = catalog.metadata?.[id];
+          if (meta?.path === `images/curated/${id}.webp`) asset = { ...meta, src: meta.path };
+          else if (item?.p === `images/gallery/${id}.webp`) asset = {
+            src: item.p, altAr: item.a, altEn: item.t, credit: item.cr,
+            license: item.l, licenseUrl: item.lu, sourceUrl: item.su
+          };
+        }
+      }
+      if (!asset || !/^images\/(gallery|curated)\/(BD|X)\d{3}\.webp$/.test(asset.src) || !asset.credit) return '';
+      const link = (url, label) => /^https:\/\//.test(url) ?
+        `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>` : esc(label);
+      const label = illustrative ? (lang === 'ar' ? 'صورة توضيحية · ' : 'Illustration · ') : '';
+      return `<figure class="bd-photo-fig"><img loading="lazy" decoding="async" fetchpriority="low"
+        src="${esc(asset.src)}" alt="${esc(lang === 'ar' ? asset.altAr : asset.altEn)}">
+        <figcaption>${label}${link(asset.sourceUrl, 'Wikimedia')} · <bdi>${esc(asset.credit)}</bdi> · ${link(asset.licenseUrl, asset.license)}</figcaption></figure>`;
+    } catch { return ''; }
+  };
+}
+
 async function openSpaceTool(panel, sec) {
   const lang = L();
   const t = (ar, en) => lang === 'ar' ? ar : en;
@@ -6169,9 +6258,13 @@ async function openSpaceTool(panel, sec) {
       live.onclick = () => convert(true);
       return;
     }
+    const travel = await import('./travel-planner.js').catch(() => ({}));
+    const palettes = sec === 'palettes';
+    const tools = sec === 'travel' ? travel : await (palettes ? import('./outfit-style.js') : import('./play-hobbies.js')).catch(() => ({}));
+    const photo = await spacePhotos(sec, lang, travel, tools).catch(() => () => '');
+    panel.addEventListener('error', event => event.target.closest?.('.bd-photo-fig')?.remove(), true);
     if (sec === 'travel') {
-      const travel = await import('./travel-planner.js');
-      const pack = await travel.loadTravelPack();
+      const pack = await travel.loadTravelPack?.() || await fetch('./data/travel-pack.json').then(r => r.json());
       panel.innerHTML = `<p>${t('مسودات تحريرية. راجعي المواعيد والتذاكر قبل السفر.', 'Editorial drafts. Check hours and tickets before visiting.')}</p>
         <label>${t('الدولة','Country')}<select>${['EG','DZ','IN','BD'].map(code =>
           `<option value="${code}">${esc(findCountry(code, lang)?.name || code)}</option>`).join('')}</select></label>
@@ -6179,14 +6272,15 @@ async function openSpaceTool(panel, sec) {
       const [country, route] = panel.querySelectorAll('select');
       const days = panel.querySelector('div');
       country.onchange = () => {
-        const trips = travel.filterTrips(pack, { country: country.value });
+        const trips = travel.filterTrips?.(pack, { country: country.value }) || (pack.trips || []).filter(trip => trip.country === country.value);
         route.innerHTML = trips.map(trip => `<option>${esc(trip['title_' + lang])}</option>`).join('');
         route.onchange = () => {
-          days.innerHTML = trips[route.selectedIndex].schedule.map(day =>
+          days.innerHTML = (trips[route.selectedIndex]?.schedule || []).map(day =>
             `<h4>${t('اليوم','Day')} ${day.ordinal}</h4>` + day.stopIds.map(id => {
               const place = pack.places[id];
-              const url = travel.buildMapsSearchUrl(place);
-              return `<article><b>${esc(place[lang])}</b><p>${esc(place['verify' + lang.toUpperCase()] || '')}</p>
+              if (!place) return '';
+              const url = travel.buildMapsSearchUrl?.(place);
+              return `<article><b>${esc(place[lang])}</b>${photo(place)}<p>${esc(place['verify' + lang.toUpperCase()] || '')}</p>
                 ${url ? `<a class="btn soft" target="_blank" rel="noopener noreferrer" href="${esc(url)}">Google Maps ↗</a>` : ''}</article>`;
             }).join('')).join('');
         };
@@ -6195,11 +6289,9 @@ async function openSpaceTool(panel, sec) {
       country.onchange();
       return;
     }
-    const palettes = sec === 'palettes';
-    const response = await fetch(palettes ? './data/palettes.json' : './data/play-pack.json');
-    if (!response.ok) throw new Error('pack');
-    const rows = await response.json();
-    panel.innerHTML = rows.map(row => `<article><b>${esc(row[lang])}</b>
+    const loadRows = palettes ? tools.loadWardrobePalettes : tools.loadPlayPack;
+    const rows = await loadRows?.() || await fetch(palettes ? './data/palettes.json' : './data/play-pack.json').then(r => r.json());
+    panel.innerHTML = rows.map(row => `<article><b>${esc(row[lang])}</b>${photo(row)}
       ${palettes ? `<div class="swatches" dir="ltr">${row.colors.filter(c => /^#[0-9a-f]{6}$/i.test(c)).map(c =>
         `<span style="background:${c}" title="${c}" aria-label="${c}"></span>`).join('')}</div>`
         : `<small>${Number(row.minutes)} ${t('دقائق','min')}</small>`}</article>`).join('');
@@ -6235,9 +6327,6 @@ function renderSpace() {
   const lazyTool = ['fx', 'travel', 'palettes', 'ideas'].includes(sec);
   const renderPanelBody = () => {
     if (lazyTool) return `<section class="space-panel tool-panel" id="spaceTool">…</section>`;
-    if (sec === 'overview') {
-      return `<div class="module-card"><b>${esc(isAr ? 'اختاري مساحة للبدء' : 'Pick a module above')}</b><span class="tiny muted">${esc(isAr ? 'كل وحدة تعمل بعزل تام وتبقى على جهازكِ افتراضيًا.' : 'Every module is error-isolated and local-first by default.')}</span></div>`;
-    }
     if (sec === 'assistant') {
       return safeModule('Assistant', () => {
         const sessions = Array.isArray(S.chatSessions) && S.chatSessions.length ? S.chatSessions : defaultSessions();
@@ -6444,16 +6533,34 @@ function renderSpace() {
   page.innerHTML = `<div class="tabcol">
     <section class="card">
       <div class="card-h"><h2>${ico('s-space')}<span>${esc(tiles.find(tile => tile.id === sec)?.title || tr('tabSpace'))}</span></h2>${sec !== 'overview' ? `<button type="button" class="btn ghost sm" data-space-sec="overview">${esc(isAr ? 'كل الأقسام' : 'All modules')}</button>` : ''}</div>
-      ${sec === 'overview' ? `<div class="space-grid">
-        ${tiles.map(tl => `<button type="button" class="space-tile" data-space-sec="${tl.id}" aria-pressed="${sec === tl.id}"><b>${esc(tl.title)}</b><small>${esc(tl.sub)}</small></button>`).join('')}
-      </div>` : ''}
+      ${sec === 'overview' ? spaceOverview(tiles, isAr) : ''}
     </section>
-    ${renderPanelBody()}
+    ${sec === 'overview' ? '' : renderPanelBody()}
   </div>`;
 
-  $$('[data-space-sec]', page).forEach(b => {
+  const search = $('#spaceSearchIn', page);
+  if (search) search.oninput = () => {
+    const term = search.value.trim().toLowerCase();
+    const recent = $('.space-recent', page);
+    if (recent) recent.hidden = !!term;
+    const cards = $$('.space-category', page);
+    for (const card of cards) {
+      const buttons = $$('[data-space-sec]', card);
+      for (const button of buttons) {
+        button.hidden = ![button.textContent, button.title, button.dataset.spaceSec, $('h3', card).textContent]
+          .some(text => text.toLowerCase().includes(term));
+      }
+      card.hidden = buttons.every(button => button.hidden);
+    }
+    $('#spaceEmpty').hidden = cards.some(card => !card.hidden);
+  };
+  $$('[data-space-sec],[data-space-recent]', page).forEach(b => {
     b.onclick = () => {
-      ui.spaceSection = b.dataset.spaceSec || 'overview';
+      ui.spaceSection = b.dataset.spaceSec || b.dataset.spaceRecent || 'overview';
+      if (ui.spaceSection !== 'overview') {
+        ui.spaceRecent = [ui.spaceSection, ...(ui.spaceRecent || []).filter(id => id !== ui.spaceSection)].slice(0, 2);
+        try { localStorage.setItem('bloomday.space.recent', JSON.stringify(ui.spaceRecent)); } catch {}
+      }
       renderSpace();
       const target = ui.spaceSection === 'overview' ? sec : 'overview';
       $$('[data-space-sec]', page).find(button => button.dataset.spaceSec === target)?.focus();
@@ -6739,7 +6846,6 @@ function openSettings() {
       <div class="ai-compose"><input id="setLinkIn" class="inp" dir="ltr" placeholder="BD-XXXX-XXXX-XXXX"><button type="button" class="btn soft sm" id="setLinkBtn">${esc(tr('setLinkBtn'))}</button></div>
     </div>
     <div class="actionrow" style="margin-top:12px">
-      ${!isStandaloneApp() ? `<button type="button" class="btn soft sm" id="setInstallBtn">${ico('s-install')}${esc(tr('installAppBtn'))}</button>` : ''}
       <button type="button" class="btn soft sm" data-act="remindersOpen">${ico('s-bell')}${esc(tr('remindersLabel'))}</button>
       <button type="button" class="btn soft sm" data-act="feedback">${ico('s-feedback')}${esc(tr('footerFeedback'))}</button>
       <button type="button" class="btn ghost sm" id="setOwnerBtn">${esc(tr('ownerTitle'))}</button>
@@ -6863,8 +6969,6 @@ function openSettings() {
   $('#setOwnerBtn').onclick = openOwnerInsightsSheet;
   const cuBtn = $('#setCheckUpdateBtn');
   if (cuBtn) cuBtn.onclick = () => runUpdateCheck({ manual: true });
-  const sib = $('#setInstallBtn');
-  if (sib) sib.onclick = handleInstallClick;
   $('#setExport').onclick = () => {
     saveNow(false);
     const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
@@ -7191,10 +7295,12 @@ async function init() {
   const instBtn = $('#installBannerBtn');
   const syncInstallBtn = () => {
     if (!instBtn) return;
-    instBtn.hidden = isStandaloneApp() || !canInstallPWA();
+    instBtn.hidden = isStandaloneApp();
   };
   if (instBtn) {
-    instBtn.addEventListener('click', handleInstallClick);
+    instBtn.addEventListener('click', openInstallSheet);
+    window.addEventListener('appinstalled', () => { instBtn.hidden = true; });
+    window.matchMedia?.('(display-mode: standalone)')?.addEventListener?.('change', syncInstallBtn);
     syncInstallBtn();
     onInstallAvailabilityChange(syncInstallBtn);
   }

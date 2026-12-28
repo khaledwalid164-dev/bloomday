@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="BloomDay">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23FCECEC'/%3E%3Cpath d='M14 42L11 21l11 9L32 14l10 16 11-9-3 21z' fill='%23E6B77A' fill-opacity='.65' stroke='%237B3F52' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M14 48h36' stroke='%237B3F52' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="manifest" href="./manifest.json">
 <link rel="stylesheet" href="./css/styles.css">
@@ -171,6 +171,7 @@
       <svg class="crown" aria-hidden="true"><use href="#i-crown"/></svg>
       <div><b>BloomDay</b><small id="brandSub">مساحتكِ اليومية الهادئة</small></div>
     </div>
+    <button type="button" class="install-pill" id="installBannerBtn" hidden><svg class="ico" aria-hidden="true"><use href="#s-install"/></svg><span id="installBannerTxt">تثبيت</span></button>
     <div class="topbar-actions">
       <button type="button" class="icon-btn" id="btnCalm" aria-label="تنفس وهدوء"><svg class="ico" aria-hidden="true"><use href="#s-breath"/></svg></button>
       <button type="button" class="icon-btn" id="btnWellness" aria-label="العناية والدورة"><svg class="ico" aria-hidden="true"><use href="#s-wellness"/></svg></button>
@@ -249,7 +250,6 @@
   </main>
 
   <div class="app-footer">
-    <button type="button" class="tiny-link" id="installBannerBtn" hidden><svg class="ico" aria-hidden="true"><use href="#s-install"/></svg><span id="installBannerTxt">تثبيت التطبيق</span></button>
     <button type="button" class="tiny-link" data-act="feedback" id="footerFeedbackBtn"><svg class="ico" aria-hidden="true"><use href="#s-feedback"/></svg><span>اقترحي فكرة أو تعديل</span></button>
     <a class="tiny-link" id="footerPrivacyLink" href="./privacy.html"><svg class="ico" aria-hidden="true"><use href="#s-shield"/></svg><span>الخصوصية وحذف البيانات</span></a>
   </div>

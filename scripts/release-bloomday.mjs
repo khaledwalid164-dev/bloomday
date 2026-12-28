@@ -1,4 +1,4 @@
-// BloomDay v7.0.0 Automated Release Gate & Deploy Verification Script
+// BloomDay v7.1.0 Automated Release Gate & Deploy Verification Script
 // Usage:
 //   node scripts/release-bloomday.mjs --check
 //   node scripts/release-bloomday.mjs --publish
@@ -139,7 +139,8 @@ function runCheck() {
   const suites = [
     'test/migration-rollback.test.mjs',
     'test/wave6-radical-closure.test.mjs',
-    'test/v7-blueprint-acceptance.test.mjs'
+    'test/v7-blueprint-acceptance.test.mjs',
+    'test/v71-security-and-gallery.test.mjs'
   ];
   if (fs.existsSync(faithDb) && fs.existsSync(englishDb)) {
     suites.unshift('test/integrated-v2-v3.test.mjs');

@@ -18,12 +18,21 @@ for (const name of ['BloomDay.cmd', 'BloomDay-Launcher.vbs', 'README-WINDOWS.md'
 add('store-assets/bloomday.ico', 'bloomday.ico');
 add('package.json');
 add('LICENSE');
+add('ATTRIBUTIONS.md');
+add('GALLERY_ATTRIBUTIONS.md');
 for (const dir of ['public', 'server', 'worker/src', 'worker/migrations']) {
   for (const { rel } of walkFiles(path.join(root, dir))) {
     if (/(^|\/)\.|\.(sqlite|db|dpapi|keystore|jks|pem|key)|ota\/bloomday-web\.zip/i.test(rel)) continue;
     if (dir !== 'public' && !rel.endsWith(dir === 'worker/migrations' ? '.sql' : '.mjs')) continue;
     add(dir + '/' + rel);
   }
+}
+const catalogPath = 'public/data/gallery-catalog.json';
+const catalog = JSON.parse(fs.readFileSync(path.join(root, catalogPath), 'utf8'));
+const packaged = new Set(files.map(({ rel }) => rel));
+for (const rel of [catalogPath, ...Object.values(catalog.items).map(({ p }) => 'public/' + p),
+  ...Object.values(catalog.curated).map(p => 'public/' + p)]) {
+  if (!packaged.has(rel)) throw new Error('Missing offline asset: ' + rel);
 }
 const zip = buildZipBuffer(files);
 const hash = createHash('sha256').update(zip).digest('hex');

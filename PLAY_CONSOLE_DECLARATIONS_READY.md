@@ -1,6 +1,8 @@
-# BloomDay v7.0.0 · Google Play Console
+# BloomDay v7.1.0 · Google Play Console
 
-Package `app.bloomday.companion` · versionCode `700` · Developer Khaled Walid
+[Install without a store](https://bloomday-api.khaledwalid164.workers.dev/install) offers the Android APK or web app, Safari’s **Add to Home Screen** on iOS, and the Windows portable ZIP or web app. Google Play and App Store distribution are optional. The final v7.1.0 OTA SHA-256 and byte count are pending the release build.
+
+Package `app.bloomday.companion` · versionCode `710` · Developer Khaled Walid
 
 Use these answers for the mixed-audience build described below. Before submission, compare the signed AAB and its live network traffic with the form, including third-party SDKs, provider retention and reporting. Hold submission if they differ.
 
@@ -83,9 +85,9 @@ Optional cycle tracking stays on your device. BloomDay is not a medical device a
 
 Browse the optional Faith Reader manually. Automatic matching of Quran or Hadith passages to emotions remains disabled pending scholarly and clinical approval.
 
-**What's new in 7.0.0**
+**What's new in 7.1.0**
 
-Added optional encrypted vault sync, currency conversion, four-country travel plans, wardrobe palettes, short activities and calorie controls. Automatic faith matching remains off pending scholarly and clinical approval.
+Browse credited photos in travel plans, outfit palettes and short activities. Find installation instructions in Arabic and English.
 
 ## النص العربي للمتجر
 
@@ -107,9 +109,9 @@ Added optional encrypted vault sync, currency conversion, four-country travel pl
 
 يمكنك تصفّح القرآن والحديث يدويًا. تظل المطابقة التلقائية للآيات والأحاديث مع المشاعر معطّلة إلى حين موافقة المختصين الشرعيين والسريريين.
 
-**الجديد في الإصدار 7.0.0**
+**الجديد في الإصدار 7.1.0**
 
-أضفنا مزامنة مشفّرة اختيارية وتحويل العملات وخطط السفر ولوحات الألوان وأنشطة قصيرة وخيار إخفاء السعرات. تبقى المطابقة الدينية التلقائية مع المشاعر معطّلة بانتظار الموافقة الشرعية والسريرية.
+تصفّحي الصور مع ذكر مصادرها في خطط السفر ولوحات الألوان والأنشطة القصيرة. تتوفّر إرشادات التثبيت بالعربية والإنجليزية.
 
 ---
 
