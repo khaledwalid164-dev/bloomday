@@ -1,4 +1,51 @@
 // @ts-check
+import { convertCurrencyExact, CURRENCY_DECIMALS } from './fx-converter.js';
+export { CURRENCY_DECIMALS };
+
+/** Reconcile the blueprint's approved minor-unit rows without modifying the draft.
+ * @param {{base:string,fx:Record<string,string|number|null>,
+ * ledger:Array<{id:string,approvalId?:string,approved:boolean,kind:string,currency:string,minorUnits:number,category_ar:string}>,
+ * receipt:{lines:Array<{qty:number,each:number}>,discount:number,taxExclusive:number,readTotalOnDisputedDraft:number}}} example */
+export function reconcileMoneySummary({ base, fx, ledger, receipt }) {
+  const calculated = receipt.lines.reduce((sum, line) => sum + line.qty * line.each, 0)
+    - receipt.discount + receipt.taxExclusive;
+  const difference = safeInt(receipt.readTotalOnDisputedDraft - calculated, true);
+  const seen = new Set();
+  const categories = new Map();
+  const pending = [], transfers = [], notConverted = [];
+  let income = 0, grossExpenseWithKnownFX = 0, refund = 0, a7Impact = 0;
+  for (const row of ledger) {
+    const { id, currency, kind, minorUnits, category_ar } = row;
+    if (!row.approved) { pending.push(id); continue; }
+    const key = row.approvalId || id;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (kind === 'transfer') { transfers.push(id); continue; }
+    const { convertedMinor } = convertCurrencyExact({
+      amount: formatMinorUnits(minorUnits, currency), from: currency, to: base,
+      baseCurrency: base, manualRate: fx[currency + '_' + base]
+    });
+    if (convertedMinor === null) {
+      notConverted.push({ id, amountMinor: minorUnits, currency });
+      continue;
+    }
+    if (kind === 'income') { income = safeInt(income + convertedMinor, true); continue; }
+    const impact = kind === 'refund' ? -Math.abs(convertedMinor) : convertedMinor;
+    if (kind === 'refund') refund = safeInt(refund - impact);
+    else grossExpenseWithKnownFX = safeInt(grossExpenseWithKnownFX + impact, true);
+    categories.set(category_ar, safeInt((categories.get(category_ar) ?? 0) + impact, true));
+    if (id === 'A7') a7Impact = impact;
+  }
+  const netExpenseWithKnownFX = safeInt(grossExpenseWithKnownFX - refund, true);
+  return {
+    income, grossExpenseWithKnownFX, refund, netExpenseWithKnownFX,
+    netFlowWithKnownFX: safeInt(income - netExpenseWithKnownFX, true),
+    categoriesAfterRefund: Object.fromEntries(categories), notConverted, pending, transfers,
+    afterRemovingApprovalOfA7: safeInt(netExpenseWithKnownFX - a7Impact, true),
+    receiptCalculatedMinor: calculated, disputedDifferenceMinor: difference
+  };
+}
+
 /**
  * BloomDay Smart Spending Ledger (M1).
  * Ports exact integer minor-unit math from kit/BloomDay-Antigravity/v3/receipts.mjs
@@ -20,15 +67,6 @@ export const RECORD_TYPES = Object.freeze([
   'transfer',
   'split_share'
 ]);
-
-/** ISO-4217 minor-unit decimal exponents (0, 2, or 3 decimals). */
-export const CURRENCY_DECIMALS = Object.freeze({
-  JPY: 0, KRW: 0, VND: 0, CLP: 0, ISK: 0, UGX: 0, RWF: 0,
-  KWD: 3, BHD: 3, OMR: 3, JOD: 3, TND: 3, LYD: 3, IQD: 3,
-  USD: 2, EUR: 2, GBP: 2, EGP: 2, SAR: 2, AED: 2, QAR: 2,
-  MAD: 2, DZD: 2, SDG: 2, LBP: 2, CAD: 2, AUD: 2, NZD: 2,
-  INR: 2, NGN: 2, SGD: 2, CHF: 2, TRY: 2, ZAR: 2, BRL: 2
-});
 
 export const OCR_ENGINE_STATUS = Object.freeze({
   available: false,
@@ -648,6 +686,7 @@ let _rcptSeq = 0;
  *   changeGiven?: number | null,
  *   recordType?: 'expense' | 'income' | 'debt' | 'transfer' | 'split_share',
  *   occurrenceIndex?: number | string,
+ *   approvalId?: string,
  *   nonce?: string,
  *   imageMeta?: any
  * }} input
@@ -678,6 +717,7 @@ export function createReceiptDraft(input) {
   const idempotencyKey = `${merchant.toLowerCase()}|${input.date}|${reconciliation.currency}|${reconciliation.total}|${lineDigest}|${disambiguator}`;
   return {
     receiptId: input.receiptId || `rcpt-${Date.now()}-${++_rcptSeq}`,
+    approvalId: input.approvalId,
     idempotencyKey,
     merchant,
     date: input.date,
@@ -930,6 +970,7 @@ export function compareSpendingMonths(entries, currentYearMonth, options = {}) {
  */
 export function createLedgerState() {
   return {
+    journal: /** @type {any[]} */ ([]),
     entries: /** @type {any[]} */ ([]),
     postedKeys: /** @type {string[]} */ ([]),
     undoStack: /** @type {Array<{ entries: any[], postedKeys: string[] }>} */ ([])
@@ -940,17 +981,20 @@ export function createLedgerState() {
  * Approve & save a draft once (idempotent by idempotencyKey) with undo snapshot.
  * @param {ReturnType<typeof createLedgerState>} ledger
  * @param {any} draft
- * @param {{ approved: boolean }} confirmation
+ * @param {{ approved: boolean, approvalId?:string }} confirmation
  */
-export function approveDraftEntries(ledger, draft, { approved }) {
+export function approveDraftEntries(ledger, draft, { approved, approvalId = draft.approvalId }) {
   if (approved !== true) {
     return { saved: false, reason: 'explicit_user_approval_required', ledger };
   }
-  if (ledger.postedKeys.includes(draft.idempotencyKey)) {
+  const journal = ledger.journal ?? ledger.entries;
+  if (ledger.postedKeys.includes(draft.idempotencyKey) ||
+      (approvalId && journal.some(entry => entry.approvalId === approvalId))) {
     return { saved: false, reason: 'already_posted_idempotent', ledger };
   }
   const snapshot = { entries: [...ledger.entries], postedKeys: [...ledger.postedKeys] };
   const postedEntry = {
+    approvalId,
     entryId: `entry-${draft.receiptId}`,
     receiptId: draft.receiptId,
     idempotencyKey: draft.idempotencyKey,
@@ -969,6 +1013,7 @@ export function approveDraftEntries(ledger, draft, { approved }) {
     entry: postedEntry,
     ledger: {
       entries: [...ledger.entries, postedEntry],
+      journal: [...journal, postedEntry],
       postedKeys: [...ledger.postedKeys, draft.idempotencyKey],
       undoStack: [...ledger.undoStack, snapshot]
     }
@@ -982,9 +1027,19 @@ export function approveDraftEntries(ledger, draft, { approved }) {
 export function undoLastApproval(ledger) {
   if (!ledger.undoStack.length) return { undone: false, ledger };
   const prev = ledger.undoStack[ledger.undoStack.length - 1];
+  const original = ledger.entries[ledger.entries.length - 1];
+  const compensation = {
+    ...original,
+    entryId: 'undo-' + original.entryId,
+    reversalOf: original.entryId,
+    total: -original.total,
+    ledgerImpactMinor: -original.ledgerImpactMinor
+  };
   return {
     undone: true,
+    compensation,
     ledger: {
+      journal: [...(ledger.journal ?? ledger.entries), compensation],
       entries: prev.entries,
       postedKeys: prev.postedKeys,
       undoStack: ledger.undoStack.slice(0, -1)

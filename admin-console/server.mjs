@@ -485,6 +485,35 @@ export function createAdminConsole(options = {}) {
         });
       }
 
+      if (method === 'GET' && p === '/api/admin/developer-overview') {
+        const sess = requireRoles(req, res, ['analytics'], 'developer_overview');
+        if (!sess) return;
+        // The simulated MFA lab may only contact the local development Worker.
+        const token = process.env.BLOOMDAY_ADMIN_TOKEN?.trim();
+        const port = Number(process.env.BLOOMDAY_DEV_PORT || 8787);
+        if (!token || !Number.isInteger(port) || port < 1 || port > 65535) {
+          return sendJson(res, 503, { error: 'local_telemetry_unconfigured' });
+        }
+        try {
+          const upstream = await fetch(`http://127.0.0.1:${port}/api/admin/developer-overview`, {
+            headers: { Authorization: 'Bearer ' + token }, redirect: 'error', signal: AbortSignal.timeout(5000)
+          });
+          if (!upstream.ok) throw new Error('Overview unavailable');
+          const data = await upstream.json();
+          const sections = ['today','habits','weekly','space','study','companion','kitchen','money','travel','style','play','printable'];
+          const users = data.users.map(({ shortId, displayName, countryCode, onlineNow, sectionSeconds }) => ({
+            shortId, displayName, countryCode, onlineNow,
+            sectionSeconds: Object.fromEntries(sections.filter(k => Number.isSafeInteger(sectionSeconds?.[k]))
+              .map(k => [k, sectionSeconds[k]]))
+          }));
+          writeAudit({ actorId: sess.operatorId, role: sess.role, action: 'developer_overview', outcome: 'ok' });
+          return sendJson(res, 200, { ok: true, users, totalUsers: users.length,
+            onlineNow: users.filter(u => u.onlineNow).length }, { 'Cache-Control': 'no-store' });
+        } catch {
+          return sendJson(res, 502, { error: 'local_telemetry_unavailable' });
+        }
+      }
+
       // ---- D01 / D02 Directory ----
       if (method === 'GET' && p === '/api/admin/directory/summary') {
         const sess = requireRoles(req, res, ALLOWED_ROLES, 'directory_summary');

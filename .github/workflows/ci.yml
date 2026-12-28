@@ -26,3 +26,5 @@ jobs:
         run: node --test test/comprehensive-1000.test.mjs
       - name: Run mega deterministic suite (5000+)
         run: node --test test/mega-5000.test.mjs
+      - name: Verify v7 blueprint acceptance
+        run: node --test test/v7-blueprint-acceptance.test.mjs

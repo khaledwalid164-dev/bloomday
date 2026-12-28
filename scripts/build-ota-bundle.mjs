@@ -68,6 +68,21 @@ export function walkFiles(dir, baseDir = dir, out = []) {
   return out.sort((a, b) => compareCodeUnits(a.rel, b.rel));
 }
 
+// Collapse CSS whitespace tokens only. Preserve strings, URLs, license notices,
+// and inline comments that separate tokens (e.g. .a/**/.b). Escaped identifiers
+// can consume a following space, so leave stylesheets containing escapes intact.
+export function compactCss(css) {
+  if (css.includes('\\')) return css;
+  const tokens = /"[^"]*"|'[^']*'|url\((?:"[^"]*"|'[^']*'|[^'")])*\)|\/\*[\s\S]*?\*\/|[ \r\n\t\f]+/gi;
+  return css.replace(tokens, (token, i) => {
+    if (/^[ \r\n\t\f]/.test(token)) return ' ';
+    if (!token.startsWith('/*') || token.startsWith('/*!')) return token;
+    const end = i + token.length;
+    if (!i || end === css.length || /[ \r\n\t\f]/.test(css[i - 1] + css[end])) return '';
+    return token;
+  });
+}
+
 export function buildZipBuffer(entries) {
   const sorted = entries
     .map((e) => ({ full: e.full, rel: normalizePosixPath(e.rel) }))
@@ -81,7 +96,9 @@ export function buildZipBuffer(entries) {
 
   for (const { full, rel } of sorted) {
     const nameBuf = Buffer.from(rel, 'utf8');
-    const raw = fs.readFileSync(full);
+    const raw = rel.endsWith('.css')
+      ? Buffer.from(compactCss(fs.readFileSync(full, 'utf8')))
+      : fs.readFileSync(full);
     const crc = crc32(raw);
     const deflated = zlib.deflateRawSync(raw, { level: 9 });
     const useDeflate = deflated.length < raw.length;
@@ -159,16 +176,14 @@ function resolveReleasedAt() {
   return new Date().toISOString();
 }
 
-export function buildOtaBundle() {
+export function buildOtaBundle({ dryRun = false } = {}) {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const version = String(pkg.version || '5.1.0');
   const minNativeVersionCode = readMinNativeVersionCode();
 
-  fs.mkdirSync(OTA_DIR, { recursive: true });
   const files = walkFiles(PUBLIC_DIR);
   const zipBuf = buildZipBuffer(files);
   const zipPath = path.join(OTA_DIR, BUNDLE_NAME);
-  fs.writeFileSync(zipPath, zipBuf);
 
   const sha256 = crypto.createHash('sha256').update(zipBuf).digest('hex');
   const manifest = {
@@ -189,12 +204,16 @@ export function buildOtaBundle() {
     }
   };
   const manifestPath = path.join(OTA_DIR, 'manifest.json');
-  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  if (!dryRun) {
+    fs.mkdirSync(OTA_DIR, { recursive: true });
+    fs.writeFileSync(zipPath, zipBuf);
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  }
 
   console.log(`OTA_BUILT version=${version} minNative=${minNativeVersionCode} files=${files.length} bytes=${zipBuf.length} sha256=${sha256}`);
   return manifest;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  buildOtaBundle();
+  buildOtaBundle({ dryRun: process.argv.includes('--dry-run') });
 }

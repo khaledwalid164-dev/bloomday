@@ -2,7 +2,7 @@
   "id": "/",
   "name": "BloomDay",
   "short_name": "BloomDay",
-  "description": "Gentle bilingual daily goals, live weather, emotionally intelligent AI companion, and mindful self-care.",
+  "description": "Plan your day, track habits and explore offline tools in Arabic or English. Encrypted sync is optional.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

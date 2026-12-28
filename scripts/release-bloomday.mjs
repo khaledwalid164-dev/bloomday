@@ -1,4 +1,4 @@
-// BloomDay v6.0.0 Automated Release Gate & Deploy Verification Script
+// BloomDay v7.0.0 Automated Release Gate & Deploy Verification Script
 // Usage:
 //   node scripts/release-bloomday.mjs --check
 //   node scripts/release-bloomday.mjs --publish
@@ -131,18 +131,22 @@ function scanForSecrets() {
 function runCheck() {
   const nodeBin = process.execPath;
   if (!runStep('i18n parity', nodeBin, ['scripts/check-i18n-parity.mjs'])) return { ok: false };
+  if (!runStep('build:ota bundle', nodeBin, ['scripts/build-ota-bundle.mjs'])) return { ok: false };
+  const ota = verifyOtaIntegrity();
+  if (!ota.ok) return { ok: false };
   const faithDb = path.resolve(ROOT, '..', 'kit', 'BloomDay-Antigravity', 'v2', 'faith.sqlite');
   const englishDb = path.resolve(ROOT, '..', 'kit', 'BloomDay-Antigravity', 'v3', 'english.sqlite');
   const suites = [
     'test/migration-rollback.test.mjs',
-    'test/wave6-radical-closure.test.mjs'
+    'test/wave6-radical-closure.test.mjs',
+    'test/v7-blueprint-acceptance.test.mjs'
   ];
   if (fs.existsSync(faithDb) && fs.existsSync(englishDb)) {
     suites.unshift('test/integrated-v2-v3.test.mjs');
   } else {
     console.log('SKIP [test/integrated-v2-v3.test.mjs] requires both v2/faith.sqlite and v3/english.sqlite in ../kit/BloomDay-Antigravity');
   }
-  if (!runStep('migration rollback, Wave 6 and available integration tests', nodeBin, ['--test', ...suites])) return { ok: false };
+  if (!runStep('migration rollback, Wave 6, v7 Blueprint and available integration tests', nodeBin, ['--test', ...suites])) return { ok: false };
   if (!runStep('npm test (test/bloomday.test.mjs)', nodeBin, ['--test', 'test/bloomday.test.mjs'])) return { ok: false };
   if (!runStep('comprehensive-1000 suite', nodeBin, ['--test', 'test/comprehensive-1000.test.mjs'])) return { ok: false };
   const megaPath = path.join(ROOT, 'test', 'mega-5000.test.mjs');
@@ -151,9 +155,6 @@ function runCheck() {
   } else {
     console.log('\nSKIP [mega-5000 suite]: test/mega-5000.test.mjs not present');
   }
-  if (!runStep('build:ota bundle', nodeBin, ['scripts/build-ota-bundle.mjs'])) return { ok: false };
-  const ota = verifyOtaIntegrity();
-  if (!ota.ok) return { ok: false };
   if (!scanForSecrets()) return { ok: false };
   return { ok: true, manifest: ota.manifest };
 }

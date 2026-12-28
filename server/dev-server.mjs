@@ -18,7 +18,8 @@ const PROJECT_ROOT = path.resolve(__dirname, '..');
 const DEFAULT_PUBLIC = path.join(PROJECT_ROOT, 'public');
 const SCHEMA_FILES = [
   path.join(PROJECT_ROOT, 'worker', 'migrations', '0001_init.sql'),
-  path.join(PROJECT_ROOT, 'worker', 'migrations', '0002_companion_and_push.sql')
+  path.join(PROJECT_ROOT, 'worker', 'migrations', '0002_companion_and_push.sql'),
+  path.join(PROJECT_ROOT, 'worker', 'migrations', '0004_v7_vault_and_telemetry.sql')
 ];
 const DEFAULT_DB = path.join(PROJECT_ROOT, 'data', 'bloomday.sqlite');
 
@@ -167,7 +168,7 @@ function readRawBody(req, maxBytes = 640 * 1024) {
         const err = new Error('Payload too large');
         err.status = 413;
         reject(err);
-        req.destroy();
+        // Drain oversized requests so the client receives the 413 response.
         return;
       }
       chunks.push(chunk);
@@ -280,7 +281,8 @@ export async function createBloomDayServer({
       const maxBodyBytes = urlObj.pathname.startsWith('/api/study/') || urlObj.pathname === '/api/transcribe'
         ? 9 * 1024 * 1024
         : 640 * 1024;
-      const bodyBuf = hasBody ? await readRawBody(req, maxBodyBytes) : undefined;
+      const limit = urlObj.pathname === '/api/vault/push' ? 512 * 1024 : maxBodyBytes;
+      const bodyBuf = hasBody ? await readRawBody(req, limit) : undefined;
       const webReq = new Request(urlObj.toString(), {
         method: req.method,
         headers,
@@ -328,7 +330,7 @@ export async function createBloomDayServer({
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   createBloomDayServer({ loadVaultKeys: true, startScheduler: true }).then(({ url, aiProviders }) => {
-    console.log(`BloomDay v6.0 running at ${url} (providers: ${aiProviders.join(', ') || 'local-fallback'})`);
+    console.log(`BloomDay v7.0 running at ${url} (providers: ${aiProviders.join(', ') || 'local-fallback'})`);
   }).catch(err => {
     console.error('Failed to start BloomDay:', err);
     process.exit(1);

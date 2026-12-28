@@ -1,6 +1,7 @@
-// BloomDay v5.3 — Local-first bilingual (Arabic RTL + English LTR) 4-tab app controller.
+// BloomDay v7.0.0 — Local-first bilingual (Arabic RTL + English LTR) 4-tab app controller.
 // Zero outbound calls on clean boot; opt-in Sync ID op-log sync, assistantName=null customization, modular My Space.
 
+import * as continuity from './sync-and-ai.js';
 import { flagOf, flagImgHTML, getSortedCountries, findCountry } from '../data/countries.js';
 import { getMajorCities, findMajorCity, searchLocalCities } from '../data/cities.js';
 import {
@@ -301,7 +302,7 @@ function migrate(o) {
   const out = { ...d, ...o, v: 5 };
   out.syncId = isValidSyncId(o.syncId) ? normalizeSyncId(o.syncId) : d.syncId;
   out.localOnly = o.localOnly === false ? false : true;
-  out.syncState = ['local', 'waiting', 'needs_review', 'synced'].includes(o.syncState) ? o.syncState : 'local';
+  out.syncState = ['local', 'waiting', 'needs_review', 'synced', 'attachment_pending', 'verified_backup'].includes(o.syncState) ? o.syncState : 'local';
   out.serverRevision = Number.isFinite(Number(o.serverRevision)) ? Math.max(0, Number(o.serverRevision)) : 0;
   // C01: assistantName stays strictly null unless user explicitly saved a custom name
   out.assistantName = typeof o.assistantName === 'string' && o.assistantName.trim()
@@ -375,7 +376,6 @@ let S = defState();
 let storageOK = true;
 let saveTimer = null;
 let syncTimer = null;
-let syncStatus = 'local'; // 'local' | 'syncing' | 'synced'
 let sheetState = null;
 let sheetCleanup = null;
 let toastTimer = null;
@@ -423,6 +423,7 @@ const ui = {
 };
 
 function syncOutboxOp(opType, entityType, entityId, payload = {}) {
+  if (continuity.pushEncryptedVault) return;
   try {
     const op = createSyncOp({
       entity: entityType,
@@ -436,16 +437,27 @@ function syncOutboxOp(opType, entityType, entityId, payload = {}) {
   } catch { /* non-blocking local op-log */ }
 }
 
+let editVersion = 0;
+let lastSynced = 0;
+let pendingPush;
+let vaultRevision;
+let vaultOwner;
+const syncReady = () => canCloudSync() && isValidSyncId(S.syncId);
+function writeDevice() {
+  try { storageOK = saveLocalState(S) !== false; }
+  catch { storageOK = false; }
+}
 function persist(triggerCloud = true) {
   S.updatedAt = Date.now();
-  saveLocalState(S);
-  if (triggerCloud && S.onboarded && canCloudSync() && isValidSyncId(S.syncId)) {
+  if (triggerCloud && syncReady()) {
+    editVersion++;
     scheduleSyncPush();
-  } else if (S.localOnly !== false) {
+  } else if (!syncReady()) {
     S.syncState = 'local';
-    syncStatus = 'local';
-    updateSyncPill();
+    clearTimeout(syncTimer);
   }
+  writeDevice();
+  updateSyncPill();
 }
 function save(triggerCloud = true) {
   clearTimeout(saveTimer);
@@ -458,16 +470,53 @@ function saveNow(triggerCloud = true) {
 function scheduleSyncPush() {
   if (!canCloudSync()) return;
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => doSyncPush(), 2500);
+  S.syncState = 'waiting';
+  syncTimer = setTimeout(() => doSyncPush(), 450);
 }
-async function doSyncPush(retried = false) {
+const pullProfile = (...args) => (continuity.pullEncryptedVault ?? syncPull)(...args);
+const pushProfile = (...args) => (continuity.pushEncryptedVault ?? syncPush)(...args);
+
+async function doSyncPush(keepalive = false) {
+  if (!syncReady()) return { ok: false, reason: 'local-only' };
+  clearTimeout(syncTimer);
+  if (!continuity.pushEncryptedVault) return legacyPush(false, keepalive);
+  if (pendingPush) {
+    const previous = await pendingPush;
+    if (!syncReady() || S.syncState !== 'waiting' || pendingPush) return previous;
+  }
+  const id = S.syncId;
+  const version = editVersion;
+  S.syncState = 'waiting';
+  updateSyncPill();
+  pendingPush = (async () => {
+    try {
+      const result = await continuity.pushEncryptedVault(S, getApiBase(), {
+        consent: S.consent, keepalive, expectedRevision: vaultOwner === id ? vaultRevision : 0
+      });
+      if (!syncReady() || S.syncId !== id) return { ok: false };
+      if (result.ok) {
+        vaultOwner = id;
+        vaultRevision = result.revision;
+        if (version === editVersion) {
+          lastSynced = Date.now();
+          S.syncState = result.attachmentPending ? 'attachment_pending' : 'synced';
+          if (storageOK) writeDevice();
+        }
+      } else if (result.status === 409 || result.conflict) S.syncState = 'needs_review';
+      return result;
+    } catch { return { ok: false }; }
+  })();
+  const result = await pendingPush;
+  pendingPush = null;
+  updateSyncPill();
+  return result;
+}
+async function legacyPush(retried = false, keepalive = false) {
   if (!canCloudSync() || !isValidSyncId(S.syncId)) {
     S.syncState = 'local';
-    syncStatus = 'local';
     updateSyncPill();
     return { ok: false, reason: 'local-only' };
   }
-  syncStatus = 'syncing';
   S.syncState = 'waiting';
   updateSyncPill();
   try {
@@ -487,7 +536,6 @@ async function doSyncPush(retried = false) {
         });
         if (!bRes?.ok) {
           S.syncState = (bRes?.status === 409 || bRes?.conflict) ? 'needs_review' : 'waiting';
-          syncStatus = 'local';
           updateSyncPill();
           return bRes || { ok: false };
         }
@@ -499,12 +547,11 @@ async function doSyncPush(retried = false) {
     }
   } catch {
     S.syncState = 'waiting';
-    syncStatus = 'local';
     updateSyncPill();
     return { ok: false, reason: 'outbox-error' };
   }
   const r = await syncPush(S, getApiBase(), {
-    expectedRevision: S.serverRevision || 0,
+    keepalive, expectedRevision: S.serverRevision || 0,
     state: S,
     consent: S.consent || {}
   });
@@ -517,20 +564,18 @@ async function doSyncPush(retried = false) {
       applyTheme();
       applyStaticLang();
       renderTab(ui.tab);
-      return doSyncPush(true);
+      return legacyPush(true, keepalive);
     }
     S.syncState = 'needs_review';
-    syncStatus = 'local';
     updateSyncPill();
     return { ok: false, reason: 'needs_review' };
   }
   if (r.ok && r.ignored !== true) {
     if (Number.isFinite(Number(r.serverRevision))) S.serverRevision = Number(r.serverRevision);
     S.syncState = 'synced';
-    syncStatus = 'synced';
+    lastSynced = Date.now();
   } else {
     S.syncState = r?.status === 409 || r?.ignored ? 'needs_review' : 'waiting';
-    syncStatus = 'local';
   }
   updateSyncPill();
   return r;
@@ -538,69 +583,152 @@ async function doSyncPush(retried = false) {
 async function doSyncPull(merge = true) {
   if (!canCloudSync() || !isValidSyncId(S.syncId)) {
     S.syncState = 'local';
-    syncStatus = 'local';
     updateSyncPill();
     return { ok: false, reason: 'local-only' };
   }
-  syncStatus = 'syncing';
   updateSyncPill();
-  const r = await syncPull(S.syncId, getApiBase(), { state: S, consent: S.consent || {} });
+  if (pendingPush) await pendingPush;
+  if (!syncReady()) return { ok: false };
+  const id = S.syncId;
+  const version = editVersion;
+  const unsent = S.syncState === 'waiting';
+  const previousRevision = vaultRevision;
+  const r = await pullProfile(id, getApiBase(), { state: S, consent: S.consent });
+  if (!syncReady() || S.syncId !== id) return { ok: false };
+  if (pendingPush || previousRevision !== vaultRevision) return { ok: false, reason: 'superseded' };
+  if (r.ok) {
+    vaultOwner = id;
+    vaultRevision = r.revision ?? 0;
+  }
   if (r.revoked) {
     S.localOnly = true;
     S.consent.sync = false;
     S.syncState = 'local';
-    syncStatus = 'local';
     saveLocalState(S);
     updateSyncPill();
     return r;
   }
   if (r.ok && r.found && r.state && merge) {
-    S = migrate(mergeStates(S, r.state));
+    // The remote snapshot cannot grant consent or change the device identity.
+    S = migrate({ ...mergeStates(S, r.state), syncId: id, consent: S.consent, localOnly: S.localOnly });
     if (Number.isFinite(Number(r.serverRevision))) S.serverRevision = Number(r.serverRevision);
-    saveLocalState(S);
     applyTheme();
     applyStaticLang();
     S.syncState = 'synced';
-    syncStatus = 'synced';
+    lastSynced = Date.now();
+    if (unsent || version !== editVersion || (continuity.pushEncryptedVault && r.revision == null)) scheduleSyncPush();
+    writeDevice();
     updateSyncPill();
     return { ok: true, found: true };
   }
-  S.syncState = r.ok ? 'synced' : 'waiting';
-  syncStatus = r.ok ? 'synced' : 'local';
+  if (r.ok && !r.found && continuity.pushEncryptedVault) scheduleSyncPush();
+  S.syncState = 'waiting';
   updateSyncPill();
   return r;
 }
+async function verifyUpdateBackup(...args) {
+  const backup = await savePreUpdateBackupVerified(...args);
+  if (backup.verified && backup.savedAt) {
+    S.verifiedBackupAt = backup.savedAt;
+    S.syncState = 'verified_backup';
+    updateSyncPill();
+  }
+  return backup;
+}
+function syncLabel() {
+  if (!storageOK) return tr('storage_full');
+  if (S.syncState === 'attachment_pending' || S.attachmentPending === true) return tr('attachment_pending');
+  if (S.syncState === 'verified_backup' && Number.isFinite(S.verifiedBackupAt)) {
+    return tr('verified_backup').replace(/التاريخ|date/, new Date(S.verifiedBackupAt).toLocaleDateString(L()));
+  }
+  if (!syncReady()) return tr('saved_local');
+  if (S.syncState === 'needs_review') return tr('needs_review');
+  if (S.syncState === 'synced' && lastSynced) {
+    return tr('syncedTime').replace(/الوقت|time/, new Date(lastSynced).toLocaleTimeString(L(), { hour: '2-digit', minute: '2-digit' }));
+  }
+  return tr('waiting_sync');
+}
 function updateSyncPill() {
   const el = $('#syncPillTxt');
-  if (!el) return;
-  const st = S.syncState || syncStatus;
-  if (st === 'synced') el.textContent = tr('synced');
-  else if (st === 'waiting' || syncStatus === 'syncing') el.textContent = L() === 'ar' ? 'قيد الانتظار' : 'Waiting';
-  else if (st === 'needs_review') el.textContent = L() === 'ar' ? 'يحتاج مراجعة' : 'Needs review';
-  else el.textContent = tr('localOnly');
+  if (el) el.textContent = syncLabel();
   const dot = $('#syncPillDot');
-  if (dot) dot.className = `badge-dot ${st === 'synced' ? '' : 'off'}`;
+  if (dot) dot.className = 'badge-dot' + (storageOK && syncReady() && S.syncState === 'synced' ? '' : ' off');
 }
 
-window.addEventListener('pagehide', () => {
-  saveNow(false);
-  if (S.onboarded && canCloudSync() && isValidSyncId(S.syncId)) {
-    syncPush(S, getApiBase(), { keepalive: true, state: S, consent: S.consent || {} });
+function detectPlatform() {
+  try {
+    const native = globalThis.Capacitor?.getPlatform?.();
+    if (['android', 'ios', 'windows'].includes(native)) return native;
+  } catch { /* Browser fallback */ }
+  const ua = navigator.userAgent || '';
+  if (/android/i.test(ua)) return 'android';
+  if (/iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+  return /windows/i.test(ua) ? 'windows' : 'web';
+}
+
+const sectionMs = Object.create(null);
+let activeSection, sectionStart, timerOwner;
+function markSection() {
+  const now = performance.now();
+  const owner = S?.localOnly === false && globalThis.BLOOM_FLAGS?.BLOOM_LOCAL_ONLY !== true && S.consent?.telemetry !== false && isValidSyncId(S.syncId) ? S.syncId : null;
+  if (timerOwner !== owner) {
+    for (const key of Object.keys(sectionMs)) delete sectionMs[key];
+    timerOwner = owner;
+  } else if (activeSection) {
+    sectionMs[activeSection] = (sectionMs[activeSection] || 0) + now - sectionStart;
   }
-});
+  sectionStart = now;
+  activeSection = null;
+  if (!owner || document.hidden) return;
+  if (sheetState) {
+    if (sheetState.type === 'ai') activeSection = 'companion';
+    if (sheetState.type === 'study') activeSection = 'study';
+    if (sheetState.type === 'printable') activeSection = 'printable';
+    return;
+  }
+  if (['today', 'habits', 'weekly'].includes(ui.tab)) activeSection = ui.tab;
+  if (ui.tab === 'space') {
+    const sections = new Map(Object.entries({
+      overview: 'space', study: 'study', assistant: 'companion', kitchen: 'kitchen',
+      spending: 'money', fx: 'money', travel: 'travel', outfit: 'style', palettes: 'style',
+      play: 'play', ideas: 'play', printable: 'printable'
+    }));
+    activeSection = sections.get(ui.spaceSection || 'overview');
+  }
+}
+async function heartbeat() {
+  markSection();
+  if (!timerOwner || !continuity.sendDeveloperHeartbeat) return;
+  const sectionSeconds = Object.fromEntries(Object.entries(sectionMs).map(([key, ms]) => [key, Math.floor(ms / 1000)]));
+  try {
+    await continuity.sendDeveloperHeartbeat({
+      syncId: S.syncId, displayName: S.name, countryCode: S.profile?.countryCode || S.profile?.country,
+      sectionSeconds, isOnline: !document.hidden, platform: detectPlatform(), appVersion: '7.0.0', lang: L()
+    }, getApiBase(), { state: S, consent: S.consent });
+  } catch { /* Optional diagnostics must never interrupt a save. */ }
+}
+setInterval(() => { if (!document.hidden) heartbeat(); }, 60000);
+
+function flushOnExit() {
+  if (!S) return;
+  saveNow(false);
+  if (syncReady()) void doSyncPush(true);
+}
+window.addEventListener('pagehide', flushOnExit);
 window.addEventListener('online', async () => {
-  if (!S.onboarded || !canCloudSync()) return;
+  if (!syncReady()) return;
   await doSyncPull(true);
-  await flushPendingFeedback();
+  flushPendingFeedback();
   await doSyncPush();
-  renderTab(ui.tab);
+});
+window.addEventListener('focus', () => {
+  if (!document.hidden && syncReady()) void doSyncPush();
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') {
-    saveNow(false);
-    if (S.onboarded && canCloudSync() && isValidSyncId(S.syncId)) {
-      syncPush(S, getApiBase(), { keepalive: true, state: S, consent: S.consent || {} });
-    }
+  if (!S) return;
+  heartbeat();
+  if (document.hidden || document.visibilityState === 'hidden') {
+    flushOnExit();
   } else {
     tickAll();
     if (S.onboarded) {
@@ -1263,7 +1391,7 @@ function renderHero() {
     <span class="pill">${ico('s-target')}${esc(tr('dayJourney', { n: journey }))}</span>
     <span class="pill">${ico('s-clock')}<span id="leftTxt"></span></span>
     ${streak >= 1 ? `<span class="pill">${ico('s-flame')}${esc(streak === 1 ? tr('streakDay') : tr('streakDays', { n: streak }))}</span>` : ''}
-    <button type="button" class="pill btn-pill" data-act="syncNow"><span id="syncPillDot" class="badge-dot ${S.syncState === 'synced' ? '' : 'off'}"></span><span id="syncPillTxt">${esc(S.syncState === 'synced' ? tr('synced') : tr('localOnly'))}</span></button>
+    <button type="button" class="pill btn-pill" data-act="syncNow"><span id="syncPillDot" class="badge-dot ${S.syncState === 'synced' ? '' : 'off'}"></span><span id="syncPillTxt">${esc(syncLabel())}</span></button>
     ${S.wellness?.cycleEnabled ? `<button type="button" class="pill btn-pill" data-act="wellnessOpen">${ico('s-droplet')}${esc(cyText)}</button>` : ''}
   `;
   renderLeft();
@@ -1485,6 +1613,7 @@ function openSheet(html, state) {
   if (appEl) appEl.inert = true;
   document.body.style.overflow = 'hidden';
   sheetState = state || { type: 'misc' };
+  markSection();
   const dlg = $('#sheetRoot .sheet');
   if (dlg) {
     const firstCtrl = getFocusableIn(dlg)[0];
@@ -1501,6 +1630,7 @@ function closeSheet(silent = false) {
   if (appEl) appEl.inert = false;
   document.body.style.overflow = '';
   const st = sheetState; sheetState = null;
+  markSection();
   const restoreEl = sheetOpenerEl;
   sheetOpenerEl = null;
   if (!silent && st && st.onClose) st.onClose();
@@ -4542,10 +4672,10 @@ function openOnboard() {
         const id = normalizeSyncId($('#obRestoreIn').value);
         if (!isValidSyncId(id)) { toast(tr('setBadId')); return; }
         rb.disabled = true;
-        const r = await syncPull(id, getApiBase(), { state: { ...S, localOnly: false }, consent: { ...S.consent, sync: true } });
+        const r = await pullProfile(id, getApiBase(), { state: { ...S, localOnly: false }, consent: { ...S.consent, sync: true } });
         rb.disabled = false;
         if (r.ok && r.found && r.state) {
-          openStagedLinkModal(id, r.state, {
+          openStagedLinkModal(id, r.state, { revision: r.revision,
             onDone: () => { refreshWeather(true); }
           });
         } else {
@@ -4877,7 +5007,7 @@ function renderAch() {
 }
 
 /* ============ BD-05 Staged Device Link Modal & BD-01 Delete Choice Modal ============ */
-function openStagedLinkModal(candidateId, remoteState, { onDone } = {}) {
+function openStagedLinkModal(candidateId, remoteState, { onDone, revision } = {}) {
   const staged = stageDeviceLink(candidateId, remoteState, S);
   if (!staged.ok) {
     toast(staged.error || tr('setBadId'));
@@ -4919,6 +5049,8 @@ function openStagedLinkModal(candidateId, remoteState, { onDone } = {}) {
     const res = commitDeviceLink(staged, mode);
     if (!res.ok) { toast(res.error || tr('setSyncFail')); return; }
     S = migrate(res.state);
+    vaultOwner = S.syncId;
+    vaultRevision = revision ?? 0;
     S.localOnly = false;
     S.consent = { ...(S.consent || {}), sync: true };
     S.onboarded = true;
@@ -5987,12 +6119,106 @@ function bindPlay(page) {
   };
 }
 
+async function openSpaceTool(panel, sec) {
+  const lang = L();
+  const t = (ar, en) => lang === 'ar' ? ar : en;
+  try {
+    if (sec === 'fx') {
+      const fx = await import('./fx-converter.js');
+      const codes = Object.keys(fx.CURRENCY_DECIMALS).sort().map(code => '<option>' + code + '</option>').join('');
+      panel.innerHTML = `
+        <label>${t('المبلغ','Amount')}<input type="number" step="any" inputmode="decimal" value="100"></label>
+        <div class="tool-pair">
+          <label>${t('من','From')}<select>${codes}</select></label>
+          <label>${t('إلى','To')}<select>${codes}</select></label>
+        </div>
+        <label>${t('سعر الوحدة يدويًا','Manual rate per unit')}<input type="number" min="0" step="any" inputmode="decimal"></label>
+        <button type="button" class="btn">${t('تحويل بالسعر اليدوي','Use manual rate')}</button>
+        <button type="button" class="btn soft">${t('طلب سعر مباشر عبر الإنترنت','Get live rate online')}</button>
+        <output aria-live="polite"></output>`;
+      const [amount, manual] = panel.querySelectorAll('input');
+      const [from, to] = panel.querySelectorAll('select');
+      const [local, live] = panel.querySelectorAll('button');
+      const output = panel.querySelector('output');
+      from.value = 'USD';
+      to.value = 'EGP';
+      let request = 0;
+      panel.oninput = event => {
+        request++;
+        output.textContent = '';
+        if (event.target === from || event.target === to) manual.value = '';
+      };
+      async function convert(online) {
+        const current = ++request;
+        const unavailable = t('السعر غير متاح. أدخلي مبلغًا وسعرًا صالحين.', 'Rate unavailable. Enter a valid amount and rate.');
+        output.textContent = '…';
+        const quote = online ? await fx.fetchReferenceRates({
+          base: from.value, symbols: [to.value], optedIn: true, apiBase: getApiBase()
+        }) : null;
+        if (request !== current) return;
+        const result = fx.convertCurrencyExact({
+          amount: amount.value, from: from.value, to: to.value, baseCurrency: quote?.base || from.value,
+          manualRate: online ? null : manual.value, rates: quote?.rates, fetchedAt: quote?.date || quote?.fetchedAt
+        });
+        output.textContent = result.ok && !quote?.unavailable
+          ? result.converted.toFixed(fx.CURRENCY_DECIMALS[to.value]) + ' ' + to.value + ' · ' + result.rate +
+            (result.stale || quote?.stale ? t(' (قديم)', ' (stale)') : '')
+          : unavailable;
+      }
+      local.onclick = () => convert(false);
+      live.onclick = () => convert(true);
+      return;
+    }
+    if (sec === 'travel') {
+      const travel = await import('./travel-planner.js');
+      const pack = await travel.loadTravelPack();
+      panel.innerHTML = `<p>${t('مسودات تحريرية. راجعي المواعيد والتذاكر قبل السفر.', 'Editorial drafts. Check hours and tickets before visiting.')}</p>
+        <label>${t('الدولة','Country')}<select>${['EG','DZ','IN','BD'].map(code =>
+          `<option value="${code}">${esc(findCountry(code, lang)?.name || code)}</option>`).join('')}</select></label>
+        <label>${t('الرحلة','Itinerary')}<select></select></label><div></div>`;
+      const [country, route] = panel.querySelectorAll('select');
+      const days = panel.querySelector('div');
+      country.onchange = () => {
+        const trips = travel.filterTrips(pack, { country: country.value });
+        route.innerHTML = trips.map(trip => `<option>${esc(trip['title_' + lang])}</option>`).join('');
+        route.onchange = () => {
+          days.innerHTML = trips[route.selectedIndex].schedule.map(day =>
+            `<h4>${t('اليوم','Day')} ${day.ordinal}</h4>` + day.stopIds.map(id => {
+              const place = pack.places[id];
+              const url = travel.buildMapsSearchUrl(place);
+              return `<article><b>${esc(place[lang])}</b><p>${esc(place['verify' + lang.toUpperCase()] || '')}</p>
+                ${url ? `<a class="btn soft" target="_blank" rel="noopener noreferrer" href="${esc(url)}">Google Maps ↗</a>` : ''}</article>`;
+            }).join('')).join('');
+        };
+        route.onchange();
+      };
+      country.onchange();
+      return;
+    }
+    const palettes = sec === 'palettes';
+    const response = await fetch(palettes ? './data/palettes.json' : './data/play-pack.json');
+    if (!response.ok) throw new Error('pack');
+    const rows = await response.json();
+    panel.innerHTML = rows.map(row => `<article><b>${esc(row[lang])}</b>
+      ${palettes ? `<div class="swatches" dir="ltr">${row.colors.filter(c => /^#[0-9a-f]{6}$/i.test(c)).map(c =>
+        `<span style="background:${c}" title="${c}" aria-label="${c}"></span>`).join('')}</div>`
+        : `<small>${Number(row.minutes)} ${t('دقائق','min')}</small>`}</article>`).join('');
+  } catch {
+    panel.textContent = t('تعذر تحميل الأداة. افتحيها مجددًا عند الاتصال.', 'Could not load this tool. Reopen it when connected.');
+  }
+}
+
 function renderSpace() {
   const page = $('#page-space');
   if (!page) return;
   const isAr = L() === 'ar';
   const sec = ui.spaceSection || 'overview';
+  markSection();
   const tiles = [
+    { id: 'fx', title: isAr ? 'تحويل العملات' : 'Currency Converter', sub: isAr ? 'سعر يدوي أو مباشر' : 'Manual or live rates' },
+    { id: 'travel', title: isAr ? 'مخطط السفر' : 'Travel Planner', sub: isAr ? 'مصر والجزائر والهند وبنغلاديش' : 'Egypt, Algeria, India & Bangladesh' },
+    { id: 'palettes', title: isAr ? '٢٤ لوحة ألوان للملابس' : '24 Wardrobe Palettes', sub: isAr ? 'عايني تنسيقات الألوان' : 'Preview colour combinations' },
+    { id: 'ideas', title: isAr ? '٤٠ فكرة للعب' : '40 Play Ideas', sub: isAr ? 'خمس دقائق أو أقل' : '5 minutes or less' },
     { id: 'assistant', title: isAr ? 'المساعد والجلسات' : 'Assistant & Sessions', sub: isAr ? 'محادثات معزولة وجلسة خاصة' : 'Isolated & ephemeral chats' },
     { id: 'study', title: tr('studyBtn'), sub: isAr ? 'بحث محلي BM25 وبطاقات' : 'Local BM25 & flashcards' },
     { id: 'kitchen', title: isAr ? 'المطبخ والتغذية' : 'Kitchen & Meals', sub: isAr ? 'وصفات وحساسية بدون ضغط' : 'Safe recipes & meal plan' },
@@ -6006,7 +6232,9 @@ function renderSpace() {
     { id: 'customize', title: isAr ? 'التخصيص الموحّد' : 'Customization Center', sub: isAr ? 'الاسم، المظهر، الصوت، الأسبوع' : 'Name, theme, voice, week start' }
   ];
 
+  const lazyTool = ['fx', 'travel', 'palettes', 'ideas'].includes(sec);
   const renderPanelBody = () => {
+    if (lazyTool) return `<section class="space-panel tool-panel" id="spaceTool">…</section>`;
     if (sec === 'overview') {
       return `<div class="module-card"><b>${esc(isAr ? 'اختاري مساحة للبدء' : 'Pick a module above')}</b><span class="tiny muted">${esc(isAr ? 'كل وحدة تعمل بعزل تام وتبقى على جهازكِ افتراضيًا.' : 'Every module is error-isolated and local-first by default.')}</span></div>`;
     }
@@ -6123,7 +6351,7 @@ function renderSpace() {
         const preview = previewOutboundContext(previewPurpose, S, S.consent || {}, S.weatherCache, buildNowInfo());
         const dnl = getDoNotLearnCategories(S);
         const consentKeys = [
-          ['sync', isAr ? 'المزامنة السحابية' : 'Cloud Sync'],
+          ['sync', isAr ? 'مزامنة مشفرة وإحصاءات الاستخدام (الاسم والمعرّف المختصر والبلد والاتصال ووقت الأقسام)' : 'Encrypted sync and usage stats (name, short ID, country, online status and section time)'],
           ['weather', isAr ? 'تحديث الطقس' : 'Weather Fetch'],
           ['aiCloud', isAr ? 'المساعد السحابي' : 'Cloud AI'],
           ['studyAi', isAr ? 'تحليل المذاكرة السحابي' : 'Cloud Study AI'],
@@ -6215,18 +6443,25 @@ function renderSpace() {
 
   page.innerHTML = `<div class="tabcol">
     <section class="card">
-      <div class="card-h"><h2>${ico('s-space')}<span>${esc(tr('tabSpace'))}</span></h2>${sec !== 'overview' ? `<button type="button" class="btn ghost sm" data-space-sec="overview">${esc(isAr ? 'كل الأقسام' : 'All modules')}</button>` : ''}</div>
-      <div class="space-grid">
+      <div class="card-h"><h2>${ico('s-space')}<span>${esc(tiles.find(tile => tile.id === sec)?.title || tr('tabSpace'))}</span></h2>${sec !== 'overview' ? `<button type="button" class="btn ghost sm" data-space-sec="overview">${esc(isAr ? 'كل الأقسام' : 'All modules')}</button>` : ''}</div>
+      ${sec === 'overview' ? `<div class="space-grid">
         ${tiles.map(tl => `<button type="button" class="space-tile" data-space-sec="${tl.id}" aria-pressed="${sec === tl.id}"><b>${esc(tl.title)}</b><small>${esc(tl.sub)}</small></button>`).join('')}
-      </div>
+      </div>` : ''}
     </section>
     ${renderPanelBody()}
   </div>`;
 
   $$('[data-space-sec]', page).forEach(b => {
-    b.onclick = () => { ui.spaceSection = b.dataset.spaceSec || 'overview'; renderSpace(); };
+    b.onclick = () => {
+      ui.spaceSection = b.dataset.spaceSec || 'overview';
+      renderSpace();
+      const target = ui.spaceSection === 'overview' ? sec : 'overview';
+      $$('[data-space-sec]', page).find(button => button.dataset.spaceSec === target)?.focus();
+      if (target === 'overview') window.scrollTo({ top: 0, behavior: 'auto' });
+    };
   });
 
+  if (lazyTool) void openSpaceTool($('#spaceTool'), sec);
   if (sec === 'assistant') {
     const oBtn = $('#spOpenAiBtn');
     if (oBtn) oBtn.onclick = () => openAiSheet('');
@@ -6404,6 +6639,7 @@ function renderSpace() {
 function showTab(tab) {
   const mapped = tab === 'stats' || tab === 'cal' ? 'weekly' : (tab === 'ach' ? 'space' : tab);
   ui.tab = mapped;
+  markSection();
   $$('.page').forEach(p => { p.hidden = p.dataset.page !== mapped; });
   $$('#nav button').forEach(b => { if (b.dataset.tab === mapped) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   $('#fab').hidden = (mapped === 'weekly' || mapped === 'space');
@@ -6604,9 +6840,9 @@ function openSettings() {
   };
   $('#setCopyId').onclick = () => { navigator.clipboard?.writeText(S.syncId).catch(() => {}); toast(tr('obCopied')); };
   $('#setSyncNow').onclick = async () => {
-    const p = await doSyncPush();
     const q = await doSyncPull(true);
-    toast(p.ok || q.ok ? tr('setSyncOk') : tr('setSyncFail'));
+    const p = q.ok && await doSyncPush();
+    toast(p.ok ? tr('setSyncOk') : tr('setSyncFail'));
     renderTab(ui.tab);
   };
   $('#setLinkBtn').onclick = async () => {
@@ -6614,10 +6850,10 @@ function openSettings() {
     if (!isValidSyncId(nid)) { toast(tr('setBadId')); return; }
     const btn = $('#setLinkBtn');
     if (btn) btn.disabled = true;
-    const r = await syncPull(nid, getApiBase(), { state: { ...S, localOnly: false }, consent: { ...S.consent, sync: true } });
+    const r = await pullProfile(nid, getApiBase(), { state: { ...S, localOnly: false }, consent: { ...S.consent, sync: true } });
     if (btn) btn.disabled = false;
     if (r.ok && r.found && r.state) {
-      openStagedLinkModal(nid, r.state);
+      openStagedLinkModal(nid, r.state, { revision: r.revision });
     } else {
       toast(r.revoked
         ? (L() === 'ar' ? 'تم إلغاء هذا المعرّف نهائيًا.' : 'This Sync ID was permanently revoked.')
@@ -6797,7 +7033,7 @@ async function runUpdateCheck({ manual = false } = {}) {
     if (isNativeApp()) {
       const staged = await downloadAndStageNativeOta(info, {
         state: S,
-        syncPushFn: canCloudSync() ? (st) => syncPush(st, getApiBase(), { state: st, consent: S.consent || {} }) : null
+        syncPushFn: canCloudSync() ? (st) => pushProfile(st, getApiBase(), { state: st, consent: S.consent || {} }) : null
       });
       if (staged.ok) {
         pendingOtaApply = staged.applyNow;
@@ -6805,8 +7041,8 @@ async function runUpdateCheck({ manual = false } = {}) {
           text: tr('updateReadyBanner', { v: info.version }),
           actionLabel: tr('updateNowBtn'),
           onAction: async () => {
-            const bak = await savePreUpdateBackupVerified(S, APP_VERSION, {
-              syncPushFn: canCloudSync() ? (st) => syncPush(st, getApiBase(), { state: st, consent: S.consent || {} }) : null
+            const bak = await verifyUpdateBackup(S, APP_VERSION, {
+              syncPushFn: canCloudSync() ? (st) => pushProfile(st, getApiBase(), { state: st, consent: S.consent || {} }) : null
             });
             if (!bak.verified) {
               toast(L() === 'ar' ? 'تعذّر التحقق من النسخة الاحتياطية — أُجِّل التحديث حفاظًا على بياناتكِ.' : 'Backup verification failed — update deferred safely.');
@@ -6822,8 +7058,8 @@ async function runUpdateCheck({ manual = false } = {}) {
         text: tr('updateReadyBanner', { v: info.version }),
         actionLabel: tr('updateNowBtn'),
         onAction: async () => {
-          const bak = await savePreUpdateBackupVerified(S, APP_VERSION, {
-            syncPushFn: canCloudSync() ? (st) => syncPush(st, getApiBase(), { state: st, consent: S.consent || {} }) : null
+          const bak = await verifyUpdateBackup(S, APP_VERSION, {
+            syncPushFn: canCloudSync() ? (st) => pushProfile(st, getApiBase(), { state: st, consent: S.consent || {} }) : null
           });
           if (!bak.verified) {
             toast(L() === 'ar' ? 'تعذّر التحقق من النسخة الاحتياطية — أُجِّل التحديث حفاظًا على بياناتكِ.' : 'Backup verification failed — update deferred safely.');
@@ -6872,6 +7108,7 @@ function tickAll() {
 }
 
 async function init() {
+  try { await continuity.requestPersistentStorage?.(); } catch { /* Storage may be denied. */ }
   const loaded = await loadLocalState(defState, migrate);
   S = migrate(loaded.state);
   storageOK = loaded.storageOK;
@@ -6918,8 +7155,8 @@ async function init() {
               text: tr('updateReadyBanner', { v: APP_VERSION }),
               actionLabel: tr('updateNowBtn'),
               onAction: async () => {
-                const bak = await savePreUpdateBackupVerified(S, APP_VERSION, {
-                  syncPushFn: canCloudSync() ? (st) => syncPush(st, getApiBase(), { state: st, consent: S.consent || {} }) : null
+                const bak = await verifyUpdateBackup(S, APP_VERSION, {
+                  syncPushFn: canCloudSync() ? (st) => pushProfile(st, getApiBase(), { state: st, consent: S.consent || {} }) : null
                 });
                 if (!bak.verified) {
                   toast(L() === 'ar' ? 'تعذّر التحقق من النسخة الاحتياطية — أُجِّل التحديث حفاظًا على بياناتكِ.' : 'Backup verification failed — update deferred safely.');

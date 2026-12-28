@@ -1,9 +1,10 @@
 {
   "name": "bloomday",
-  "version": "6.1.0",
+  "version": "7.0.0",
   "type": "module",
   "private": true,
   "scripts": {
+    "build:windows": "node scripts/build-windows-package.mjs",
     "start": "node server/dev-server.mjs",
     "test": "node --test test/bloomday.test.mjs",
     "test:all": "node --test test/bloomday.test.mjs test/comprehensive-1000.test.mjs test/mega-5000.test.mjs",

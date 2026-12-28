@@ -166,9 +166,11 @@ try {
     await click('[data-tab=space]');
     await click('[data-space-sec=kitchen]');
     await ready('#spKitAskBtn');
+    await click('[data-space-sec=overview]');
     await click('[data-space-sec=play]');
     const puzzle='article:has(img[src*="BD222"])';
     await shot('04-space-kitchen-hobbies',puzzle+' ~ '+puzzle,12);
+    await click('[data-space-sec=overview]');
     await click('[data-space-sec=privacy]');
     await shot('05-printable-privacy','.space-panel:has(#spLocalSw[aria-checked=true])',14);
     await call('Page.removeScriptToEvaluateOnNewDocument',{identifier});

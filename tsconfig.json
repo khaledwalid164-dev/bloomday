@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "$comment": "Strict JSDoc checks via @ts-check in all 18 included modules. Imported dependencies opt in separately.",
+  "$comment": "Strict JSDoc checks via @ts-check in all 21 included modules. Imported dependencies opt in separately.",
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
@@ -17,6 +17,9 @@
   "include": [
     "public/js/native-bridge.js",
     "public/js/ota-updater.js",
+    "public/js/vault-crypto.js",
+    "public/js/fx-converter.js",
+    "public/js/travel-planner.js",
     "public/js/study.js",
     "public/js/wellness.js",
     "public/js/weather.js",

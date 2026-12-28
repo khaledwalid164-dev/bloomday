@@ -1,4 +1,64 @@
 // @ts-check
+
+/** @type {Map<string, Promise<Array<{name_ar:string,name_en:string,state:string,days:Record<string,string|number>[]}>>>} */
+const menuCache = new Map();
+
+/** @param {string} [url] @param {typeof fetch} [fetchImpl] */
+export function loadMenuDrafts(url = 'data/menu-drafts.json', fetchImpl = fetch) {
+  const cached = menuCache.get(url);
+  if (cached) return cached;
+  const pending = (async () => {
+    const response = await fetchImpl(url);
+    if (!response.ok) throw new Error('Could not load menu-drafts');
+    return response.json();
+  })().catch(error => {
+    menuCache.delete(url);
+    throw error;
+  });
+  menuCache.set(url, pending);
+  return pending;
+}
+
+/** @type {Map<string, Promise<Record<string,Record<string,string|null>>>>} */
+const ingredientCache = new Map();
+
+/** @param {string} [url] @param {typeof fetch} [fetchImpl] */
+export function loadIngredientsPer100g(url = 'data/ingredients-per-100g.json', fetchImpl = fetch) {
+  const cached = ingredientCache.get(url);
+  if (cached) return cached;
+  const pending = (async () => {
+    const response = await fetchImpl(url);
+    if (!response.ok) throw new Error('Could not load ingredients-per-100g');
+    return response.json();
+  })().catch(error => {
+    ingredientCache.delete(url);
+    throw error;
+  });
+  ingredientCache.set(url, pending);
+  return pending;
+}
+
+/** Build display text from an allowlist so raw snapshots and notes cannot leak hidden energy.
+ * @param {Record<string,any>} meal @param {{hideCalories?:boolean}} options */
+export function formatMealSummaryRespectingCalories(meal, { hideCalories = true } = {}) {
+  const nutrients = meal.nutritionSnapshot ?? meal.total ?? meal.macros ?? meal.nutrition ?? meal.visibleNutrition ?? meal;
+  const title = String(meal.name ?? meal.title ?? meal.name_en ?? meal.name_ar ?? meal.recipeId ?? '');
+  const cleanTitle = title.replace(/(?:[\d٠-٩.,٫]+\s*)?(?:kcals?|calories?|(?:ال)?سعرات(?: حرارية)?|سعرة(?: حرارية)?)(?:\s*[:=]?\s*[\d٠-٩.,٫]+)?/gi, '')
+    .replace(/\(\s*\)|\[\s*\]/g, '').replace(/^[\s·,|–-]+|[\s·,|–-]+$/g, '').trim();
+  const parts = [cleanTitle];
+  for (const key of NUTRIENT_KEYS) {
+    if (key === 'kcal' && hideCalories) continue;
+    const value = nutrients[key] ?? (key === 'kcal' ? nutrients.calories : undefined);
+    if (value == null || value === '' || !Number.isFinite(Number(value))) {
+      if (key === 'kcal') parts[0] = title;
+      continue;
+    }
+    const [label, unit] = key.split('_');
+    parts.push(key === 'kcal' ? Number(value) + ' kcal' : label + ' ' + Number(value) + ' ' + unit);
+  }
+  return parts.filter(Boolean).join(' · ');
+}
+
 /**
  * BloomDay Illustrated Conversational Kitchen (K1) + USDA SR Legacy lookup.
  * Pure ES module, 100% Node.js & browser/Worker safe (no DOM globals required).

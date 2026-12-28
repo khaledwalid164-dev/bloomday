@@ -20,7 +20,9 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const LAB_ROOT = path.resolve(__dirname, '../..');
+const siblingRoot = path.resolve(__dirname, '../..');
+const LAB_ROOT = process.env.BLOOMDAY_LAB_ROOT || (fs.existsSync(path.join(siblingRoot, 'kit'))
+  ? siblingRoot : 'E:/AI-Workspace/BloomDay-Lab/run-20261227');
 const CANDIDATE_ROOT = path.resolve(__dirname, '..');
 
 const USDA_CSV = process.env.BLOOMDAY_USDA_CSV || path.join(LAB_ROOT, 'kit/BloomDay-Antigravity/food/USDA-SR-per100g.csv');
@@ -467,7 +469,7 @@ function main() {
     if (process.env.BLOOMDAY_RECIPES_ONLY === '1') throw new Error('USDA index differs from source');
     fs.writeFileSync(OUT_USDA, indexJson, 'utf8');
   }
-  fs.writeFileSync(OUT_RECIPES, JSON.stringify(recipesPayload, null, 2), 'utf8');
+  fs.writeFileSync(OUT_RECIPES, JSON.stringify(recipesPayload), 'utf8');
 
   const usdaBytes = fs.statSync(OUT_USDA).size;
   const recipesBytes = fs.statSync(OUT_RECIPES).size;

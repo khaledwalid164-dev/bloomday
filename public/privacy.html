@@ -113,7 +113,7 @@
     <main class="card">
       <header>
         <div>
-          <span class="pill">BloomDay v6.1.0 · Local-First · Effective 2026-12-27</span>
+          <span class="pill">BloomDay v7.0.0 · Local-First · Effective 2026-12-28</span>
           <h1 id="pageTitle">سياسة الخصوصية وحذف البيانات</h1>
         </div>
         <div class="lang-toggle" role="group" aria-label="Language switch">
@@ -131,7 +131,8 @@
         <h2>1. أين تُحفظ بياناتكِ وما الذي يغادر جهازكِ؟</h2>
         <ul>
           <li><strong>البيانات الأساسية (محليًا افتراضيًا):</strong> عاداتكِ، قواعد التكرار، أهداف اليوم، المواعيد، التقييمات، اللغة، المظهر، التخصيص، وتسمية المساعد (فارغة افتراضيًا) تُحفظ محليًا على جهازكِ في <code>localStorage</code> و<code>IndexedDB</code>.</li>
-          <li><strong>المزامنة السحابية (اختيارية بموافقة صريحة):</strong> تبقى مغلقة افتراضيًا. عند تفعيلها يدويًا يُستخدم معرّف مزامنة عشوائي يُجزَّأ بخوارزمية <code>SHA-256</code> قبل التخزين في Cloudflare D1، وتُرسَل الحقول المسموح بها فقط على دفعات صغيرة محمية برقم مراجعة لمنع استبدال تعديلات جهاز آخر. ربط جهاز آخر يعرض معاينة وفرق السجلين قبل الاستبدال أو الدمج.</li>
+          <li><strong>المزامنة الاختيارية المشفرة.</strong> عند تفعيلها يُشفّر التطبيق الخزنة تلقائيًا على جهازكِ قبل الرفع باستخدام AES-256-GCM من طرف إلى طرف. احتفظي بسرية معرّف المزامنة لأنه يُستخدم لاشتقاق المفتاح. يمكن استيراد الملفات القديمة غير المشفرة ورفعها كخزنة مشفرة.</li>
+          <li><strong>إحصاءات المطوّر.</strong> عند تفعيل المزامنة تُرسل بشكل منفصل بيانات الاسم والمعرّف المختصر المرتبط بمعرّف مجزّأ والبلد وحالة الاتصال ووقت ظهور الأقسام غير الحساسة والمنصة والإصدار واللغة. لا تشمل المحادثات أو الذكريات أو الملاحظات أو بيانات الدورة أو الإيمان أو التفاصيل المالية أو المحتوى الخاص. يوقف الوضع المحلي الإرسال.</li>
           <li><strong>المجالات الحساسة (محلية فقط ومغلقة افتراضيًا):</strong>
             <ul>
               <li><strong>متتبع الدورة الشهرية:</strong> مغلق افتراضيًا ومحلي فقط. لا يُفعّله المساعد الذكي تلقائيًا أبدًا. عند إيقافه يمكنكِ الاختيار صراحةً بين الاحتفاظ المحلي بالسجل أو حذف الماضي نهائيًا مع إيقاف مزامنته.</li>
@@ -158,7 +159,7 @@
             <tr><td><code>localStorage / IndexedDB</code></td><td>العادات، الأهداف، الإعدادات، المسودات، طابور المزامنة</td><td>حتى تحذفيه أو تمسحي هذا الجهاز</td></tr>
             <tr><td>المخزن الحساس المحلي</td><td>الدورة، القراءة الإيمانية، الإنفاق، الدردشة الخاصة</td><td>محلي فقط ومغلق افتراضيًا حتى تحذفيه</td></tr>
             <tr><td>لقطات النسخ الاحتياطي</td><td>نسخة ما قبل التحديث</td><td>تُحذَف بالكامل عند المسح المحلي أو الشامل</td></tr>
-            <tr><td>Cloudflare D1 (عند تفعيل المزامنة فقط)</td><td>الحقول المسموح بها المرتبطة بـ <code>SHA-256(SyncID)</code></td><td>حتى تنفيذ «احذف بياناتي من كل مكان»</td></tr>
+            <tr><td>Cloudflare D1 (عند تفعيل المزامنة فقط)</td><td>الخزنة المشفرة المرتبطة بـ <code>SHA-256(SyncID)</code></td><td>حتى تنفيذ «احذف بياناتي من كل مكان»</td></tr>
           </tbody>
         </table>
 
@@ -191,7 +192,8 @@
         <h2>1. Where Your Data Lives &amp; What Leaves Your Device</h2>
         <ul>
           <li><strong>Core planning data (local by default):</strong> Habits, recurrence rules, today’s goals, appointments, reviews, language, theme, customization, and optional assistant name (empty/null by default) are stored locally in <code>localStorage</code> and <code>IndexedDB</code>.</li>
-          <li><strong>Cloud sync (strictly opt-in):</strong> Off by default. If you manually enable sync, a random Sync ID is hashed with <code>SHA-256</code> before storage in Cloudflare D1. Only allowlisted fields are pushed in small revision-checked batches to prevent overwriting another device. Linking a device always shows a diff preview before you choose Replace or Merge.</li>
+          <li><strong>Optional encrypted sync.</strong> When you enable sync, BloomDay automatically encrypts the vault on your device with AES-256-GCM before upload (end-to-end encryption). Keep your Sync ID private. It derives the key needed to read the vault. Older unencrypted profiles can be imported and uploaded as an encrypted vault.</li>
+          <li><strong>Developer telemetry.</strong> With sync enabled, a separate heartbeat reports your display name, short ID linked to a hashed identifier, country, online status and visible seconds per non-sensitive section. It includes platform, app version and language. It never includes chats, memories, notes, cycle or faith records, financial details or other private content. Local-only mode stops transmission.</li>
           <li><strong>Sensitive domains (local-only &amp; OFF by default):</strong>
             <ul>
               <li><strong>Cycle tracking:</strong> Off by default and local-only. The assistant can never enable it on your behalf. Turning it off prompts you explicitly to keep local history or permanently delete past records.</li>
@@ -218,7 +220,7 @@
             <tr><td><code>localStorage / IndexedDB</code></td><td>Habits, goals, settings, drafts, sync outbox</td><td>Until you delete them or erase this device</td></tr>
             <tr><td>Local sensitive store</td><td>Cycle, faith reader, spending ledger, private chat</td><td>Local-only &amp; off by default until deleted</td></tr>
             <tr><td>Pre-update backups</td><td>Safety snapshot before app updates</td><td>Wiped immediately on local or global erase</td></tr>
-            <tr><td>Cloudflare D1 (opt-in sync only)</td><td>Allowlisted fields keyed by <code>SHA-256(SyncID)</code></td><td>Until “Delete everywhere” completes</td></tr>
+            <tr><td>Cloudflare D1 (opt-in sync only)</td><td>Encrypted vault keyed by <code>SHA-256(SyncID)</code></td><td>Until “Delete everywhere” completes</td></tr>
           </tbody>
         </table>
 

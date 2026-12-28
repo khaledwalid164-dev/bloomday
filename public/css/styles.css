@@ -919,3 +919,30 @@ bdi{unicode-bidi:isolate}
   .space-panel .btn{min-height:42px;white-space:normal}
   .space-panel .actionrow{flex-wrap:wrap}
 }
+
+/* Keep fixed controls clear of the home indicator and the notch. */
+.welcome-overlay{padding-top:calc(16px + env(safe-area-inset-top,0px))}
+.sheet{max-height:calc(100dvh - env(safe-area-inset-top,0px) - 12px)}
+.tool-panel,.tool-panel label,.tool-panel article{display:grid;gap:8px;min-width:0}
+.tool-panel article{padding:14px 0;border-bottom:1px solid var(--line)}
+.tool-panel :is(input,select){width:100%;min-width:0;min-height:46px;font-size:1rem;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card-2);color:var(--ink)}
+.tool-pair{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.swatches{display:flex;min-height:48px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.swatches span{flex:1}
+.pill.btn-pill{white-space:normal;max-width:100%;height:auto;min-height:44px;overflow-wrap:anywhere}
+@media(max-width:600px){
+  .topbar,.topbar-actions,.card-h,.actionrow{flex-wrap:wrap}
+  .topbar-actions{max-width:100%;gap:4px}
+  .topbar-actions .icon-btn,.space-panel .btn,.btn,.sheet button:not(.sw),.space-tile{min-height:44px;min-width:44px}
+  .sw::before{content:"";position:absolute;inset:-8px 0}
+  .app,.sheet,.welcome-overlay{overflow-wrap:anywhere}
+  .app :is(.layout,.page,.tabcol,.card,.hero,.space-panel,.field,.toggle)>*{min-width:0;max-width:100%}
+  .app :is(.layout,.tabcol),.space-panel.tool-panel{grid-template-columns:minmax(0,1fr)}
+  .nav button{overflow-wrap:anywhere}
+}
+@media(max-width:360px){
+  .app{padding-inline:10px}
+  .space-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .space-tile{padding:10px;overflow-wrap:anywhere}
+  .sheet{padding-inline:12px}
+}

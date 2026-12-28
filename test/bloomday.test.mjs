@@ -437,7 +437,7 @@ test('v3 HTTP routes: understanding learning, permanent forget, push subscriptio
     const syncId = generateSyncId();
     // 1. Health & VAPID key
     const health = await fetch(`${srv.url}/api/health`).then(r => r.json());
-    assert.equal(health.version, '6.1');
+    assert.equal(health.version, '7.0');
     assert.equal(health.otaConfigured, true);
     assert.equal(typeof health.voiceConfigured, 'boolean');
     assert.equal(health.pushConfigured, true);
@@ -686,11 +686,11 @@ test('v3.2 weather.js hero mood + proxy-first fetchWeather/searchCities with Ope
   }
 });
 
-test('v3.2 Worker routes: /api/health v6.1, /api/weather & /api/geocode validation, caching & CORS', async () => {
+test('v3.2 Worker routes: /api/health v7.0, /api/weather & /api/geocode validation, caching & CORS', async () => {
   const healthRes = await worker.fetch(new Request('https://bloomday.test/api/health'), {}, { waitUntil() {} });
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
-  assert.equal(health.version, '6.1');
+  assert.equal(health.version, '7.0');
   assert.equal(health.otaConfigured, true);
   assert.equal(typeof health.voiceConfigured, 'boolean');
 

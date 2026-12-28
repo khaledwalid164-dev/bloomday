@@ -58,6 +58,7 @@
     <section id="workspace" hidden>
       <nav class="tabs" role="tablist">
         <button type="button" class="pill tab-btn active" data-tab="directory" id="tabDirectory">الدليل (D01/D02)</button>
+        <button type="button" class="pill tab-btn" data-tab="telemetry" id="tabTelemetry">المستخدمون المتصلون</button>
         <button type="button" class="pill tab-btn" data-tab="metrics" id="tabMetrics">الوقت المجمّع (D03)</button>
         <button type="button" class="pill tab-btn" data-tab="feedback" id="tabFeedback">التذاكر والفرز (D04)</button>
         <button type="button" class="pill tab-btn" data-tab="identity" id="tabIdentity">إظهار الهوية والتدقيق</button>
@@ -70,6 +71,12 @@
         <div id="dirProfilesWrap"></div>
       </section>
 
+      <section class="card tab-pane" id="pane-telemetry" hidden>
+        <h2 id="telemetryTitle">Developer Telemetry &amp; Online Users</h2>
+        <button type="button" class="pill" id="refreshTelemetry">Refresh</button>
+        <p id="telemetrySummary" role="status"></p>
+        <div id="telemetryUsers"></div>
+      </section>
       <section class="card tab-pane" id="pane-metrics" hidden>
         <h2 id="metTitle">إجماليات شهرية مختومة (20 مساهمًا على الأقل)</h2>
         <p class="muted tiny" id="metNote">لا يوجد تيار أحداث خام ولا عناوين IP. لا يُجمع عدد المشاركين عبر الفئات لحساب الأفراد.</p>

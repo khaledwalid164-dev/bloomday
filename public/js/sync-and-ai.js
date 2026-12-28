@@ -4,6 +4,126 @@
 // and wipe-vs-global-erase lifecycle for BloomDay.
 // 100% Node.js-safe (all browser globals guarded).
 
+import { encryptVaultPayload, decryptVaultPayload } from './vault-crypto.js';
+export * from './vault-crypto.js';
+
+export const CONTINUITY_STATES = Object.freeze({
+  saved_local: { ar: 'اتحفظ على الجهاز', en: 'Saved on this device' },
+  waiting_sync: { ar: 'في انتظار المزامنة', en: 'Waiting to sync' },
+  synced: { ar: 'تمت المزامنة • الوقت', en: 'Synced • time' },
+  needs_review: { ar: 'في تعديلين محتاجين مراجعتك', en: 'Two edits need review' },
+  storage_full: { ar: 'التغيير لم يُحفظ. راجعي المساحة', en: 'Change not saved. Check storage' },
+  attachment_pending: { ar: 'النص محفوظ، الصورة لسه بترفع', en: 'Text saved. Photo pending' },
+  verified_backup: { ar: 'آخر نسخة تم التحقق منها • التاريخ', en: 'Last verified backup • date' }
+});
+
+export const ALLOWED_TELEMETRY_SECTIONS = Object.freeze(['today', 'habits', 'weekly', 'space', 'study', 'companion', 'kitchen', 'money', 'travel', 'style', 'play', 'printable']);
+function telemetryFields(input) {
+  const sectionSeconds = {};
+  for (const key of ALLOWED_TELEMETRY_SECTIONS) {
+    const value = input.sectionSeconds?.[key];
+    if (Number.isFinite(value)) sectionSeconds[key] = Math.min(2147483647, Math.max(0, Math.trunc(value)));
+  }
+  const text = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) : '';
+  const version = text(input.appVersion, 32);
+  return {
+    displayName: text(input.displayName, 64),
+    countryCode: text(input.countryCode, 8).toUpperCase().replace(/[^A-Z0-9-]/g, ''),
+    sectionSeconds, isOnline: input.isOnline === true,
+    platform: ['web', 'android', 'ios', 'windows'].includes(input.platform) ? input.platform : 'web',
+    appVersion: /^\d+\.\d+\.\d+(?:[-+][a-zA-Z0-9.-]+)?$/.test(version) ? version : '7.0.0',
+    lang: input.lang === 'en' ? 'en' : 'ar'
+  };
+}
+
+// Reuse the legacy database lookup hash without transmitting the PBKDF2 password.
+async function vaultAddress(id) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalizeSyncId(id)));
+  return 'sha256:' + Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function vaultRequest(url, opts, payload) {
+  const body = payload && JSON.stringify(payload);
+  const response = await (opts.fetchImpl || globalThis.fetch)(url, {
+    method: body ? 'POST' : 'GET', cache: 'no-store', redirect: 'error',
+    signal: opts.signal || AbortSignal.timeout?.(15000),
+    ...(body ? { body, headers: { 'Content-Type': 'application/json' },
+      keepalive: opts.keepalive === true && new TextEncoder().encode(body).length <= 65536 } : {})
+  });
+  const data = await response.json();
+  return response.ok && data?.ok === true ? data :
+    { ok: false, status: response.status, revoked: response.status === 410, error: data?.error || 'Request failed' };
+}
+
+export async function pushEncryptedVault(state, apiBase = getApiBase(), opts = {}) {
+  if (!isValidSyncId(state?.syncId)) return { ok: false, error: 'Invalid Sync ID' };
+  const gate = checkOutboundGate('sync', state, opts);
+  if (!gate.ok) return gate;
+  const syncId = normalizeSyncId(state.syncId);
+  const consent = opts.consent ?? state.consent;
+  if (state.consent?.sync === false) return { ok: false, blocked: true, reason: 'consent_required' };
+  try {
+    const includeSensitive = consent?.sensitiveSync === true && state.consent?.sensitiveSync !== false;
+    const snapshot = includeSensitive
+      ? { ...state, ...(opts.sensitiveState ? { sensitiveState: opts.sensitiveState } : {}) }
+      : buildSafeSyncPayload(state);
+    for (const key of ['syncId', 'ownershipProof', 'pairingCode', 'authToken', 'apiKey', 'pushSubscription',
+      'weatherCache', 'localOnly', 'consent']) delete snapshot[key];
+    const envelope = await encryptVaultPayload(syncId, snapshot);
+    const address = await vaultAddress(syncId);
+    const finalGate = checkOutboundGate('sync', state, opts);
+    if (!finalGate.ok || normalizeSyncId(state.syncId) !== syncId || state.consent?.sync === false ||
+        (includeSensitive && ((opts.consent ?? state.consent)?.sensitiveSync !== true ||
+          state.consent?.sensitiveSync === false))) return { ok: false, blocked: true };
+    const result = await vaultRequest(apiBase + '/api/vault/push', opts, {
+      syncId: address, envelope, expectedRevision: opts.expectedRevision
+    });
+    if (result.ok && (!Number.isSafeInteger(result.revision) || result.revision < 1 ||
+        result.sha256 !== envelope.sha256)) return { ok: false, error: 'Invalid vault acknowledgement' };
+    return result;
+  } catch { return { ok: false, error: 'Vault upload failed' }; }
+}
+
+export async function pullEncryptedVault(syncId, apiBase = getApiBase(), opts = {}) {
+  const id = normalizeSyncId(syncId);
+  if (!isValidSyncId(id)) return { ok: false, error: 'Invalid Sync ID' };
+  const gate = checkOutboundGate('sync', opts.state, opts);
+  if (!gate.ok) return gate;
+  try {
+    const address = encodeURIComponent(await vaultAddress(id));
+    const data = await vaultRequest(apiBase + '/api/vault/pull?id=' + address, opts);
+    if (!data.ok) return data;
+    if (data.vault === null) {
+      if (data.hasLegacyProfile === true) return syncPull(id, apiBase, opts);
+      return { ok: true, found: false, state: null, revision: 0 };
+    }
+    const envelope = typeof data.vault.envelope_json === 'string'
+      ? JSON.parse(data.vault.envelope_json) : data.vault.envelope ?? data.vault;
+    const state = await decryptVaultPayload(id, envelope);
+    return { ok: true, found: true, state: { ...state, syncId: id }, revision: data.revision };
+  } catch { return { ok: false, found: false, error: 'Vault download or verification failed' }; }
+}
+
+export async function requestPersistentStorage() {
+  try { return Boolean(await globalThis.navigator?.storage?.persist?.()); }
+  catch { return false; }
+}
+
+export async function sendDeveloperHeartbeat(input, apiBase = getApiBase(), opts = {}) {
+  if ((opts.localOnly ?? opts.state?.localOnly ?? input?.localOnly) !== false ||
+      input?.localOnly === true || !isValidSyncId(input?.syncId) ||
+      opts.consent?.telemetry === false || opts.state?.consent?.telemetry === false) {
+    return { ok: false, blocked: true };
+  }
+  const gate = checkOutboundGate('sync', opts.state, opts);
+  if (!gate.ok) return gate;
+  try {
+    return await vaultRequest(apiBase + '/api/telemetry/heartbeat', opts, {
+      syncId: await vaultAddress(input.syncId), ...telemetryFields(input)
+    });
+  } catch { return { ok: false, error: 'Heartbeat failed' }; }
+}
+
 import { readFeelings } from './i18n.js';
 import { sanitizeStudyNotebooks } from './study.js';
 import {
@@ -2168,7 +2288,7 @@ export async function syncPull(syncId, apiBase = getApiBase(), opts = {}) {
     return { ok: false, found: false, blocked: true, reason: gate.reason, syncState: gate.syncState, error: gate.reason };
   }
   try {
-    const res = await fetch(`${apiBase}/api/sync/pull?id=${encodeURIComponent(normId)}`, {
+    const res = await (opts.fetchImpl || globalThis.fetch)(`${apiBase}/api/sync/pull?id=${encodeURIComponent(normId)}`, {
       method: 'GET',
       signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined
     });

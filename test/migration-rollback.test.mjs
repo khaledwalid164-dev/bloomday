@@ -1,10 +1,11 @@
-// Worker 6A-3 — Offline D1 schema migration & rollback proof for BloomDay v6.
+// Worker 6A-3 — Offline D1 schema migration & rollback proof for BloomDay v7.
 //
 // Uses ONLY node:test + node:sqlite DatabaseSync on disposable SQLite databases
 // created in the lab tmp folder or system temp directory and removed in
 // finally blocks. Zero network, zero mutation of candidate/ or kit/ files.
 //
 // Coverage:
+//   (e) 0004 forward and rollback preserve all populated legacy tables.
 //   (a) 0001_init.sql -> 0002_companion_and_push.sql -> 0003_v6_extended.sql chain
 //       (falls back to EXTENDED_SCHEMA_DDL parsed from worker/src/index.mjs if
 //       0003_v6_extended.sql is not on disk yet).
@@ -858,4 +859,44 @@ test('(d) backup-before-migrate and full restore roundtrip produces identical lo
     safeClose(restoredDb);
     removeTempDir(dir);
   }
+});
+
+test('(e) 0001 → 0002 → 0003 → 0004 and rollback preserve every legacy table SHA-256', () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    applyBaseMigrations(db);
+    seedSyntheticBaseData(db);
+    const base = snapshotLogicalState(db);
+    assert.deepEqual(countsFromSnapshot(base), EXPECTED_BASE_COUNTS);
+    db.exec(readSqlFile(MIGRATION_0003));
+    assert.deepEqual(snapshotLogicalState(db, BASE_TABLES), base);
+    // Populate every 0003 table, including composite keys and nullable columns.
+    const tables = listUserTables(db);
+    const extended = tables.filter(name => !BASE_TABLES.includes(name));
+    assert.equal(extended.length, 10);
+    for (const name of extended) {
+      const columns = db.prepare('PRAGMA table_info(' + quoteIdent(name) + ')').all();
+      const insert = db.prepare('INSERT INTO ' + quoteIdent(name) +
+        ' VALUES (' + columns.map(() => '?').join(',') + ')');
+      for (const n of [1, 2, 3]) {
+        insert.run(...columns.map(c => /INT|REAL/.test(c.type) ? n :
+          c.name.endsWith('_json') ? JSON.stringify({ n }) : c.name + '-' + n));
+      }
+    }
+    const schema = listSchemaObjects(db);
+    const before = snapshotLogicalState(db);
+    const up = readSqlFile(path.join(MIGRATIONS_DIR, '0004_v7_vault_and_telemetry.sql'));
+    const down = readSqlFile(path.join(MIGRATIONS_DIR, '../migrations-rollback/0004_v7_vault_and_telemetry_rollback.sql'));
+    db.exec(up);
+    db.exec(up);
+    assert.deepEqual(listUserTables(db), [...tables, 'developer_telemetry', 'sync_vaults'].sort());
+    assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_dev_telemetry_active'").get());
+    db.exec("INSERT INTO sync_vaults VALUES ('a',1,7,'{}','b',1);" +
+      "INSERT INTO developer_telemetry(sync_id_hash,short_id,last_active_at,updated_at) VALUES ('a','b',1,1)");
+    assert.deepEqual(snapshotLogicalState(db, tables), before);
+    db.exec(down);
+    assert.deepEqual(listSchemaObjects(db), schema);
+    assert.deepEqual(snapshotLogicalState(db), before);
+    assertIntegrityOk(db, '0004 rollback');
+  } finally { db.close(); }
 });

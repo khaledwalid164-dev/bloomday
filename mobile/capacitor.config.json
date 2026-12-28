@@ -3,6 +3,7 @@
   "appName": "BloomDay",
   "webDir": "../public",
   "bundledWebRuntime": false,
+  "ios": { "contentInset": "automatic", "scheme": "BloomDay" },
   "server": {
     "androidScheme": "https",
     "cleartext": false

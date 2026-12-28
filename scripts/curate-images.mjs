@@ -2,7 +2,7 @@
 // Cross-checks kit/BloomDay-Images/assets.json, SHA256SUMS.txt,
 // kit/BloomDay-Antigravity/reference/image-index.json, and food/illustrations.csv.
 // Uses Python Pillow to bake orientation, strip ALL EXIF/XMP/ICC metadata,
-// resize to max 640px WebP (quality=80), enforce < 5 MB budget, and emit
+// resize to max 512px WebP (quality=72), enforce < 5 MB budget, and emit
 // public/data/image-catalog.json + ATTRIBUTIONS.md.
 
 import fs from 'node:fs';
@@ -13,7 +13,9 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CANDIDATE_ROOT = path.resolve(__dirname, '..');
-const RUN_ROOT = path.resolve(CANDIDATE_ROOT, '..');
+const siblingRoot = path.resolve(CANDIDATE_ROOT, '..');
+const RUN_ROOT = process.env.BLOOMDAY_LAB_ROOT || (fs.existsSync(path.join(siblingRoot, 'kit'))
+  ? siblingRoot : 'E:/AI-Workspace/BloomDay-Lab/run-20261227');
 const KIT_IMAGES_DIR = path.join(RUN_ROOT, 'kit', 'BloomDay-Images');
 const KIT_REF_INDEX = path.join(RUN_ROOT, 'kit', 'BloomDay-Antigravity', 'reference', 'image-index.json');
 const KIT_FOOD_CSV = path.join(RUN_ROOT, 'kit', 'BloomDay-Antigravity', 'food', 'illustrations.csv');
@@ -21,8 +23,8 @@ const OUT_IMG_DIR = path.join(CANDIDATE_ROOT, 'public', 'images', 'curated');
 const OUT_CATALOG_PATH = path.join(CANDIDATE_ROOT, 'public', 'data', 'image-catalog.json');
 const OUT_ATTRIBUTIONS_PATH = path.join(CANDIDATE_ROOT, 'ATTRIBUTIONS.md');
 
-const MAX_DIM = 640;
-const WEBP_QUALITY = 80;
+const MAX_DIM = 512;
+const WEBP_QUALITY = 72;
 const MAX_TOTAL_BYTES = 5_000_000; // 5 MB hard cap
 
 // Explicitly excluded sensitive images (README-AR.txt: do not show private care images publicly or prior to opt-in)
@@ -342,7 +344,7 @@ for job in jobs:
 print(json.dumps(results))
 `;
 
-  const pyOut = execFileSync('python', ['-c', pyScript], {
+  const pyOut = execFileSync('python', ['-B', '-c', pyScript], {
     input: JSON.stringify(jobs),
     encoding: 'utf8',
     maxBuffer: 20 * 1024 * 1024,
@@ -449,13 +451,13 @@ print(json.dumps(results))
   const lines = [
     '# BloomDay Curated Image Attributions & Asset Ledger',
     '',
-    '> **Modifications Notice (CC BY / CC BY-SA):** Every curated image listed below under `public/images/curated/` has been resized proportionally to at most **640 px** on its longest edge (never upscaled), orientation-baked from EXIF into pixels, **stripped of all EXIF, XMP, and ICC metadata chunks**, and transcoded to **WebP (`quality=80`, `method=6`)** by `scripts/curate-images.mjs`. No endorsements by original photographers, brands, or depicted persons are implied.',
+    '> **Modifications Notice (CC BY / CC BY-SA):** Every curated image listed below under `public/images/curated/` has been resized proportionally to at most **512 px** on its longest edge (never upscaled), orientation-baked from EXIF into pixels, **stripped of all EXIF, XMP, and ICC metadata chunks**, and transcoded to **WebP (`quality=72`, `method=6`)** by `scripts/curate-images.mjs`. No endorsements by original photographers, brands, or depicted persons are implied.',
     '',
     '## Summary',
     '',
     `- **Curated image count:** ${items.length} (subset of 286 archived assets — raw archive is NOT bundled)`,
     `- **Total curated size:** ${totalMB.toFixed(2)} MB (${totalBytes.toLocaleString('en-US')} bytes) — strictly below the 5 MB budget`,
-    '- **Format & metadata:** WebP, max 640 px, quality 80, zero EXIF / XMP / ICC chunks verified via RIFF chunk parser',
+    '- **Format & metadata:** WebP, max 512 px, quality 72, zero EXIF / XMP / ICC chunks verified via RIFF chunk parser',
     '- **Integrity verification:** Every selected source image SHA-256 verified against `assets.json`, `image-index.json`, and `SHA256SUMS.txt`',
     `- **Recipe coverage:** 20 / 20 recipes (\`R01..R20\`) mapped from \`food/illustrations.csv\` with R11 and R15 overrides (none claimed as \`exact_dish\`; labelled \`reference\` for matching dishes and \`illustration\` for single-ingredient illustrations)`,
     '- **Hobbies coverage:** 10 / 10 hobbies from `06-Product.md` covered',

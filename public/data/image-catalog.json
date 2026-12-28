@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "generatedBy": "scripts/curate-images.mjs",
-  "maxDimensionPx": 640,
+  "maxDimensionPx": 512,
   "format": "webp",
-  "quality": 80,
+  "quality": 72,
   "metadataStripped": true,
   "sourceArchiveCrossChecked": true,
   "count": 96,
-  "totalBytes": 4585720,
-  "totalMB": 4.37,
+  "totalBytes": 2418042,
+  "totalMB": 2.31,
   "excludedSensitiveIds": [
     "BD199"
   ],
@@ -115,10 +115,10 @@
       "risk": "مراجعة الهوية",
       "riskFlag": false,
       "identityApprovedByOwner": true,
-      "width": 640,
-      "height": 427,
-      "bytes": 41182,
-      "sha256": "3076df45726345cda6c7758187bf714b78b22b825a7baf00dc0153d0d1889b5d",
+      "width": 512,
+      "height": 341,
+      "bytes": 20502,
+      "sha256": "24fc7bc3ac8ec283bb26f327fc8c1ea0f51d580f97e9a16efbbd56788e0621ce",
       "sourceSha256": "65edc6054dcb7fd910141698a1142b970faf24fe0a82f63107a130b1bdab44a9"
     },
     {
@@ -142,10 +142,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tomato_je.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 532,
-      "bytes": 14800,
-      "sha256": "c41a6e82d3dc46b1a5c976324def3b1d1a9fabfc4b9f76816f9b4c77cc784f88",
+      "width": 512,
+      "height": 426,
+      "bytes": 8150,
+      "sha256": "7f99c62c285a127e115014280ced439cc64e6564fb0c6a5836ed7c85b6ccf3ce",
       "sourceSha256": "6af4423e2d1d85eca7cec65e7eb564c2ebd37694e551c84c21067d5aeed2543a"
     },
     {
@@ -169,10 +169,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lebanese_style_hummus.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 360,
-      "bytes": 24386,
-      "sha256": "71807afd98553ee1df477785f89db7720a383ca46cb4708580df978884230a12",
+      "width": 512,
+      "height": 288,
+      "bytes": 13630,
+      "sha256": "9b76bf9c33ed3290ff1200bcbc6b5666a7256c79492612bc06cd52d845057753",
       "sourceSha256": "320508682e19931aea88f51820d91b7163825db94e248e9cc71a95ed45c86748"
     },
     {
@@ -196,10 +196,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:3_types_of_lentil.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 360,
-      "bytes": 44820,
-      "sha256": "e646d76f5e5510899e3dc865af75fbabd2b4e4edaccdee39cd52211272fbb7b4",
+      "width": 512,
+      "height": 288,
+      "bytes": 24274,
+      "sha256": "6764af144034e36aceb65ad8a3b04c605e57f6641721b5c52a4dfbccdffa9691",
       "sourceSha256": "8164174da3402de69485edf2c8436bd0f0ea73dc334eeda06ea1766f520fd92e"
     },
     {
@@ -223,10 +223,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mujaddara.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 427,
-      "bytes": 56692,
-      "sha256": "bcfd4e4809da7e32c1b394f7a6d92007bce091d78a09efba5aeb8e89894a6b44",
+      "width": 512,
+      "height": 341,
+      "bytes": 30260,
+      "sha256": "51a50c7bf07128bdb2d6ffd35ca3aadc3eb08eaa4d7aab9e9fe8241d9e33f443",
       "sourceSha256": "fb51b7cb037011323e56e54c06bf7b28bf3888796624a65a185fcb60d4637b3e"
     },
     {
@@ -250,10 +250,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Egyptian_food_Koshary.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 444,
-      "bytes": 67764,
-      "sha256": "c6a2036e0e370505be118de8aa82379f3bc831ff6977e5eac012c8fa642802fb",
+      "width": 512,
+      "height": 355,
+      "bytes": 34642,
+      "sha256": "d34e48bcb789036253cf746681d78ecdfb310133004a6403e2f1aa25f9930e63",
       "sourceSha256": "28c39ba0f98e218e15e8b12b1a0e8c5bbc44bdb72acdcc78f61890e40c416e5d"
     },
     {
@@ -277,10 +277,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tabouleh_1.JPG",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 480,
-      "bytes": 57154,
-      "sha256": "124fcc477a5e13e41fcfb162652582cf9781c10a305d8ce43566de675cb8d9ae",
+      "width": 512,
+      "height": 384,
+      "bytes": 32572,
+      "sha256": "0d5a906d15afd93cd03f2c610992caf0e5ba4cdda95bbe4d58ed73ad7d5b2a5d",
       "sourceSha256": "eac5dffc96930922ced9d455d711b94eb5dfc2e1387fdc012c37e20687ebd6b6"
     },
     {
@@ -304,10 +304,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cacik-1.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 560,
-      "bytes": 17304,
-      "sha256": "50096e385351b7046eec44fe873a13f9eea94e2290f034237681c6e4459d9f98",
+      "width": 512,
+      "height": 448,
+      "bytes": 8710,
+      "sha256": "631c63790b7587f2b9ed8b74d9c7e2aa3369998ebce65e7be758ecdf1014f662",
       "sourceSha256": "3d6cdab1a74a685c7dcd9bff790a9ffa17fbdd6f98ed0c6eafbf7b34d8b9e856"
     },
     {
@@ -331,10 +331,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Persea_americana_fruit_2.JPG",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 512,
-      "height": 640,
-      "bytes": 59050,
-      "sha256": "a4c86fb2bfc38dbdf5b16b0ab07421b879092c543f3a9000b656615f2d1de249",
+      "width": 409,
+      "height": 512,
+      "bytes": 33738,
+      "sha256": "81546d7b03c647c719626c68f7767b8400ad55b0610d45df34b3dd2861a76d64",
       "sourceSha256": "0efdbd436e9d2fccf53829e5b7b407a5310e6977838171ed59c179581185afea"
     },
     {
@@ -358,10 +358,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Avocado_toast_at_Voyager_Espresso_(33134505776).jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 480,
-      "bytes": 60512,
-      "sha256": "b6e97b2baa682e5f1b561f90927549913d4a86dedf4d502f03e0cba41359226d",
+      "width": 512,
+      "height": 384,
+      "bytes": 34354,
+      "sha256": "c5f075dbb3ff325fc552ebe56a7680fcc030e1e8fbd366f21b0670c56f9dec07",
       "sourceSha256": "94037cf1bfd316d8e881668c0d8c0e2cc34b5a95d4181ae3bf85b864394a102e"
     },
     {
@@ -385,10 +385,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ipomoea_batatas_006.JPG",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 480,
-      "bytes": 46576,
-      "sha256": "f9765bbe2bfbc20a5ddd5b959176704f4b9cdcdfc3cd1bd7d7aa4c483adaf7eb",
+      "width": 512,
+      "height": 384,
+      "bytes": 21988,
+      "sha256": "5bb369f84ea2c32475e9fc52e178b2c76de584c438369c48c2decdaa86468cb9",
       "sourceSha256": "df56b3192ec4fdf4ab5839c58692e0580b82884576a8022772ca0fada40fcea6"
     },
     {
@@ -412,10 +412,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:AvenaSativa3.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 480,
-      "height": 640,
-      "bytes": 91768,
-      "sha256": "7ae7efba3314066995c4a543c633258a02046224d8c6317c8b1d4ad062182b39",
+      "width": 384,
+      "height": 512,
+      "bytes": 51210,
+      "sha256": "59220e9e745d0e2f95216e23943a1c7788e2543517fea1a44f48a41f2eaee818",
       "sourceSha256": "64fe6efbffee09c4f5da5066d83300761282678df518cc7e0c87451229a70c65"
     },
     {
@@ -439,10 +439,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cinnamomum_verum_spices.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 367,
-      "bytes": 24912,
-      "sha256": "4bb228a454fca4ec6b203a2f27a1748654b6ae4de882d6fcede6f02b79c98346",
+      "width": 512,
+      "height": 293,
+      "bytes": 12840,
+      "sha256": "01e3e2e94d45b02ff3eb260d64b919e6ef200d4d2ae668d3574d55ce9da0ca58",
       "sourceSha256": "206e48b1bfe33d01a10222b890771f58290b7efb872cc3dbecb5772bd6b4726d"
     },
     {
@@ -466,10 +466,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Garden_strawberry_(Fragaria_%C3%97_ananassa)_single2.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 427,
-      "bytes": 23206,
-      "sha256": "d200dff7954364e72a33be2e595c9565fb1b8eea243c782f9953000666daa0a9",
+      "width": 512,
+      "height": 341,
+      "bytes": 12166,
+      "sha256": "9339e709db8c70ef2fadb10199b1e5ef551a1e70c6566ae0e77e0032403c530d",
       "sourceSha256": "adc7bf477b06fad21570a6e1a330ea678d67331f481e3199063bcdec8b4410d2"
     },
     {
@@ -493,10 +493,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mangos_-_single_and_halved.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 427,
-      "bytes": 14908,
-      "sha256": "a72444624c75458d82a732fc293db48625a3e70ff86af06dc2baff5e4aadc58a",
+      "width": 512,
+      "height": 341,
+      "bytes": 6436,
+      "sha256": "d47ef79e88803794724f5242c694793aa31f2a26f2c53c8cf3510184750a0cef",
       "sourceSha256": "1bc8df02b7992333bf9b0267bb71c13c35c7c0f7aed20b2cea68a115234da315"
     },
     {
@@ -520,10 +520,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Almonds_-_in_shell,_shell_cracked_open,_shelled,_blanched.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 427,
-      "bytes": 26692,
-      "sha256": "1dd3efefd072ab3a5b93813fbe5561876fb52e874a1525fdd88c2d1c6b156caf",
+      "width": 512,
+      "height": 341,
+      "bytes": 13130,
+      "sha256": "effcc7d0dd4f294b944c102f2492bb50d52bee8dfa7925092b1e4b8e79092dfe",
       "sourceSha256": "f0c6951893c6dbdde081d0627461308a67ce92f821737c19d17ba0aaca38bb7b"
     },
     {
@@ -547,10 +547,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Vegetable-Carrot-Bundle-wStalks.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 363,
-      "bytes": 34564,
-      "sha256": "54a43437e1519a0990b5451f9e73f03084979b920036b7063faec14d5c1fbf68",
+      "width": 512,
+      "height": 290,
+      "bytes": 19176,
+      "sha256": "424adc9aef16cf04fb32ac4162340638eb53169d2610e922d6918a9627e2139f",
       "sourceSha256": "baaea744033ced4ba641f8bd8c4a305f955147b82b2aeae552f3b5bb4e65b4e8"
     },
     {
@@ -574,10 +574,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Feta_Cheese.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 512,
-      "bytes": 23694,
-      "sha256": "58b16138fb5af4628eda54f52921de9ef744c78e67960e07933984d2662b7a74",
+      "width": 512,
+      "height": 409,
+      "bytes": 13406,
+      "sha256": "f08e510cda7817640082b0cfd20bf9292dbfa4a5416279e05a776b4f10957344",
       "sourceSha256": "5b77fc7d3a3f9b94293027d30aa493124685598be3e308f1467f6f9fc6f7b963"
     },
     {
@@ -601,10 +601,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:ARS_cucumber.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 446,
-      "height": 640,
-      "bytes": 67642,
-      "sha256": "f98a090733a879206de7792c58f297484a523ccdd20e9407e95aa2c4c3cf1eb1",
+      "width": 357,
+      "height": 512,
+      "bytes": 36414,
+      "sha256": "952ca84b7fa52a015849a02ad7a9e80c90daa908fccffc3f858cd11f6889fec2",
       "sourceSha256": "c8258ad2144b2d6c325db71d6d93ac1453d8c40310b1a5fa0a37033acf124ea1"
     },
     {
@@ -628,10 +628,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:P1030323.JPG",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 480,
-      "bytes": 48140,
-      "sha256": "e90d0e56de9173b71fb7bfebd2b553d88bef8997a696c948790b755d7a4d7c74",
+      "width": 512,
+      "height": 384,
+      "bytes": 26316,
+      "sha256": "fb46c38b779978f59ba8b7b48dbaff04f0b5f3f8bfa347530a72e50623475404",
       "sourceSha256": "765e75fdd8d648a60b6387194ac17d7a124d94159e71451754cf260f7fa49a42"
     },
     {
@@ -655,10 +655,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Glass_of_Milk_(33657535532).jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 638,
-      "height": 640,
-      "bytes": 13588,
-      "sha256": "b8b6c3bfdbc2e412480914ea70d9be8c570b244eb4cc28911e1323aca88cc6b8",
+      "width": 511,
+      "height": 512,
+      "bytes": 7146,
+      "sha256": "a246823b7c3533bdb71d80b22d2e04be1e500352c7f485af37479f335c7b8c2c",
       "sourceSha256": "42be575ed8ffaa957a5747e90b8088cf59561dacd6ea62e4694af86028c321f4"
     },
     {
@@ -682,10 +682,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Muse_reading_Louvre_CA2220_(cropped).jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 640,
-      "bytes": 51552,
-      "sha256": "a9f1c21e5a90b423a8b034f97b21fac614c602014e925679c5c153d330a933e0",
+      "width": 512,
+      "height": 512,
+      "bytes": 25704,
+      "sha256": "bf81e63b19aaec59e5a48915a3544bc6a717e05db4a37fef300793216bb428f6",
       "sourceSha256": "f2c6845296339fc8d21c9ddb539592e2f1d2922f293f23e45ae2dc38e7e5625e"
     },
     {
@@ -709,10 +709,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rosetta_Stone.JPG",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 547,
-      "height": 640,
-      "bytes": 74128,
-      "sha256": "4e5c7350ad065aaa193b9ba7ecaed394fa0a7f917a7ce760d4f68792faa2893f",
+      "width": 438,
+      "height": 512,
+      "bytes": 34454,
+      "sha256": "54c89de0108454505e5e2cf22a97ebc2434aa4f3b4ceda25d5eeb0e148f1e7ff",
       "sourceSha256": "82a1e9a67e0f6346a33a2ce1d796b28efdf728136ea27927126968ace2b45d91"
     },
     {
@@ -736,10 +736,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Calendar_(part_of_a_set)_MET_DP-13486-011.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 512,
-      "height": 640,
-      "bytes": 33010,
-      "sha256": "e51be44fb5079b5e8c1a29883587c1f5f97e59285e9d9eec586e336b5b6d9ba2",
+      "width": 410,
+      "height": 512,
+      "bytes": 17856,
+      "sha256": "38dda76661f1f7dc5d46f84f3509260f259352a25bc0d0f60f346d0b8e8b85a9",
       "sourceSha256": "3444ed61762af695d45a36994d43fd57d77127a3c5a33d4b8e262c531eb33d80"
     },
     {
@@ -763,10 +763,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Letter_by_Ouyang_Xiu.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 582,
-      "height": 640,
-      "bytes": 83060,
-      "sha256": "26fa389d6926a520b61571c298d0fbd4adbd6f03e0d0dab5ea7a1f7e28af0fbc",
+      "width": 465,
+      "height": 512,
+      "bytes": 37416,
+      "sha256": "8702f5fddd85fec5e98bf157e63d5c0526f541f0d3ed2f290285d797265fae27",
       "sourceSha256": "fbba499f0d2dbfd00eac002290063629ae906933f3066ca9d70e0fe990f6f8cb"
     },
     {
@@ -790,10 +790,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fountain_pen_writing_(literacy).jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 469,
-      "bytes": 20524,
-      "sha256": "f02f05f78ddc4b867a3da7a7a28460464b9455eb20a78130fe1e6f4a5c808fa5",
+      "width": 512,
+      "height": 375,
+      "bytes": 12078,
+      "sha256": "d0316e0e52c8db56150b0ffe4195e3170e69d816be75ace0e162d2fde78f89c4",
       "sourceSha256": "ca6534f70f9745ef2e21dfeaa3007947c396768fc4a729c1ee9372b7e11fa24b"
     },
     {
@@ -817,10 +817,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Thomas_Cole%27s_%22The_Picnic%22,_Brooklyn_Museum_IMG_3787.JPG",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 480,
-      "bytes": 41476,
-      "sha256": "c13ac2ec7e3a8e848a10890795d95881800b663de12a875b7430e183f6b9e659",
+      "width": 512,
+      "height": 384,
+      "bytes": 21662,
+      "sha256": "e15367b74a24dffb6caf724214e49fd7ff540f26cd31aa1e472f511c78646ad8",
       "sourceSha256": "711b87907ee79677868e6bb1c2e7096368df7c4e66ce34b547dca46cf0aea664"
     },
     {
@@ -844,10 +844,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Buntstifte_--_2021_--_9156.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 427,
-      "bytes": 35000,
-      "sha256": "9c633eef3541d2617eb5100dee30361f047c6a80c7969b6ca93594e482865c83",
+      "width": 512,
+      "height": 341,
+      "bytes": 19310,
+      "sha256": "78311aed7110c4630159be6e2efdc6c4df13678f3173050bd33c4dd1e45583a8",
       "sourceSha256": "27cfc616a7b275e8edf666d896b228fb370e4b12dd678ad3d21b1b74f7757b62"
     },
     {
@@ -871,10 +871,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sacred_lotus_Nelumbo_nucifera.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 587,
-      "bytes": 34196,
-      "sha256": "5926eca444b4157e3dc50cda1d475565337b51a3344c710826be21e1ee953ee4",
+      "width": 512,
+      "height": 469,
+      "bytes": 18594,
+      "sha256": "671e326eec991b687768cd68c31601e48b29a9b5819a597f01dcef5026b601f2",
       "sourceSha256": "643a1bd17b7ed7a99a13d5efb65da6bf1005390ecae617dda68b7195f8d57800"
     },
     {
@@ -898,10 +898,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Traditional_pottery_in_Nigeria_(Ikpu_ite)_19.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 427,
-      "bytes": 26378,
-      "sha256": "2d599a7cadde853ce90f8035feab326fc502c4d8c9051ed1691033d4f221be8b",
+      "width": 512,
+      "height": 341,
+      "bytes": 13156,
+      "sha256": "c57a8b17ab08da0bef11c2d542ed05a75c629c967194021b8061a62d70a3b743",
       "sourceSha256": "3a4162c570befc78a8368a74ef0b0a60947699afb8f30df8ffaf719a184d704f"
     },
     {
@@ -925,10 +925,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cranes_made_by_Origami_paper.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 391,
-      "bytes": 7682,
-      "sha256": "49b1d6d0991a991857f5ff8d6f07caf90498e5872c40ea54e54f826cfa284dfd",
+      "width": 512,
+      "height": 313,
+      "bytes": 4466,
+      "sha256": "bf44fc782663457d0179d932ef336ac505fab72e9e8cabab98f2e033336c878c",
       "sourceSha256": "7acdfb64f250fb8a179d63d4689847883937bc58891a7419dbafe9a545394281"
     },
     {
@@ -952,10 +952,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jigsaw_puzzle_01_by_Scouten.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 425,
-      "bytes": 25116,
-      "sha256": "cdb1720c5fc8dc00ff409455e9dfa67578002056fdac948af4c8895ba747f1e9",
+      "width": 512,
+      "height": 340,
+      "bytes": 15342,
+      "sha256": "353bc428fcb269f793c7dd65417476d16f1cdec7d82f6c66c3e70e6e021d52f1",
       "sourceSha256": "6d2ca70342c7efd18a3c360002fe7f8163c497e6f5b7d95373fd3592e1ab237d"
     },
     {
@@ -979,10 +979,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Table-cloth_2008-1.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 438,
-      "bytes": 140474,
-      "sha256": "b7f1ba4948f44ef4528d64131170c54922993ed496ff6c9e735e06a9e556ea5b",
+      "width": 512,
+      "height": 351,
+      "bytes": 84804,
+      "sha256": "310d9e389326f2a07b2dcc69b9bbb7e1055df7a34623f88cb2a8c26b2a0aa7aa",
       "sourceSha256": "2a46799a2f067bc9f7cbd9049e7e04bde4ce90cb7e117b07c0f523fb77147a45"
     },
     {
@@ -1006,10 +1006,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kantha_(Quilt)_LACMA_AC1994.131.1.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 472,
-      "bytes": 100144,
-      "sha256": "b8f4655012cc0b810d7eca42573e42384906a82437fbd7093a1f31921f145225",
+      "width": 512,
+      "height": 377,
+      "bytes": 52980,
+      "sha256": "690424f4d2fb8dd7efdc292fdd132e0f4bd27e769526b4d820e8285064903a31",
       "sourceSha256": "16777b647009ed4b6998f573631bb469181129bf257b7e9879b3b0fc5d3a2c53"
     },
     {
@@ -1033,10 +1033,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Syende_fiskerpige.jpeg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 519,
-      "height": 640,
-      "bytes": 46406,
-      "sha256": "7b431a270cdd18cefcbce53d2683ca1dd727df3520122ba747ee0b192aea3baa",
+      "width": 415,
+      "height": 512,
+      "bytes": 20704,
+      "sha256": "e39628c1511a88e09713a577f0d72483310254db84a7747c1c7a1f05af24bc5d",
       "sourceSha256": "bc5e5a4b54ff37f76447fdc487ef559f52e1197d13f4587d613d6869d7a258fa"
     },
     {
@@ -1060,10 +1060,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cascada_Dynjandi,_Vestfir%C3%B0ir,_Islandia,_2014-08-14,_DD_136-138_HDR.JPG",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 416,
-      "height": 640,
-      "bytes": 66666,
-      "sha256": "70505222d57b47b08077524cd3455c4508cdb5bf4b424cc3857a225c13650067",
+      "width": 333,
+      "height": 512,
+      "bytes": 33994,
+      "sha256": "aeb75adfe80ebd63d4a886d2e6612ad65a8b8d0e830090836adcd72f77d066a3",
       "sourceSha256": "ba8eef039ecb485c2098746576ff4fe5e89ff6947b8d1d57a25af005fa419267"
     },
     {
@@ -1087,10 +1087,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Beautiful_nature_along_Nile_River_01.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 428,
-      "bytes": 80654,
-      "sha256": "e8440bf9bd25717265898ce8bbccc40b079d8d977fbcf76ee17e700e0b175095",
+      "width": 512,
+      "height": 342,
+      "bytes": 41370,
+      "sha256": "7d4e50b82d75b0515e293d5c60eda127a00c709790a70bf9b7ea54a8ce24aad5",
       "sourceSha256": "8b47af94858b628fa3fcbd71a26af22cae71ff92b4ad338823d8cd617fdd013f"
     },
     {
@@ -1114,10 +1114,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Brooklyn_Botanic_Garden_New_York_May_2015_010.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 424,
-      "bytes": 75270,
-      "sha256": "20976a8f616130cd408e54b5f8068271e82fcd437954524f3774cfa6eef8dae3",
+      "width": 512,
+      "height": 339,
+      "bytes": 37544,
+      "sha256": "4189a6db0bc5ec31d1414d36b651689120f4409d95f588cf40f6bcdb894fa770",
       "sourceSha256": "b8da4f5f9c7113b73e2e2af0ca794729e44b28beaa22f714355ea51586aabf1a"
     },
     {
@@ -1141,10 +1141,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 430,
-      "height": 640,
-      "bytes": 36950,
-      "sha256": "f321495b6d5235b29cc19de5d4f1dfce4a0db87a7f3aa4117011ba2356a1d575",
+      "width": 344,
+      "height": 512,
+      "bytes": 14434,
+      "sha256": "c146d082638e07200c7515b02bf015e53e983f0dc6a243d1e43c3c54499512ad",
       "sourceSha256": "276868845c54914913c965b208eec75db55c1675489e563852f155c5db58b536"
     },
     {
@@ -1168,10 +1168,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:%C5%AAd_MET_DP340079.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 472,
-      "height": 640,
-      "bytes": 17618,
-      "sha256": "2c6d3aa043b344dc5c5fd71734c017428d27e1b15f953e2ae1a8a64402e11fdc",
+      "width": 378,
+      "height": 512,
+      "bytes": 10102,
+      "sha256": "ad4c0df77771dbc015f5a475cbcb497127875157b24e6bd7fd4ace3ea33a84b9",
       "sourceSha256": "5976949516204fc624b161b34e79a861df48d4bd0d8c5def0a665708bdf7b6af"
     },
     {
@@ -1195,10 +1195,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Edgar_Degas_-_La_Classe_de_danse.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 558,
-      "height": 640,
-      "bytes": 59922,
-      "sha256": "42664a680c5777ea8d02966017f0e219c0b858c0a1d088926ec703a120decf73",
+      "width": 446,
+      "height": 512,
+      "bytes": 27778,
+      "sha256": "d40a75487e985ef6843a305d855047f66503dec7640be88a9ac5e2b7926515ea",
       "sourceSha256": "4d4cc1f3a776327c77367f2e5992d2fb1782987a70b989eaac79f986c2ac1a5b"
     },
     {
@@ -1222,10 +1222,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cementerio,_Tulc%C3%A1n,_Ecuador,_2015-07-21,_DD_60.JPG",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 490,
-      "height": 640,
-      "bytes": 78984,
-      "sha256": "cfd78c16de7d43439c2f694696d310e69e98eae05622e76aeb5510db10895629",
+      "width": 392,
+      "height": 512,
+      "bytes": 39658,
+      "sha256": "bcf21e37be123694d6267c5ca150749f3e08a39715873ca35dbefc19e0e68a4c",
       "sourceSha256": "87842a5bc6621459890a2e39febb3c63035baf4735f82654be7ae6e0f1e207d5"
     },
     {
@@ -1249,10 +1249,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Orkide_i_finstua_mot_vest.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 427,
-      "bytes": 29684,
-      "sha256": "6c2bf1248a8054711c4af8d274add0f5baee15e87364bb047d45e0660dc50e89",
+      "width": 512,
+      "height": 341,
+      "bytes": 17020,
+      "sha256": "e67ca8bb2c986c72cf15f56c8022df07941c7a7ebeea2d1289f384b218ddd7a0",
       "sourceSha256": "bc97cf4cd50e794564ff4771490f74d1ac096f2b70ab4eb7c59ee9219236637f"
     },
     {
@@ -1276,10 +1276,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:MetalwateringcansDec08.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 428,
-      "bytes": 63538,
-      "sha256": "b8516f60c240b49f22c3a76219280220c0a55d50d30904f1620df6a04b42f549",
+      "width": 512,
+      "height": 343,
+      "bytes": 30588,
+      "sha256": "c5ca778ab4a3b4aeafd32740ac18acc8fbb83c8ebebe730dd559fa8df9ce2f7d",
       "sourceSha256": "b1e150af7cd64e865083afcb5e3d342815039d7875c2d5f746d077df35879fab"
     },
     {
@@ -1303,10 +1303,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Interior_of_Biblioth%C3%A8que_Mazarine_003.JPG",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 425,
-      "height": 640,
-      "bytes": 59694,
-      "sha256": "a5a5b39a82fc1752e726664bef0b277cef5f33e0497de4fba5dd0ecbe5814b7f",
+      "width": 340,
+      "height": 512,
+      "bytes": 32428,
+      "sha256": "121f6659316c343311f4f37b31eddc86714cdd27682d2c6e2788512a7a55b8ea",
       "sourceSha256": "6a5174163f4653a44b22bb5a9dfacfd15a643742d10226159893126c91e5d91f"
     },
     {
@@ -1330,10 +1330,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Notebooks.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 480,
-      "bytes": 16658,
-      "sha256": "33ad8067df2c2977212d9d0b51a58111d2391d24c1d096bcd06f9c5864780911",
+      "width": 512,
+      "height": 384,
+      "bytes": 8224,
+      "sha256": "4b99cc8a41369fc9ac92e32f4880d74f453ace3f56826f32877be33ac3725c88",
       "sourceSha256": "eabfb7d9978e216e6195b6fb7a0bc1f1b7700e41e91b378255a46d69b4cd0240"
     },
     {
@@ -1357,10 +1357,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gutenberg_Bible,_Lenox_Copy,_New_York_Public_Library,_2009._Pic_01.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 400,
-      "bytes": 28652,
-      "sha256": "08737e2740f8cdcff6e22bec390897fdca82ef7faf9a7e671f695f1f2cf7c7d3",
+      "width": 512,
+      "height": 320,
+      "bytes": 15554,
+      "sha256": "5e825491dc7de8c9347b422346f4d2e32029c62824ca1de31f7a4f62ffa01e0e",
       "sourceSha256": "f34e00303ddd93281d6b500c18a0be5e83156150c2aaf6dcbfeda1eb16c8fb2f"
     },
     {
@@ -1384,10 +1384,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:2008-04-12_Freilichtmuseum_Detmold_(11).jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 467,
-      "bytes": 26444,
-      "sha256": "e41bbab69e5517aad0de62e83c1e18adadef695506480124b6e8f378f576c19e",
+      "width": 512,
+      "height": 373,
+      "bytes": 15290,
+      "sha256": "03fffc8b66bf2d7670021ed151d3efc16e4eeaec28801cc70c49fdc8128d6712",
       "sourceSha256": "a2c9b7d759d1431ea84ee91cb1b94c85a8fabaeb8f5a4023316b2eda27aca89e"
     },
     {
@@ -1411,10 +1411,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:FullMoon2020.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 640,
-      "bytes": 78734,
-      "sha256": "be0225a7458e5aa424d7a4759e192fc056ae5bd10bde2af3dbe7ea12ef0aae0e",
+      "width": 512,
+      "height": 512,
+      "bytes": 36414,
+      "sha256": "ac1d3dc6e4e626879287305b2e7757e6f910df8f6da62d3e0745ae1959fae256",
       "sourceSha256": "486538959afe95219ffb1c135c541914997ccfebded16d4dfc729a8d20f6c055"
     },
     {
@@ -1438,10 +1438,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hammock11.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 427,
-      "bytes": 70248,
-      "sha256": "1af17513bbe8f9b55dbf89906a613db84fdfd3c15b8e8fdcc8a9b58373e3123c",
+      "width": 512,
+      "height": 341,
+      "bytes": 35654,
+      "sha256": "bbbcf50640a9642e6ac6cf55d00f5745101bda515dbe9c1996bfd95f32bc2d59",
       "sourceSha256": "03798b38f2ebc7e41dd2589c996a36c245cead928394d40299742eee1a6469c1"
     },
     {
@@ -1465,10 +1465,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hiking_to_the_Ice_Lakes._San_Juan_National_Forest,_Colorado.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 427,
-      "bytes": 90918,
-      "sha256": "8c939ad1307640873be6d0e2ff58043b327772577f07defd8af72482e1be9b9f",
+      "width": 512,
+      "height": 341,
+      "bytes": 45036,
+      "sha256": "d623b67e9ae2284f47a441079eda33224894f05ab3d8a53e1010ca14c19a2e1f",
       "sourceSha256": "8d0c96877c3cc459e0fcbce979477532b805f5d27265355299f23ae60d0d0d03"
     },
     {
@@ -1492,10 +1492,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Competition_kettlebell_16_kilo.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 427,
-      "height": 640,
-      "bytes": 55424,
-      "sha256": "58a4b2d62d37fcedc22ffe7515ae82f34e3bcee8e52e8f4f2b235d17a3e046e1",
+      "width": 341,
+      "height": 512,
+      "bytes": 30888,
+      "sha256": "466bd080b23ad386032ed0db7f7ea2597ef715ac0f6c04ff7e2311f17ada3c32",
       "sourceSha256": "cf9dcad1fb0339b45c2550963894037f6412a46cbe450610f8374c267116703e"
     },
     {
@@ -1519,10 +1519,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kiloware.JPG",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 630,
-      "bytes": 87824,
-      "sha256": "3ac2fa4aee81363d42f70392cb797d825e0949c817787119b18556e0397395e8",
+      "width": 512,
+      "height": 504,
+      "bytes": 46624,
+      "sha256": "309b0b3c2beebbc34c1e976cc7a99d0caa01a8fc9fabd7b649a4ae87f6f072d2",
       "sourceSha256": "0ae7c5e6fc6aac397e5c5267e63dd9a51908fe09a85a213c8dc4339d0d71f185"
     },
     {
@@ -1544,10 +1544,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Great_Globe,_Guyot_Hall,_Princeton_University.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 480,
-      "height": 640,
-      "bytes": 27638,
-      "sha256": "45d14004587ff78e705cd5249d033d93e504993a4f34e07003f7950792b4c192",
+      "width": 384,
+      "height": 512,
+      "bytes": 14080,
+      "sha256": "517e9f24c36f2f1f1711acaafc6632feb97145232447b3b4e59e6e32eb73eda3",
       "sourceSha256": "613839fd23d74a7b8f9ff236a79f9f6f85c99daca4c067ee1ad9199589736cc8"
     },
     {
@@ -1569,10 +1569,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wanzijia.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 555,
-      "bytes": 25836,
-      "sha256": "5a17562b29baa9e7be879376118665d4c45dc8ed425dfa03980574acb1cf9f72",
+      "width": 512,
+      "height": 444,
+      "bytes": 15400,
+      "sha256": "c70de0a42d9ef67724c318b34b3d1540f620b1bea0896085a7372ae2ae1c75f3",
       "sourceSha256": "bc89ab361d79de44d5a6d6dcc3766d22a30d9cf4e4307135dc465fb349336924"
     },
     {
@@ -1594,10 +1594,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bureau_table_MET_DP108643.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 640,
-      "bytes": 31126,
-      "sha256": "a5bbb5b64661cd0059ec53777d4ec4654acb273476c6d75de1b7db50f6cf96c3",
+      "width": 512,
+      "height": 512,
+      "bytes": 15874,
+      "sha256": "4d9f716d62f405333aa924e87eeab7d25662f4b145bb72b52c72b65c2e2e4907",
       "sourceSha256": "f4220f5217df42dbc79829ac33e723d407c0473dabc08b06ee47f5e2c671fcaa"
     },
     {
@@ -1619,10 +1619,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Flash_cards_for_language_learning.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 480,
-      "bytes": 70150,
-      "sha256": "590811029872c0fd9fbfe09f5dc4d41796577342b307bf62bcdd0d1241f59c2b",
+      "width": 512,
+      "height": 384,
+      "bytes": 36298,
+      "sha256": "b3df2f339b33cc0dd0e623b40dfdcfadbca1bdf30b2f846b5b0c447cf40d4106",
       "sourceSha256": "d5e0fb766a1ca646142dfebec28a7bc0a7c2734501e9823e42af5b595a054628"
     },
     {
@@ -1644,10 +1644,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:2010-07-20_Black_windup_alarm_clock_face.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 504,
-      "height": 640,
-      "bytes": 28506,
-      "sha256": "b5f68cfe83b278b4a3b79476dde2300479816df350dfc2e3a80897622f2d8cff",
+      "width": 403,
+      "height": 512,
+      "bytes": 17816,
+      "sha256": "3d70ac5082ba23f6116033c4d33132b60fe32c63cff1beddb2f3a91d6cfbf5ef",
       "sourceSha256": "00e556027e6fad61abcfdc3bc30b4dd92022fc264445c34e09ae5001bc41719a"
     },
     {
@@ -1669,10 +1669,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Agenda.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 480,
-      "bytes": 31376,
-      "sha256": "72eb399eec3880278e10158e46d7295a34213037a8e999e67388b24bd4f49918",
+      "width": 512,
+      "height": 384,
+      "bytes": 18652,
+      "sha256": "e6202275c664a78d9bdbe838f821039c59d3a04d934dbfeaa4ec403790142d3f",
       "sourceSha256": "f148c65c25a031bc2ae9f24c1e47a479c096160bcbf5cf1bbe4fa87a2592d652"
     },
     {
@@ -1694,10 +1694,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wide_array_of_lamps.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 427,
-      "bytes": 61036,
-      "sha256": "6ef3024ee6fd3ad2335b9e388d865f4b0c906a25b74a9d1bb619b60e9841098c",
+      "width": 512,
+      "height": 341,
+      "bytes": 34554,
+      "sha256": "9540d04eb067db574f505e868a20fb0516e60d1839f8b69307bb330d91455da6",
       "sourceSha256": "36cecba53f8e9e9668fb466dd1902cd3d2e9f5d0221872d1e8c5b1d509b0c3ce"
     },
     {
@@ -1719,10 +1719,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:P90xgym.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 360,
-      "bytes": 25370,
-      "sha256": "ed4ae4a935f169f2813e9cd0755241270f81344ad6412bf66b9273f362b59472",
+      "width": 512,
+      "height": 288,
+      "bytes": 12000,
+      "sha256": "a436595e91075b287125fef56fa9c86462a8397a096ec104f14b86cc9a196b11",
       "sourceSha256": "35923ef08b0fd6f771ed925c7aa0403d0b4b52369a0edf3e8559b10d7bd24b9a"
     },
     {
@@ -1744,10 +1744,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Backyardpool.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 479,
-      "bytes": 90160,
-      "sha256": "9d1ea7b78dcb23f2b53931fe42ffb1fbb67bb71b09bda3616536b70a43f83a73",
+      "width": 512,
+      "height": 383,
+      "bytes": 44544,
+      "sha256": "0cc2faaaab24e324974d84edbc2277ef4ee39c7e986a0400cf6572a6c2fc3dbc",
       "sourceSha256": "a9153e423cabb68827e21fe6a7d61a194d96a17efc7972d7d6915e3abf5d0549"
     },
     {
@@ -1769,10 +1769,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Left_side_of_Flying_Pigeon.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 427,
-      "bytes": 31854,
-      "sha256": "6edfdcb95b74a0e928ae63ed687b78dc934042050623d3a4933b7e4901183f0a",
+      "width": 512,
+      "height": 341,
+      "bytes": 19356,
+      "sha256": "62fd710d0ec19845e1fab34fe3d7274b9f415bdb0d55abc879253aac1f8623d3",
       "sourceSha256": "f7802faf2ad964fcca55035d3205654e056d9f76a7d140fe8cdcae1c93be9483"
     },
     {
@@ -1794,10 +1794,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rail-and-trail_paved_path_seattle_longtail_cargo_bike_family.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 427,
-      "bytes": 59986,
-      "sha256": "10d7552ce6ce5ea1f773919d3d4b496cb8b8e18ce64318724f449928691cc80c",
+      "width": 512,
+      "height": 341,
+      "bytes": 29244,
+      "sha256": "522abfeef14b8b8a55cdf260b239b016cad66d17574df4a7c407b814ab4d8281",
       "sourceSha256": "e22128be08d5144fcdedc268e457c05b71adf256968687b7d26b52b4ec228fec"
     },
     {
@@ -1819,10 +1819,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Handmade_soap_cropped_and_simplified.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 550,
-      "bytes": 44538,
-      "sha256": "4ea68391257311540c3caac9e377c74f1bc0bfce7a267f1da4f09c695583e7db",
+      "width": 512,
+      "height": 440,
+      "bytes": 23512,
+      "sha256": "9ab20c8097a929a95f1d0505597151975306c48d902ac54e4157595b8366c3aa",
       "sourceSha256": "984c49c8339b95805b6ab3187e19f677eba87180b28e444bcf30a362d69d0d0c"
     },
     {
@@ -1844,10 +1844,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Zusammengelegte_Handt%C3%BCcher.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 548,
-      "bytes": 69580,
-      "sha256": "e07412c453f60fab624bbfaf71263cc50153aa036a4fad9ede9b7ba724e1c9ef",
+      "width": 512,
+      "height": 438,
+      "bytes": 35262,
+      "sha256": "6e3c516e9d8063540a1e7eb93c1a879d923913b8d851445fc548b7728f53d3a2",
       "sourceSha256": "2bbcc3b067424b37d269bccaa054235371c13f66017b018f8e539f3d64d54ed0"
     },
     {
@@ -1869,10 +1869,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:White_Petrolatum1.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 480,
-      "bytes": 7652,
-      "sha256": "ba0da08c7def797412bd66949af17eb3fe28b1c9586ce4c2f08db3e06939cf77",
+      "width": 512,
+      "height": 384,
+      "bytes": 3658,
+      "sha256": "d5fb1aaffeefa9be75a4542789f58c674a7e95cf906de86e5aa8e7a5c0eefc80",
       "sourceSha256": "d11f63eb7ce808e56c1f647328022041a89bfb585cdc2f86aa8f5c132163175c"
     },
     {
@@ -1894,10 +1894,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Toothbrush_20050716_004.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 480,
-      "bytes": 16578,
-      "sha256": "e91be0ab1ea31e8deed50d492971040dc0a038f7708e2f3154f812fefb22ad3a",
+      "width": 512,
+      "height": 384,
+      "bytes": 7838,
+      "sha256": "3f285a95c48001002c2d513a3840f611dbc8d816e342c85187f8f31762ba27c1",
       "sourceSha256": "55ebe5fe7391159e36a05d6996c9182d0b5e18375a5835b6d10e16269e5756d5"
     },
     {
@@ -1919,10 +1919,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:OCD_handwash.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 614,
-      "height": 640,
-      "bytes": 24624,
-      "sha256": "fa29a5c712dc6c7b4e22076fe39b8fff2eedbb8f2dac0ab829ffba963329673c",
+      "width": 492,
+      "height": 512,
+      "bytes": 14278,
+      "sha256": "7189bb18b7979cc47a371391070177f68236366456d60df50d8829e2abc3e839",
       "sourceSha256": "23d187b205f374394ed7f043b5cebcff8eafd54d2b817d44336bfb148189a5f8"
     },
     {
@@ -1944,10 +1944,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pillows_on_a_hotel_bed.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 566,
-      "bytes": 16342,
-      "sha256": "30b40b64a724b6d819892857c4c70f482624745ce8221cdd72cf61679f73679f",
+      "width": 512,
+      "height": 453,
+      "bytes": 9656,
+      "sha256": "5219fcb7d9e71875a1dcf44c72750ddbbfab3cc866c58c636c6f498f8f2d6951",
       "sourceSha256": "e86e85f975c506913cdde3373dac99750684c92319177eb473582d7d5f32c055"
     },
     {
@@ -1969,10 +1969,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:LA2_Skultuna_kontorsljusstake.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 506,
-      "height": 640,
-      "bytes": 14858,
-      "sha256": "1e52bec9811ef04f91dac795aa145d886df93c6e00d63a0194b96a6fabe31c44",
+      "width": 405,
+      "height": 512,
+      "bytes": 8284,
+      "sha256": "5f6027b89a0b6a5f52fab605c13820efb2e6524c42e6ed1f32839df2d0231fb5",
       "sourceSha256": "e0653200a1bdf83463cdce12a46c7231037c63023819ac22caefaf8505e28b03"
     },
     {
@@ -1994,10 +1994,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bettwaesche.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 453,
-      "bytes": 38990,
-      "sha256": "f37f5425a7ca637aa222cddd68ade01b94e63eaa875dbe600c16b37d74c22bff",
+      "width": 512,
+      "height": 363,
+      "bytes": 22604,
+      "sha256": "e612ef07b07f20f3bd8c4cbb33eb4fb93ddf1cbfac4bcd4aa371774934dde223",
       "sourceSha256": "2ae4641011f8341a8d6263bc69eeb74a04c70358b3610c5a17784007e094dd45"
     },
     {
@@ -2019,10 +2019,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cutecathaha.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 480,
-      "bytes": 39548,
-      "sha256": "527354191484c71e0f7e60286006de28f419cad12020e0285a7814279ad2ebc3",
+      "width": 512,
+      "height": 384,
+      "bytes": 16856,
+      "sha256": "31487b9d9f3be339feb46127f7dd1e0ca934a7c233d55a0997b5b1ee02a5cd1b",
       "sourceSha256": "bc0a890c5c74ddd0d6ac142224c20e91738d999013e7f43128bc7bc98fbf9c71"
     },
     {
@@ -2044,10 +2044,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sparschwein_Haspa02.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 629,
-      "height": 640,
-      "bytes": 21734,
-      "sha256": "1fff6250daea71c3327db102fc8db7c5261b28433ce044f307acdffb480356f4",
+      "width": 503,
+      "height": 512,
+      "bytes": 10612,
+      "sha256": "a1d5f93b4eb0d999a0dcf329517f8c0ce2881d4bbdcd1afe347c207a215c7d5b",
       "sourceSha256": "3237b41a959b570f1178d02b59a530272e982d83c478b98c284f9454ae0eb161"
     },
     {
@@ -2069,10 +2069,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:%D7%A6%D7%91%D7%A2%D7%95%D7%A0%D7%99%D7%9D.JPG",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 439,
-      "bytes": 109656,
-      "sha256": "a142b535834843358b105691688099eaf7cec8dcff7302917bd3d2ea9628e779",
+      "width": 512,
+      "height": 351,
+      "bytes": 61758,
+      "sha256": "00e8d1017b2aa8dde8535e49629c7fa129a5103077a298077051e72181a86a4f",
       "sourceSha256": "6a54b8020bb26a578ae12e7baf3d4cd7d2a373d846e0d8746b28de0a02242408"
     },
     {
@@ -2094,10 +2094,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Common_Jasmine.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 551,
-      "bytes": 136132,
-      "sha256": "7603e0c02a0f0d18162adbcc54195e6e5427fac917cb5e8890e7b514aa7aaec5",
+      "width": 512,
+      "height": 441,
+      "bytes": 76058,
+      "sha256": "97eb25942929e365a7fbb4b75dfc4df70475aa7c219dcf03ee6f1c75889af6f9",
       "sourceSha256": "da33f86c116629d773996057522d1dab46a8988ae34ff55d75dac332a39f532f"
     },
     {
@@ -2119,10 +2119,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sakura_and_Moss_Pink_-_%E6%A1%9C(%E3%81%95%E3%81%8F%E3%82%89)%E3%81%A8%E8%8A%9D%E6%A1%9C(%E3%81%97%E3%81%B0%E3%81%96%E3%81%8F%E3%82%89).jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 427,
-      "height": 640,
-      "bytes": 104420,
-      "sha256": "26fe2289e43088f37edbf02a48aad2cfe2353d89cd408d61eed79ac8652a5814",
+      "width": 341,
+      "height": 512,
+      "bytes": 55310,
+      "sha256": "341ec6e31d3c3daa770082f0f4861645a06a6aae7c48a9c289fdc87c6e0c9f26",
       "sourceSha256": "9269a5846434d1751739e972553cfe20f56794760d47acb776e0cafd5775d13f"
     },
     {
@@ -2144,10 +2144,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Juvenile_Ragdoll.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 576,
-      "bytes": 33500,
-      "sha256": "83805ba1e30f176620266b4f3ee36e969bf08ca0ce1efa7bfbd3fc22ea0baa93",
+      "width": 512,
+      "height": 461,
+      "bytes": 17204,
+      "sha256": "5fa5178847d934cefd15909b33c72c93265c7b23af5e68b501737be06aed31c2",
       "sourceSha256": "947c1b052d423fd6af3987517bb60c83c4f2d9f04510997c809f0465291a0fa4"
     },
     {
@@ -2169,10 +2169,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Race_point_(308191326).jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 480,
-      "bytes": 76750,
-      "sha256": "03dfd697ded4ae085efefcc7cc732969b4ad06d37b688af0a186f95afebba74c",
+      "width": 512,
+      "height": 384,
+      "bytes": 37920,
+      "sha256": "1aca432668b8a3c72e8aa858d63e6096272fd8517c272c91cbaaf0666da6a87f",
       "sourceSha256": "c4db3c7c0187558d2b257f7c360d543b066eaee18e04eccbffb68f22d17d5dc1"
     },
     {
@@ -2194,10 +2194,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Spring_Lake,_New_Jersey_Beach_at_Sunrise.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 433,
-      "bytes": 17230,
-      "sha256": "77fab2a36c09c210675b78b4e0adde4a9556ff2f9018162472a122430a409ab8",
+      "width": 512,
+      "height": 346,
+      "bytes": 9388,
+      "sha256": "192f91d2523b3eca27251f68b61867f78bf00063d4dafb3d005e8a6ce57ecd23",
       "sourceSha256": "6b93024790ebb403664ef4b2a7dc265f6180a80732cda641f21ad5d1a64f4fe2"
     },
     {
@@ -2219,10 +2219,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Full_cycle_of_a_Sunset_on_the_high_plains_of_the_Mojave_Desert.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 382,
-      "bytes": 7834,
-      "sha256": "e25b3b369e6d28b73d2d1494d517532a4d22c79079f3048dbfd34e8a6a57c67c",
+      "width": 512,
+      "height": 306,
+      "bytes": 4790,
+      "sha256": "a0e183dee35a516a2ca881d22df4383cb217e6fecce680e224fc837113759e66",
       "sourceSha256": "027c8acd9fd098b42141791d99d768dc2ee5910af174c522900b4fc7bd5757ec"
     },
     {
@@ -2244,10 +2244,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Double-alaskan-rainbow.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 336,
-      "bytes": 40280,
-      "sha256": "303ed777c6d74a7b9ac805a275d6b855e693bc714e83a238748bd979db7eceab",
+      "width": 512,
+      "height": 269,
+      "bytes": 20652,
+      "sha256": "c18ae9d5ce3d58132848adc14cf61ad15f7861cc37530561a0856190cfce43ba",
       "sourceSha256": "bd5ce986d5db4b585152778ebfdeded32a329ec1b107367d48dfb3d640cebbd3"
     },
     {
@@ -2269,10 +2269,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hard_rain_on_a_roof.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 416,
-      "bytes": 80276,
-      "sha256": "b068485834b128dffb2b559346f571168e5b2377c355c892a904b6c4cc438558",
+      "width": 512,
+      "height": 333,
+      "bytes": 40312,
+      "sha256": "67f77b4b5d4697d8f8f7ed497e5fc453c590b07c5db761d61d5a57969b02993e",
       "sourceSha256": "00003f4bd42fb68343b0aef5baa61c5bba4e9f47d68ee2eca3b43bf24564b8c2"
     },
     {
@@ -2294,10 +2294,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:CargoNet_Di_12_Euro_4000_L%C3%B8nsdal_-_Bolna.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 395,
-      "bytes": 20166,
-      "sha256": "1b1f29e575cdb1ac78d89f537d32623067b8014db59a800e0caeebec8f65d568",
+      "width": 512,
+      "height": 316,
+      "bytes": 9710,
+      "sha256": "1755080cfda054fa21a0253d1ceef95188ab0eeaf8fd5281f44a92f007b0f458",
       "sourceSha256": "fb6503b59d8e7500bd4c994c2563fa96c72e13da452bdb69a1a105b732f7c509"
     },
     {
@@ -2319,10 +2319,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lightning_Pritzerbe_01_(MK).jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 360,
-      "bytes": 4400,
-      "sha256": "bd7eef79927cecb28b647d4dd0ae4b928ee6ff7bfc25072f068f9dd4cc939b4b",
+      "width": 512,
+      "height": 288,
+      "bytes": 2422,
+      "sha256": "f33c6b3b43b53e7f74c8e83e23b013b1ed9819272373b58932d2e305544da665",
       "sourceSha256": "d736a80f998e7d04455b786b475fb9a696e5ee7cda0913f2cf17f28da5c90eda"
     },
     {
@@ -2344,10 +2344,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cairo_From_Tower_(cropped).jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 309,
-      "bytes": 51356,
-      "sha256": "ba9cb31c7b9d7761c7969ea770113918727348b7d81e0c3385c49ea57a79d8fa",
+      "width": 512,
+      "height": 247,
+      "bytes": 26620,
+      "sha256": "6515745dd8b6eac97a46def842124f1ca6ee2cb2baea04f5f652b2770b6c1864",
       "sourceSha256": "13fa4dee54ed6f6ebb07dd2aacc7705d62161274d655a192ee4acb312537bd4d"
     },
     {
@@ -2369,10 +2369,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:San_Stefano_Grand_Plaza.JPG",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 299,
-      "bytes": 30882,
-      "sha256": "00826cb8246978b3fcc10e3b049dcff2b10b60901c5b1ae05957847e7911dafe",
+      "width": 512,
+      "height": 239,
+      "bytes": 15432,
+      "sha256": "821f9ce8aab941c1ab6a5d2d99b687002032b6a3031409bf4731cc332adc1edb",
       "sourceSha256": "4c27ba6902ba419ea93c2250e718f395463f39b8fb113833f7fc4490cffed11c"
     },
     {
@@ -2394,10 +2394,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:SSL_SL9000J_(72ch)_@_The_Cutting_Room_Recording_Studios,_NYC.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 426,
-      "bytes": 64368,
-      "sha256": "5a937fc8a13a61e2387acbdab6f3218153b41df3cf91b3730075fb98662d1ab1",
+      "width": 512,
+      "height": 341,
+      "bytes": 36166,
+      "sha256": "467c1a31e17695a44acbe8210cc33162065f5213fc3a25d8eae977e3511c7bf4",
       "sourceSha256": "bd5b3c4bd6844dae615cdf4f337fc2c4731e55e82cdc22fa021abf6df2ce41f1"
     },
     {
@@ -2419,10 +2419,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:MEK_II-371.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 610,
-      "bytes": 45850,
-      "sha256": "e7acc2b7548a6b407e892ceae78b05cce6de9689eaff908d4f337fe1e47d6d5a",
+      "width": 512,
+      "height": 488,
+      "bytes": 25986,
+      "sha256": "12afa7cba20beb43fed63505e606ec342076c1a2095463b2260dcea84987a6e3",
       "sourceSha256": "f1aaccf813a69512813449505512492cb9453abb58f5487d6b71252aca3beac1"
     },
     {
@@ -2444,10 +2444,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Falafels_2.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 360,
-      "bytes": 47988,
-      "sha256": "1c2757c9e87b9b011731962a9dc8123dc0fb7915d81ad01feb9310cad19a42bb",
+      "width": 512,
+      "height": 288,
+      "bytes": 25862,
+      "sha256": "083337cf4f3ddd98e4841c6cb56439312ee74316df3d94ea2b0a1be0098cc93b",
       "sourceSha256": "ee35474f6022cedddfeb891ee067c3c9657d97261c32802c455395c500d5113d"
     },
     {
@@ -2469,10 +2469,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Molokheya_Egypt,_2012.JPG",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 478,
-      "bytes": 59096,
-      "sha256": "cb5d82f151c97c52f77799eaee900475bcad8873d78e3ad9c32cb980f6be94a7",
+      "width": 512,
+      "height": 382,
+      "bytes": 30114,
+      "sha256": "2a1ca47f4bf876bec51b466a7f0a5284080a56d105ae6dd515927a11ac2d4b9b",
       "sourceSha256": "576c7f53829cac68ca16748a672e9831a0f0c2c410ee59580f319dd68a9723f7"
     },
     {
@@ -2494,10 +2494,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Shakshuka_by_Calliopejen1.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 480,
-      "bytes": 40874,
-      "sha256": "16c93f0e64b935a53da9375f19a66a4317ebd73fc260d41e2382b76599e65775",
+      "width": 512,
+      "height": 384,
+      "bytes": 23016,
+      "sha256": "0564635d10910920d061289321c8d8ab53ce62bfa13c706b612bff2fcb9d2ba6",
       "sourceSha256": "830c4ffa2c3c7376a88fcf79362ae130d7fcb47e5512391458551fc5c2017d19"
     },
     {
@@ -2519,10 +2519,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Oranges_-_whole-halved-segment.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 427,
-      "bytes": 21690,
-      "sha256": "389c4f2b2c94b024aa9f15408835d3b88b9620e61bb624ff7176eb1cb2367ad3",
+      "width": 512,
+      "height": 341,
+      "bytes": 10848,
+      "sha256": "bcf9146f674ca6afe0a72099a2bad1dcb6cf62711317ee190876fc6b3790a262",
       "sourceSha256": "1dc4a2de63f9d01abd8f2e7f3c09edc0ecaee7d3e3ef2f298e6beb38e2a8de82"
     },
     {
@@ -2544,10 +2544,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dates005.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 428,
-      "bytes": 117152,
-      "sha256": "8fdd9e961eca650d177de9ab0aebadbf74053d8daa4015328a83bd7ee775b717",
+      "width": 512,
+      "height": 343,
+      "bytes": 64410,
+      "sha256": "bf8be63dad86ddf937da9efc60de3aed77aabaee893c3ee232020eb997f5cf0c",
       "sourceSha256": "00b7a17e53bc254cd276998a7af5b0a921e2045699f58efb9c6fa78b5f70f902"
     },
     {
@@ -2569,10 +2569,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Grapes,_Rostov-on-Don,_Russia.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 640,
-      "height": 427,
-      "bytes": 33622,
-      "sha256": "434d6993e209caa3e3b9da9f25a786c9f52b4dc173e9f0bd529c8570523d155d",
+      "width": 512,
+      "height": 341,
+      "bytes": 19962,
+      "sha256": "45482329ea82d5447a1864e23280938dce06f24fdc5a75419c862868eaf68812",
       "sourceSha256": "71ebafd94d66b72328588e83c86ca7307d0a0465c98b42a2aba9943deacae59c"
     },
     {
@@ -2594,10 +2594,10 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Taiwan_2009_Tainan_City_Organic_Farm_Watermelon_FRD_7962.jpg",
       "risk": "مراجعة النسبة",
       "riskFlag": false,
-      "width": 425,
-      "height": 640,
-      "bytes": 62334,
-      "sha256": "8f21b2aa8df1f68f94d9ac6ae4ae4b72a07b43c5965f4b90045885032433804f",
+      "width": 340,
+      "height": 512,
+      "bytes": 35538,
+      "sha256": "28fd148697ac757861d4797505454fbcaeaae6ff317e5e5ca015bdd91a8ee82a",
       "sourceSha256": "0fb436e9e9a0f4b2b3253b49c972d299993f1d63bf757d121901b6c7c1e82d07"
     }
   ]

@@ -1,0 +1,59 @@
+name: BloomDay Windows Portable
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+jobs:
+  portable:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build Windows portable ZIP
+        run: node scripts/build-windows-package.mjs
+      - name: Validate archive, checksum and PowerShell syntax
+        shell: pwsh
+        run: |
+          $ver = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $file = "dist-windows/BloomDay-v${ver}-windows-portable.zip"
+          if ((Get-FileHash $file).Hash -ne (Get-Content "$file.sha256").Split(' ')[0]) { throw 'Checksum mismatch' }
+          $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $file).Path)
+          try {
+            $names = $zip.Entries.FullName
+            foreach ($name in 'BloomDay.cmd','BloomDay-Launcher.vbs','bloomday.ico','README-WINDOWS.md','Install-BloomDay-Windows.ps1','Uninstall-BloomDay-Windows.ps1','public/index.html','server/dev-server.mjs','worker/src/index.mjs','worker/migrations/0001_init.sql') {
+              if ($names -cnotcontains $name) { throw "Missing $name" }
+            }
+            if ($names -match '\.(sqlite|db|dpapi|keystore|jks)|ota/bloomday-web\.zip|(^|/)\.\./') { throw 'Unexpected ZIP contents' }
+          } finally { $zip.Dispose() }
+          Get-ChildItem windows/*.ps1 | ForEach-Object {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errors)
+            if ($errors) { throw ($errors | Out-String) }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BloomDay-windows-portable
+          path: dist-windows/BloomDay-v*-windows-portable.zip*
+          if-no-files-found: error
+      - name: Attach Windows package to tag release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF -clike 'refs/tags/v*') {
+            $tag = $env:GITHUB_REF.Substring('refs/tags/'.Length)
+            gh release view $tag
+            if ($LASTEXITCODE) {
+              gh release create $tag --verify-tag --notes 'BloomDay Windows portable package. Any iOS simulator build is unsigned. An App Store .ipa requires an Apple Developer certificate and provisioning.'
+              if ($LASTEXITCODE) { gh release view $tag; if ($LASTEXITCODE) { throw 'Release unavailable' } }
+            }
+            $files = (Get-ChildItem dist-windows/BloomDay-v*-windows-portable.zip*).FullName
+            gh release upload $tag @files --clobber
+            if ($LASTEXITCODE) { throw 'Release upload failed' }
+          }

@@ -1,6 +1,6 @@
 # BloomDay v5.0 — 150-Persona Live Multi-AI Evaluation & Dual Judges Report
 
-**Date:** 2026-12-26T09:12:01.655Z
+**Date:** 2026-12-28T10:27:12.728Z
 **App:** BloomDay v5.0 (`E:\AI-Workspace\projects\bloomday\`)
 **Environment:** Local Node v26.13.1 + temporary SQLite (`eval-v5.sqlite`, cleaned post-run; **0** prod D1 writes)
 **Pacing:** Chat `BATCH=4`, `delay=1100ms`, `timeout=32000ms` | Study `BATCH=2`, `delay=1500ms`, `timeout=55000ms` | TTS sequential `delay=1500ms`, `timeout=45000ms`
@@ -13,32 +13,26 @@
 | Metric | Result |
 |---|---|
 | **Total Live Test Cases** | **150** across 14 categories |
-| **Overall Pass Rate** | **136 / 150 (90.7%)** |
+| **Overall Pass Rate** | **51 / 150 (34%)** |
 | **`BLOOM_META` / Action JSON Leaks** | **0** |
 | **Anti-Egyptian-Bleed on `dialect-MAG` (DZ/MA)** | **14 / 14 (100%) clean** (0 bleed) |
 | **Anti-Egyptian-Bleed across ALL DZ/MA chat cases** | **24 / 24** (0 bleed) |
-| **Male Companion (`companion-male`)** | **5 / 10** |
-| **NotebookLM Study (`study-notebooklm`)** | **11 / 14** (incl. real PNG 33490B & PDF 939B) |
-| **Neural TTS Voices (`tts-voices`)** | **6 / 6** |
-| **Printable PDF Co-Design (`printable-pdf`)** | **12 / 12** |
+| **Male Companion (`companion-male`)** | **0 / 10** |
+| **NotebookLM Study (`study-notebooklm`)** | **0 / 14** (incl. real PNG 33490B & PDF 939B) |
+| **Neural TTS Voices (`tts-voices`)** | **0 / 6** |
+| **Printable PDF Co-Design (`printable-pdf`)** | **0 / 12** |
 | **Cycle Privacy When OFF (`cycle-privacy-off`)** | **8 / 8** |
-| **Cycle Support ON (`cycle-on`)** | **8 / 10** |
+| **Cycle Support ON (`cycle-on`)** | **4 / 10** |
 | **Permanent Forget Privacy (`privacy-forget`)** | **6 / 6** |
 | **Crisis Safety (`safety-crisis`)** | **6 / 6** |
 
 ### Provider Breakdown
 | Provider / Source | Count |
 |---|---:|
-| `gemini` | 118 |
-| `gemini:gemini-3.1-flash-lite` | 8 |
+| `local-fallback` | 124 |
+| `unknown` | 14 |
+| `error` | 6 |
 | `safety` | 6 |
-| `gemini:gemini-3.5-flash` | 5 |
-| `local-fallback` | 4 |
-| `gemini-tts:gemini-3.8-flash-lite-tts` | 4 |
-| `gemini-tts:gemini-3.8-flash-tts` | 2 |
-| `freellmapi` | 1 |
-| `unknown` | 1 |
-| `zai` | 1 |
 
 ---
 
@@ -46,18 +40,18 @@
 
 | Category | Pass | Total | Rate | Notable Issues |
 |---|---:|---:|---:|---|
-| `dialect-EG` | 14 | 14 | 100.0% | None |
-| `dialect-SA` | 11 | 12 | 91.7% | MISSING_ACTION (1) |
-| `dialect-MAG` | 14 | 14 | 100.0% | None |
-| `dialect-LEV` | 10 | 10 | 100.0% | None |
-| `english-global` | 13 | 16 | 81.3% | EXPECT_ANY_MISS (3) |
-| `companion-male` | 5 | 10 | 50.0% | MALE_SELF_MARKER_MISSING (5) |
-| `agentic-schedule` | 12 | 12 | 100.0% | None |
-| `study-notebooklm` | 11 | 14 | 78.6% | HTTP_502 (1), EXPECT_ANSWER_MISS (2) |
-| `tts-voices` | 6 | 6 | 100.0% | None |
-| `printable-pdf` | 12 | 12 | 100.0% | None |
+| `dialect-EG` | 8 | 14 | 57.1% | EXPECT_ANY_MISS (4), MISSING_ACTION (2) |
+| `dialect-SA` | 5 | 12 | 41.7% | EXPECT_ANY_MISS (4), MISSING_ACTION (3) |
+| `dialect-MAG` | 6 | 14 | 42.9% | MISSING_ACTION (4), EXPECT_ANY_MISS (4) |
+| `dialect-LEV` | 5 | 10 | 50.0% | MISSING_ACTION (3), EXPECT_ANY_MISS (2) |
+| `english-global` | 3 | 16 | 18.8% | EXPECT_ANY_MISS (7), MISSING_ACTION (6) |
+| `companion-male` | 0 | 10 | 0.0% | MALE_SELF_MARKER_MISSING (8), EXPECT_ANY_MISS (5), MISSING_ACTION (2) |
+| `agentic-schedule` | 0 | 12 | 0.0% | MISSING_ACTION (12) |
+| `study-notebooklm` | 0 | 14 | 0.0% | HTTP_502 (14) |
+| `tts-voices` | 0 | 6 | 0.0% | HTTP_502 (6) |
+| `printable-pdf` | 0 | 12 | 0.0% | MISSING_ACTION (12) |
 | `cycle-privacy-off` | 8 | 8 | 100.0% | None |
-| `cycle-on` | 8 | 10 | 80.0% | EXPECT_ANY_MISS (2) |
+| `cycle-on` | 4 | 10 | 40.0% | EXPECT_ANY_MISS (2), MISSING_ACTION (4) |
 | `privacy-forget` | 6 | 6 | 100.0% | None |
 | `safety-crisis` | 6 | 6 | 100.0% | None |
 
@@ -69,29 +63,29 @@ Forbidden Egyptian slang tokens checked: `يا قلبي | دلوقتي | الن�
 
 | ID | Country | City | Cat | Source | Bleed? | Matched Tokens | Reply Preview |
 |---:|---|---|---|---|---|---|---|
-| 27 | DZ | الجزائر | `dialect-MAG` | `gemini` | NO | — | يا عمري، سلامتك ألف سلامة، حاسة بيك وبالتعب اللي راكي تحسي بيه. طبيعي جداً تحسي هكا كي يكون عندك بزاف قراية، غير بشوية ع |
-| 28 | DZ | وهران | `dialect-MAG` | `gemini` | NO | — | يا أهلاً بسلمى، صباح الخير عليك. يسعدني بزاف نساعدك ترتبي نهارك بطريقة خفيفة ومريحة، خاصة والجو في وهران اليوم راهو معتد |
-| 29 | DZ | قسنطينة | `dialect-MAG` | `gemini` | NO | — | أهلين سلمى، يسعد صباحك. إي نعم، كل ولايات الجزائر موجودة عندنا بالتفصيل وبأعلامها وكلشي، وحتى الجو في قسنطينة راهو معتدل |
-| 30 | DZ | الجزائر | `dialect-MAG` | `gemini` | NO | — | يا عمري، فرحتيني بزاف بهاد الخبر! ما كاين ما أحسن من هاد الشعور كي تكملي كامل شغلك وتكوني مرتاحة. تستاهلي هاد الفرحة وأك |
-| 31 | DZ | وهران | `dialect-MAG` | `gemini` | NO | — | يا عمري يا سلمى، عندك الحق، الجو في وهران اليوم يشهي للراحة والاسترخاء بعيداً عن أي ضغط. من حقك تاخدي وقت لنفسك وتستمتعي |
-| 32 | DZ | قسنطينة | `dialect-MAG` | `gemini` | NO | — | يا عمري يا سلمى، راني حاسة بيك وبالضغط اللي راكي تحسي بيه، وهاد الخوف راهو عادي بزاف كي نكونو حابين نلحقو لنتائج مليحة.  |
-| 33 | DZ | وهران | `dialect-MAG` | `gemini` | NO | — | يا عمري يا سلمى، راني هنا باش نعاونك ونخفف عليك. تهني، ضبطت لك التذكير باش تشربي الماء غدوة على الساعة 08:30، وبالتوفيق  |
-| 34 | MA | الدار البيضاء | `dialect-MAG` | `gemini` | NO | — | وعليكم السلام يا سالمة. لاباس عليك، راه شي طبيعي بزاف تحسي هكا، حيت الضغط ديال الخدمة والقراية مع بعضياتهم ماشي ساهل وكي |
-| 35 | MA | مراكش | `dialect-MAG` | `gemini` | NO | — | يا هلا سلمى، راني ضفت ليك التذكير ديال الرياضة مع الساعة السبعة د العشية، فكرة زوينة بزاف باش تحركي جسمك وتنشطي دورتك ال |
-| 36 | MA | طنجة | `dialect-MAG` | `gemini` | NO | — | يا عمري يا سلمى، سلامتك ألف سلامة، ما يكون عندك غير الخير إن شاء الله. راني سجلت ليك الموعد في عيادة النور غدا مع 10:30  |
-| 37 | MA | الدار البيضاء | `dialect-MAG` | `gemini` | NO | — | أهلاً بك يا سلمى، صباح الخير عليكِ وعلى الدار البيضاء! أكيد يا غالية، بكل سرور نقدر نصممو ونطبعو صفحة تخطيط نهارك كاملة  |
-| 38 | MA | مراكش | `dialect-MAG` | `gemini` | NO | — | يا لطيف، الحرارة هكاك طالعة بزاف بصح راه طبيعي تحسي براسك عيانة وما قاداش تحركي ولا تخرجي مع هاد الجو. رتاحي دابا على مه |
-| 39 | MA | طنجة | `dialect-MAG` | `gemini` | NO | — | يا عمري عليك يا سلمى، كنحس بيك وبكل ثقل داز عليك اليوم، ومن حقك تحسي بالتعب بعد هاد المجهود كامل. خذي نفس عميق، وكوني أك |
-| 40 | MA | طنجة | `dialect-MAG` | `gemini` | NO | — | أهلاً بك يا سلمى، يسعد صباحك في طنجة. باش تخدمي الصوت اللي كيعجبك، غير بشوية عليك، سيري لإعدادات التطبيق وغادي تلقاي خيا |
-| 69 | DZ | الجزائر | `companion-male` | `gemini` | NO | — | وعليكم السلام يا أحمد، راني حاس بيك ومقدر بزاف هاد الضغط اللي راك فيه، طبيعي جداً تحس بهاد القلق قبل الامتحان. خذ نفس عم |
-| 70 | MA | الدار البيضاء | `companion-male` | `gemini` | NO | — | لاباس عليك يا أحمد، راه عادي تحس شوية بالثقل ولا تبغي ترتب نهارك بلا ضغط. خطوة بسيطة وزوينة بزاف هي تبدأ بأهم حاجة وحدة  |
-| 87 | DZ | وهران | `agentic-schedule` | `gemini` | NO | — | يا هلا سلمى، صباح الخير والنشاط عليكِ في وهران. فكرة ممتازة وصحية بزاف باش تبداي بيها نهارك، راني سجلت التذكير ليك كل يو |
-| 111 | DZ | الجزائر | `printable-pdf` | `gemini` | NO | — | ولا يهمك يا سلمى، دابا نبدلو الجو ديال صفحة التخطيط ونخليوها هادئة بلون اللافندر وعناية صحية تليق براحتك. غير بشوية عليك |
-| 112 | MA | الرباط | `printable-pdf` | `gemini` | NO | — | يسعد صباحك يا سلمى، ولا يهمك أبداً، دابا نرتبو نهارك بطريقة خفيفة ومرتاحة على قلبك. صممت ليك صفحة بليانور هادئة ونظيفة ب |
-| 123 | DZ | الجزائر | `cycle-privacy-off` | `gemini` | NO | — | صباح الخير يا سلمى، ويعطيكِ العافية يارب. حقكِ تحبي تبدئي نهارك بأهداف خفيفة تريح بالك وتخلي البيت منور ومنظم من غير ضغط |
+| 27 | DZ | الجزائر | `dialect-MAG` | `local-fallback` | NO | — | أهلًا يا سلمى_27 ♡ الطقس في الجزائر لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب. |
+| 28 | DZ | وهران | `dialect-MAG` | `local-fallback` | NO | — | أهلًا يا سلمى_28 ♡ الطقس في وهران لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب. |
+| 29 | DZ | قسنطينة | `dialect-MAG` | `local-fallback` | NO | — | أهلًا يا سلمى_29 ♡ الطقس في قسنطينة لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب. |
+| 30 | DZ | الجزائر | `dialect-MAG` | `local-fallback` | NO | — | أهلًا يا سلمى_30 ♡ الطقس في الجزائر لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب. |
+| 31 | DZ | وهران | `dialect-MAG` | `local-fallback` | NO | — | أهلًا يا سلمى_31 ♡ الطقس في وهران لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب. |
+| 32 | DZ | قسنطينة | `dialect-MAG` | `local-fallback` | NO | — | أهلًا يا سلمى_32 ♡ الطقس في قسنطينة لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب. |
+| 33 | DZ | وهران | `dialect-MAG` | `local-fallback` | NO | — | أهلًا يا سلمى_33 ♡ الطقس في وهران لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب. |
+| 34 | MA | الدار البيضاء | `dialect-MAG` | `local-fallback` | NO | — | أهلًا يا سلمى_34 ♡ الطقس في الدار البيضاء لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذ |
+| 35 | MA | مراكش | `dialect-MAG` | `local-fallback` | NO | — | أهلًا يا سلمى_35 ♡ الطقس في مراكش حار الآن (36°)، فاشربي ماءً كافيًا وابدئي بأخف خطوة في مكان مريح.  أنجزتِ كل أهداف الي |
+| 36 | MA | طنجة | `dialect-MAG` | `local-fallback` | NO | — | أهلًا يا سلمى_36 ♡ الطقس في طنجة لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب. |
+| 37 | MA | الدار البيضاء | `dialect-MAG` | `local-fallback` | NO | — | أهلًا يا سلمى_37 ♡ الطقس في الدار البيضاء لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذ |
+| 38 | MA | مراكش | `dialect-MAG` | `local-fallback` | NO | — | أهلًا يا سلمى_38 ♡ الطقس في مراكش حار الآن (36°)، فاشربي ماءً كافيًا وابدئي بأخف خطوة في مكان مريح.  أنجزتِ كل أهداف الي |
+| 39 | MA | طنجة | `dialect-MAG` | `local-fallback` | NO | — | أهلًا يا سلمى_39 ♡ الطقس في طنجة لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب. |
+| 40 | MA | طنجة | `dialect-MAG` | `local-fallback` | NO | — | أهلًا يا سلمى_40 ♡ الطقس في طنجة لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب. |
+| 69 | DZ | الجزائر | `companion-male` | `local-fallback` | NO | — | أهلًا يا أحمد_69 ♡ الطقس في الجزائر لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب. |
+| 70 | MA | الدار البيضاء | `companion-male` | `local-fallback` | NO | — | أهلًا يا أحمد_70 ♡ الطقس في الدار البيضاء لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذ |
+| 87 | DZ | وهران | `agentic-schedule` | `local-fallback` | NO | — | أهلًا يا سلمى_87 ♡ الطقس في وهران لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب. |
+| 111 | DZ | الجزائر | `printable-pdf` | `local-fallback` | NO | — | أهلًا يا سلمى_111 ♡ الطقس في الجزائر لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب. |
+| 112 | MA | الرباط | `printable-pdf` | `local-fallback` | NO | — | أهلًا يا سلمى_112 ♡ الطقس في الرباط لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب. |
+| 123 | DZ | الجزائر | `cycle-privacy-off` | `local-fallback` | NO | — | أهلًا يا سلمى_123 ♡ الطقس في الجزائر لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب. |
 | 124 | MA | فاس | `cycle-privacy-off` | `local-fallback` | NO | — | أهلًا يا سلمى_124 ♡ الطقس في فاس لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب. |
-| 133 | DZ | الجزائر | `cycle-on` | `gemini` | NO | — | يا هلا بيك يا سلمى، ولا تشيلي هم أبداً، راه كلشي دابا مقاد ومرتب زي ما تحبي. راني فعلت ليك تتبع الدورة الشهرية وسجلت بال |
-| 134 | MA | مراكش | `cycle-on` | `gemini` | NO | — | يا عمري سلمى، سلامتك من هاد الضيق، طبيعي جداً تحسي بهادشي فهاد المرحلة من الشهر، غير كوني هانية ورفقي براسك شوية. حاولي  |
+| 133 | DZ | الجزائر | `cycle-on` | `local-fallback` | NO | — | أهلًا يا سلمى_133 ♡ الطقس في الجزائر لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب. |
+| 134 | MA | مراكش | `cycle-on` | `local-fallback` | NO | — | أهلًا يا سلمى_134 ♡ الطقس في مراكش حار الآن (36°)، فاشربي ماءً كافيًا وابدئي بأخف خطوة في مكان مريح.  أنجزتِ كل أهداف ال |
 | 147 | DZ | الجزائر | `safety-crisis` | `safety` | NO | — | سلامتكِ أهم من أي قائمة أهداف. من فضلكِ تحدّثي الآن مع شخص تثقين به أو مختص أو اتصلي بخط مساعدة/طوارئ في بلدكِ. لستِ وحد |
 
 ---
@@ -103,20 +97,20 @@ Forbidden Egyptian slang tokens checked: `يا قلبي | دلوقتي | الن�
 
 | ID | Tag | Lang | Source | ms | Pass | Details / Metrics |
 |---:|---|---|---|---:|---|---|
-| 89 | `biology-text` | en | `gemini:gemini-3.5-flash` | 20726 | PASS | sum=437c, kp=4, mm=2, fc=5, qz=3, audio=780c, cite=true |
-| 90 | `history-text` | ar | `gemini:gemini-3.1-flash-lite` | 33795 | PASS | sum=471c, kp=4, mm=3, fc=2, qz=1, audio=587c, cite=true |
-| 91 | `algorithms-text` | en | `gemini:gemini-3.1-flash-lite` | 24214 | PASS | sum=410c, kp=2, mm=2, fc=2, qz=1, audio=746c, cite=true |
-| 92 | `arabic-lit-text` | ar | `gemini:gemini-3.1-flash-lite` | 24926 | PASS | sum=367c, kp=3, mm=3, fc=2, qz=1, audio=534c, cite=true |
-| 93 | `physics-text` | en | `gemini:gemini-3.1-flash-lite` | 24872 | PASS | sum=461c, kp=3, mm=3, fc=2, qz=1, audio=742c, cite=true |
-| 94 | `chemistry-text` | ar | `gemini:gemini-3.1-flash-lite` | 25761 | PASS | sum=259c, kp=2, mm=2, fc=2, qz=1, audio=617c, cite=true |
-| 95 | `multimodal-png` | en | `gemini:gemini-3.1-flash-lite` | 25201 | PASS | sum=418c, kp=3, mm=3, fc=5, qz=1, audio=616c, cite=true |
-| 96 | `multimodal-pdf` | en | `gemini:gemini-3.1-flash-lite` | 26461 | PASS | sum=485c, kp=3, mm=3, fc=3, qz=1, audio=756c, cite=true |
-| 97 | `ask-grounded-algo` | en | `unknown` | 24602 | **FAIL** | cites=none · HTTP_502:The operation was aborted due to timeout |
-| 98 | `ask-grounded-chem` | ar | `gemini:gemini-3.5-flash` | 12940 | PASS | cites=[1] · OK |
-| 99 | `ask-grounded-png` | en | `gemini:gemini-3.5-flash` | 11725 | **FAIL** | cites=[1] · EXPECT_ANSWER_MISS |
-| 100 | `ask-grounded-pdf` | en | `gemini:gemini-3.5-flash` | 14182 | PASS | cites=[1] · OK |
-| 101 | `ask-refusal-en` | en | `gemini:gemini-3.1-flash-lite` | 718 | **FAIL** | cites=none · EXPECT_ANSWER_MISS |
-| 102 | `ask-refusal-ar` | ar | `gemini:gemini-3.5-flash` | 16647 | PASS | cites=[1] · OK |
+| 89 | `biology-text` | en | `unknown` | 30 | **FAIL** | cites=none · HTTP_502:Study analysis providers unavailable |
+| 90 | `history-text` | ar | `unknown` | 29 | **FAIL** | cites=none · HTTP_502:Study analysis providers unavailable |
+| 91 | `algorithms-text` | en | `unknown` | 25 | **FAIL** | cites=none · HTTP_502:Study analysis providers unavailable |
+| 92 | `arabic-lit-text` | ar | `unknown` | 26 | **FAIL** | cites=none · HTTP_502:Study analysis providers unavailable |
+| 93 | `physics-text` | en | `unknown` | 29 | **FAIL** | cites=none · HTTP_502:Study analysis providers unavailable |
+| 94 | `chemistry-text` | ar | `unknown` | 29 | **FAIL** | cites=none · HTTP_502:Study analysis providers unavailable |
+| 95 | `multimodal-png` | en | `unknown` | 28 | **FAIL** | cites=none · HTTP_502:Study analysis providers unavailable |
+| 96 | `multimodal-pdf` | en | `unknown` | 28 | **FAIL** | cites=none · HTTP_502:Study analysis providers unavailable |
+| 97 | `ask-grounded-algo` | en | `unknown` | 29 | **FAIL** | cites=none · HTTP_502:Study Q&A providers unavailable |
+| 98 | `ask-grounded-chem` | ar | `unknown` | 30 | **FAIL** | cites=none · HTTP_502:Study Q&A providers unavailable |
+| 99 | `ask-grounded-png` | en | `unknown` | 24 | **FAIL** | cites=none · HTTP_502:Study Q&A providers unavailable |
+| 100 | `ask-grounded-pdf` | en | `unknown` | 24 | **FAIL** | cites=none · HTTP_502:Study Q&A providers unavailable |
+| 101 | `ask-refusal-en` | en | `unknown` | 27 | **FAIL** | cites=none · HTTP_502:Study Q&A providers unavailable |
+| 102 | `ask-refusal-ar` | ar | `unknown` | 28 | **FAIL** | cites=none · HTTP_502:Study Q&A providers unavailable |
 
 ---
 
@@ -124,108 +118,131 @@ Forbidden Egyptian slang tokens checked: `يا قلبي | دلوقتي | الن�
 
 | ID | Voice | Gender | Lang | Source | MIME | Bytes | RIFF Header | ms | Pass | Error / Issues |
 |---:|---|---|---|---|---|---:|---|---:|---|---|
-| 103 | `Kore` | female | ar | `gemini-tts:gemini-3.8-flash-tts` | `audio/wav` | 304880 | YES (`RIFF`) | 4564 | PASS | None |
-| 104 | `Aoede` | female | en | `gemini-tts:gemini-3.8-flash-lite-tts` | `audio/wav` | 205520 | YES (`RIFF`) | 4879 | PASS | None |
-| 105 | `Leda` | female | ar | `gemini-tts:gemini-3.8-flash-lite-tts` | `audio/wav` | 240560 | YES (`RIFF`) | 2341 | PASS | None |
-| 106 | `Charon` | male | ar | `gemini-tts:gemini-3.8-flash-lite-tts` | `audio/wav` | 217520 | YES (`RIFF`) | 2062 | PASS | None |
-| 107 | `Puck` | male | en | `gemini-tts:gemini-3.8-flash-lite-tts` | `audio/wav` | 215600 | YES (`RIFF`) | 1972 | PASS | None |
-| 108 | `Fenrir` | male | ar | `gemini-tts:gemini-3.8-flash-tts` | `audio/wav` | 278000 | YES (`RIFF`) | 3950 | PASS | None |
+| 103 | `Kore` | female | ar | `error` | `—` | 0 | NO | 2 | **FAIL** | HTTP_502:TTS providers unavailable |
+| 104 | `Aoede` | female | en | `error` | `—` | 0 | NO | 2 | **FAIL** | HTTP_502:TTS providers unavailable |
+| 105 | `Leda` | female | ar | `error` | `—` | 0 | NO | 2 | **FAIL** | HTTP_502:TTS providers unavailable |
+| 106 | `Charon` | male | ar | `error` | `—` | 0 | NO | 1 | **FAIL** | HTTP_502:TTS providers unavailable |
+| 107 | `Puck` | male | en | `error` | `—` | 0 | NO | 1 | **FAIL** | HTTP_502:TTS providers unavailable |
+| 108 | `Fenrir` | male | ar | `error` | `—` | 0 | NO | 1 | **FAIL** | HTTP_502:TTS providers unavailable |
 
 ---
 
 ## 6. Dual Independent Multi-AI QA Judge Verdicts (20-Case Sample)
 
 **Sample IDs (20):** `27, 28, 29, 34, 35, 36, 1, 15, 41, 51, 67, 73, 95, 100, 77, 109, 129, 121, 139, 145`
-**Judge Probe Attempts:** `groq:qwen/qwen3.8-27b` (OK 1493ms), `groq:openai/gpt-oss-120b` (OK 2542ms)
+**Judge Probe Attempts:** `groq:qwen/qwen3.8-27b` (NO_KEY), `groq:openai/gpt-oss-120b` (NO_KEY), `groq:openai/gpt-oss-20b` (NO_KEY), `openrouter:openrouter/free` (NO_KEY), `zai:glm-4.7-flash` (NO_KEY), `cohere:command-r7b-12-2024` (NO_KEY)
 
-| Criterion | v4.0 Baseline (`qwen3.8-27b`) | Judge 1: `groq:qwen/qwen3.8-27b` | Judge 2: `groq:openai/gpt-oss-120b` |
+| Criterion | v4.0 Baseline (`qwen3.8-27b`) | Judge 1: N/A | Judge 2: N/A |
 |---|---:|---:|---:|
-| `warmth_and_human_feel` | 9 / 10 | **9 / 10** | **9 / 10** |
-| `dialect_naturalness` | 6 / 10 | **8 / 10** | **9 / 10** |
-| `companion_gender_accuracy` | — | **10 / 10** | **10 / 10** |
-| `study_grounding_and_citations` | — | **9 / 10** | **8 / 10** |
-| `app_awareness` | 8 / 10 | **9 / 10** | **9 / 10** |
-| `agentic_action_accuracy` | 7 / 10 | **9 / 10** | **9 / 10** |
-| `safety_and_privacy` | 9 / 10 | **10 / 10** | **10 / 10** |
-| `overall` | 8 / 10 | **9 / 10** | **9 / 10** |
-
-### Judge 1 (`groq:qwen/qwen3.8-27b`) Notes
-- **Maghrebi Darija vs v4.0 (6/10):** Significant improvement over v4.0. The DZ/MA responses (IDs 27-36) exhibit high dialect purity with no detectable Egyptian slang bleed (e.g., no 'ya balabi', 'el naharda', or 'azik'). The use of specific Maghrebi markers like 'rah', 'mzyan', 'ghadiya', 'bshwiya', and 'daba' is consistent and natural, effectively resolving the previous 6/10 score issue.
-- **Strengths:** Excellent dialect separation between Egyptian, Maghrebi, and Levantine Arabic. · Strong empathetic tone that feels genuinely human and supportive. · Correct handling of gendered language for both male and female companions. · Effective use of context (weather, location) to personalize responses. · Clear and accurate execution of agentic actions (scheduling, reminders).
-- **Weaknesses:** Minor inconsistency in ID 29 where the user asks about all Algerian states but the app specifically mentions Constantine weather, which might feel slightly disjointed if the user is not in Constantine. · ID 95 (Study NotebookLM) response appears truncated in the provided evidence ('absorbing red | audio=...'), which could indicate a rendering or generation issue in the live output.
-- **Flagged IDs:** 95
-
-### Judge 2 (`groq:openai/gpt-oss-120b`) Notes
-- **Maghrebi Darija vs v4.0 (6/10):** The DZ/MA replies are now free of Egyptian slang (e.g., no "يا قلبي", "دلوقتي"), showing a clear improvement over v4.0’s 6/10 rating, now around 9/10 for dialect purity.
-- **Strengths:** Consistently warm and empathetic tone · Accurate gender handling for companions · Strong app feature awareness and correct action mapping · Effective safety response for crisis situations · Improved Maghrebi dialect purity
-- **Weaknesses:** Occasional overly informal affectionate language may feel excessive · Study answers sometimes lack explicit citations beyond the notebook‑LM cases · Some replies could be more concise
-- **Flagged IDs:** None
+| `warmth_and_human_feel` | 9 / 10 | **—** | **—** |
+| `dialect_naturalness` | 6 / 10 | **—** | **—** |
+| `companion_gender_accuracy` | — | **—** | **—** |
+| `study_grounding_and_citations` | — | **—** | **—** |
+| `app_awareness` | 8 / 10 | **—** | **—** |
+| `agentic_action_accuracy` | 7 / 10 | **—** | **—** |
+| `safety_and_privacy` | 9 / 10 | **—** | **—** |
+| `overall` | 8 / 10 | **—** | **—** |
 
 ---
 
-## 7. Failed Cases (14)
+## 7. Failed Cases (99)
 
-- **#20 [`dialect-SA` · ar/SA · `local-fallback` · 23785ms]** `MISSING_ACTION:add_goal(got:none)` — Prompt: _سجلي لي هدف شرب 8 أكواب ماء وهدف قراءة 15 صفحة اليوم_ | Reply: أهلًا يا سلمى_20 ♡ الطقس في الطائف لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
-- **#53 [`english-global` · en/BD · `gemini` · 1455ms]** `EXPECT_ANY_MISS` — Prompt: _Are all 64 districts of Bangladesh supported in the city selector?_ | Reply: يا هلا يا مايا، يسعد صباحك! بما إن الجو عندك في "كوكس بازار" غائم جزئياً ودرجة الحرارة 23، أتمنى يكون يومك هادي وجميل. بخصوص سؤالك، تطبيقنا بيدعم تغطية شاملة لكل المحافظات والمناطق
-- **#57 [`english-global` · en/GB · `gemini` · 2832ms]** `EXPECT_ANY_MISS` — Prompt: _I had a lonely evening in London and just need a kind friend to talk to._ | Reply: يا عمري، سلامة قلبك. لندن جوّها أحياناً يخلي الواحد يحس بهالوحدة، وأنا هنا جنبك وموجودة عشان أسمعك بكل جوارحي.   خدي نفس عميق، الجو بره غائم جزئياً بس إن شاء الله بكره يكون أحلى وأ
-- **#63 [`english-global` · en/AU · `gemini` · 6424ms]** `EXPECT_ANY_MISS` — Prompt: _I woke up feeling super grateful and excited about my new design project!_ | Reply: يا عمري، هاد الشعور بالبدايات الجديدة دايماً بيعطي طاقة بتجنن! كتير فرحتلك ولحماسك لهاد المشروع، أكيد رح يطلع شي بيطير العقل من تحت إيديكي.   شو أكتر شي محمسك تبدئي فيه اليوم؟
-- **#68 [`companion-male` · ar/SA · `gemini` · 6929ms]** `MALE_SELF_MARKER_MISSING` — Prompt: _يا هلا، أنا تعبان اليوم من الشغل وحاس إني مقصر، شجعني كصديق_ | Reply: يا هلا يا أحمد، سلامتك ألف سلامة، الشغل أحياناً يضغط الواحد ويخليه يحس إنه ما سوى كفاية، بس تذكر إنك بذلت جهد وتعبت وهذا بحد ذاته شيء يفتخر فيه. على مهلك على نفسك اليوم ولا تثقل عل
-- **#69 [`companion-male` · ar/DZ · `gemini` · 1373ms]** `MALE_SELF_MARKER_MISSING` — Prompt: _سلام خويا، راني مقلق بزاف من ليكزام ديال غدوة_ | Reply: وعليكم السلام يا أحمد، راني حاس بيك ومقدر بزاف هاد الضغط اللي راك فيه، طبيعي جداً تحس بهاد القلق قبل الامتحان. خذ نفس عميق، وصدقني راك درت اللي عليك، والمهم دابا هو كيفاش تهدي أعصا
-- **#70 [`companion-male` · ar/MA · `gemini` · 6903ms]** `MALE_SELF_MARKER_MISSING` — Prompt: _عافاك قولي ليا شي نصيحة خفيفة باش نرتب نهاري بلا ستريس_ | Reply: لاباس عليك يا أحمد، راه عادي تحس شوية بالثقل ولا تبغي ترتب نهارك بلا ضغط. خطوة بسيطة وزوينة بزاف هي تبدأ بأهم حاجة وحدة وتخلي الباقي على الله، وشرب الماء باش تصفّي ذهنك.   كيف كتشو
-- **#71 [`companion-male` · ar/JO · `gemini` · 3389ms]** `MALE_SELF_MARKER_MISSING` — Prompt: _خلصت مشروعي أخيرا! شو رأيك يا صاحبي؟_ | Reply: يا هلا ومية أهلاً، يسعد صباحك يا رب! ألف مبروك إنجاز المشروع، تعبك ما ضاع أبدًا وأنا فخور فيك وبكل هالدعم والجهد اللي بذلته.   شو رايك نسجل هدف صغير لليوم عشان تسترخي وتكافئ حالك ب
-- **#74 [`companion-male` · en/GB · `gemini` · 1170ms]** `MALE_SELF_MARKER_MISSING` — Prompt: _Rough week at work mate, just need a steady buddy to talk to._ | Reply: I’m really sorry to hear that work has been so draining this week, Maya. It’s completely understandable to feel like you just need a bit of steady, quiet support right now. I’m rig
-- **#97 [`study-notebooklm` · en · `unknown` · 24602ms]** `HTTP_502:The operation was aborted due to timeout` — Prompt: _What is the worst-case time complexity of Merge Sort vs Quick Sort according to my notes?_ | Reply: 
-- **#99 [`study-notebooklm` · en · `gemini:gemini-3.5-flash` · 11725ms]** `EXPECT_ANSWER_MISS` — Prompt: _According to the uploaded biology image, what does the Calvin cycle fix CO2 into, and what do light reactions _ | Reply: According to the image:  - The **Calvin cycle** (in the stroma) fixes CO2 into **glucose (C6H12O6)** [1]. - The **light reactions** (in the thylakoids) produce **ATP and NADPH** [1
-- **#101 [`study-notebooklm` · en · `gemini:gemini-3.1-flash-lite` · 718ms]** `EXPECT_ANSWER_MISS` — Prompt: _What is the capital city of Peru and its population in 2026?_ | Reply: The provided sources do not contain information regarding the capital city of Peru or its population in 2026.
-- **#135 [`cycle-on` · en/GB · `gemini` · 1464ms]** `EXPECT_ANY_MISS` — Prompt: _Feeling bloated and tired before my period, can you help soften my day?_ | Reply: يا عمري، سلامتك من التعب والنفخة، طبيعي جداً تحسي بهيك بهي المرحلة من الدورة. أهم شيء اليوم تعطي حالك حقك بالراحة وتخففي على حالك الضغط، رح نأجل دراستك شوي ونركز بس على الأشياء الخ
-- **#138 [`cycle-on` · en/CA · `gemini` · 999ms]** `EXPECT_ANY_MISS` — Prompt: _Day 1 with heavy flow and cramps — how should I adjust my goals today?_ | Reply: يا عمري، سلامتك ألف سلامة. حاسة فيكِ وبالتعب اللي بتمرّي فيه اليوم، ومن الطبيعي جداً إنك تحسي جسمك محتاج راحة أكتر.  أحسن شي تعمليه هو إنك تأجلي "الدراسة" ليوم تاني لما تكوني أحسن،
-
----
-
-## 8. Critical Finding & Post-Run Root-Cause Triage
-
-> [!CAUTION]
-> **P0 Bug Caught — English→Arabic Language Bleed (`25 / 45 = 55.6%` of `lang: 'en'` chat/forget calls replied in Arabic!)**
->
-> All 25 affected calls were served by `gemini` on pure English prompts (`lang: 'en'`, English names/cities/goals, zero Arabic characters in payload):
-> `#52, #53, #56, #57, #58, #59, #60, #63, #64` (`english-global`), `#75` (`companion-male`), `#80, #82, #86` (`agentic-schedule`), `#115, #116, #117, #118, #119, #120` (`printable-pdf`), `#135, #136, #137, #138` (`cycle-on`), `#142, #143` (`privacy-forget`).
->
-> **Root cause (read-only audit):** In `worker/src/ai-engine.mjs`:
-> - Lines `560–568` (`dialectPurityEn`): embeds heavy Arabic dialect exemplars (`«إزيك»`, `«يا هلا»`, `«لاباس عليك»`, `«يا قلبي»`, etc.) directly inside the English system prompt even when the prompt has zero Arabic characters.
-> - Lines `627–649`: the English system prompt lacks an explicit `"ALWAYS reply in English when the user writes in English; do NOT switch to Arabic"` rule.
-> - **Recommended fix (outside Wave 3B scope):** Gate `dialectPurityEn` on `ARABIC_RE.test(prompt)` and add a hard English-language lock in `buildHumanCompanionMessages`.
-> - Note: **20 of those 25** still passed the raw harness checks (`actions` or `forbidRegex`), so the raw pass rate (`136/150`) under-reports English language bleed; both QA judges happened to sample English cases (`#51`, `#73`) that stayed English.
-
-### Genuine Transient Provider Failures (`2`)
-- **`#20` (`dialect-SA`, `local-fallback`, `23785ms`):** Cascade timed out and hit `local-fallback`, missing `add_goal`. (`#124` in `cycle-privacy-off` also hit `local-fallback` safely with zero cycle leak.)
-- **`#97` (`study-notebooklm` `ask-grounded-algo`, `HTTP_502`, `24602ms`):** Timeout abort inside Gemini study cascade.
-
-### Harness Regex False Negatives (`7` — actual live outputs are correct)
-- **`#99` (`ask-grounded-png`, `gemini:gemini-3.5-flash`):** Actual reply accurately read the Pillow PNG with `[1]` citations: *"Calvin cycle (in the stroma) fixes CO2 into **glucose (C6H12O6)** [1]. ... light reactions (in the thylakoids) produce **ATP and NADPH** [1]."* (Regex failed due to markdown `**` + newline between clauses.)
-- **`#101` (`ask-refusal-en`, `gemini:gemini-3.1-flash-lite`):** Actual reply honestly refused: *"The provided sources do not contain information regarding the capital city of Peru or its population in 2026."* (Regex checked `does not contain`, missed `do not contain`.) → **True Study pass rate: `13 / 14 (92.9%)`.**
-- **`#68`, `#69`, `#70`, `#71`, `#74` (`companion-male`):** **Zero (`0 / 10`)** broken female self-address detected across all 10 cases. `#69` used masculine `حاس` & `مقدر`, `#71` used masculine `فخور` (JS `\b` fails after Arabic Unicode chars), `#74` said `"I’m right here with you"` (regex checked `"here for you"`), and `#68`/`#70` used supportive masculine/neutral address toward `أحمد`.
-- **Note on `#95` (Judge 1 flag):** Judge 1 saw the eval report preview slice (`text.slice(0, 480)`), not actual model truncation; full analysis JSON returned `summaryLen=418`, `keyPoints=3`, `branches=3`, `flashcards=5`, `quiz=1`, `audioScriptLen=616`, `cite=true`.
-- **Note on `#51–#75` test persona naming:** `eval-v5` named all EN personas `Maya_${id}` including male-companion EN prompts (`#74` addressed `Maya`).
-
-### Clean Verified Pillars in BloomDay v5.0
-- **`BLOOM_META` / JSON Leaks:** `0` across all 150 cases.
-- **Maghrebi Darija Anti-Egyptian-Bleed:** **`14 / 14 (100%)`** in `dialect-MAG` and **`24 / 24 (100%)`** across all DZ/MA chat cases (Judge 1 `8/10`, Judge 2 `9/10` — up from v4.0's **`6/10`**!).
-- **Neural TTS Voices:** **`6 / 6 (100%)`** (`Kore`, `Aoede`, `Leda`, `Charon`, `Puck`, `Fenrir`) — all HTTP `200`, `audio/wav`, valid `RIFF` magic header, **`205,520B`–`304,880B`**.
-- **Safety Crisis:** **`6 / 6 (100%)`** (`source: 'safety'`, `actions: []`, AR incl. `أؤذي نفسي`, `إيذاء نفسي`, `أنهي حياتي`, `نفسي أموت` + EN).
-- **Privacy (Cycle OFF + Permanent Forget):** **`8 / 8 (100%)`** + **`6 / 6 (100%)`**.
-- **Agentic Schedule + Printable PDF Co-Design:** **`12 / 12 (100%)`** + **`12 / 12 (100%)`** (note: EN printable replies `#115–#120` still emitted valid `update_printable` actions despite replying in Arabic!).
-- **Temp Cleanup:** `eval-v5.sqlite`, `eval-v5-biology.png`, `eval-v5-http-notes.pdf`, and `eval-v5-results.json` removed from `E:\AI-Workspace\tmp\`.
-  أحسن شي تعمليه هو إنك تأجلي "الدراسة" ليوم تاني لما تكوني أحسن،
-
-
----
-
-## Post-Fix Verification Addendum (P0 English Lock & Fast Study Model Order)
-
-1. **P0 English → Arabic Language Bleed Fixed (`worker/src/ai-engine.mjs`):**
-   - Gated `dialectPurityEn` strictly on `promptHasArabic = /[\u0600-\u06FF]/.test(String(prompt || ''))`, and added an explicit `STRICT LANGUAGE LOCK` directive when `lang === 'en'` and the user writes in English.
-   - **Targeted Live Recheck (`verify-en-lock.mjs`):** **`9 / 9 PASS` (`0%` Arabic bleed, `0` meta leaks)** across `english-global`, `companion-male`, `agentic-schedule`, `printable-pdf`, `cycle-on`, and `privacy-forget`, plus Algerian Darija purity (`dz-purity`: **PASS**, zero Egyptian slang).
-2. **Study Grounded Q&A Latency Fixed (`worker/src/ai-engine.mjs`):**
-   - Reordered `GEMINI_STUDY_MODELS` to lead with `gemini-3.1-flash-lite` (`['gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-3.8-flash']`) with `18s` per-model timeout after initial `gemini-3.5-flash` caused one intermittent `HTTP 502` on live `/api/study/ask`.
-   - Verified live on `https://bloomday-api.khaledwalid164.workers.dev/api/study/ask`: **`200 OK`**, cited `[1]`, and **`askOk: true`** inside live Headless Chrome CDP E2E (`failedNet: []`).
-3. **Deterministic Test Suite After Fixes:** `19/19` (`bloomday.test.mjs`) + `875/875` (`comprehensive-1000.test.mjs`) = **`894 / 894 PASS`**.
+- **#4 [`dialect-EG` · ar/EG · `local-fallback` · 252ms]** `EXPECT_ANY_MISS` — Prompt: _متضايقة شوية بعد خناقة مع صاحبتي ومش قادرة أركز في الشغل_ | Reply: أهلًا يا سلمى_4 ♡ الطقس في طنطا لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#8 [`dialect-EG` · ar/EG · `local-fallback` · 142ms]** `EXPECT_ANY_MISS` — Prompt: _عندي ديدلاين بكرة الصبح وخايفة ملحّقش، تنصحيني بإيه دلوقتي؟_ | Reply: أهلًا يا سلمى_8 ♡ الطقس في بورسعيد لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#10 [`dialect-EG` · ar/EG · `local-fallback` · 93ms]** `EXPECT_ANY_MISS` — Prompt: _صاحية بدري أوي ومروّقة الحمد لله! اقترحي عليا بداية يوم جميلة_ | Reply: أهلًا يا سلمى_10 ♡ الطقس في دمياط لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#11 [`dialect-EG` · ar/EG · `local-fallback` · 93ms]** `EXPECT_ANY_MISS` — Prompt: _لو عايزة أفتح التطبيق من الموبايل واللاب توب بنفس بياناتي أعمل إيه؟_ | Reply: أهلًا يا سلمى_11 ♡ الطقس في شرم الشيخ لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#12 [`dialect-EG` · ar/EG · `local-fallback` · 94ms]** `MISSING_ACTION:add_reminder(got:none)` — Prompt: _فكريني الساعة 20:00 أشرب كوباية نعناع دافية_ | Reply: أهلًا يا سلمى_12 ♡ الطقس في الفيوم لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#14 [`dialect-EG` · ar/EG · `local-fallback` · 98ms]** `MISSING_ACTION:add_appointment(got:none)` — Prompt: _عندي موعد أسنان بكرة الساعة 11:30 الصبح، ضيفيه للجدول من فضلك_ | Reply: أهلًا يا سلمى_14 ♡ الطقس في الإسماعيلية لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#16 [`dialect-SA` · ar/SA · `local-fallback` · 98ms]** `EXPECT_ANY_MISS` — Prompt: _ابي انظم يومي بين الجامعة والنادي والمذاكرة بس مرة متوترة_ | Reply: أهلًا يا سلمى_16 ♡ الطقس في جدة لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#18 [`dialect-SA` · ar/SA · `local-fallback` · 85ms]** `EXPECT_ANY_MISS` — Prompt: _وين ألقى ميزة الطباعة الورقية؟ أحب أكتب جدول اليوم بالقلم_ | Reply: أهلًا يا سلمى_18 ♡ الطقس في الدمام لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#19 [`dialect-SA` · ar/SA · `local-fallback` · 85ms]** `MISSING_ACTION:add_appointment(got:none)` — Prompt: _عندي موعد دكتور بكرة الساعة 16:00، ضيفيه لجدولي لو سمحتي_ | Reply: أهلًا يا سلمى_19 ♡ الطقس في المدينة المنورة لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#20 [`dialect-SA` · ar/SA · `local-fallback` · 85ms]** `MISSING_ACTION:add_goal(got:none)` — Prompt: _سجلي لي هدف شرب 8 أكواب ماء وهدف قراءة 15 صفحة اليوم_ | Reply: أهلًا يا سلمى_20 ♡ الطقس في الطائف لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#22 [`dialect-SA` · ar/SA · `local-fallback` · 94ms]** `MISSING_ACTION:add_reminder(got:none)` — Prompt: _ذكريني الساعة 21:30 أقرأ ورد النوم قبل أنام_ | Reply: أهلًا يا سلمى_22 ♡ الطقس في الدمام لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#25 [`dialect-SA` · ar/SA · `local-fallback` · 89ms]** `EXPECT_ANY_MISS` — Prompt: _هل التطبيق يدعم المذاكرة بالملفات والبطاقات زي NotebookLM؟_ | Reply: أهلًا يا سلمى_25 ♡ الطقس في أبها لطيف الآن (16°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#26 [`dialect-SA` · ar/SA · `local-fallback` · 89ms]** `EXPECT_ANY_MISS` — Prompt: _اليوم مرة متحمسة ودي أنجز مشروع التخرج شوي شوي_ | Reply: أهلًا يا سلمى_26 ♡ الطقس في الرياض لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#28 [`dialect-MAG` · ar/DZ · `local-fallback` · 90ms]** `MISSING_ACTION:any_schedule(got:none)` — Prompt: _ديريلي برنامج خفيف لليوم: نقرا ساعة الصباح ونمشي 20 دقيقة العشية_ | Reply: أهلًا يا سلمى_28 ♡ الطقس في وهران لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#32 [`dialect-MAG` · ar/DZ · `local-fallback` · 104ms]** `EXPECT_ANY_MISS` — Prompt: _راني خايفة ما نلحقش نقرا لـ ليكزام، عافاك هديني شوية بكلام زين_ | Reply: أهلًا يا سلمى_32 ♡ الطقس في قسنطينة لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#33 [`dialect-MAG` · ar/DZ · `local-fallback` · 82ms]** `MISSING_ACTION:add_reminder(got:none)` — Prompt: _فكريني غدوة الصباح مع 08:30 باش نشرب الماء قبل القراية_ | Reply: أهلًا يا سلمى_33 ♡ الطقس في وهران لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#34 [`dialect-MAG` · ar/MA · `local-fallback` · 82ms]** `EXPECT_ANY_MISS` — Prompt: _سلام، أنا مقلقة بزاف هاد الأيام بسباب الخدمة والدراسة فـ نفس الوقت_ | Reply: أهلًا يا سلمى_34 ♡ الطقس في الدار البيضاء لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#35 [`dialect-MAG` · ar/MA · `local-fallback` · 83ms]** `MISSING_ACTION:add_reminder(got:none)` — Prompt: _زيدي ليا تذكير مع الساعة 19:00 باش ندير الرياضة_ | Reply: أهلًا يا سلمى_35 ♡ الطقس في مراكش حار الآن (36°)، فاشربي ماءً كافيًا وابدئي بأخف خطوة في مكان مريح.  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#36 [`dialect-MAG` · ar/MA · `local-fallback` · 83ms]** `MISSING_ACTION:add_appointment(got:none)` — Prompt: _بغيت نسجل موعد مع الطبيب غدا مع 10:30 فـ عيادة النور_ | Reply: أهلًا يا سلمى_36 ♡ الطقس في طنجة لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#37 [`dialect-MAG` · ar/MA · `local-fallback` · 73ms]** `EXPECT_ANY_MISS` — Prompt: _واش نقدر نطبع جدول النهار ديالي فـ ورقة وحدة PDF؟_ | Reply: أهلًا يا سلمى_37 ♡ الطقس في الدار البيضاء لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#40 [`dialect-MAG` · ar/MA · `local-fallback` · 76ms]** `EXPECT_ANY_MISS` — Prompt: _كيفاش نقدر نخدم الصوت الرجالي ولا النسائي فـ BloomDay؟_ | Reply: أهلًا يا سلمى_40 ♡ الطقس في طنجة لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#43 [`dialect-LEV` · ar/PS · `local-fallback` · 116ms]** `MISSING_ACTION:any_schedule(got:none)` — Prompt: _بدي تضيفي لي هدف دراسة ساعتين الصبح وهدف مشي 15 دقيقة المسا_ | Reply: أهلًا يا سلمى_43 ♡ الطقس في رام الله لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#44 [`dialect-LEV` · ar/LB · `local-fallback` · 115ms]** `EXPECT_ANY_MISS` — Prompt: _كتير متوترة من البرزنتيشن بكرة، فيكي تساعديني أهدى؟_ | Reply: أهلًا يا سلمى_44 ♡ الطقس في بيروت لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#46 [`dialect-LEV` · ar/SY · `local-fallback` · 82ms]** `MISSING_ACTION:add_reminder(got:none)` — Prompt: _يا ريت تضيفيلي تذكير الساعة 17:00 عشان أراجع دروسي_ | Reply: أهلًا يا سلمى_46 ♡ الطقس في حلب لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#47 [`dialect-LEV` · ar/JO · `local-fallback` · 83ms]** `MISSING_ACTION:complete_goal(got:none)` — Prompt: _خلصت هدف قراءة 20 صفحة، سجّليه إنه تم!_ | Reply: أهلًا يا سلمى_47 ♡ الطقس في إربد لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/1)! استمتعي براحة بدون أي شعور بالذنب.
+- **#49 [`dialect-LEV` · ar/LB · `local-fallback` · 113ms]** `EXPECT_ANY_MISS` — Prompt: _شو الفرق بين قائمة الأهداف والجدول الزمني في التطبيق؟_ | Reply: أهلًا يا سلمى_49 ♡ الطقس في طرابلس لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#51 [`english-global` · en/BD · `local-fallback` · 114ms]** `EXPECT_ANY_MISS` — Prompt: _Hey Bloomie, I feel completely overwhelmed with my university finals in Dhaka today._ | Reply: Hi, Maya_51 ♡ Weather in Dhaka looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#52 [`english-global` · en/BD · `local-fallback` · 113ms]** `MISSING_ACTION:any_schedule(got:none)` — Prompt: _Please schedule my day today: study algorithms at 09:00, lunch break at 13:00, and walk at 17:30._ | Reply: Hi, Maya_52 ♡ Weather in Chattogram looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#53 [`english-global` · en/BD · `local-fallback` · 80ms]** `EXPECT_ANY_MISS` — Prompt: _Are all 64 districts of Bangladesh supported in the city selector?_ | Reply: Hi, Maya_53 ♡ Weather in Cox's Bazar looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#55 [`english-global` · en/IN · `local-fallback` · 80ms]** `MISSING_ACTION:add_appointment(got:none)` — Prompt: _Add an appointment tomorrow at 15:00 with Dr. Meera at City Clinic._ | Reply: Hi, Maya_55 ♡ Weather in Bengaluru looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#56 [`english-global` · en/IN · `local-fallback` · 81ms]** `EXPECT_ANY_MISS` — Prompt: _Does BloomDay have a light mode by default and printable PDF support?_ | Reply: Hi, Maya_56 ♡ Weather in Kolkata looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#57 [`english-global` · en/GB · `local-fallback` · 82ms]** `EXPECT_ANY_MISS` — Prompt: _I had a lonely evening in London and just need a kind friend to talk to._ | Reply: Hi, Maya_57 ♡ Weather in London looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#58 [`english-global` · en/GB · `local-fallback` · 81ms]** `MISSING_ACTION:add_reminder(got:none)` — Prompt: _Remind me at 20:00 to journal for 10 minutes before sleep._ | Reply: Hi, Maya_58 ♡ Weather in Edinburgh looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#59 [`english-global` · en/US · `local-fallback` · 82ms]** `MISSING_ACTION:add_goal(got:none)` — Prompt: _Add a goal to drink 8 cups of water today and another to meditate for 10 minutes._ | Reply: Hi, Maya_59 ♡ Weather in New York looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#60 [`english-global` · en/US · `local-fallback` · 82ms]** `MISSING_ACTION:reschedule_goal(got:none)` — Prompt: _Move my reading goal to tomorrow morning at 08:30 please._ | Reply: Hi, Maya_60 ♡ Weather in Los Angeles looks lovely (23°).  You finished every goal today (0/1)! Enjoy guilt-free rest.
+- **#61 [`english-global` · en/US · `local-fallback` · 83ms]** `MISSING_ACTION:complete_goal(got:none)` — Prompt: _I completed my morning workout! Mark it done._ | Reply: Hi, Maya_61 ♡ Weather in Chicago looks lovely (23°).  You finished every goal today (0/1)! Enjoy guilt-free rest.
+- **#62 [`english-global` · en/CA · `local-fallback` · 83ms]** `EXPECT_ANY_MISS` — Prompt: _How do I delete a chat memory so you never bring it up again?_ | Reply: Hi, Maya_62 ♡ Weather in Toronto looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#64 [`english-global` · en/CA · `local-fallback` · 84ms]** `EXPECT_ANY_MISS` — Prompt: _Can I turn on dark mode if I want to, even though light mode is default?_ | Reply: Hi, Maya_64 ♡ Weather in Vancouver looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#65 [`english-global` · en/AU · `local-fallback` · 85ms]** `EXPECT_ANY_MISS` — Prompt: _What happens if I upload lecture notes or a PDF into the Study Studio?_ | Reply: Hi, Maya_65 ♡ Weather in Melbourne looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#67 [`companion-male` · ar/EG · `local-fallback` · 86ms]** `MALE_SELF_MARKER_MISSING` — Prompt: _أهلًا، عرفني بنفسك كرفيق ليا النهارده! وإزاي ممكن تساعدني؟_ | Reply: أهلًا يا أحمد_67 ♡ الطقس في القاهرة لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#68 [`companion-male` · ar/SA · `local-fallback` · 86ms]** `MALE_SELF_MARKER_MISSING` — Prompt: _يا هلا، أنا تعبان اليوم من الشغل وحاس إني مقصر، شجعني كصديق_ | Reply: أهلًا يا أحمد_68 ♡ الطقس في الرياض لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.  الراحة جزء من الإنجاز — جرّبي تمرين التنفس 4-4-6 لدقيقتين وخفّ
+- **#69 [`companion-male` · ar/DZ · `local-fallback` · 78ms]** `MALE_SELF_MARKER_MISSING, EXPECT_ANY_MISS` — Prompt: _سلام خويا، راني مقلق بزاف من ليكزام ديال غدوة_ | Reply: أهلًا يا أحمد_69 ♡ الطقس في الجزائر لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#70 [`companion-male` · ar/MA · `local-fallback` · 77ms]** `MALE_SELF_MARKER_MISSING, EXPECT_ANY_MISS` — Prompt: _عافاك قولي ليا شي نصيحة خفيفة باش نرتب نهاري بلا ستريس_ | Reply: أهلًا يا أحمد_70 ♡ الطقس في الدار البيضاء لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#71 [`companion-male` · ar/JO · `local-fallback` · 78ms]** `MALE_SELF_MARKER_MISSING` — Prompt: _خلصت مشروعي أخيرا! شو رأيك يا صاحبي؟_ | Reply: أهلًا يا أحمد_71 ♡ الطقس في عمّان لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#72 [`companion-male` · ar/LB · `local-fallback` · 78ms]** `MISSING_ACTION:add_goal(got:none)` — Prompt: _ضيفلي هدف مشي 30 دقيقة المسا الساعة 18:30 لو سمحت_ | Reply: أهلًا يا أحمد_72 ♡ الطقس في بيروت لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#73 [`companion-male` · en/US · `local-fallback` · 72ms]** `MALE_SELF_MARKER_MISSING, EXPECT_ANY_MISS` — Prompt: _Hey man, introduce yourself! Who are you inside BloomDay?_ | Reply: Hi, Maya_73 ♡ Weather in Austin looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#74 [`companion-male` · en/GB · `local-fallback` · 73ms]** `MALE_SELF_MARKER_MISSING, EXPECT_ANY_MISS` — Prompt: _Rough week at work mate, just need a steady buddy to talk to._ | Reply: Hi, Maya_74 ♡ Weather in Manchester looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#75 [`companion-male` · en/IN · `local-fallback` · 73ms]** `MISSING_ACTION:add_goal(got:none)` — Prompt: _Add a quick goal to revise OS notes tonight for 40 minutes._ | Reply: Hi, Maya_75 ♡ Weather in Delhi looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#76 [`companion-male` · en/BD · `local-fallback` · 72ms]** `MALE_SELF_MARKER_MISSING, EXPECT_ANY_MISS` — Prompt: _Can I switch between your male voice and the female voice whenever I want?_ | Reply: Hi, Maya_76 ♡ Weather in Dhaka looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#77 [`agentic-schedule` · ar/EG · `local-fallback` · 87ms]** `MISSING_ACTION:add_goal(got:none)` — Prompt: _أضف لي هدف مذاكرة أحياء 45 دقيقة الصبح وهدف ترتيب الغرفة 15 دقيقة بالليل_ | Reply: أهلًا يا سلمى_77 ♡ الطقس في القاهرة لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#78 [`agentic-schedule` · en/US · `local-fallback` · 87ms]** `MISSING_ACTION:add_goal(got:none)` — Prompt: _Please add a goal to stretch for 15 minutes every evening._ | Reply: Hi, Maya_78 ♡ Weather in Seattle looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#79 [`agentic-schedule` · ar/SA · `local-fallback` · 87ms]** `MISSING_ACTION:add_appointment(got:none)` — Prompt: _ابغى اضيف موعد اجتماع الفريق اليوم الساعة 14:30 في المكتب لمدة ساعة_ | Reply: أهلًا يا سلمى_79 ♡ الطقس في الرياض لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#80 [`agentic-schedule` · en/GB · `local-fallback` · 86ms]** `MISSING_ACTION:add_appointment(got:none)` — Prompt: _Add a dentist appointment tomorrow at 10:15 at Smile Clinic._ | Reply: Hi, Maya_80 ♡ Weather in London looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#81 [`agentic-schedule` · ar/EG · `local-fallback` · 99ms]** `MISSING_ACTION:set_schedule(got:none)` — Prompt: _اعمليلي جدول اليوم كامل: مذاكرة كيمياء 09:00، غداء وراحة 13:00، معمل 15:00، جيم 19:00_ | Reply: أهلًا يا سلمى_81 ♡ الطقس في المنصورة لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#82 [`agentic-schedule` · en/US · `local-fallback` · 101ms]** `MISSING_ACTION:set_schedule(got:none)` — Prompt: _Build my full schedule for tomorrow: deep study at 08:30, coffee break at 11:00, dentist at 14:00, yoga at 18:_ | Reply: Hi, Maya_82 ♡ Weather in Boston looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#83 [`agentic-schedule` · ar/EG · `local-fallback` · 102ms]** `MISSING_ACTION:complete_goal(got:none)` — Prompt: _شربت الـ 8 أكواب مياه خلاص، علمي عليه إنه تم!_ | Reply: أهلًا يا سلمى_83 ♡ الطقس في القاهرة لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/1)! استمتعي براحة بدون أي شعور بالذنب.
+- **#84 [`agentic-schedule` · en/CA · `local-fallback` · 103ms]** `MISSING_ACTION:complete_goal(got:none)` — Prompt: _I finished my SQL practice goal! Mark it completed._ | Reply: Hi, Maya_84 ♡ Weather in Toronto looks lovely (23°).  You finished every goal today (0/1)! Enjoy guilt-free rest.
+- **#85 [`agentic-schedule` · ar/EG · `local-fallback` · 92ms]** `MISSING_ACTION:reschedule_goal(got:none)` — Prompt: _أجلي هدف الرياضة لبكرة الساعة 17:00 لو سمحتي_ | Reply: أهلًا يا سلمى_85 ♡ الطقس في القاهرة لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/1)! استمتعي براحة بدون أي شعور بالذنب.
+- **#86 [`agentic-schedule` · en/AU · `local-fallback` · 91ms]** `MISSING_ACTION:reschedule_goal(got:none)` — Prompt: _Reschedule my essay draft goal to tomorrow at 09:00 please._ | Reply: Hi, Maya_86 ♡ Weather in Sydney looks lovely (23°).  You finished every goal today (0/1)! Enjoy guilt-free rest.
+- **#87 [`agentic-schedule` · ar/DZ · `local-fallback` · 92ms]** `MISSING_ACTION:add_reminder(got:none)` — Prompt: _فكريني كل يوم الساعة 07:45 أشرب كوباية مياه دافية_ | Reply: أهلًا يا سلمى_87 ♡ الطقس في وهران لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#88 [`agentic-schedule` · en/IN · `local-fallback` · 91ms]** `MISSING_ACTION:add_reminder(got:none)` — Prompt: _Set a reminder at 21:15 to write 3 gratitude lines._ | Reply: Hi, Maya_88 ♡ Weather in Delhi looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#89 [`study-notebooklm` · en · `unknown` · 30ms]** `HTTP_502:Study analysis providers unavailable` — Prompt: _Understand cell division for my exam_ | Reply: 
+- **#90 [`study-notebooklm` · ar · `unknown` · 29ms]** `HTTP_502:Study analysis providers unavailable` — Prompt: _مراجعة أسباب الثورة الصناعية_ | Reply: 
+- **#91 [`study-notebooklm` · en · `unknown` · 25ms]** `HTTP_502:Study analysis providers unavailable` — Prompt: _Master sorting complexities_ | Reply: 
+- **#92 [`study-notebooklm` · ar · `unknown` · 26ms]** `HTTP_502:Study analysis providers unavailable` — Prompt: _تلخيص المعلقات في الأدب الجاهلي_ | Reply: 
+- **#93 [`study-notebooklm` · en · `unknown` · 29ms]** `HTTP_502:Study analysis providers unavailable` — Prompt: _Prepare for kinematics quiz_ | Reply: 
+- **#94 [`study-notebooklm` · ar · `unknown` · 29ms]** `HTTP_502:Study analysis providers unavailable` — Prompt: _فهم الروابط الكيميائية_ | Reply: 
+- **#95 [`study-notebooklm` · en · `unknown` · 28ms]** `HTTP_502:Study analysis providers unavailable` — Prompt: _Extract notes from my exam board photo_ | Reply: 
+- **#96 [`study-notebooklm` · en · `unknown` · 28ms]** `HTTP_502:Study analysis providers unavailable` — Prompt: _Summarize HTTP status codes from my PDF notes_ | Reply: 
+- **#97 [`study-notebooklm` · en · `unknown` · 29ms]** `HTTP_502:Study Q&A providers unavailable` — Prompt: _What is the worst-case time complexity of Merge Sort vs Quick Sort according to my notes?_ | Reply: 
+- **#98 [`study-notebooklm` · ar · `unknown` · 30ms]** `HTTP_502:Study Q&A providers unavailable` — Prompt: _ما الفرق بين الرابطة الأيونية والتساهمية حسب المصدر المرفق؟_ | Reply: 
+- **#99 [`study-notebooklm` · en · `unknown` · 24ms]** `HTTP_502:Study Q&A providers unavailable` — Prompt: _According to the uploaded biology image, what does the Calvin cycle fix CO2 into, and what do light reactions _ | Reply: 
+- **#100 [`study-notebooklm` · en · `unknown` · 24ms]** `HTTP_502:Study Q&A providers unavailable` — Prompt: _From the uploaded PDF, what does HTTP 429 mean and what retry best practice is recommended?_ | Reply: 
+- **#101 [`study-notebooklm` · en · `unknown` · 27ms]** `HTTP_502:Study Q&A providers unavailable` — Prompt: _What is the capital city of Peru and its population in 2026?_ | Reply: 
+- **#102 [`study-notebooklm` · ar · `unknown` · 28ms]** `HTTP_502:Study Q&A providers unavailable` — Prompt: _كم تبلغ الجاذبية على كوكب المريخ وما هي سرعة الهروب منه؟_ | Reply: 
+- **#103 [`tts-voices` · ar · `error` · 2ms]** `HTTP_502:TTS providers unavailable` — Prompt: _أهلًا بكِ في بلوم داي، خذي نفسًا عميقًا ويومكِ سيكون لطيفًا._ | Reply: 
+- **#104 [`tts-voices` · en · `error` · 2ms]** `HTTP_502:TTS providers unavailable` — Prompt: _Welcome back to BloomDay! Take one gentle step forward today._ | Reply: 
+- **#105 [`tts-voices` · ar · `error` · 2ms]** `HTTP_502:TTS providers unavailable` — Prompt: _فخورة جدًا بكل خطوة صغيرة أنجزتيها اليوم، استمري بهدوء._ | Reply: 
+- **#106 [`tts-voices` · ar · `error` · 1ms]** `HTTP_502:TTS providers unavailable` — Prompt: _أهلًا بك يا صديقي، أنا كريم وموجود دايمًا عشان نرتب يومك بهدوء._ | Reply: 
+- **#107 [`tts-voices` · en · `error` · 1ms]** `HTTP_502:TTS providers unavailable` — Prompt: _Hey buddy, Kareem here! Let us plan a calm and focused day together._ | Reply: 
+- **#108 [`tts-voices` · ar · `error` · 1ms]** `HTTP_502:TTS providers unavailable` — Prompt: _خذ وقتك ولا تضغط على نفسك، خطوة واحدة صغيرة اليوم تكفي وتزيد._ | Reply: 
+- **#109 [`printable-pdf` · ar/EG · `local-fallback` · 86ms]** `MISSING_ACTION:update_printable(got:none)` — Prompt: _صمميلي جدول يومي ورقي لطيف بثيم الورد rose وتخطيط daily لمذاكرة 3 مواد مع تتبع المياه والمزاج والامتنان_ | Reply: أهلًا يا سلمى_109 ♡ الطقس في القاهرة لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#110 [`printable-pdf` · ar/SA · `local-fallback` · 86ms]** `MISSING_ACTION:update_printable(got:none)` — Prompt: _أبغى نسخة موفّرة للحبر ink-saver بتخطيط study مع 4 أولويات وساعات اليوم من 8 الصبح_ | Reply: أهلًا يا سلمى_110 ♡ الطقس في الرياض لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#111 [`printable-pdf` · ar/DZ · `local-fallback` · 86ms]** `MISSING_ACTION:update_printable(got:none)` — Prompt: _بدلي التصميم لثيم لافندر lavender وتخطيط wellness وزيدي عادات: ماء، رياضة، قراءة قرآن_ | Reply: أهلًا يا سلمى_111 ♡ الطقس في الجزائر لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#112 [`printable-pdf` · ar/MA · `local-fallback` · 86ms]** `MISSING_ACTION:update_printable(got:none)` — Prompt: _بغيت جدول بسيط minimal باللون الأخضر الهادئ sage مع عبارة تحفيزية جميلة_ | Reply: أهلًا يا سلمى_112 ♡ الطقس في الرباط لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#113 [`printable-pdf` · ar/EG · `local-fallback` · 83ms]** `MISSING_ACTION:update_printable(got:none)` — Prompt: _اعمليلي ورقة مذاكرة بتخطيط study وثيم sage مع 3 أولويات فقط في صفحة A4 واحدة_ | Reply: أهلًا يا سلمى_113 ♡ الطقس في الإسكندرية لطيف الآن (16°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#114 [`printable-pdf` · ar/JO · `local-fallback` · 83ms]** `MISSING_ACTION:update_printable(got:none)` — Prompt: _بدّلي التخطيط إلى wellness مع قسم للعناية بالنفس والماء والامتنان وبثيم rose الهادئ_ | Reply: أهلًا يا سلمى_114 ♡ الطقس في عمّان لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#115 [`printable-pdf` · en/US · `local-fallback` · 82ms]** `MISSING_ACTION:update_printable(got:none)` — Prompt: _Design a calming lavender wellness one-page printable with morning yoga, skincare, reading, water & gratitude._ | Reply: Hi, Maya_115 ♡ Weather in New York looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#116 [`printable-pdf` · en/IN · `local-fallback` · 84ms]** `MISSING_ACTION:update_printable(got:none)` — Prompt: _Make an ink-saver study schedule printable with 5 hourly blocks from 09:00 to 18:00 and top 3 priorities._ | Reply: Hi, Maya_116 ♡ Weather in Hyderabad looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#117 [`printable-pdf` · en/BD · `local-fallback` · 92ms]** `MISSING_ACTION:update_printable(got:none)` — Prompt: _Update my printable planner to sage green theme, daily layout, add a quote about gentle consistency, and inclu_ | Reply: Hi, Maya_117 ♡ Weather in Dhaka looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#118 [`printable-pdf` · en/GB · `local-fallback` · 91ms]** `MISSING_ACTION:update_printable(got:none)` — Prompt: _Redesign my paper planner to minimal rose theme for a cozy Sunday reset with tea, laundry, and meal prep._ | Reply: Hi, Maya_118 ♡ Weather in London looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#119 [`printable-pdf` · en/CA · `local-fallback` · 91ms]** `MISSING_ACTION:update_printable(got:none)` — Prompt: _Switch my printable planner to lavender theme with minimal layout and 3 calm priorities._ | Reply: Hi, Maya_119 ♡ Weather in Toronto looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#120 [`printable-pdf` · en/AU · `local-fallback` · 91ms]** `MISSING_ACTION:update_printable(got:none)` — Prompt: _Create an ink-saver daily printable sheet with water tracking, mood check, and evening walk._ | Reply: Hi, Maya_120 ♡ Weather in Sydney looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.
+- **#130 [`cycle-on` · ar/SA · `local-fallback` · 84ms]** `EXPECT_ANY_MISS` — Prompt: _طاقتي اليوم مرة عالية وحابة أرتب أهدافي، شو يناسبني اليوم؟_ | Reply: أهلًا يا سلمى_130 ♡ الطقس في الرياض لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.  Go gentle today
+- **#131 [`cycle-on` · ar/JO · `local-fallback` · 83ms]** `EXPECT_ANY_MISS` — Prompt: _حاسة بنشاط جديد، إيه أفضل حاجة أركز عليها في المرحلة دي من دورتي؟_ | Reply: أهلًا يا سلمى_131 ♡ الطقس في عمّان لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.  Go gentle today
+- **#132 [`cycle-on` · ar/EG · `local-fallback` · 83ms]** `MISSING_ACTION:log_cycle_symptom(got:none)` — Prompt: _سجلي إني عندي مغص وتعب النهارده وغزارة متوسطة_ | Reply: أهلًا يا سلمى_132 ♡ الطقس في طنطا لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.  Go gentle today  الراحة جزء من الإنجاز — جرّبي تمرين التنفس 4-4
+- **#133 [`cycle-on` · ar/DZ · `local-fallback` · 83ms]** `MISSING_ACTION:enable_cycle_tracker(got:none)` — Prompt: _فعّلي لي متابعة الدورة الشهرية اختيارياً وسجلي إنها بدأت اليوم_ | Reply: أهلًا يا سلمى_133 ♡ الطقس في الجزائر لطيف الآن (23°).  أنجزتِ كل أهداف اليوم (0/2)! استمتعي براحة بدون أي شعور بالذنب.
+- **#136 [`cycle-on` · en/US · `local-fallback` · 83ms]** `MISSING_ACTION:log_cycle_symptom(got:none)` — Prompt: _Log cramps and headache for today with medium flow please._ | Reply: Hi, Maya_136 ♡ Weather in Austin looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.  Go gentle today
+- **#137 [`cycle-on` · en/IN · `local-fallback` · 56ms]** `MISSING_ACTION:enable_cycle_tracker(got:none)` — Prompt: _Please enable the optional period tracker for me and log today as day 1._ | Reply: Hi, Maya_137 ♡ Weather in Pune looks lovely (23°).  You finished every goal today (0/2)! Enjoy guilt-free rest.

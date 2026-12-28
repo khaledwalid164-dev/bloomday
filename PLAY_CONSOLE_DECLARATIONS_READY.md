@@ -1,10 +1,10 @@
-# BloomDay v6.1.0 · Google Play Console
+# BloomDay v7.0.0 · Google Play Console
 
-Package `app.bloomday.companion` · versionCode `610` · Developer Khaled Walid
+Package `app.bloomday.companion` · versionCode `700` · Developer Khaled Walid
 
 Use these answers for the mixed-audience build described below. Before submission, compare the signed AAB and its live network traffic with the form, including third-party SDKs, provider retention and reporting. Hold submission if they differ.
 
-Before submission, review the Arabic and English Play Store screenshots under `store-assets/screenshots/`. Strict TypeScript checks cover 18 modules. For live requests, verify that `dataClass` stays private without category opt-in, in local-only mode or with sensitive context. The optional 18+ toggle sets `audienceAge` to `adult_18_plus`. Otherwise it remains `minor_or_unknown` and Gemini stays blocked.
+Before submission, review the Arabic and English Play Store screenshots under `store-assets/screenshots/`. Strict TypeScript checks cover 21 modules. For live requests, verify that `dataClass` stays private without category opt-in, in local-only mode or with sensitive context. The optional 18+ toggle sets `audienceAge` to `adult_18_plus`. Otherwise it remains `minor_or_unknown` and Gemini stays blocked.
 
 ## App content
 
@@ -33,12 +33,15 @@ Before submission, review the Arabic and English Play Store screenshots under `s
 | Play data type | Feature and data | Processed ephemerally? | Additional purpose |
 |---|---|---|---|
 | Personal info → User IDs | Sync ID stored as a SHA-256 hash for device linking and deletion | No | Fraud prevention, security and compliance |
+| Personal info → Name | Display name in the separate sync heartbeat | No | Analytics |
 | Calendar → Calendar events | Appointments selected for sync | No | None |
 | App activity → Other user-generated content | Synced goals, habits, notes and voluntary feedback or AI reports | No | None |
-| App activity → App interactions | Feedback ratings and selected app surfaces | No | Analytics |
-| Location → Approximate location | Rounded city coordinates for weather | Yes, only for a real-time request without server retention | None |
+| App activity → App interactions | Feedback ratings, online status, last activity and visible seconds by allowed section | No | Analytics |
+| Location → Approximate location | Country in telemetry and rounded city coordinates for weather | No for stored country | None |
 | Messages → Other in-app messages | Prompts and context submitted to the cloud companion | No, unless verified as memory-only processing | Personalization |
 | Device or other IDs | Push subscription endpoint or token for reminders | No | None |
+
+Optional E2EE vault sync uses AES-256-GCM on device. The separate developer heartbeat links a hashed ID and short ID to display name, country, platform, app version, language and activity. Verify that local-only mode blocks it and that chat, memories, cycle, faith and financial content never appear in it.
 
 Do not declare local-only cycle records, spending receipts or Faith Reader history as transmitted. If cloud transcription, image analysis or document upload is enabled, also select **Audio files → Voice or sound recordings**, **Photos and videos → Photos** or **Files and docs** for the applicable transfers. Use optional collection for app functionality. Confirm retention per route before selecting ephemeral processing. Excluding raw files from sync does not rule out a separate AI upload.
 
@@ -80,9 +83,9 @@ Optional cycle tracking stays on your device. BloomDay is not a medical device a
 
 Browse the optional Faith Reader manually. Automatic matching of Quran or Hadith passages to emotions remains disabled pending scholarly and clinical approval.
 
-**What's new in 6.1.0**
+**What's new in 7.0.0**
 
-Updated the image library, clarified online choices and added a receipt for deletion across linked devices. Automatic faith matching remains off pending scholarly and clinical approval.
+Added optional encrypted vault sync, currency conversion, four-country travel plans, wardrobe palettes, short activities and calorie controls. Automatic faith matching remains off pending scholarly and clinical approval.
 
 ## النص العربي للمتجر
 
@@ -104,10 +107,12 @@ Updated the image library, clarified online choices and added a receipt for dele
 
 يمكنك تصفّح القرآن والحديث يدويًا. تظل المطابقة التلقائية للآيات والأحاديث مع المشاعر معطّلة إلى حين موافقة المختصين الشرعيين والسريريين.
 
-**الجديد في الإصدار 6.1.0**
+**الجديد في الإصدار 7.0.0**
 
-حدّثنا مكتبة الصور ووضّحنا خيارات الاتصال وأضفنا إيصالًا للحذف عبر الأجهزة المرتبطة. تبقى المطابقة الدينية التلقائية مع المشاعر معطّلة بانتظار الموافقة الشرعية والسريرية.
+أضفنا مزامنة مشفّرة اختيارية وتحويل العملات وخطط السفر ولوحات الألوان وأنشطة قصيرة وخيار إخفاء السعرات. تبقى المطابقة الدينية التلقائية مع المشاعر معطّلة بانتظار الموافقة الشرعية والسريرية.
 
 ---
+
+Release engineering covers Android, iOS, Windows and Web/PWA. Check the Blueprint tools in both languages. Target less than 1 MiB for the compressed initial screen without optional downloads. OTA size and SHA-256 are build-generated. Verify them against the distributed ZIP.
 
 Reviewer reference · R03 = `approval_required_hold`. See Google's [Data Safety guidance](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) and [Health apps declaration](https://support.google.com/googleplay/android-developer/answer/14738291?hl=en).

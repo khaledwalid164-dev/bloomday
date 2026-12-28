@@ -1,4 +1,4 @@
-# BloomDay · بلوم داي (v6.1.0)
+# BloomDay · بلوم داي (v7.0.0)
 
 [![CI](https://github.com/khaledwalid164-dev/bloomday/actions/workflows/ci.yml/badge.svg)](https://github.com/khaledwalid164-dev/bloomday/actions/workflows/ci.yml)
 [![Android Build](https://github.com/khaledwalid164-dev/bloomday/actions/workflows/build-android-apk.yml/badge.svg)](https://github.com/khaledwalid164-dev/bloomday/actions/workflows/build-android-apk.yml)
@@ -11,25 +11,37 @@ BloomDay is an Arabic and English daily planner for Android and the web. Plan a 
 
 Local-only mode is the default. Cycle tracking, the spending ledger and the optional Faith Reader stay on the device. Wellness tools are for personal tracking and do not diagnose conditions.
 
-- **Live sync** sends selected planning fields after opt-in. The server stores a SHA-256 hash of the Sync ID. Use **Erase this device** for a local wipe or **Delete everywhere** for synced data. Check the deletion receipt before assuming remote deletion succeeded.
+- **Optional E2EE sync** encrypts selected state on the device with AES-256-GCM. Keep the Sync ID private and available for recovery. The server stores a SHA-256 hash of the Sync ID. Use **Erase this device** for a local wipe or **Delete everywhere** for synced data. Check the deletion receipt before assuming remote deletion succeeded.
 - **Weather** uses rounded city coordinates. **Push** requires a separate subscription.
 - **Cloud AI** requires opt-in and provider eligibility. Gemini is blocked for minor or unknown audiences. Review the outgoing content, edit remembered details and report unsafe replies through feedback.
 
 ## Content review
 
-The v6.1.0 media cleanup covers the curated WebP library. The catalog reports `additionalReviewFlagged=0`, `identityReviewFlagged=0` and `ownerApprovedIdentity=1`. BD000 has owner approval (`identityApprovedByOwner=true`, `riskFlag=false`). BD130 and BD199 are excluded. Zero flags describe the review queue, not a guarantee of legal clearance.
+The v7.0.0 media cleanup covers the curated WebP library. The catalog reports `additionalReviewFlagged=0`, `identityReviewFlagged=0` and `ownerApprovedIdentity=1`. BD000 has owner approval (`identityApprovedByOwner=true`, `riskFlag=false`). BD130 and BD199 are excluded. Zero flags describe the review queue, not a guarantee of legal clearance.
 
 R03 remains on **`approval_required_hold`**. Automated emotional matching of Quran or Hadith passages stays disabled pending both scholarly and clinical approval. Manual reading is separate.
+
+## Blueprint tools and privacy
+
+The ledger keeps missing FX conversions separate and deduplicates approvals. Travel plans cover Egypt, Algeria, India and Bangladesh. Review transit time before opening public stops in Google Maps. Wardrobe includes 24 palettes and a local upper-image blur. Check the preview yourself because the blur does not detect faces. Play offers 40 short activities with a seven-item history. Kitchen hides calories by default.
+
+With sync enabled, a separate developer heartbeat can include display name, a hashed identifier and short ID, country, activity time, online status, platform, app version, language and visible seconds for allowed sections. It excludes chat, memories, cycle and faith records and financial details. Local-only mode blocks it.
 
 ## Development and release
 
 Run `npm start` from the repository root with Node.js 26+ and open http://127.0.0.1:8787. After integrating all slices, use `npm run test:all` and `npm run release:check` before considering publication. See the [verification report](VERIFICATION_REPORT.md) for the scope of current evidence.
 
-The Android release pipeline targets `app.bloomday.companion`, versionName `6.1.0`, versionCode `610`. Use the signed release AAB for Play and a signed APK for direct installation. Debug builds are test-only. Verify signing and device behavior before distribution. See the [publishing guide](PLAY_STORE_GUIDE.md) and [Play Console declarations](PLAY_CONSOLE_DECLARATIONS_READY.md).
+The Android release pipeline targets `app.bloomday.companion`, versionName `7.0.0`, versionCode `700`. Use the signed release AAB for Play and a signed APK for direct installation. Debug builds are test-only. Verify signing and device behavior before distribution. See the [publishing guide](PLAY_STORE_GUIDE.md) and [Play Console declarations](PLAY_CONSOLE_DECLARATIONS_READY.md).
 
-Strict TypeScript checks cover 18 JavaScript modules through JSDoc and `@ts-check`. Live cloud requests carry `dataClass` and `audienceAge`. Only non-sensitive content with category opt-in and local-only mode off qualifies as public. The optional 18+ toggle sets the audience flag. Gemini also requires provider eligibility. Review Arabic and English Play Store screenshots under `store-assets/screenshots/`.
+Strict TypeScript checks cover 21 JavaScript modules through JSDoc and `@ts-check`. Live cloud requests carry `dataClass` and `audienceAge`. Only non-sensitive content with category opt-in and local-only mode off qualifies as public. The optional 18+ toggle sets the audience flag. Gemini also requires provider eligibility. Review Arabic and English Play Store screenshots under `store-assets/screenshots/`.
 
 For web updates, `scripts/build-ota-bundle.mjs` generates `public/ota/bloomday-web.zip` and writes its SHA-256 and byte count to `public/ota/manifest.json`. Use the manifest from the same build as the ZIP. Native changes require a new signed Android build.
+
+### Release checks
+
+- Target Android, Capacitor iOS, Windows and Web/PWA. Verify native signing and installation separately for each platform.
+- Run `node --test test/v7-blueprint-acceptance.test.mjs test/migration-rollback.test.mjs` offline. Run `node test/live-v70-full-eval.mjs` only after deploying the matching build. It sends anonymous public probes without a Sync ID.
+- Target **under 1 MiB transferred on first screen** excluding optional downloads. Compare cold-cache traces before and after Brotli or gzip, then retest offline saves, accessibility and both languages.
 
 ## License
 

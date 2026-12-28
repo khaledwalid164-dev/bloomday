@@ -1,4 +1,39 @@
 // @ts-check
+
+/** @typedef {{id:string,minutes:number,energy:string,ar:string,en:string,photo:string}} MicroActivity */
+
+/** @type {Map<string, Promise<MicroActivity[]>>} */
+const playCache = new Map();
+
+/** @param {string} [url] @param {typeof fetch} [fetchImpl] */
+export function loadPlayPack(url = 'data/play-pack.json', fetchImpl = fetch) {
+  const cached = playCache.get(url);
+  if (cached) return cached;
+  const pending = (async () => {
+    const response = await fetchImpl(url);
+    if (!response.ok) throw new Error('Could not load play-pack');
+    return response.json();
+  })().catch(error => {
+    playCache.delete(url);
+    throw error;
+  });
+  playCache.set(url, pending);
+  return pending;
+}
+
+/** Recent IDs are ordered oldest to newest. Fall back to least recently used.
+ * @template {Pick<MicroActivity,'id'|'minutes'|'energy'>} T
+ * @param {readonly T[]} activities
+ * @param {{energy?:string,maxMinutes?:number,recentIds?:readonly string[]}} options */
+export function pickNextMicroActivity(activities, { energy, maxMinutes = Infinity, recentIds = [] } = {}) {
+  const recent = recentIds.slice(-7);
+  const eligible = activities.filter(item => (!energy || item.energy === energy) &&
+    item.minutes > 0 && item.minutes <= maxMinutes);
+  const fresh = eligible.filter(item => !recent.includes(item.id));
+  if (fresh.length) return fresh[Math.floor(Math.random() * fresh.length)];
+  return eligible.sort((a, b) => recent.lastIndexOf(a.id) - recent.lastIndexOf(b.id))[0] ?? null;
+}
+
 /**
  * BloomDay Play, 5-Minute Hobbies & On-Demand Recommendations (P1).
  * 100% offline deterministic state engines, AR/EN parity, zero infinite scroll, zero gambling.

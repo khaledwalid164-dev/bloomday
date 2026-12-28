@@ -1,4 +1,48 @@
 // @ts-check
+
+/** @type {Map<string, Promise<Array<{id:string,ar:string,en:string,colors:string[],occasion:string,outfit:string,accent:string}>>>} */
+const paletteCache = new Map();
+
+/** @param {string} [url] @param {typeof fetch} [fetchImpl] */
+export function loadWardrobePalettes(url = 'data/palettes.json', fetchImpl = fetch) {
+  const cached = paletteCache.get(url);
+  if (cached) return cached;
+  const pending = (async () => {
+    const response = await fetchImpl(url);
+    if (!response.ok) throw new Error('Could not load palettes');
+    return response.json();
+  })().catch(error => {
+    paletteCache.delete(url);
+    throw error;
+  });
+  paletteCache.set(url, pending);
+  return pending;
+}
+
+/** Local top-band blur, not face detection. False means no protection was applied.
+ * @param {HTMLCanvasElement|null} canvas @param {number} [ratio] */
+export function blurTopFaceRegionCanvas(canvas, ratio = 0.28) {
+  if (!canvas?.width || !canvas.height || !Number.isFinite(ratio) || ratio <= 0) return false;
+  const ctx = canvas.getContext?.('2d');
+  if (!ctx || !('filter' in ctx)) return false;
+  const height = Math.ceil(canvas.height * Math.min(1, ratio));
+  ctx.save();
+  try {
+    ctx.resetTransform();
+    ctx.beginPath();
+    ctx.rect(0, 0, canvas.width, height);
+    ctx.clip();
+    ctx.filter = 'blur(' + Math.max(8, Math.ceil(height / 8)) + 'px)';
+    if (!ctx.filter.startsWith('blur(')) return false;
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'copy';
+    ctx.drawImage(canvas, 0, 0);
+    return true;
+  } finally {
+    ctx.restore();
+  }
+}
+
 /**
  * BloomDay Full Outfit Style Analyzer (V1).
  * Pure ES module, 100% Node.js & browser safe (no DOM globals required).
@@ -491,13 +535,13 @@ export function evaluateOutfit(input) {
     });
   }
 
-  // Build exactly 1 gentle, actionable tweak.
+  // Keeping an outfit is a valid choice when no change is needed.
   let tweakTarget = 'accessory';
   let gentleTweak = {
-    key: 'subtle_anchor',
-    targetCategory: 'accessory',
-    ar: 'يمكنكِ ربط الإطلالة بإكسسوار بسيط أو حقيبة بلون محايد متكرر من خزانتك.',
-    en: 'Tie the look together with one simple bag or accessory echoing a neutral already in your outfit.'
+    key: 'keep_as_is',
+    targetCategory: '',
+    ar: 'احتفظي بالتنسيق زي ما هو',
+    en: 'Keep this outfit as is'
   };
   if (layerCheck.weatherStatus === 'needs_warm_layer' || layerCheck.weatherStatus === 'rain_layer_suggested') {
     tweakTarget = 'outerwear';
@@ -537,7 +581,7 @@ export function evaluateOutfit(input) {
     };
   }
 
-  const alternatives = findOwnedAlternatives({
+  const alternatives = gentleTweak.key === 'keep_as_is' ? [] : findOwnedAlternatives({
     garments,
     wardrobe: cleaned.wardrobe,
     tweakTarget,

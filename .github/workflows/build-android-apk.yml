@@ -364,8 +364,17 @@ jobs:
               exit 1
             fi
             gh release upload "$TAG" dist-android/* --clobber
+            gh release edit "$TAG" --title "BloomDay ${TAG} — Cross-Platform Release (Android, iOS, Windows & Web)" --notes "$NOTES"
           else
-            gh release create "$TAG" dist-android/* --title "BloomDay ${TAG} — Signed Release AAB & APK" --notes "$NOTES"
+            if gh release create "$TAG" dist-android/* --title "BloomDay ${TAG} — Cross-Platform Release (Android, iOS, Windows & Web)" --notes "$NOTES"; then
+              echo "Created GitHub Release $TAG with signed Android artifacts."
+            else
+              echo "Release $TAG was created concurrently — uploading signed Android artifacts and updating notes."
+              gh release upload "$TAG" dist-android/* --clobber
+              if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+                gh release edit "$TAG" --title "BloomDay ${TAG} — Cross-Platform Release (Android, iOS, Windows & Web)" --notes "$NOTES"
+              fi
+            fi
           fi
 
       - name: Remove temporary decoded keystore

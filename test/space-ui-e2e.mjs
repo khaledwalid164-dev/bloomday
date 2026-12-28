@@ -167,8 +167,11 @@ async function exercise(lang,phase) {
     clean();
   }
   async function space(id) {
+    if (visible(q('[data-space-sec="overview"]'))) {
+      await click('[data-space-sec="overview"]');
+    }
     await click('[data-space-sec="'+id+'"]');
-    await get('[data-space-sec="'+id+'"][aria-pressed=true]');
+    await get(id==='overview' ? '[data-space-sec="kitchen"]' : '[data-space-sec="overview"]');
     clean();
   }
   async function photos(n) {

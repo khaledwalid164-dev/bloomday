@@ -1,4 +1,5 @@
-// BloomDay v6.1 Cloudflare Worker + D1 + Cron backend ($0 free-tier friendly).
+// BloomDay v7 Cloudflare Worker + D1 + Cron backend ($0 free-tier friendly).
+import { verifyBackupEnvelope } from '../../public/js/vault-crypto.js';
 // Public routes: /api/health, /api/weather, /api/geocode,
 //   /api/sync/push, /api/sync/pull, /api/sync/ops, /api/sync/delete, /api/sync/delete-receipt/:id,
 //   /api/research/public,
@@ -66,6 +67,31 @@ const ALLOWED_FEEDBACK_SURFACES = new Set(['general', 'chat', 'study', 'print', 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const EXTENDED_SCHEMA_DBS = new WeakSet();
 const SHARED_AI_CIRCUIT_BREAKER = createCircuitBreaker();
+// Keep each runtime schema aligned with its own reversible migration.
+const V7_SCHEMA_DDL = [
+  `CREATE TABLE IF NOT EXISTS sync_vaults (
+  sync_id_hash TEXT PRIMARY KEY,
+  revision INTEGER NOT NULL DEFAULT 1,
+  schema_version INTEGER NOT NULL DEFAULT 7,
+  envelope_json TEXT NOT NULL,
+  payload_sha256 TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+)`,
+  `CREATE TABLE IF NOT EXISTS developer_telemetry (
+  sync_id_hash TEXT PRIMARY KEY,
+  short_id TEXT NOT NULL,
+  display_name TEXT NOT NULL DEFAULT '',
+  country_code TEXT NOT NULL DEFAULT '',
+  section_seconds_json TEXT NOT NULL DEFAULT '{}',
+  last_active_at INTEGER NOT NULL,
+  is_online INTEGER NOT NULL DEFAULT 0,
+  platform TEXT NOT NULL DEFAULT 'web',
+  app_version TEXT NOT NULL DEFAULT '7.0.0',
+  lang TEXT NOT NULL DEFAULT 'ar',
+  updated_at INTEGER NOT NULL
+)`,
+  `CREATE INDEX IF NOT EXISTS idx_dev_telemetry_active ON developer_telemetry(last_active_at DESC)`,
+];
 const EXTENDED_SCHEMA_DDL = [
   `CREATE TABLE IF NOT EXISTS applied_ops (sync_id_hash TEXT NOT NULL, op_id TEXT NOT NULL, batch_id TEXT NOT NULL DEFAULT '', revision INTEGER NOT NULL, receipt_json TEXT NOT NULL, applied_at INTEGER NOT NULL, PRIMARY KEY (sync_id_hash, op_id))`,
   `CREATE TABLE IF NOT EXISTS sync_changes (sync_id_hash TEXT NOT NULL, revision INTEGER NOT NULL, op_id TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'state', body_json TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (sync_id_hash, revision, op_id))`,
@@ -87,7 +113,7 @@ const EXTENDED_SCHEMA_DDL = [
  */
 export async function ensureExtendedSchema(db) {
   if (!db || typeof db.prepare !== 'function' || EXTENDED_SCHEMA_DBS.has(db)) return;
-  for (const sql of EXTENDED_SCHEMA_DDL) {
+  for (const sql of [...EXTENDED_SCHEMA_DDL, ...V7_SCHEMA_DDL]) {
     try {
       await db.prepare(sql).bind().run();
     } catch {
@@ -1171,6 +1197,8 @@ async function handleSyncDelete(request, env) {
   const receiptId = `del_${crypto.randomUUID().replace(/-/g, '')}`;
   const deletedAt = Date.now();
   const tablesToPurge = [
+    'sync_vaults',
+    'developer_telemetry',
     'user_states',
     'user_understanding',
     'emotional_checkins',
@@ -2424,8 +2452,8 @@ async function handleOtaManifest(request, env) {
   const noStore = { 'Cache-Control': 'no-store, max-age=0' };
   const fallback = {
     schema: 1,
-    version: '6.1.0',
-    minNativeVersionCode: 610,
+    version: '7.0.0',
+    minNativeVersionCode: 700,
     bundleUrl: '',
     sha256: '',
     sizeBytes: 0,
@@ -2453,6 +2481,149 @@ async function handleOtaManifest(request, env) {
   return json(fallback, 200, noStore);
 }
 
+const ALLOWED_TELEMETRY_SECTIONS = ['today', 'habits', 'weekly', 'space', 'study', 'companion', 'kitchen', 'money', 'travel', 'style', 'play', 'printable'];
+function telemetryFields(input) {
+  const sectionSeconds = {};
+  for (const key of ALLOWED_TELEMETRY_SECTIONS) {
+    const value = input.sectionSeconds?.[key];
+    if (Number.isFinite(value)) sectionSeconds[key] = Math.min(2147483647, Math.max(0, Math.trunc(value)));
+  }
+  const text = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) : '';
+  const version = text(input.appVersion, 32);
+  return {
+    displayName: text(input.displayName, 64),
+    countryCode: text(input.countryCode, 8).toUpperCase().replace(/[^A-Z0-9-]/g, ''),
+    sectionSeconds, isOnline: input.isOnline === true,
+    platform: ['web', 'android', 'ios', 'windows'].includes(input.platform) ? input.platform : 'web',
+    appVersion: /^\d+\.\d+\.\d+(?:[-+][a-zA-Z0-9.-]+)?$/.test(version) ? version : '7.0.0',
+    lang: input.lang === 'en' ? 'en' : 'ar'
+  };
+}
+
+async function developerOverview(request, env) {
+  const token = String(env.BLOOMDAY_ADMIN_TOKEN || '').trim();
+  if (!token || !safeEqual(token, extractAdminToken(request))) return json({ ok: false, error: 'Unauthorized' }, 401);
+  await ensureExtendedSchema(env.DB);
+  const { results } = await env.DB.prepare(`SELECT short_id, display_name, country_code, section_seconds_json,
+    last_active_at, platform, app_version, lang FROM developer_telemetry ORDER BY last_active_at DESC`).all();
+  const cutoff = Date.now() - 180000;
+  const byCountry = Object.create(null), aggregateSectionSeconds = {};
+  const users = results.map(row => {
+    const fields = telemetryFields({ displayName: row.display_name, countryCode: row.country_code,
+      sectionSeconds: parseJsonSafe(row.section_seconds_json, {}), platform: row.platform,
+      appVersion: row.app_version, lang: row.lang });
+    const country = fields.countryCode || 'unknown';
+    byCountry[country] = (byCountry[country] || 0) + 1;
+    for (const [key, seconds] of Object.entries(fields.sectionSeconds)) {
+      aggregateSectionSeconds[key] = (aggregateSectionSeconds[key] || 0) + seconds;
+    }
+    return { shortId: row.short_id, displayName: fields.displayName, countryCode: fields.countryCode,
+      sectionSeconds: fields.sectionSeconds, onlineNow: row.last_active_at >= cutoff,
+      lastActiveAt: row.last_active_at, platform: fields.platform, appVersion: fields.appVersion, lang: fields.lang };
+  });
+  return json({ ok: true, totalUsers: users.length, onlineNow: users.filter(u => u.onlineNow).length,
+    byCountry, aggregateSectionSeconds, users }, 200, { 'Cache-Control': 'private, no-store' });
+}
+
+async function handleVaultRoute(request, url, env) {
+  const pull = request.method === 'GET';
+  const heartbeat = url.pathname === '/api/telemetry/heartbeat';
+  let body;
+  if (!pull) {
+    const limit = heartbeat ? 16384 : 512 * 1024;
+    const tooLarge = () => json({ ok: false, error: 'Payload too large' }, 413);
+    if (Number(request.headers.get('content-length')) > limit) return tooLarge();
+    const decoder = new TextDecoder();
+    let size = 0, raw = '';
+    if (request.body) {
+      const reader = request.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > limit) { void reader.cancel().catch(() => {}); return tooLarge(); }
+        raw += decoder.decode(value, { stream: true });
+      }
+    }
+    body = parseJsonSafe(raw + decoder.decode(), null);
+  }
+  const id = pull ? url.searchParams.get('id') : body?.syncId;
+  if (typeof id !== 'string' || (!isValidSyncIdFormat(id) && !/^sha256:[0-9a-f]{64}$/.test(id))) {
+    return json({ ok: false, error: 'Invalid Sync ID' }, 400);
+  }
+  const hash = id.startsWith('sha256:') ? id.slice(7) : await hashSyncId(id);
+  const db = env.DB;
+  await ensureExtendedSchema(db);
+  const gone = () => json({ ok: false, revoked: true }, 410);
+  const revoked = () => db.prepare('SELECT 1 AS revoked FROM sync_revocations WHERE sync_id_hash = ?').bind(hash).first();
+  if (await revoked()) return gone();
+  if (pull) {
+    const row = await db.prepare('SELECT revision, envelope_json FROM sync_vaults WHERE sync_id_hash = ?').bind(hash).first();
+    const legacy = await db.prepare('SELECT 1 AS present FROM user_states WHERE sync_id_hash = ?').bind(hash).first();
+    return json({ ok: true, vault: row ? JSON.parse(row.envelope_json) : null,
+      revision: row?.revision ?? 0, hasLegacyProfile: Boolean(legacy) }, 200, { 'Cache-Control': 'no-store' });
+  }
+  const now = Date.now();
+  if (heartbeat) {
+    const t = telemetryFields(body);
+    const shortId = 'USR-' + hash.slice(0, 8).toUpperCase();
+    const saved = await db.prepare(`INSERT INTO developer_telemetry
+      (sync_id_hash,short_id,display_name,country_code,section_seconds_json,last_active_at,is_online,platform,app_version,lang,updated_at)
+      SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM sync_revocations WHERE sync_id_hash = ?)
+      ON CONFLICT(sync_id_hash) DO UPDATE SET display_name=excluded.display_name,country_code=excluded.country_code,
+        section_seconds_json=excluded.section_seconds_json,last_active_at=excluded.last_active_at,is_online=excluded.is_online,
+        platform=excluded.platform,app_version=excluded.app_version,lang=excluded.lang,updated_at=excluded.updated_at
+      RETURNING short_id`).bind(hash, shortId, t.displayName, t.countryCode, JSON.stringify(t.sectionSeconds),
+        now, Number(t.isOnline), t.platform, t.appVersion, t.lang, now, hash).first();
+    return saved ? json({ ok: true, shortId }) : gone();
+  }
+  const { envelope, expectedRevision = null } = body;
+  if (!await verifyBackupEnvelope(envelope) ||
+      (expectedRevision !== null && (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0))) {
+    return json({ ok: false, error: 'Invalid vault envelope or revision' }, 400);
+  }
+  // Check revocation and optional compare-and-swap in the same statement as the write.
+  const saved = await db.prepare(`INSERT INTO sync_vaults (sync_id_hash,envelope_json,payload_sha256,updated_at)
+    SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM sync_revocations WHERE sync_id_hash = ?)
+    AND (? IS NULL OR ? = 0 OR EXISTS (SELECT 1 FROM sync_vaults WHERE sync_id_hash = ?))
+    ON CONFLICT(sync_id_hash) DO UPDATE SET revision=revision+1,envelope_json=excluded.envelope_json,
+      payload_sha256=excluded.payload_sha256,updated_at=excluded.updated_at
+    WHERE payload_sha256 <> excluded.payload_sha256 AND (? IS NULL OR revision = ?)
+    RETURNING revision`).bind(hash, JSON.stringify(envelope), envelope.sha256, now, hash,
+      expectedRevision, expectedRevision, hash, expectedRevision, expectedRevision).first();
+  if (saved) return json({ ok: true, revision: saved.revision, sha256: envelope.sha256 });
+  if (await revoked()) return gone();
+  const current = await db.prepare('SELECT revision,payload_sha256 FROM sync_vaults WHERE sync_id_hash = ?').bind(hash).first();
+  if (current?.payload_sha256 === envelope.sha256) {
+    return json({ ok: true, revision: current.revision, sha256: envelope.sha256, duplicate: true });
+  }
+  return json({ ok: false, error: 'Revision conflict', revision: current?.revision ?? 0 }, 409);
+}
+
+async function handleFx(url, env) {
+  const blocked = checkExternalMediaPolicy(env);
+  if (blocked) return blocked;
+  const base = (url.searchParams.get('base') || 'USD').toUpperCase();
+  const symbols = [...new Set((url.searchParams.get('symbols') || 'EGP,EUR,SAR,INR').toUpperCase().split(','))];
+  const unavailable = () => json({ ok: false, available: false, rates: {} });
+  if (symbols.length > 32 || ![base, ...symbols].every(code => /^[A-Z]{3}$/.test(code))) return unavailable();
+  try {
+    const data = await fetchJsonWithTimeout('https://api.frankfurter.dev/v2/rates?base=' + base + '&quotes=' + symbols.join(','));
+    if (!Array.isArray(data)) return unavailable();
+    const map = {};
+    let date = '';
+    for (const row of data) {
+      if (!row || row.base !== base || !symbols.includes(row.quote)) continue;
+      if (!Number.isFinite(row.rate) || row.rate <= 0) return unavailable();
+      map[row.quote] = row.rate;
+      if (!date && typeof row.date === 'string') date = row.date;
+    }
+    if (symbols.some(code => !Number.isFinite(map[code]) || map[code] <= 0)) return unavailable();
+    const rates = Object.fromEntries(symbols.map(code => [code, map[code]]));
+    return json({ ok: true, available: true, base, date, rates }, 200, { 'Cache-Control': 'public, max-age=3600' });
+  } catch { return unavailable(); }
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method === 'OPTIONS') {
@@ -2462,13 +2633,20 @@ export default {
     const { pathname } = url;
 
     try {
+      if (request.method === 'GET' && pathname === '/api/fx') return await handleFx(url, env);
+      if (request.method === 'GET' && pathname === '/api/admin/developer-overview') return await developerOverview(request, env);
+      if ((request.method === 'GET' && pathname === '/api/vault/pull') ||
+          (request.method === 'POST' && ['/api/vault/push', '/api/telemetry/heartbeat'].includes(pathname))) {
+        return await handleVaultRoute(request, url, env);
+      }
       if (request.method === 'GET' && pathname === '/api/health') {
         const policyFlags = resolvePolicyFlags(env);
         const bridge = createBridgeClient({ env });
         return json({
           ok: true,
           service: 'bloomday',
-          version: '6.1',
+          version: '7.0',
+          e2eeVault: true, developerTelemetryScoped: true, fxRates: true,
           db: Boolean(env.DB),
           pushConfigured: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
           telegramConfigured: Boolean(env.TELEGRAM_BOT_TOKEN),

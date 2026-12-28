@@ -3,7 +3,7 @@
 // Immutable versioned cache name (BD-27).
 // Never mutate an existing version's cache, never call skipWaiting() if any critical asset fails,
 // and never delete the last-known-good cache until explicit BLOOM_APP_HEALTHY confirmation.
-const CACHE_VERSION = '6.1.0';
+const CACHE_VERSION = '7.0.0';
 const CACHE_PREFIX = 'bloomday-shell-';
 const CACHE_NAME = `${CACHE_PREFIX}v${CACHE_VERSION}-usda`;
 
@@ -30,9 +30,9 @@ const PRECACHE_URLS = [
   './images/weather/night.webp',
   './data/countries.js',
   './data/cities.js',
-  './data/image-catalog.json',
-  './data/recipes-bilingual.json',
-  './data/usda-index.json',
+  './js/vault-crypto.js',
+  './js/fx-converter.js',
+  './js/travel-planner.js',
   './js/feature-flags.js',
   './js/i18n.js',
   './js/weather.js',
@@ -208,14 +208,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Cache only packaged assets, never user-specific URLs.
+  const root = new URL('./', self.location.href).href;
+  const relative = url.href.slice(root.length);
+  const publicPack = /^data\/(?:image-catalog|recipes-bilingual|usda-index|ingredients-per-100g|menu-drafts|palettes|play-pack|travel-pack)\.json$/.test(relative);
+  const publicImage = /^images\/curated\/[A-Za-z0-9_-]+\.webp$/.test(relative);
+  if (!url.href.startsWith(root) || url.search || req.headers?.has('authorization') ||
+      !(publicPack || publicImage || PRECACHE_URLS.includes('./' + relative))) return;
+
   // Immutable shell assets: serve verified cache first, then network (updating cache only if healthy & basic)
   event.respondWith(
     matchFromAnyBloomCache(req).then((cached) => {
       if (cached) return cached;
-      return fetch(req).then((res) => {
-        if (res && res.ok && res.type === 'basic' && precacheVerified) {
+      return fetch(req).then(async (res) => {
+        if (res && res.ok && res.type === 'basic' && !res.redirected && !/private|no-store/i.test(res.headers.get('cache-control') || '') && (precacheVerified || publicPack || publicImage)) {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          await caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
         }
         return res;
       });

@@ -3,6 +3,10 @@ mobile/node_modules/
 worker/.wrangler/
 /data/
 dist-android/
+dist-windows/
+mobile/ios/App/Pods/
+mobile/ios/App/build/
+mobile/ios/App/DerivedData/
 public/ota/bloomday-web.zip
 *.sqlite*
 *.db*

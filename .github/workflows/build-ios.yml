@@ -1,0 +1,66 @@
+name: BloomDay iOS Simulator
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+jobs:
+  simulator:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Sync Capacitor and install native dependencies
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          npm ci
+          npx cap sync ios
+          rm -rf ios/App/App/public/ota
+          if [[ -f ios/App/Podfile ]]; then
+            (cd ios/App && pod install)
+          fi
+      - name: Build unsigned simulator app and check metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER=$(node -p "require('./package.json').version")
+          DERIVED_DATA_PATH="$RUNNER_TEMP/BloomDayDerivedData"
+          if [[ -d mobile/ios/App/App.xcworkspace && -f mobile/ios/App/Podfile ]]; then
+            project=(-workspace mobile/ios/App/App.xcworkspace)
+          elif [[ -d mobile/ios/App/App.xcodeproj ]]; then
+            project=(-project mobile/ios/App/App.xcodeproj)
+          else
+            echo "No Xcode project found" >&2
+            exit 1
+          fi
+          xcodebuild "${project[@]}" -scheme App -sdk iphonesimulator -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED_DATA_PATH" \
+            CODE_SIGN_ALLOWED=NO build
+          app="$DERIVED_DATA_PATH/Build/Products/Release-iphonesimulator/App.app"
+          [[ "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" == app.bloomday.companion ]]
+          [[ "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" == "$VER" ]]
+          [[ "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" == 700 ]]
+          zip="BloomDay-v${VER}-ios-simulator.zip"
+          ditto -c -k --keepParent "$app" "$zip"
+          shasum -a 256 "$zip" > "$zip.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BloomDay-ios-simulator
+          path: BloomDay-v*-ios-simulator.zip*
+          if-no-files-found: error
+      - name: Attach simulator archive to tag release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/tags/v* ]]; then
+            tag="${GITHUB_REF#refs/tags/}"
+            gh release view "$tag" || gh release create "$tag" --verify-tag --notes "Unsigned iOS Simulator build only. An App Store .ipa requires an Apple Developer certificate and provisioning." || gh release view "$tag"
+            gh release upload "$tag" BloomDay-v*-ios-simulator.zip* --clobber
+          fi

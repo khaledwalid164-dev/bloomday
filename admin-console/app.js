@@ -70,6 +70,10 @@ function makeKpi(label, value) {
 }
 
 function applyLang() {
+  $('tabTelemetry').hidden = session?.role !== 'analytics';
+  $('tabTelemetry').textContent = lang === 'ar' ? 'المستخدمون المتصلون' : 'Online users';
+  $('telemetryTitle').textContent = lang === 'ar' ? 'إحصاءات المطوّر والمستخدمون المتصلون' : 'Developer Telemetry & Online Users';
+  $('refreshTelemetry').textContent = lang === 'ar' ? 'تحديث' : 'Refresh';
   const t = I18N[lang];
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -217,7 +221,41 @@ async function loadAudit() {
   }
 }
 
+async function loadTelemetry() {
+  const owner = session;
+  const ar = lang === 'ar';
+  const summary = $('telemetrySummary'), container = $('telemetryUsers');
+  container.replaceChildren();
+  summary.textContent = ar ? 'جارٍ التحديث…' : 'Refreshing…';
+  const result = await api('/api/admin/developer-overview').catch(() => null);
+  if (owner !== session) return;
+  if (!result?.ok) {
+    summary.textContent = ar ? 'إحصاءات الخادم المحلي غير متاحة.' : 'Local Worker telemetry unavailable.';
+    return;
+  }
+  const { users, onlineNow, totalUsers } = result.data;
+  summary.textContent = ar ? `نشط خلال ٣ دقائق: ${onlineNow} من ${totalUsers}`
+    : `${onlineNow} of ${totalUsers} active in the last 3 minutes`;
+  const table = el('table');
+  const header = table.createTHead().insertRow();
+  for (const label of ar ? ['الحالة','الاسم','المعرّف','الدولة','الوقت لكل قسم'] :
+    ['Status','Name','Short ID','Country','Time per section']) header.append(el('th', { scope: 'col' }, label));
+  const body = table.createTBody();
+  for (const user of users) {
+    const row = body.insertRow();
+    const times = Object.entries(user.sectionSeconds).map(([k, s]) =>
+      `${k} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`).join('  /  ');
+    const status = user.onlineNow ? (ar ? '🟢 متصل' : '🟢 Online') : (ar ? '⚪ غير متصل' : '⚪ Offline');
+    for (const value of [status, user.displayName, user.shortId, user.countryCode, times]) {
+      row.insertCell().textContent = value || '—';
+    }
+  }
+  container.replaceChildren(table);
+}
+$('refreshTelemetry').addEventListener('click', loadTelemetry);
+
 function showTab(tabName) {
+  if (tabName === 'telemetry') loadTelemetry();
   for (const btn of document.querySelectorAll('.tab-btn')) {
     btn.classList.toggle('active', btn.dataset.tab === tabName);
   }
@@ -272,6 +310,8 @@ $('verifyMfaBtn').addEventListener('click', async () => {
 $('logoutBtn').addEventListener('click', async () => {
   await api('/api/admin/auth/logout', { method: 'POST' });
   session = null;
+  $('telemetryUsers').replaceChildren();
+  $('telemetrySummary').textContent = '';
   currentChallenge = null;
   $('mfaStep').hidden = true;
   $('loginPanel').hidden = false;
