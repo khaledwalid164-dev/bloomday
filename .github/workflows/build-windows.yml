@@ -26,7 +26,7 @@ jobs:
           $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $file).Path)
           try {
             $names = $zip.Entries.FullName
-            foreach ($name in 'BloomDay.cmd','BloomDay-Launcher.vbs','bloomday.ico','README-WINDOWS.md','Install-BloomDay-Windows.ps1','Uninstall-BloomDay-Windows.ps1','public/index.html','server/dev-server.mjs','worker/src/index.mjs','worker/migrations/0001_init.sql') {
+            foreach ($name in 'BloomDay.cmd','BloomDay-Launcher.vbs','bloomday.ico','README-WINDOWS.md','Install-BloomDay.bat', 'Uninstall-BloomDay.bat', 'Install-BloomDay-Windows.ps1','Uninstall-BloomDay-Windows.ps1','public/index.html','server/dev-server.mjs','worker/src/index.mjs','worker/migrations/0001_init.sql') {
               if ($names -cnotcontains $name) { throw "Missing $name" }
             }
             if ($names -match '\.(sqlite|db|dpapi|keystore|jks)|ota/bloomday-web\.zip|(^|/)\.\./') { throw 'Unexpected ZIP contents' }

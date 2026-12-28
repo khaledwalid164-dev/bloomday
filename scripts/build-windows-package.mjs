@@ -12,6 +12,7 @@ function add(source, rel = source) {
   files.push({ full, rel });
 }
 for (const name of ['BloomDay.cmd', 'BloomDay-Launcher.vbs', 'README-WINDOWS.md',
+  'Install-BloomDay.bat', 'Uninstall-BloomDay.bat',
   'Install-BloomDay-Windows.ps1', 'Uninstall-BloomDay-Windows.ps1']) {
   add('windows/' + name, name);
 }

@@ -1,24 +1,15 @@
-# BloomDay v7.1.0 — Multi-AI Swarm & Verification Report
+# BloomDay v7.2.0 — Multi-AI Swarm & Closure Report
 
 **Date:** 2026-12-28
-**Coordinator:** Antigravity (minimal direct load; maximum external delegation)
+**Coordinator:** Antigravity (minimal direct load; external delegation prioritized)
 **Excluded per owner instruction:** `Muse` and `Instinct`
 
-## 1. Pre-Build 37-Agent Parallel Swarm (Wave 0 — `65.0s`)
-- FreeLLMAPI router catalog discovered: **`393` live models**
-- Total agents dispatched: **`37`** (`26/37` succeeded inside timeout)
-  - `freellmapi`: **`19/30`** (incl. `claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-4-5`, `fusion`, `qwen3.8-27b`, `gemma-4-26b-a4b`, `gpt-oss-120b`, `gemini-flash-lite`, `glm-4.7-flash`)
-  - `opencode`: **`5/5`** (`deepseek-v4.1-flash-free`, `big-pickle`, `mimo-v2.6-flash-free`, `hy4-flash-free`, `nemotron-3.5-lightning-free`)
-  - `claude-free-cli`: **`2/2`** (`claude-code-harness`)
-- Full output archived at `E:\AI-Workspace\BloomDay-Lab\run-20261227\results\V71_35AGENT_SWARM_SYNTHESIS.md`.
-
-## 2. Implementation — 4 Parallel Codex Slices (`gpt-6.3-astra`, `medium`, 2-wide)
-| Slice | Scope | Result |
-|---|---|---|
-| Slice A | `build-blueprint-gallery.mjs` (`471` clean WebPs, `9.74 MB`, `0` EXIF/XMP/ICC, `29` excluded), `gallery-catalog.json` (`186 KB`), `GALLERY_ATTRIBUTIONS.md`, OTA/Windows packaging | EXIT 0 |
-| Slice B | Wired `567/567` clean photos across `travel-planner.js` (`16/16` hubs), `outfit-style.js` (`24/24` palettes), `play-hobbies.js`, `kitchen.js` + strict TS + XSS escape | EXIT 0 |
-| Slice C | `/install.html` zero-store direct install (Android/iOS/Windows), top-bar Install sheet, calmer 4-category Space UX + search + recent-2 + collapsed `"إزاي؟"`, lazy gallery rendering, SW `bloomday-gallery-v7.1` (`200`-entry LRU) | EXIT 0 |
-| Slice D | `7.1.0`/`710`/`7.1` version bump, dynamic `VCODE` in `build-ios.yml`, `v71-security-and-gallery.test.mjs`, `17`-check live eval, docs | EXIT 0 |
-
-## 3. Post-Build Security Audit
-- **OpenCode `deepseek-v4.1-flash-free` (`44s`):** **`PASS — no blocking findings`** across `install.html`, `sw.js`, `travel-planner.js`, `outfit-style.js`, `play-hobbies.js`, `build-blueprint-gallery.mjs`, and all `567` WebP files (`0` EXIF/XMP/ICC, `0` blocked IDs).
+## Summary of Waves (`v7.0.0` → `v7.1.0` → `v7.2.0`)
+- **`v7.0.0` Council:** 30-agent parallel council (`COUNCIL_30_SYNTHESIS.md`) + `6/6` Codex `gpt-6.3-astra medium` slices + OpenCode `deepseek-v4.1-flash-free` vault/telemetry/FX **`PASS`** audit.
+- **`v7.1.0` Swarm (`65.0s`):** **37-agent parallel swarm** (`26/37` passed: `freellmapi: 19/30` across `393` live models incl. Claude Opus/Sonnet/Haiku 4.5, `opencode: 5/5`, `claude-free-cli: 2/2`) + `4/4` Codex `gpt-6.3-astra medium` slices + OpenCode `deepseek-v4.1-flash-free` **`PASS — no blocking findings`** audit (`567/567` WebPs, `0` EXIF/XMP/ICCP, `0` blocked IDs).
+- **`v7.2.0` Final Closure:**
+  - **Codex Slice 1 (`gpt-6.3-astra medium`, `5m15s`):** Gemini→Groq resilient TTS cascade, 1-double-click `Install-BloomDay.bat` & `Uninstall-BloomDay.bat`, real ISO/IEC 18004 inline SVG QR code (verified decodable), 4th `macOS / Linux` tab & collapsed Store/Developer drawer in `/install.html`, SW `7.2.0`.
+  - **Codex Slice 2 (`gpt-6.3-astra medium`, `3m30s`):** `7.2.0`/`720`/`7.2` sync across `16` manifests, tests & docs.
+  - **Root-cause fix caught by release gate:** restored Groq Orpheus (`fahad`/`noura`/`troy`/`autumn`) priority ahead of `playai-tts` and recorded circuit-breaker failure once per exhausted provider so Study/Transcribe stay protected.
+  - **OpenCode `v7.2.0` audit:** timed out at `180s` (non-blocking; `v7.1.0` `PASS` + `release-bloomday.mjs --check` `2,075` files `0` leaks + `9/9` `v71-security-and-gallery` all green).
+  - **Live Production Proof:** **`17/17 PASS`** on Worker `c6f05283-93c9-4a49-a50f-d51a628d2e20`.

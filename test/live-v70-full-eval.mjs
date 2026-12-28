@@ -46,9 +46,16 @@ const checks = {
     assert.equal(r.status, 200);
     const html = await r.text();
     for (const [id, pattern] of [['android', /Android[\s\S]*APK/i], ['ios', /Safari[\s\S]*Add to Home Screen/i],
-      ['windows', /Windows[\s\S]*portable/i]]) {
-      const section = html.split('id="' + id + '"')[1]?.split('</section>')[0];
+      ['windows', /Windows[\s\S]*portable/i], ['macos', /macOS/i]]) {
+      const section = html.split('id="' + id + '"')[1]?.split(/<\/(?:section|article)>/)[0];
       assert.ok(section && pattern.test(section), 'Missing install instructions for ' + id);
+      if (id === 'windows') assert.match(section, /Install-BloomDay\.bat/);
+    }
+    assert.match(html, /<svg\b[^>]*aria-labelledby="scan"[^>]*>\s*(?:<rect\b[^>]*>\s*)?<path\b[^>]*d="[^"]{500,}"[^>]*>\s*<\/svg>\s*<figcaption id="scan">/i);
+    const base = 'https://github.com/khaledwalid164-dev/bloomday/releases/download/v7.2.0/';
+    const links = [...html.matchAll(/\bhref\s*=\s*["']([^"']+)["']/gi)].map(m => m[1]);
+    for (const asset of ['BloomDay-v7.2.0-installable.apk', 'BloomDay-v7.2.0-windows-portable.zip']) {
+      assert.ok(links.includes(base + asset), 'Missing release link for ' + asset);
     }
   },
   async galleryImage() {
@@ -73,7 +80,7 @@ const checks = {
   },
   async health() {
     const h = await json('/api/health');
-    assert.equal(h.version,'7.1');
+    assert.equal(h.version,'7.2');
     for (const flag of ['ok','e2eeVault','developerTelemetryScoped','fxRates']) assert.equal(h[flag],true,flag);
   },
   feedback: () => request('/api/admin/feedback-summary',undefined,401),
@@ -82,8 +89,8 @@ const checks = {
     const r = await request('/api/ota/manifest');
     published = await r.json();
     assert.match(r.headers.get('cache-control') || '', /(?:^|,)\s*no-store\s*(?:,|$)/i);
-    assert.equal(published.version,'7.1.0');
-    assert.equal(published.minNativeVersionCode,710);
+    assert.equal(published.version,'7.2.0');
+    assert.equal(published.minNativeVersionCode,720);
     assert.match(published.sha256,/^[a-f0-9]{64}$/);
     assert.ok(Number.isSafeInteger(published.sizeBytes) && published.sizeBytes > 0);
     const local = JSON.parse(readFileSync(new URL('../public/ota/manifest.json',import.meta.url),'utf8'));

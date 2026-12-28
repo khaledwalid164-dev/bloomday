@@ -1900,124 +1900,145 @@ export async function synthesizeSpeechCascade({
 
   const safeGender = normalizeCompanionGender(gender);
   const chosenVoice = pickVoiceName(safeGender, voiceName);
-  const safeLang = lang === 'en' ? 'en' : 'ar';
   const policyOpts = { dataClass, audienceAge, flags, strictEligibility, distributionMode, unsafeUnitTestCompat };
   const breaker = getCascadeBreaker({ circuitBreaker });
   let externalAttempts = 0;
-  const maxExt = RETRY_POLICY.maxExternalAttempts;
 
-  // 1. Gemini neural TTS (BD-06 gated, X11 max 1 attempt on error / 0 retries on 401/403)
-  if (env.GEMINI_API_KEY && externalAttempts < maxExt && canUseProviderInCascade('gemini', env, policyOpts).allowed && breaker.canAttempt('gemini', Date.now()).ok) {
-    const model = GEMINI_TTS_MODELS[0];
-    try {
-      externalAttempts++;
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
-      const res = await fetchImpl(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: cleaned }] }],
-          generationConfig: {
-            responseModalities: ['AUDIO'],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName: chosenVoice }
+  // A retry belongs to one model. Authentication errors stop the whole provider.
+  if (env.GEMINI_API_KEY && canUseProviderInCascade('gemini', env, policyOpts).allowed && breaker.canAttempt('gemini', Date.now()).ok) {
+    let lastGeminiRes = null;
+    let sawGeminiThrow = false;
+    let geminiAuthHalted = false;
+    gemini: for (const model of GEMINI_TTS_MODELS) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          externalAttempts++;
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+          const res = await fetchImpl(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: cleaned }] }],
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: { voiceName: chosenVoice }
+                  }
+                }
               }
+            }),
+            signal: AbortSignal.timeout(12_000)
+          });
+          if (!res.ok) {
+            if (attempt === 0 && [429, 500, 502, 503].includes(res.status)) {
+              await new Promise(resolve => setTimeout(resolve, 350));
+              continue;
             }
-          }
-        }),
-        signal: AbortSignal.timeout ? AbortSignal.timeout(RETRY_POLICY.interactiveTimeoutMs) : undefined
-      });
-      if (!res.ok) {
-        handleCascadeHttpFailure(breaker, 'gemini', res, Date.now());
-      } else {
-        breaker.recordSuccess('gemini');
-        const data = await res.json();
-        const parts = Array.isArray(data?.candidates?.[0]?.content?.parts) ? data.candidates[0].content.parts : [];
-        const inline = parts.find(p => p?.inlineData?.data)?.inlineData || parts[0]?.inlineData;
-        if (inline?.data) {
-          let audioBase64 = String(inline.data).trim();
-          let mimeType = String(inline.mimeType || 'audio/wav').trim();
-          if (/(l16|pcm)/i.test(mimeType)) {
-            const rateMatch = mimeType.match(/rate=(\d+)/i);
-            const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
-            const pcmBytes = base64ToBytes(audioBase64);
-            if (pcmBytes.byteLength) {
-              audioBase64 = pcm16ToWavBase64(pcmBytes, sampleRate, 1);
-              mimeType = 'audio/wav';
+            lastGeminiRes = res;
+            if (res.status === 401 || res.status === 403) {
+              handleCascadeHttpFailure(breaker, 'gemini', res, Date.now());
+              geminiAuthHalted = true;
+              break gemini;
+            }
+            break;
+          } else {
+            const data = await res.json();
+            const parts = Array.isArray(data?.candidates?.[0]?.content?.parts) ? data.candidates[0].content.parts : [];
+            const inline = parts.find(p => p?.inlineData?.data)?.inlineData || parts[0]?.inlineData;
+            if (inline?.data) {
+              let audioBase64 = String(inline.data).trim();
+              let mimeType = String(inline.mimeType || 'audio/wav').trim();
+              if (/(l16|pcm)/i.test(mimeType)) {
+                const rateMatch = mimeType.match(/rate=(\d+)/i);
+                const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
+                const pcmBytes = base64ToBytes(audioBase64);
+                if (pcmBytes.byteLength) {
+                  audioBase64 = pcm16ToWavBase64(pcmBytes, sampleRate, 1);
+                  mimeType = 'audio/wav';
+                } else {
+                  break;
+                }
+              }
+              if (!audioBase64) break;
+              breaker.recordSuccess('gemini');
               return {
-                ok: true,
-                audioBase64,
-                mimeType,
-                voiceName: chosenVoice,
-                gender: safeGender,
-                source: `gemini-tts:${model}`,
-                attempts: externalAttempts
+                ok: true, audioBase64, mimeType, voiceName: chosenVoice, gender: safeGender,
+                provider: 'gemini', model, source: `gemini-tts:${model}`, attempts: externalAttempts
               };
             }
-          } else {
-            return {
-              ok: true,
-              audioBase64,
-              mimeType,
-              voiceName: chosenVoice,
-              gender: safeGender,
-              source: `gemini-tts:${model}`,
-              attempts: externalAttempts
-            };
           }
+        } catch {
+          sawGeminiThrow = true;
         }
+        break;
       }
-    } catch {
+    }
+    if (!geminiAuthHalted && lastGeminiRes) {
+      handleCascadeHttpFailure(breaker, 'gemini', lastGeminiRes, Date.now());
+    } else if (!geminiAuthHalted && sawGeminiThrow) {
       breaker.recordFailure('gemini', Date.now());
     }
   }
 
-  // 2. Groq Orpheus TTS fallback
-  if (env.GROQ_API_KEY && externalAttempts < maxExt && canUseProviderInCascade('groq', env, policyOpts).allowed && breaker.canAttempt('groq', Date.now()).ok) {
-    try {
-      externalAttempts++;
-      const model = safeLang === 'en' ? 'canopylabs/orpheus-v1-english' : 'canopylabs/orpheus-arabic-saudi';
-      const groqVoice = safeLang === 'en'
-        ? (safeGender === 'male' ? 'troy' : 'autumn')
-        : (safeGender === 'male' ? 'fahad' : 'noura');
-      const res = await fetchImpl('https://api.groq.com/openai/v1/audio/speech', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${env.GROQ_API_KEY}`
-        },
-        body: JSON.stringify({
-          model,
-          input: cleaned.slice(0, 800),
-          voice: groqVoice,
-          response_format: 'wav'
-        }),
-        signal: AbortSignal.timeout ? AbortSignal.timeout(RETRY_POLICY.interactiveTimeoutMs) : undefined
-      });
-      if (!res.ok) {
-        handleCascadeHttpFailure(breaker, 'groq', res, Date.now());
-      } else {
-        breaker.recordSuccess('groq');
-        const bytes = new Uint8Array(await res.arrayBuffer());
-        if (bytes.byteLength > 0) {
-          return {
-            ok: true,
-            audioBase64: bytesToBase64(bytes),
-            mimeType: 'audio/wav',
-            voiceName: chosenVoice,
-            gender: safeGender,
-            source: 'groq-orpheus',
-            attempts: externalAttempts
-          };
+  if (env.GROQ_API_KEY && canUseProviderInCascade('groq', env, policyOpts).allowed && breaker.canAttempt('groq', Date.now()).ok) {
+    const male = safeGender === 'male';
+    const voices = lang === 'ar'
+      ? [
+          ['canopylabs/orpheus-arabic-saudi', male ? 'fahad' : 'noura'],
+          ['playai-tts-arabic', male ? 'Ahmad-PlayAI' : 'Amira-PlayAI']
+        ]
+      : [
+          ['canopylabs/orpheus-v1-english', male ? 'troy' : 'autumn'],
+          ['playai-tts', male ? 'Fritz-PlayAI' : 'Celeste-PlayAI']
+        ];
+    let lastGroqRes = null;
+    let sawGroqThrow = false;
+    let groqAuthHalted = false;
+    for (const [model, voice] of voices) {
+      try {
+        externalAttempts++;
+        const res = await fetchImpl('https://api.groq.com/openai/v1/audio/speech', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.GROQ_API_KEY}` },
+          body: JSON.stringify({ model, voice, input: cleaned, response_format: 'wav' }),
+          signal: AbortSignal.timeout(12_000)
+        });
+        if (!res.ok) {
+          lastGroqRes = res;
+          if (res.status === 401 || res.status === 403) {
+            handleCascadeHttpFailure(breaker, 'groq', res, Date.now());
+            groqAuthHalted = true;
+            break;
+          }
+          continue;
         }
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        const hasRiff = bytes.length >= 4 && String.fromCharCode(...bytes.subarray(0, 4)) === 'RIFF';
+        const hasWave = bytes.length < 12 || String.fromCharCode(...bytes.subarray(8, 12)) === 'WAVE';
+        if (!hasRiff || !hasWave) {
+          sawGroqThrow = true;
+          continue;
+        }
+        breaker.recordSuccess('groq');
+        return {
+          ok: true, audioBase64: bytesToBase64(bytes), mimeType: 'audio/wav',
+          provider: 'groq', model, voice, voiceName: voice, gender: safeGender,
+          source: model.startsWith('canopylabs/') ? 'groq-orpheus' : 'groq-playai',
+          attempts: externalAttempts
+        };
+      } catch {
+        sawGroqThrow = true;
       }
-    } catch {
+    }
+    if (!groqAuthHalted && lastGroqRes) {
+      handleCascadeHttpFailure(breaker, 'groq', lastGroqRes, Date.now());
+    } else if (!groqAuthHalted && sawGroqThrow) {
       breaker.recordFailure('groq', Date.now());
     }
   }
 
-  return { ok: false, error: 'TTS providers unavailable', attempts: externalAttempts };
+  return { ok: false, error: 'TTS providers unavailable', fallback: true, useBrowserSpeech: true, attempts: externalAttempts };
 }
 
 /**

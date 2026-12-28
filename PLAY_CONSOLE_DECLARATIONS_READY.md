@@ -1,8 +1,10 @@
-# BloomDay v7.1.0 · Google Play Console
+# BloomDay v7.2.0 · Google Play Console
 
-[Install without a store](https://bloomday-api.khaledwalid164.workers.dev/install) offers the Android APK or web app, Safari’s **Add to Home Screen** on iOS, and the Windows portable ZIP or web app. Google Play and App Store distribution are optional. The final v7.1.0 OTA SHA-256 and byte count are pending the release build.
+[Install without a store](https://bloomday-api.khaledwalid164.workers.dev/install) includes an inline QR code for opening the page on a phone. Choose the Android APK or web app, use **Add to Home Screen** in Safari on iOS, or follow the macOS web app instructions. On Windows, extract the portable ZIP and run `Install-BloomDay.bat` for one-click installation. Google Play and App Store distribution are optional. The final v7.2.0 OTA SHA-256 and byte count are pending the release build.
 
-Package `app.bloomday.companion` · versionCode `710` · Developer Khaled Walid
+For eligible cloud text-to-speech (TTS) requests, BloomDay can fall back from Gemini to Groq if Gemini is unavailable. Provider eligibility and privacy checks still apply.
+
+Package `app.bloomday.companion` · versionCode `720` · Developer Khaled Walid
 
 Use these answers for the mixed-audience build described below. Before submission, compare the signed AAB and its live network traffic with the form, including third-party SDKs, provider retention and reporting. Hold submission if they differ.
 
@@ -85,9 +87,9 @@ Optional cycle tracking stays on your device. BloomDay is not a medical device a
 
 Browse the optional Faith Reader manually. Automatic matching of Quran or Hadith passages to emotions remains disabled pending scholarly and clinical approval.
 
-**What's new in 7.1.0**
+**What's new in 7.2.0**
 
-Browse credited photos in travel plans, outfit palettes and short activities. Find installation instructions in Arabic and English.
+Scan the QR code to open installation instructions on your phone. If Gemini is unavailable, eligible read-aloud requests can switch to Groq.
 
 ## النص العربي للمتجر
 
@@ -109,9 +111,9 @@ Browse credited photos in travel plans, outfit palettes and short activities. Fi
 
 يمكنك تصفّح القرآن والحديث يدويًا. تظل المطابقة التلقائية للآيات والأحاديث مع المشاعر معطّلة إلى حين موافقة المختصين الشرعيين والسريريين.
 
-**الجديد في الإصدار 7.1.0**
+**الجديد في الإصدار 7.2.0**
 
-تصفّحي الصور مع ذكر مصادرها في خطط السفر ولوحات الألوان والأنشطة القصيرة. تتوفّر إرشادات التثبيت بالعربية والإنجليزية.
+امسحي رمز QR لفتح تعليمات التثبيت على هاتفك. عند تعذّر القراءة الصوتية عبر Gemini، يمكن تحويل الطلبات المؤهلة إلى Groq.
 
 ---
 

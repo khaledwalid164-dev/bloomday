@@ -3,7 +3,7 @@
 // Immutable versioned cache name (BD-27).
 // Never mutate an existing version's cache, never call skipWaiting() if any critical asset fails,
 // and never delete the last-known-good cache until explicit BLOOM_APP_HEALTHY confirmation.
-const CACHE_VERSION = '7.1.0';
+const CACHE_VERSION = '7.2.0';
 const CACHE_PREFIX = 'bloomday-shell-';
 const CACHE_NAME = `${CACHE_PREFIX}v${CACHE_VERSION}-usda`;
 
@@ -174,7 +174,7 @@ self.addEventListener('message', (event) => {
 // Serialize writes so concurrent image requests cannot race the FIFO limit.
 let galleryWrites = Promise.resolve();
 async function galleryResponse(req) {
-  const cache = await caches.open('bloomday-gallery-v7.1').catch(() => null);
+  const cache = await caches.open('bloomday-gallery-v7.2').catch(() => null);
   const hit = await cache?.match(req).catch(() => null);
   if (hit) return hit;
   const res = await fetch(req);
