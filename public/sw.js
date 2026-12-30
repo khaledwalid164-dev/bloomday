@@ -57,6 +57,11 @@ const PRECACHE_URLS = [
   './js/kitchen.js',
   './js/spending-ledger.js',
   './js/outfit-style.js',
+  './js/roadmap-core.js',
+  './js/roadmap-plan.js',
+  './js/roadmap-vault-vision.js',
+  './js/roadmap-review-study.js',
+  './js/roadmap-lifestyle.js',
   './js/roadmap-modules.js',
   './js/play-hobbies.js',
   './js/media-1100.js',
@@ -76,6 +81,12 @@ const PRECACHE_URLS = [
   './js/ui-space-play.js',
   './js/ui-space-style-play.js',
   './data/habits-catalog.json',
+  './js/ui-ai-companion.js',
+  './js/ui-study-studio.js',
+  './js/ui-studio-and-sheets.js',
+  './js/ui-habits-and-modals.js',
+  './js/ui-roadmap-bindings.js',
+  './js/ui-settings-privacy.js',
   './js/app.js'
 ];
 
