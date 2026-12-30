@@ -20,14 +20,16 @@ function escapeAttr(value) {
 export function flagUrl(iso2, size = 40) {
   const code = String(iso2 || '').trim().toLowerCase();
   if (!/^[a-z]{2}$/.test(code)) return '';
-  const w = Number.isFinite(Number(size)) && Number(size) > 0 ? Math.floor(Number(size)) : 40;
+  const rawW = Number.isFinite(Number(size)) && Number(size) > 0 ? Math.floor(Number(size)) : 40;
+  const w = rawW <= 20 ? 20 : rawW <= 40 ? 40 : 80;
   return `https://flagcdn.com/w${w}/${code}.png`;
 }
 
 export function flagImgHTML(iso2, alt = '', size = 40) {
   const code = String(iso2 || '').trim().toLowerCase();
   if (!/^[a-z]{2}$/.test(code)) return '';
-  const w = Number.isFinite(Number(size)) && Number(size) > 0 ? Math.floor(Number(size)) : 40;
+  const rawW = Number.isFinite(Number(size)) && Number(size) > 0 ? Math.floor(Number(size)) : 40;
+  const w = rawW <= 20 ? 20 : rawW <= 40 ? 40 : 80;
   const safeAlt = escapeAttr(alt);
   return `<img class="flag-img" src="https://flagcdn.com/w${w}/${code}.png" srcset="https://flagcdn.com/w${w * 2}/${code}.png 2x" width="22" height="15" alt="${safeAlt}" loading="lazy" decoding="async" onerror="this.style.display='none'">`;
 }

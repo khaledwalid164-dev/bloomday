@@ -3,18 +3,14 @@ import {
   loadMenuDrafts, searchUsdaFoods, filterRecipes, scaleRecipe, buildShoppingList,
   refineKitchenSession, resetKitchenPreferences, maskCalories, createKitchenSession, createMealLogEntry,
 } from './kitchen.js';
-import {
-  loadUnifiedMediaCatalog, resolveAnyPhotoAsset, getSectionPhotos, renderPhotoCardHtml,
-} from './media-1100.js';
-
+import { renderArabicUsdaTab, renderDietBuilderTab } from './ui-kitchen-nutrition.js';
 /** @typedef {'ar'|'en'} Lang
  * @typedef {Record<Lang,string>} Label
  * @typedef {{mode:string,url:string,verified:boolean,diffNoteAr?:string,diffNoteEn?:string}} Video
- * @typedef {{recipeId:string,title:Label,country:string,minutesEstimated:number,servings:number,
+ * @typedef {{recipeId:string,title:Label,mealCategory:string,minutesEstimated:number,servings:number,
  * ingredients:{name:Label,grams:number}[],steps:Record<Lang,string[]>,allergenTags:string[],
- * imageId?:string,mediaPhotoId?:string,mediaImagePath?:string,curatedImagePath?:string,
- * imageMatchLabel:Label,imageMatchNote?:Label,imageMatchType:string,videoAr:Video,videoEn:Video}} Recipe
- * @typedef {Awaited<ReturnType<typeof loadUnifiedMediaCatalog>>} Catalog
+ * curatedImagePath?:string,curatedImageAvailable?:boolean,imageMatchType:string,imageMatchMismatch:boolean,
+ * imageAttribution?:{credit:string,license:string,licenseUrl:string,sourceUrl:string},videoAr:Video,videoEn:Video}} Recipe
  * @typedef {{showCalories?:boolean,allergensExclude?:string[],portions?:Record<string,number>,
  * shopping?:string[],mealLog?:ReturnType<typeof createMealLogEntry>[],activeSubTab?:string,
  * query?:string,category?:string}} Preferences
@@ -35,14 +31,23 @@ async function recipes() {
   return (await readData('recipes-bilingual')).recipes;
 }
 
-/** @param {Recipe} r @param {Catalog} catalog @param {Lang} lang */
-function photo(r, catalog, lang) {
-  const media = resolveAnyPhotoAsset(r.mediaPhotoId || r.mediaImagePath?.split('/').pop()?.split('.')[0], catalog);
-  const asset = media || resolveAnyPhotoAsset(r.imageId || r.curatedImagePath?.split('/').pop()?.split('.')[0], catalog);
-  const badge = !asset ? '' : !media && r.mediaImagePath
-    ? (lang === 'ar' ? 'صورة توضيحية' : 'Reference photo')
-    : r.imageMatchLabel?.[lang] || r.imageMatchType;
-  return { asset, badge };
+const meals = {
+  breakfast: { ar:'فطار', en:'Breakfast' },
+  lunch: { ar:'غداء', en:'Lunch' },
+  dinner: { ar:'عشاء', en:'Dinner' },
+  mains: { ar:'غداء وعشاء', en:'Lunch & dinner' },
+  salads_soups: { ar:'سلطات وشوربات', en:'Salads & soups' },
+  snacks_sweets: { ar:'تحلية وسناكس', en:'Sweets & snacks' },
+  drinks: { ar:'مشروبات', en:'Drinks' },
+};
+
+/** @param {Recipe} r @param {Lang} lang */
+function photo(r, lang) {
+  const src = r.curatedImagePath;
+  const exact = r.curatedImageAvailable && r.imageMatchType === 'exact_dish' && !r.imageMatchMismatch
+    && /^R\d{2,3}$/.test(r.recipeId) && src === 'images/dishes/' + r.recipeId + '.webp';
+  return { photoSrc:exact ? src : '', photoAlt:r.title[lang],
+    badge:meals[/** @type {keyof typeof meals} */ (r.mealCategory)]?.[lang] || '' };
 }
 
 /** @param {Recipe[]} list @param {string[]} allergensExclude @param {number|null} [maxMinutes] @returns {Recipe[]} */
@@ -53,45 +58,51 @@ function allowed(list, allergensExclude, maxMinutes = null) {
 /** @param {string} lang @param {State} state */
 export async function pickSpotlightRecipeCard(lang, state) {
   const locale = lang === 'ar' ? 'ar' : 'en';
-  const [list, catalog] = await Promise.all([recipes(), loadUnifiedMediaCatalog()]);
-  const choices = allowed(list, state.kitchenState?.allergensExclude || []).filter(r => !r.imageMatchNote && photo(r,catalog,locale).asset);
+  const choices = allowed(await recipes(), state.kitchenState?.allergensExclude || [])
+    .filter(r => photo(r,locale).photoSrc);
   if (!choices.length) return null;
   const now = new Date();
   const day = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000;
   const r = choices[day % choices.length];
-  const { asset, badge } = photo(r, catalog, locale);
-  return { id:r.recipeId, title:r.title[locale], minutes:r.minutesEstimated,
-    photoSrc:asset?.src || '', photoAlt:(locale === 'ar' ? asset?.altAr : asset?.altEn) || r.title[locale], badge };
+  return { id:r.recipeId, title:r.title[locale], minutes:r.minutesEstimated, ...photo(r,locale) };
 }
 
 /** @param {Video} v */
 function youtube(v) {
-  if (!/^https:\/\//.test(v?.url)) return '';
-  try {
-    const u = new URL(v.url);
-    if (!['www.youtube.com','youtube.com','m.youtube.com'].includes(u.host) || u.username || u.password) return '';
-    if (v.mode === 'oembed_verified' && v.verified && u.pathname === '/watch' && /^[\w-]{11}$/.test(u.searchParams.get('v') || '')) return u.href;
-    if (v.mode === 'verified_search' && u.pathname === '/results' && u.searchParams.get('search_query')) return u.href;
-  } catch { return ''; }
-  return '';
+  return v?.mode === 'oembed_verified' && v.verified === true &&
+    /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(v.url) ? v.url : '';
 }
 
 const styles = `<style>
-.bd-kitchen{display:grid;gap:16px;color:var(--ink);line-height:1.55;overflow-wrap:anywhere}
+.bd-kitchen{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;color:var(--ink);line-height:1.55;overflow-wrap:anywhere}
 .bd-kitchen .k-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .bd-kitchen .k-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,305px),1fr));gap:16px;align-items:start}
 .bd-kitchen [data-results]{display:grid;gap:14px}
 .bd-kitchen :is(article,.k-box){min-width:0;background:var(--surface-2);border:1px solid var(--line);border-radius:22px;padding:16px;display:grid;gap:12px;box-shadow:var(--shadow-sm)}
 .bd-kitchen :is(h3,h4,p,figure,ul){margin:0}
 .bd-kitchen :is(button,a,summary,label){cursor:pointer}
-.bd-kitchen :is(button,a.k-link,input){border:1px solid var(--line);border-radius:16px;background:var(--surface-2);color:inherit;font:inherit;padding:8px 13px;min-height:42px}
+.bd-kitchen :is(button,a.k-link,input){border:1px solid var(--line);border-radius:16px;background:var(--surface-2);color:inherit;font:inherit;padding:8px 13px;min-height:44px;min-width:44px}
 .bd-kitchen input[type=checkbox]{min-height:0;width:18px;height:18px;accent-color:var(--primary-strong);vertical-align:middle}
 .bd-kitchen input[type=search]{width:100%;min-width:0;padding:13px}
 .bd-kitchen input[type=number]{width:7em}
-.bd-kitchen :is([aria-pressed=true],.k-main){background:var(--ink);color:var(--surface-2)}
+.bd-kitchen :is([aria-pressed=true],.k-main){background:var(--primary-strong);color:var(--surface-2)}
 .bd-kitchen button:disabled{opacity:.48;cursor:default}
 .bd-kitchen figure img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:15px}
-.bd-kitchen figcaption{font-size:.76em;color:var(--muted);margin-top:5px;max-height:4em;overflow:auto}
+.bd-kitchen figcaption{font-size:.76em;color:var(--muted);margin-top:5px;line-height:1.4}
+.bd-kitchen figcaption a{color:inherit;text-underline-offset:2px}
+.bd-kitchen .k-tab{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px;border-radius:20px;background:var(--blush);gap:4px}
+.bd-kitchen .k-tab button{font-size:.9em;font-weight:600;line-height:1.35;padding:8px 4px;text-wrap:balance}
+.bd-kitchen .k-category button{font-size:.9em;border-radius:24px;padding:6px 12px}
+.bd-kitchen .k-link{display:flex;align-items:center;justify-content:center;flex:1 1 7em;text-decoration:none}
+.bd-kitchen a.k-link{color:var(--primary-strong);background:var(--cream);border-color:var(--primary);font-weight:600}
+.bd-kitchen .k-meta{justify-content:space-between;font-size:.9em;color:var(--primary-strong)}
+.bd-kitchen :is(button,a.k-link):hover{border-color:var(--primary-strong)}
+@media(max-width:480px){
+  .bd-kitchen .k-tab{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bd-kitchen :is(article,.k-box){padding:12px;gap:10px}
+  .bd-kitchen .k-category{gap:6px}
+  .bd-kitchen .k-category button,.bd-kitchen a.k-link{padding-inline:9px}
+}
 .bd-kitchen .k-tag,.bd-kitchen mark{background:var(--blush);color:var(--ink);border-radius:10px;padding:3px 8px}
 .bd-kitchen .k-guide{grid-column:1/-1;background:var(--cream)}
 .bd-kitchen .k-step{font-size:1.32em;font-weight:600}
@@ -120,23 +131,21 @@ export async function renderKitchenStudio(container, ctx) {
   ks.allergensExclude ??= [];
   ks.showCalories = ks.showCalories === true;
   ks.query ??= '';
-  ks.category ??= 'all';
-  const tabs = [['recipes',t('وصفات (60)','Recipes (60)')],['plans',t('خطط أسبوعية (3)','Weekly Plans (3)')],
-    ['usda',t('حاسبة USDA (7,793)','USDA Lookup (7,793)')],['gallery',t('معرض المطبخ','Kitchen Gallery')]];
-  const categories = [['all',t('الكل','All')],['quick',t('سريع','Quick')+' · 15′'],['EG',t('مصري','EG')],
-    ['DZ',t('جزائري','DZ')],['IN',t('هندي','IN')],['BD',t('بنغلاديشي','BD')],['GL',t('عالمي','GL')],
-    ['veg',t('نباتي','Veg')],['drinks',t('مشروبات','Drinks')]];
+  const tabs = [['recipes',t('وصفات (170)','Recipes (170)')],['plans',t('خطط أسبوعية','Weekly Plans')],
+    ['diet',t('نظامي الغذائي','My Diet Plan')],['usda',t('حاسبة السعرات','Calorie Lookup')]];
+  const categories = [['all',t('الكل','All')],['breakfast',meals.breakfast[lang]],['lunch',meals.lunch[lang]],
+    ['dinner',meals.dinner[lang]],['quick',t('سريع (15 د)','Quick (15 min)')],['salads_soups',meals.salads_soups[lang]],
+    ['snacks_sweets',t('تحلية وحلويات','Desserts & Snacks')],['drinks',meals.drinks[lang]],['veg',t('نباتي','Vegetarian')]];
+  if (!categories.some(([key]) => key === ks.category)) ks.category = 'all';
   const allergens = [['milk','حليب'],['egg','بيض'],['wheat','قمح'],['sesame','سمسم'],['fish','سمك'],
     ['peanuts','فول سوداني'],['tree_nuts','مكسرات'],['almonds','لوز'],['oats','شوفان'],['gluten_cross_contact','تلامس مع الغلوتين']];
   let picked = ctx.initialRecipeId || '';
   if (picked || !tabs.some(([key]) => key === ks.activeSubTab)) ks.activeSubTab = 'recipes';
   if (picked) { ks.query = ''; ks.category = 'all'; }
-  let limit = 12, plan = 0, section = '01', grams = 100, food = '', offset = 0;
+  let limit = 12, plan = 0, grams = 100, food = '', offset = 0;
   let shoppingOpen = false, allergiesOpen = false;
   /** @type {Recipe[]} */
   let list = [];
-  /** @type {Catalog} */
-  let catalog = {};
   /** @type {Array<Record<string,string> & {days:Record<string,string>[]}>} */
   let menus = [];
   /** @type {Parameters<typeof searchUsdaFoods>[0]} */
@@ -149,7 +158,7 @@ export async function renderKitchenStudio(container, ctx) {
   /** @param {string} action @param {string} label @param {string} [value] @param {string} [attrs] */
   const button = (action,label,value='',attrs='') => `<button type="button" data-k="${action}" value="${esc(value)}" ${attrs}>${esc(label)}</button>`;
   /** @param {string} action @param {string[][]} options @param {string|undefined} selected */
-  const chips = (action,options,selected) => `<div class="k-row">${options.map(([key,label]) =>
+  const chips = (action,options,selected) => `<div class="k-row k-${action}">${options.map(([key,label]) =>
     button(action,label,key,`aria-pressed="${selected === key}"`)).join('')}</div>`;
   /** @param {Recipe} r */
   function servings(r) {
@@ -176,24 +185,33 @@ export async function renderKitchenStudio(container, ctx) {
   function card(r) {
     const id = r.recipeId, n = servings(r);
     const scaled = scaleRecipe(r,n,{showCalories:ks.showCalories});
-    const {asset,badge} = photo(r,catalog,lang);
+    const {photoSrc,photoAlt,badge} = photo(r,lang);
     const videos = [r.videoAr,r.videoEn].map((v,i) => {
       const url = youtube(v);
-      const label = v?.mode === 'verified_search' ? t('بحث وصفات YouTube','YouTube recipe search') : t('فيديو موثّق','Verified video');
-      return url ? `<a class="k-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${i?'EN':'عربي'} · ${label} ↗</a>` : '';
+      const dur = v?.durationLabel ? ` (${esc(v.durationLabel)})` : '';
+      return url ? `<a class="k-link" dir="${i?'ltr':'rtl'}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${i?'▶ EN':'▶ عربي'}${dur}</a>` : '';
     }).join('');
-    const note = t(r.videoAr?.diffNoteAr || '',r.videoEn?.diffNoteEn || '');
+    const verified = [r.videoAr,r.videoEn].filter(youtube);
+    const notes = [...new Set(verified.map(v => lang==='ar'?v.diffNoteAr:v.diffNoteEn).filter(Boolean))];
+    const note = notes.join(' ');
+    const stepsHtml = Array.isArray(r.steps?.[lang]) && r.steps[lang].length
+      ? `<details class="k-steps"${picked===id?' open':''}><summary>${t('طريقة التحضير السريعة','Preparation steps')} (${r.steps[lang].length})</summary><ol class="k-steps-list">${r.steps[lang].map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>` : '';
+    const perIngBtn = `<details class="k-kcal-breakdown"><summary>📊 ${t('السعرات لكل مكوّن (عربي وإنجليزي)','Calories per ingredient')}</summary><div style="margin-top:6px;display:grid;gap:4px">
+      ${scaled.ingredients.map((/** @type {any} */ i) => `<div class="k-line"><span class="tiny">${esc(i.name[lang])} · <small class="muted">${Number(i.grams)} ${t('جم','g')}</small></span><mark class="tiny" dir="ltr">${i.kcal != null ? Math.round(Number(i.kcal) * (n / Math.max(1, r.servings))) + ' kcal' : '—'}</mark></div>`).join('')}
+      ${r.perServing?.kcal != null ? `<div class="tiny" style="font-weight:700;color:var(--primary-strong);margin-top:4px">${t('إجمالي الحصة الواحدة تقريبًا:','Approx. per serving:')} ${Math.round(Number(r.perServing.kcal))} ${t('سعرة حرارية','kcal')}</div>` : ''}
+    </div></details>`;
     return `<article tabindex="-1" data-recipe="${esc(id)}" class="${picked===id?'k-picked':''}">
-      ${renderPhotoCardHtml(asset,{lang})}
-      <div class="k-row"><span class="k-tag">${esc(r.country)}</span><b>${Number(r.minutesEstimated)} ${t('د','min')}</b><small>${esc(badge)}</small></div>
-      ${r.imageMatchNote?`<small>${esc(r.imageMatchNote[lang])}</small>`:''}
+      ${photoSrc?`<figure><img src="${esc(photoSrc)}" alt="${esc(photoAlt)}" width="800" height="500" loading="lazy" decoding="async"></figure>`:''}
+      ${perIngBtn}
+      <div class="k-row k-meta"><span class="k-tag">${esc(badge)}</span><b>${Number(r.minutesEstimated)} ${t('د','min')}</b></div>
       <h3>${esc(r.title[lang])}</h3>
       <div class="k-row">${button('minus','−',id,`aria-label="${t('تقليل الحصص','Fewer servings')}" ${n===1?'disabled':''}`)}
         <b>${n} ${t('حصص','servings')}</b>${button('plus','+',id,`aria-label="${t('زيادة الحصص','More servings')}" ${n===50?'disabled':''}`)}
         <small dir="ltr">${Math.round(scaled.ingredients.reduce((/** @type {number} */ sum,/** @type {{grams:number}} */ i) => sum+i.grams,0)*10)/10} g</small></div>
       <details data-weights="${esc(id)}"><summary>${t('المقادير بالجرام','Ingredient weights')}</summary>${weights(scaled.ingredients)}</details>
+      ${stepsHtml}
       ${ks.showCalories?`<small>USDA · ${t('الإجمالي','Total')} · ${nutrition(scaled.total)}</small>`:''}
-      <div class="k-row">${videos}</div>
+      ${videos?`<div class="k-row">${videos}</div>`:''}
       ${videos && note?`<details><summary>${t('ما الفرق عن الفيديو؟','How the video may differ')}</summary>${esc(note)}</details>`:''}
       ${button('cook',t('اطبخيها خطوة بخطوة','Cook step-by-step'),id,'class="k-main"')}
       <div class="k-row">${button('log',t('أكلتها','Log meal'),id)}
@@ -247,8 +265,7 @@ export async function renderKitchenStudio(container, ctx) {
       .split(/[^\p{L}]+/u).filter(Boolean);
     const matches = allowed(list,refined.session.allergensExclude,max).filter(r => {
       if (ks.category==='veg' && (r.allergenTags.includes('fish') || r.ingredients.some(i => /beef|chicken|lamb|meat|tilapia/i.test(i.name.en)))) return false;
-      if (ks.category==='drinks' && !/smoothie|lassi|chai|mint tea|banana cinnamon milk/i.test(r.title.en)) return false;
-      if (!['all','quick','veg','drinks',r.country].includes(ks.category || 'all')) return false;
+      if (!['all','quick','veg',r.mealCategory].includes(ks.category || 'all')) return false;
       const hay = [r.title.en,r.title.ar,...r.ingredients.flatMap(i => [i.name.en,i.name.ar])].join(' ').toLowerCase();
       return terms.every(word => hay.includes(word));
     });
@@ -281,12 +298,13 @@ export async function renderKitchenStudio(container, ctx) {
     const meals = [['breakfast',t('فطور','Breakfast')],['lunch',t('غداء','Lunch')],['dinner',t('عشاء','Dinner')],['optional',t('وجبة خفيفة اختيارية','Optional snack')]];
     return `<p>${t('أفكار وجبات مرنة غير علاجية','Flexible meal ideas for non-therapeutic use')}</p>
       ${chips('plan',menus.map((m,i) => [String(i),m['name_'+lang]]),String(plan))}
+      ${menus[plan]['aim_'+lang]?`<p class="tiny muted">${esc(menus[plan]['aim_'+lang])}</p>`:''}
       <div class="k-grid">${menus[plan].days.map(day => `<article><h3>${t('اليوم','Day')} ${Number(day.day)}</h3>
         ${meals.map(([key,label]) => {
           const id = day[key+'RecipeId'];
           return id?`<div class="k-line"><div><small>${label}</small><br>${safe.has(id)?esc(day[key+'_'+lang]):t('مستبعدة','Excluded')}</div>
           ${safe.has(id)?button('open',t('افتحي الوصفة','Open recipe'),id):''}</div>`:'';
-        }).join('')}</article>`).join('')}</div>`;
+        }).join('')}${day['rationale_'+lang]?`<p class="tiny muted" style="margin-top:4px">💡 ${esc(day['rationale_'+lang])}</p>`:''}</article>`).join('')}</div>`;
   }
 
   function foods() {
@@ -302,21 +320,23 @@ export async function renderKitchenStudio(container, ctx) {
       <label>${t('وزن الحصة','Serving weight')} <input data-grams type="number" min="1" max="10000" value="${grams}"> g</label>
       <small>USDA SR Legacy · ${t('القيم الأساسية لكل','Source values per')} 100 g</small></div><div data-results>${foods()}</div>`;
   }
-  function gallery() {
-    const photos = getSectionPhotos(section,catalog,limit+1);
-    return chips('section',[['01',t('المطبخ والوصفات','Kitchen & recipes')],['02',t('التغذية والمكونات','Nutrition & ingredients')],
-      ['03',t('الماء والمشروبات','Water & drinks')]],section) +
-      `<div class="k-grid">${photos.slice(0,limit).map(a => renderPhotoCardHtml(a,{lang})).join('')}</div>` +
-      (photos.length>limit?button('more',t('عرض المزيد','Show more')):'');
-  }
-
   /** @param {string} [focus] @param {string} [value] */
   function draw(focus='',value='') {
     const expanded = Array.from(root.querySelectorAll('details[open][data-weights]'),el => el.getAttribute('data-weights'));
     const tab = ks.activeSubTab;
-    const body = tab==='gallery'?gallery():tab==='plans'?weekly():tab==='usda'?lookup():recipeView();
+    const isCustomTab = tab === 'usda' || tab === 'diet';
+    const body = tab==='plans'?weekly():isCustomTab?'<div id="kCustomHost"></div>':recipeView();
     root.innerHTML = styles + chips('tab',tabs,tab) +
-      `<label><input data-cal type="checkbox" role="switch" ${ks.showCalories?'checked':''}> ${t('إظهار السعرات الحرارية','Show calories')}</label>` + body;
+      (tab==='recipes' ? `<label><input data-cal type="checkbox" role="switch" ${ks.showCalories?'checked':''}> ${t('إظهار السعرات الحرارية','Show calories')}</label>` : '') + body;
+    if (tab==='usda') {
+      const host = /** @type {HTMLElement} */ (root.querySelector('#kCustomHost'));
+      void renderArabicUsdaTab(host, { lang, esc, index, state, saveNow: () => saveNow(), toast });
+    } else if (tab==='diet') {
+      const host = /** @type {HTMLElement} */ (root.querySelector('#kCustomHost'));
+      renderDietBuilderTab(host, { lang, esc, recipes: list, state, saveNow: () => saveNow(), toast, onOpenRecipe: id => {
+        picked = id; ks.activeSubTab = 'recipes'; ks.category = 'all'; ks.query = ''; limit = 12; draw('picked', id);
+      } });
+    }
     for (const el of root.querySelectorAll('details[data-weights]')) {
       if (expanded.includes(el.getAttribute('data-weights'))) el.setAttribute('open','');
     }
@@ -332,9 +352,10 @@ export async function renderKitchenStudio(container, ctx) {
     try {
       if (tab==='plans' && !menus.length) menus = await loadMenuDrafts();
       if (tab==='usda' && !index) index = await readData('usda-index');
-      if (tab==='gallery' && !catalog.media) catalog = await loadUnifiedMediaCatalog();
-      if (tab==='gallery' && !catalog.media) throw Error('media');
-      if (container.contains(root) && tab===ks.activeSubTab) draw(picked?'picked':'tab',tab);
+      if (container.contains(root) && tab===ks.activeSubTab) {
+        draw(picked?'picked':'tab',tab);
+        // Wait for async Arabic catalog draw if on usda tab
+      }
     } catch {
       root.innerHTML = button('retry',t('تعذّر التحميل، حاولي مجددًا','Couldn’t load. Retry')) + button('tab',tabs[0][1],'recipes');
     }
@@ -417,7 +438,6 @@ export async function renderKitchenStudio(container, ctx) {
       case 'ask': ctx.onOpenAi?.(ks.query || t('اقترحي وصفة','Suggest a recipe')); return;
       case 'more': limit += 12; break;
       case 'plan': plan = Number(value); break;
-      case 'section': section = value; limit = 12; break;
       case 'back': offset -= 12; break;
       case 'forward': offset += 12; break;
       case 'open':
@@ -466,7 +486,7 @@ export async function renderKitchenStudio(container, ctx) {
   });
 
   try {
-    [list,catalog] = await Promise.all([recipes(),loadUnifiedMediaCatalog()]);
+    list = await recipes();
   } catch {
     root.innerHTML = button('retry',t('إعادة تحميل الوصفات','Retry loading recipes'));
     return;

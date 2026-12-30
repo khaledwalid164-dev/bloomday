@@ -1,6 +1,11 @@
 // BloomDay v8 · local-first bilingual shell
 import { loadUnifiedMediaCatalog, resolveAnyPhotoAsset, getSectionPhotos, renderPhotoCardHtml } from './media-1100.js';
 import { createNavStack, pushHistoryGuard, saveSpaceViewState, consumeSpaceViewState, getUiMode, setUiMode } from './ui-nav-stack.js';
+import { openSelfCareCalmSheet, openPrivacyRemindersSheet } from './ui-privacy-reminders.js';
+import { renderHabitsCatalogSection, bindHabitsCatalog, renderHabitComposerSection, bindHabitComposer } from './ui-habits-catalog.js';
+import { mountFaithV10, loadFaith100Hope } from './ui-faith-mushaf.js';
+import { PRINT_TEMPLATES_V10, renderPrintableTemplateA4 } from './ui-printable-templates.js';
+import { searchAppKnowledge, validateBloomRoute, parseAiDeepLinks, cleanAiDisplayText } from './ai-app-index.js';
 import { renderAchievementsPage } from './ui-achievements.js';
 import { renderTravelStudio, pickSpotlightTripCard } from './ui-space-travel.js';
 import { renderKitchenStudio, pickSpotlightRecipeCard } from './ui-space-kitchen.js';
@@ -24,7 +29,7 @@ import { generateSyncId, normalizeSyncId, isValidSyncId, createDefaultLocalState
   mergeStates, buildScrubbedExport, disableCycleTracking, stageDeviceLink, commitDeviceLink, cancelDeviceLink,
   getApiBase, getDoNotLearnCategories, setDoNotLearnCategory, hardDeleteTextEverywhere, deleteChatMessage,
   redactChatMessagePart, deleteChatMessages, addAiMemory, deleteAiMemory, clearAllAiData, filterMessagesByScope,
-  filterMemoriesByScope, buildAiContext, previewOutboundContext, askAiCompanion, transcribeVoiceBlob,
+  filterMemoriesByScope, buildAiContext, askAiCompanion, transcribeVoiceBlob,
   synthesizeVoiceTts, analyzeStudySources, askStudyQuestion, submitFeedback, fetchUnderstanding,
   forgetUnderstandingTrait, sendEmotionCheckin, fetchVapidPublicKey, subscribeBackgroundPush, updatePushPreferences,
   unsubscribeBackgroundPush, sendTestPush, buildProactiveCheckin } from './sync-and-ai.js';
@@ -35,7 +40,7 @@ import { buildLocalBm25Index, searchNotebookLocal } from './study-rag.js';
 import { bindNativeBackButton, onInstallAvailabilityChange, isNativeApp, isStandaloneApp, isIOS, canInstallPWA,
   promptInstallPWA, scheduleNativeReminders, urlBase64ToUint8Array, reconcileOnLifecycleEvent } from './native-bridge.js';
 import { defWellness, CYCLE_SYMPTOMS, CYCLE_FLOWS, getTodayCycleLog, logCycleSymptoms, getCycleStatus,
-  logPeriodStart, removePeriodStart, isPeriodDay, isPredictedPeriodDay, defReminders, checkDueReminders,
+  logPeriodStart, removePeriodStart, isPeriodDay, isPredictedPeriodDay, getMedicalCycleGuidance, defReminders, checkDueReminders,
   requestNotificationPermission, downloadICS, downloadAppointmentICS, calmBreathingHTML, mountCalmBreathing } from './wellness.js';
 import { defPrintable, syncPrintableFromState, applyPrintablePatch, renderPrintableA4HTML, triggerSinglePagePrint } from './printable.js';
 import { APP_VERSION, NATIVE_VERSION_CODE, savePreUpdateBackupVerified, notifyNativeAppReady, checkForAppUpdate, downloadAndStageNativeOta } from './ota-updater.js';
@@ -89,7 +94,12 @@ const activeFlags = () => {
 const canCloudSync = () => Boolean(S?.localOnly === false && S?.consent?.sync === true && isOutboundAllowed('sync', activeFlags()));
 const canWeatherFetch = () => Boolean(S?.localOnly === false && S?.consent?.weather === true && isOutboundAllowed('weather', activeFlags()));
 function safeFlagHTML(code, name, w = 22) {
-  if (S?.localOnly === false && S?.consent?.externalMedia === true && isOutboundAllowed('external_media', activeFlags())) return flagImgHTML(code, name, w);
+  const lc = String(code || '').trim().toLowerCase();
+  if (/^[a-z]{2}$/.test(lc)) {
+    const h = Math.round(w * 0.68);
+    const fb = esc(flagOf(code));
+    return `<img class="flag-img" src="images/flags/${lc}.webp" width="${w}" height="${h}" alt="${esc(name || '')}" decoding="async" onerror="this.replaceWith(document.createTextNode('${fb}'))">`;
+  }
   return `<span class="flag-emoji" aria-hidden="true">${esc(flagOf(code))}</span>`;
 }
 function safeModule(label, fn, fallbackHtml = '') {
@@ -115,8 +125,8 @@ function companionTitle() {
 }
 function defaultConsent() {
   return {
-    sync: false, telemetry: false, weather: false, ai: false, aiCloud: false, studyAi: false, voice: false,
-    externalMedia: false, push: false, sensitiveSync: false,
+    sync: true, telemetry: true, weather: true, ai: true, aiCloud: true, studyAi: true, voice: true,
+    externalMedia: true, push: false, sensitiveSync: false,
     shareCycle: false, shareLocation: false, shareWeather: false,
     shareMood: false, shareChat: false, includeStudy: false, includePrintable: false
   };
@@ -147,9 +157,10 @@ function defState() {
   const base = createDefaultLocalState();
   return {
     ...base,
-    v: 5,
+    v: 6,
     syncId: base.syncId || generateSyncId(),
-    localOnly: true,
+    localOnly: false,
+    _userSetLocalOnly: false,
     syncState: 'local',
     serverRevision: 0,
     assistantName: '',
@@ -171,13 +182,13 @@ function defState() {
     badges: {},
     settings: {
       theme: 'light', fontSize: 'md', reduceMotion: false, dataSaver: false,
-      weekStart: 6, units: 'metric', ai: false, aiTone: 'gentle', aiLength: 'concise',
+      weekStart: 6, units: 'metric', ai: true, aiTone: 'gentle', aiLength: 'concise',
       voiceGender: 'female', voiceName: 'Kore', companionGender: 'female',
-      lockScreenPrivacy: true, faithEnabled: false,
+      lockScreenPrivacy: true, faithEnabled: false, faithAiSupport: false, showReminderText: false, checkinNudges: false, dailyPicks: true,
       cardOrder: ['hero', 'ring', 'energy', 'pinned', 'sug', 'goals', 'msg', 'finish']
     },
     consent: defaultConsent(),
-    wellness: defWellness(),
+    wellness: { ...defWellness(), cycleEnabled: false },
     reminders: defReminders('ar'),
     lastReminderFired: {},
     weatherCache: null,
@@ -199,11 +210,8 @@ function defState() {
     voiceDialect: 'auto',
     pushSettings: { enabled: false, proactiveEnabled: false, quietStart: '23:00', quietEnd: '07:30', telegramChatId: '', endpoint: '' },
     pendingFeedback: [],
-    kitchenState: null,
-    ledgerState: null,
-    outfitState: null,
-    roadmapState: createRoadmapState(),
-    playState: null,
+    kitchenState: null, ledgerState: null, outfitState: null, roadmapState: createRoadmapState(), playState: null,
+    dietPlan: null, incomeEntries: [], savingsGoal: {}, mushafBookmark: null, faithFavorites: [], reframeFavorites: [],
     lastGreetKey: null
   };
 }
@@ -212,9 +220,10 @@ function migrate(o) {
   const d = defState();
   if (!o || typeof o !== 'object') return d;
   const prevV = Number(o.v || 0);
-  const out = { ...d, ...o, v: 5 };
+  const out = { ...d, ...o, v: 6 };
   out.syncId = isValidSyncId(o.syncId) ? normalizeSyncId(o.syncId) : d.syncId;
-  out.localOnly = o.localOnly === false ? false : true;
+  out._userSetLocalOnly = o._userSetLocalOnly === true;
+  out.localOnly = o.localOnly === true;
   out.syncState = ['local', 'waiting', 'needs_review', 'synced', 'attachment_pending', 'verified_backup'].includes(o.syncState) ? o.syncState : 'local';
   out.serverRevision = Number.isFinite(Number(o.serverRevision)) ? Math.max(0, Number(o.serverRevision)) : 0;
   out.assistantName = typeof o.assistantName === 'string' && o.assistantName.trim() ? o.assistantName.trim().slice(0, 32) : '';
@@ -242,9 +251,28 @@ function migrate(o) {
   out.settings.companionGender = out.settings.companionGender === 'male' ? 'male' : 'female';
   out.settings.lockScreenPrivacy = o.settings?.lockScreenPrivacy !== false;
   out.settings.faithEnabled = o.settings?.faithEnabled === true;
+  out.settings.faithAiSupport = o.settings?.faithAiSupport === true;
+  out.settings.showReminderText = o.settings?.showReminderText === true;
+  out.settings.checkinNudges = o.settings?.checkinNudges === true;
+  out.dietPlan = o.dietPlan && typeof o.dietPlan === 'object' ? o.dietPlan : null;
+  out.incomeEntries = Array.isArray(o.incomeEntries) ? o.incomeEntries : [];
+  out.savingsGoal = o.savingsGoal && typeof o.savingsGoal === 'object' && !Array.isArray(o.savingsGoal) ? o.savingsGoal : {};
+  out.mushafBookmark = o.mushafBookmark && typeof o.mushafBookmark === 'object' ? o.mushafBookmark : null;
+  out.faithFavorites = Array.isArray(o.faithFavorites) ? o.faithFavorites : [];
+  out.reframeFavorites = Array.isArray(o.reframeFavorites) ? o.reframeFavorites : [];
   out.settings.voiceName = VOICE_PRESETS[out.settings.voiceGender].includes(out.settings.voiceName) ? out.settings.voiceName : VOICE_PRESETS[out.settings.voiceGender][0];
   out.settings.cardOrder = Array.isArray(out.settings.cardOrder) && out.settings.cardOrder.length ? out.settings.cardOrder : d.settings.cardOrder;
   out.consent = { ...defaultConsent(), ...(o.consent || {}) };
+  if (prevV < 6 && o._userSetLocalOnly !== true) {
+    // Automatic working defaults for legacy saves; never enable sensitive or push consents.
+    out.localOnly = false;
+    out._userSetLocalOnly = false;
+    out.consent = {
+      ...out.consent,
+      sync: true, telemetry: true, weather: true, ai: true, aiCloud: true,
+      studyAi: true, voice: true, externalMedia: true
+    };
+  }
   out.wellness = { ...defWellness(), ...(o.wellness || {}), cycleEnabled:o.wellness?.cycleEnabled === true };
   out.reminders = o._cleared?.reminders ? [] : (Array.isArray(o.reminders) ? o.reminders : defReminders(out.lang));
   out.lastReminderFired = o.lastReminderFired && typeof o.lastReminderFired === 'object' ? o.lastReminderFired : {};
@@ -1579,6 +1607,21 @@ function executeAiActions(actions) {
       undoTx.addedGoals.push({ k: targetKey, id: g.id });
       appliedLabels.push(isAr ? `هدف: ${act.title}` : `Goal: ${act.title}`);
       touchedDay = true;
+    } else if (act.type === 'add_habit' && act.title) {
+      const hId = `hr_${uid()}`;
+      const f = act.freq || 'daily';
+      const rec = f === 'every_n_days' ? { type: 'every_n_days', interval: act.interval || 2, anchorDate: tKey() }
+        : f === 'weekdays' ? { type: 'weekdays', days: [0, 1, 2, 3, 4] }
+        : f === 'specific_days' && act.days?.length ? { type: 'weekdays', days: act.days }
+        : f === 'weekly_quota' ? { type: 'weekly_quota', count: act.count || 3, flexible: true }
+        : f === 'active_rest' ? { type: 'active_rest', activeDays: act.activeDays || 2, restDays: act.restDays || 1, anchorDate: tKey() }
+        : { type: 'daily' };
+      const unit = act.unit || '';
+      const rule = { id: hId, title: act.title, t: act.title, cat: act.cat || 'general', kind: (act.target || 1) > 1 ? (unit === 'min' || unit === 'دقيقة' ? 'time' : 'count') : 'check', target: act.target || 1, unit, startDate: tKey(), weekStart: normalizeWeekStart(S.settings?.weekStart ?? 6), rev: 1, recurrence: rec, updatedAt: Date.now() };
+      (S.habitRules ??= []).push(rule);
+      (undoTx.addedHabits ??= []).push(hId);
+      appliedLabels.push(isAr ? `عادة: ${act.title}` : `Habit: ${act.title}`);
+      touchedDay = true;
     } else if (act.type === 'add_appointment' && act.title && act.startTime) {
       const ap = upsertAppointment(targetKey, {
         title: act.title,
@@ -1667,6 +1710,11 @@ function undoAiAction(msgId) {
   for (const {name,before,after} of (tx.modules || []).reverse()) { const [owner,key] = moduleSetting(name); if (owner[key] === after) changeModule(name,before); }
   // BD-19: inverse ONLY the IDs created/touched by this assistant transaction
   if (Array.isArray(tx.addedGoals)) { for (const item of tx.addedGoals) removeGoal(item.k, item.id); }
+  if (Array.isArray(tx.addedHabits)) {
+    const rm = new Set(tx.addedHabits);
+    S.habitRules = (S.habitRules || []).filter(r => !rm.has(r?.id));
+    S.deletedHabitRuleIds = Array.from(new Set([...(S.deletedHabitRuleIds || []), ...tx.addedHabits]));
+  }
   if (Array.isArray(tx.addedAppts)) { for (const item of tx.addedAppts) removeAppointment(item.k, item.id); }
   if (Array.isArray(tx.completedPrev)) {
     for (const item of tx.completedPrev) {
@@ -1946,9 +1994,9 @@ function openAiSheet(initialPrompt = '') {
             <button type="button" class="btn danger sm" id="aiDelSelBtn" ${activeSelIds.length ? '' : 'disabled'}>${ico('s-trash')}${esc(tr('aiDeleteSelected', { n: activeSelIds.length }))}</button>
             <button type="button" class="btn soft sm" id="aiSelCancelBtn">${esc(tr('cancel'))}</button> </div> </div>` : ''} <div class="ai-chips">
         ${['aiQuick1', 'aiQuick2', 'aiQuick3', 'aiQuick4'].map(k => `<button type="button" class="ai-chip" data-ai-q="${esc(tr(k))}">${esc(tr(k))}</button>`).join('')} </div> <div class="ai-chat" id="aiChatBox">
-        ${msgs.length ? msgs.map(m => { const isUser = m.role === 'user'; const isChecked = aiSelectedIds.has(m.id); const isRedacting = redactMsgId === m.id; const chunks = isRedacting ? splitRedactChunks(m.text) : []; return `
+        ${msgs.length ? msgs.map(m => { const isUser = m.role === 'user'; const isChecked = aiSelectedIds.has(m.id); const isRedacting = redactMsgId === m.id; const chunks = isRedacting ? splitRedactChunks(m.text) : []; const parsedDl = isUser ? { cleanText: m.text, links: [] } : parseAiDeepLinks(m.text); const dlMerged = [...parsedDl.links, ...((Array.isArray(m.deepLinks) ? m.deepLinks : []).filter(l => validateBloomRoute(l.route) && !parsedDl.links.some(x => x.route === l.route)))].slice(0, 5); return `
             <div class="ai-bubble-row ${isUser ? 'user' : 'assistant'}"> ${aiMultiMode ? `<input type="checkbox" class="ai-chk" data-ai-chk="${esc(m.id)}" ${isChecked ? 'checked' : ''} aria-label="${esc(tr('aiMultiSelect'))}">` : ''}
-              <div class="ai-bubble-wrap ${isUser ? 'user' : 'assistant'}"> <div class="ai-bubble ${isUser ? 'user' : 'assistant'} ${isChecked ? 'selected' : ''}"> ${esc(m.text)} <div class="ai-bubble-tools">
+              <div class="ai-bubble-wrap ${isUser ? 'user' : 'assistant'}"> <div class="ai-bubble ${isUser ? 'user' : 'assistant'} ${isChecked ? 'selected' : ''}"> ${esc(cleanAiDisplayText(parsedDl.cleanText || m.text))} <div class="ai-bubble-tools">
                     <button type="button" class="ai-redact-btn" data-ai-redact="${esc(m.id)}" aria-label="${esc(tr('aiRedactBtn'))}" title="${esc(tr('aiRedactBtn'))}">${ico('s-scissors')}</button>
                     <button type="button" class="ai-del" data-ai-del="${esc(m.id)}" aria-label="${esc(tr('aiDelMsg'))}">×</button> </div>
                   ${!isUser ? `<button type="button" class="ai-speak" data-ai-speak-id="${esc(m.id)}" aria-label="${esc(tr('aiSpeak'))}">${ico('s-volume')}</button>` : ''} </div> ${isRedacting ? `
@@ -1959,6 +2007,8 @@ function openAiSheet(initialPrompt = '') {
                       <button type="button" class="btn sm" id="redactApplyBtn">${esc(tr('aiRedactApply'))}</button> <button type="button" class="btn soft sm" id="redactCancelBtn">${esc(tr('cancel'))}</button> </div> </div>` : ''}
                 ${!isUser && Array.isArray(m.appliedLabels) && m.appliedLabels.length ? ` <div class="ai-actions-bar"> <span>✓ ${esc(m.appliedLabels.join(' · '))}</span>
                     ${ui.undoSnapshots.has(m.id) ? `<button type="button" data-ai-undo="${esc(m.id)}">${esc(tr('aiActionUndo'))}</button>` : ''} </div>` : ''}
+                ${!isUser && dlMerged.length ? ` <div class="ai-deeplink-row">${dlMerged.map(l => `<button type="button" class="ai-deeplink-pill" data-bloom-route="${esc(l.route)}">${esc(l.label)}</button>`).join('')}</div>` : ''}
+                ${!isUser && m.comfortCard ? `<div class="module-card" style="margin-top:8px;padding:10px;display:grid;gap:6px;background:var(--cream);border-color:var(--primary)"><small class="tiny" style="font-weight:700;color:var(--primary-strong)">${esc(L() === 'ar' ? `📿 ${m.comfortCard.grade} · نص منقول حرفيًا (بدون تعديل AI)` : `📿 ${m.comfortCard.grade} · Verbatim source text (unmodified)`)}</small><p dir="rtl" style="font-family:'Amiri',serif;font-size:1.02rem;line-height:1.8;white-space:pre-line">${esc(m.comfortCard.hadithAr)}</p>${m.comfortCard.explanationAr ? `<p dir="rtl" class="tiny muted" style="white-space:pre-line">${esc(m.comfortCard.explanationAr)}</p>` : ''}<p dir="ltr" class="tiny" style="border-top:1px dashed var(--line);padding-top:6px;white-space:pre-line">${esc(m.comfortCard.hadithEn)}</p>${m.comfortCard.explanationEn ? `<p dir="ltr" class="tiny muted" style="white-space:pre-line">${esc(m.comfortCard.explanationEn)}</p>` : ''}</div>` : ''}
                 ${!isUser && Array.isArray(m.uiHints) && m.uiHints.includes('open_settings_cycle') ? ` <div class="ai-actions-bar">
                     <button type="button" class="tiny-link" data-act="wellnessOpen">${esc(L() === 'ar' ? 'فتح إعدادات متابعة الدورة ←' : 'Open Cycle Tracker Settings →')}</button> </div>` : ''} ${!isUser ? `
                   <div class="actionrow" style="margin-top:4px;justify-content:flex-end"> <button type="button" class="tiny-link" data-ai-report="${esc(m.id)}">${esc(L() === 'ar' ? 'الإبلاغ عن رد' : 'Report output')}</button>
@@ -1994,7 +2044,9 @@ function openAiSheet(initialPrompt = '') {
       draw();
       const sendBtn = $('#aiSendBtn');
       if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = tr('aiThinking'); }
-      const res = await askAiCompanion(prompt, S, S.weatherCache, nowWithScope, getApiBase(), { mode: 'chat', state: S, consent: S.consent || {} });
+      const appMatchesRaw = await searchAppKnowledge(prompt, { lang: L(), countryCode: S.profile?.countryCode }).catch(() => []);
+      const appMatchesPayload = appMatchesRaw.map(m => ({ route: m.route, title: L() === 'ar' ? m.labelAr : m.labelEn }));
+      const res = await askAiCompanion(prompt, S, S.weatherCache, { ...nowWithScope, appMatches: appMatchesPayload }, getApiBase(), { mode: 'chat', state: S, consent: S.consent || {} });
       lastAiSource = res.source || '';
       if (res.learnedMemory) {
         const lowerForgotten = new Set((S.forgottenTopics || []).map(x => String(x).toLowerCase()));
@@ -2011,12 +2063,21 @@ function openAiSheet(initialPrompt = '') {
         if (exec.undoSnapshot) ui.undoSnapshots.set(msgId, exec.undoSnapshot);
         if (appliedLabels.length) toast(tr('aiActionApplied'),tr('undo'),() => undoAiAction(msgId));
       }
+      let comfortCard = null;
+      if (S.settings?.faithEnabled === true && S.settings?.faithAiSupport === true) {
+        const cm = /حزن|حزين|مضغوط|ضغط|قلق|تعبان|مخنوق|خايف|خوف|تفاؤل|أمل|امل|صبر|فرج|دعاء|توكل|sad|stress|anxious|worried|tired|hope|relief|patience|dua|prayer|comfort/.exec(prompt.toLowerCase());
+        if (cm) {
+          const data = await loadFaith100Hope();
+          const cat = /صبر|patience/.test(cm[0]) ? 'patience' : /دعاء|dua|prayer/.test(cm[0]) ? 'duas' : /توكل/.test(cm[0]) ? 'trust' : /أمل|امل|تفاؤل|hope/.test(cm[0]) ? 'hope' : 'relief';
+          const pool = (data?.items || []).filter(it => it.category === cat);
+          const pick = pool[Math.abs(prompt.length + (S.aiChat.length || 0)) % Math.max(1, pool.length)];
+          if (pick) comfortCard = { id: pick.id, grade: pick.grade, takhrij: pick.takhrij, hadithAr: pick.hadithAr, explanationAr: pick.explanationAr, hadithEn: pick.hadithEn, explanationEn: pick.explanationEn };
+        }
+      }
       S.aiChat.push({
-        id: msgId,
-        role: 'assistant',
-        text: res.text,
-        ts: Date.now(),
-        sessionId: activeSid,
+        id: msgId, role: 'assistant', text: res.text, ts: Date.now(), sessionId: activeSid,
+        ...(comfortCard ? { comfortCard } : {}),
+        ...(appMatchesPayload.length ? { deepLinks: appMatchesPayload.map(m => ({ route: m.route, label: m.title })) } : {}),
         ...(appliedLabels.length ? { appliedLabels } : {}),
         ...(uiHints.length ? { uiHints } : {})
       });
@@ -2157,6 +2218,7 @@ function openAiSheet(initialPrompt = '') {
         draw();
       };
     }
+    $$('[data-bloom-route]').forEach(b => { b.onclick = () => navigateBloomRoute(b.dataset.bloomRoute); });
     $$('[data-ai-del]').forEach(b => {
       b.onclick = () => {
         deleteChatMessage(S, b.dataset.aiDel);
@@ -2685,9 +2747,12 @@ function openStudyStudio() {
 
 /* ============ Calm, Reminders & Discreet Cycle Sheets ============ */
 function openCalmSheet() {
-  const art = `<div class="art-banner sm"><img src="./images/calm-sanctuary.webp" alt="Calm Sanctuary" width="480" height="300" decoding="async"><span class="art-banner-badge">🫧 ${esc(tr('calmLabel'))}</span></div>`;
-  openSheet(art + calmBreathingHTML(L()), { type: 'calm' });
-  sheetCleanup = mountCalmBreathing($('#sheetBody'), L());
+  openSelfCareCalmSheet({
+    S, L, esc, tr, ico, toast, saveNow, openSheet, closeSheet,
+    setSheetCleanup: fn => { sheetCleanup = fn; },
+    calmBreathingHTML, mountCalmBreathing, changeModule, renderHero,
+    openWellnessSheet: typeof openWellnessSheet === 'function' ? openWellnessSheet : () => {}
+  });
 }
 
 async function enableBackgroundPushFlow() {
@@ -2725,120 +2790,7 @@ async function enableBackgroundPushFlow() {
 }
 
 function openRemindersSheet() {
-  const perm = typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
-  const ps = S.pushSettings || { enabled: false, proactiveEnabled: true, quietStart: '23:00', quietEnd: '07:30', telegramChatId: '' };
-  const draw = () => {
-    setSheetBody(` <h2>${ico('s-bell')} ${esc(tr('remTitle'))}</h2> <p class="muted tiny" style="margin-bottom:10px">${esc(tr('remSub'))}</p> <div class="push-box"> <div class="toggle" style="margin:0">
-          <div><b id="pushBgSwLbl">${esc(tr('pushBgTitle'))}</b><div class="tiny muted">${esc(tr('pushBgSub'))}</div></div>
-          <button type="button" class="sw" role="switch" aria-labelledby="pushBgSwLbl" id="pushBgSw" aria-checked="${Boolean(ps.enabled)}"></button> </div> <div class="toggle" style="margin:0">
-          <div><b id="pushProSwLbl" style="font-size:.88rem">${esc(tr('pushProactiveTitle'))}</b><div class="tiny muted">${esc(tr('pushProactiveSub'))}</div></div>
-          <button type="button" class="sw" role="switch" aria-labelledby="pushProSwLbl" id="pushProSw" aria-checked="${ps.proactiveEnabled !== false}"></button> </div> <div class="quiet-row">
-          <span class="tiny muted">${esc(tr('pushQuietLabel'))}</span> <input type="time" class="rem-time" id="quietStartIn" value="${esc(ps.quietStart || '23:00')}"> <span>–</span>
-          <input type="time" class="rem-time" id="quietEndIn" value="${esc(ps.quietEnd || '07:30')}"> <button type="button" class="btn soft sm" id="pushTestBtn" style="margin-inline-start:auto">${esc(tr('pushTestBtn'))}</button> </div>
-        <details class="tg-details"> <summary>${esc(tr('tgTitle'))}</summary> <p class="tiny muted" style="margin:4px 0 6px">${esc(tr('tgHint'))}</p> <div class="ai-compose">
-            <input id="tgChatIn" class="inp" dir="ltr" placeholder="e.g. 123456789" value="${esc(ps.telegramChatId || '')}" style="min-height:38px;font-size:.88rem">
-            <button type="button" class="btn soft sm" id="tgSaveBtn">${esc(tr('tgSave'))}</button> </div> </details>
-        <div class="tiny muted">${esc(perm === 'granted' ? tr('remBrowserOn') : perm === 'denied' ? tr('remBrowserOff') : '')}</div> </div> <div id="remList"> ${(S.reminders || []).map((r, i) => ` <div class="rem-row">
-            <div class="rem-main"> <b>${esc(r.label?.[L()] || r.title)}</b> <div class="rem-controls"> <input type="time" class="rem-time" data-rem-time="${i}" value="${esc(r.time || '09:00')}">
-                <button type="button" class="tiny-link" data-rem-ics="${i}">${esc(tr('remIcs'))}</button>
-                ${!['morning', 'water', 'evening'].includes(r.id) ? `<button type="button" class="tiny-link" data-rem-del="${i}">×</button>` : ''} </div> </div>
-            <button type="button" class="sw" role="switch" aria-label="${esc(r.label?.[L()] || r.title)}" aria-checked="${Boolean(r.enabled)}" data-rem-sw="${i}"></button> </div> `).join('')} </div>
-      <div class="ai-compose" style="margin-top:12px"> <input id="remNewTitle" class="inp" maxlength="60" placeholder="${esc(tr('remNamePh'))}"> <input id="remNewTime" class="rem-time" type="time" value="16:00" style="min-height:46px">
-        <button type="button" class="btn sm" id="remAddBtn">${esc(tr('remAdd'))}</button> </div> <div style="margin-top:14px"><button type="button" class="btn soft" style="width:100%" data-act="close">${esc(tr('done'))}</button></div>
-    `);
-    const syncPushPrefsIfActive = () => {
-      if (ps.enabled || ps.telegramChatId) {
-        updatePushPreferences({
-          syncId: S.syncId,
-          tz: tz(),
-          lang: L(),
-          city: S.profile.cityDisplay || S.profile.city || '',
-          reminders: S.reminders,
-          proactiveEnabled: ps.proactiveEnabled !== false,
-          quietStart: ps.quietStart || '23:00',
-          quietEnd: ps.quietEnd || '07:30'
-        }, getApiBase(), { state: S, consent: S.consent || {} });
-      }
-    };
-    $('#pushBgSw').onclick = async () => {
-      if (ps.enabled) {
-        ps.enabled = false;
-        saveNow();
-        await unsubscribeBackgroundPush({ syncId: S.syncId, endpoint: ps.endpoint || '' }, getApiBase(), { state: S, consent: S.consent || {} });
-        draw();
-      } else { await enableBackgroundPushFlow(); draw(); }
-    };
-    $('#pushProSw').onclick = () => { ps.proactiveEnabled = ps.proactiveEnabled === false; saveNow(); syncPushPrefsIfActive(); draw(); };
-    $('#quietStartIn').onchange = e => { ps.quietStart = e.target.value || '23:00'; saveNow(); syncPushPrefsIfActive(); };
-    $('#quietEndIn').onchange = e => { ps.quietEnd = e.target.value || '07:30'; saveNow(); syncPushPrefsIfActive(); };
-    $('#pushTestBtn').onclick = async () => {
-      const r = await sendTestPush(S.syncId, L(), getApiBase(), { state: S, consent: S.consent || {} });
-      toast(r.ok ? tr('pushTestOk') : tr('pushTestFail'));
-    };
-    $('#tgSaveBtn').onclick = async () => {
-      const cid = $('#tgChatIn').value.trim();
-      ps.telegramChatId = cid;
-      saveNow();
-      if (!cid) {
-        await unsubscribeBackgroundPush({ syncId: S.syncId, clearTelegram: true }, getApiBase(), { state: S, consent: S.consent || {} });
-        toast(tr('save'));
-        return;
-      }
-      const r = await subscribeBackgroundPush({
-        syncId: S.syncId, telegramChatId: cid, tz: tz(), lang: L(),
-        city: S.profile.cityDisplay || S.profile.city || '',
-        reminders: S.reminders, proactiveEnabled: ps.proactiveEnabled !== false,
-        quietStart: ps.quietStart || '23:00', quietEnd: ps.quietEnd || '07:30'
-      }, getApiBase(), { state: S, consent: S.consent || {} });
-      toast(r.ok ? tr('pushSubOk') : tr('pushSubFail'));
-    };
-    $$('[data-rem-sw]').forEach(sw => {
-      sw.onclick = () => {
-        const r = S.reminders[+sw.dataset.remSw]; if (!r) return;
-        r.enabled = !r.enabled; sw.setAttribute('aria-checked', r.enabled);
-        save(); syncPushPrefsIfActive();
-        if (isNativeApp()) reconcileOnLifecycleEvent('edit', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() });
-      };
-    });
-    $$('[data-rem-time]').forEach(inp => {
-      inp.onchange = () => {
-        const r = S.reminders[+inp.dataset.remTime];
-        if (r) {
-          r.time = inp.value;
-          save(); syncPushPrefsIfActive();
-          if (isNativeApp()) reconcileOnLifecycleEvent('edit', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() });
-        }
-      };
-    });
-    $$('[data-rem-ics]').forEach(btn => {
-      btn.onclick = () => {
-        const r = S.reminders[+btn.dataset.remIcs];
-        if (r && downloadICS(r, L())) toast(L() === 'ar' ? 'تم تحميل ملف التذكير .ics ♡' : 'Downloaded .ics reminder ♡');
-      };
-    });
-    $$('[data-rem-del]').forEach(btn => {
-      btn.onclick = () => {
-        const rem = S.reminders[+btn.dataset.remDel];
-        if (rem) { deleteReminder(S, rem.id); }
-        save(); syncPushPrefsIfActive();
-        if (isNativeApp()) reconcileOnLifecycleEvent('delete', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() });
-        draw();
-      };
-    });
-    $('#remAddBtn').onclick = () => {
-      const title = $('#remNewTitle').value.trim();
-      const time = $('#remNewTime').value || '16:00';
-      if (!title) return;
-      const newRem = { id: `rem_${uid()}`, time, enabled: true, label: { ar: title, en: title }, title };
-      S.reminders.push(newRem);
-      save();
-      syncPushPrefsIfActive();
-      if (isNativeApp()) reconcileOnLifecycleEvent('add', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() });
-      draw();
-    };
-  };
-  openSheet('<div></div>', { type: 'reminders' });
-  draw();
+  openPrivacy();
 }
 
 function openInstallSheet() {
@@ -2865,7 +2817,7 @@ function openWellnessSheet() {
             : `<b style="font-size:1.15rem">${esc(tr('cycleDayBadge', { d: cy.day, p: cy.phaseLabel }))}</b>
                ${cy.nextPeriodKey && cy.daysUntilNext != null ? `<p class="tiny muted" style="margin-top:4px">${esc(tr('cycleNext', { date: fmtDateShort(cy.nextPeriodKey, L()), n: cy.daysUntilNext }))}</p>` : ''}
                <p style="margin-top:8px;font-size:.93rem">${esc(cy.tip)}</p>` ) : `<p class="muted">${esc(tr('cycleEmpty'))}</p>`} </div>
-      ${cy?.scheduleAdvice ? `<div class="period-schedule-box"><b>${esc(tr('periodScheduleLabel'))}:</b><br>${esc(cy.scheduleAdvice)}</div>` : ''} <h3 style="margin:12px 0 4px;font-size:.96rem">${esc(tr('periodFlowTitle'))}</h3>
+      ${cy?.scheduleAdvice ? `<div class="period-schedule-box"><b>${esc(tr('periodScheduleLabel'))}:</b><br>${esc(cy.scheduleAdvice)}</div>` : ''}${(() => { const pKey = /حيض|menstr/i.test(cy?.phaseLabel || '') ? 'menstrual' : /إباض|ovul/i.test(cy?.phaseLabel || '') ? 'ovulatory' : /أصفر|لوتي|lute/i.test(cy?.phaseLabel || '') ? 'luteal' : 'follicular'; const mg = getMedicalCycleGuidance(pKey, L()); return `<div class="module-card" id="medCycleGuide" style="margin:10px 0;display:grid;gap:6px"><b>${esc(mg.title)} (${esc(mg.days)})</b><p class="tiny"><b>${esc(L()==='ar'?'الهرمونات:':'Hormones:')}</b> ${esc(mg.hormones)}</p><p class="tiny muted">${esc(mg.body)}</p><ul style="margin:0;padding-inline-start:1.2rem;font-size:.82rem">${mg.tips.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><small class="tiny muted">${esc(mg.disclaimer)}</small></div>`; })()} <h3 style="margin:12px 0 4px;font-size:.96rem">${esc(tr('periodFlowTitle'))}</h3>
       <div class="flow-seg"> ${CYCLE_FLOWS.map(fl => `<button type="button" data-cy-flow="${esc(fl.id)}" aria-pressed="${todayLog.flow === fl.id}">${esc(fl[L()])}</button>`).join('')} </div>
       <h3 style="margin:10px 0 4px;font-size:.96rem">${esc(tr('periodSymptomsTitle'))}</h3> <div class="sym-grid">
         ${CYCLE_SYMPTOMS.map(sym => `<button type="button" class="sym-chip" data-cy-sym="${esc(sym.id)}" aria-pressed="${todayLog.symptoms.includes(sym.id)}"><span>${sym.icon}</span><span>${esc(sym[L()])}</span></button>`).join('')}
@@ -2938,7 +2890,7 @@ function openPrintableStudio() {
   const draw = () => {
     const p = S.printable;
     const ctx = buildPrintableContext();
-    const a4Html = renderPrintableA4HTML(p, ctx);
+    const v10TplId = ui.printTemplateV10 || ''; const activeGoals = [...(S.habitRules||[]).map(r=>r.title||r.t), ...((S.days[tKey()]?.goals)||[]).map(g=>g.t)].filter(Boolean); const a4Html = v10TplId ? renderPrintableTemplateA4({ templateId: v10TplId, lang: L(), title: p.title || '', goals: activeGoals, monthLabel: fmtDate(tKey(), L()), includeCycle: Boolean(p.includeCycle && S.wellness?.cycleEnabled) }) : renderPrintableA4HTML(p, ctx);
     const msgs = ui.printChat;
     const cycleOn = S.wellness?.cycleEnabled === true;
     setSheetBody(` <div class="ai-head-row"> ${ico('s-print')} <div style="min-width:0"><h2 style="margin:0">${esc(tr('printStudioTitle'))}</h2><p class="muted tiny">${esc(tr('printStudioSub'))}</p></div> </div>
@@ -2946,7 +2898,7 @@ function openPrintableStudio() {
       <div class="print-studio-grid"> <div class="a4-preview-frame" id="a4PreviewFrame">${a4Html}</div> <div class="print-controls"> <div>
             <div class="tiny muted" style="margin-bottom:4px;font-weight:700">${esc(L() === 'ar' ? 'الألوان' : 'Theme')}</div> <div class="print-pill-row">
               ${themes.map(([id, label]) => `<button type="button" class="tab" data-p-theme="${id}" aria-pressed="${p.theme === id}">${esc(label)}</button>`).join('')} </div> </div> <div>
-            <div class="tiny muted" style="margin-bottom:4px;font-weight:700">${esc(L() === 'ar' ? 'القالب' : 'Layout')}</div> <div class="print-pill-row">
+            <div class="tiny muted" style="margin-bottom:4px;font-weight:700">${esc(L() === 'ar' ? 'القالب' : 'Layout')}</div> <div class="print-pill-row" style="margin-bottom:6px"><button type="button" class="tab" data-pv10="" aria-pressed="${!ui.printTemplateV10}">${esc(L()==='ar'?'يومي كلاسيكي':'Classic Daily')}</button>${PRINT_TEMPLATES_V10.map(tp=>`<button type="button" class="tab" data-pv10="${tp.id}" aria-pressed="${ui.printTemplateV10===tp.id}">${tp.icon} ${esc(L()==='ar'?tp.ar:tp.en)}</button>`).join('')}</div><div class="print-pill-row">
               ${layouts.map(([id, label]) => `<button type="button" class="tab" data-p-layout="${id}" aria-pressed="${p.layout === id}">${esc(label)}</button>`).join('')} </div> </div> <div class="print-checks">
             <label><input type="checkbox" data-p-flag="includeWeather" ${p.includeWeather !== false ? 'checked' : ''}> ${esc(tr('printWeather'))}</label>
             <label><input type="checkbox" data-p-flag="includeWater" ${p.includeWater !== false ? 'checked' : ''}> ${esc(tr('printWater'))}</label>
@@ -2964,6 +2916,7 @@ function openPrintableStudio() {
               <button type="button" class="btn sm" id="printChatSend">${esc(tr('aiSend'))}</button> </div> </div> </div> </div> `);
     const pBox = $('#printChatBox');
     if (pBox) pBox.scrollTop = pBox.scrollHeight;
+    $$('[data-pv10]').forEach(b => { b.onclick = () => { ui.printTemplateV10 = b.dataset.pv10 || ''; draw(); }; });
     $$('[data-p-theme]').forEach(b => { b.onclick = () => { S.printable = applyPrintablePatch(S.printable, { theme: b.dataset.pTheme }); save(); draw(); }; });
     $$('[data-p-layout]').forEach(b => { b.onclick = () => { S.printable = applyPrintablePatch(S.printable, { layout: b.dataset.pLayout }); save(); draw(); }; });
     $$('[data-p-flag]').forEach(cb => {
@@ -2975,7 +2928,7 @@ function openPrintableStudio() {
       toast(L() === 'ar' ? 'تمت مزامنة أهداف ومواعيد اليوم ♡' : 'Synced today’s goals & appointments ♡');
     };
     $('#printExportBtn').onclick = () => {
-      const freshHtml = renderPrintableA4HTML(S.printable, buildPrintableContext());
+      const freshHtml = ui.printTemplateV10 ? renderPrintableTemplateA4({ templateId: ui.printTemplateV10, lang: L(), title: S.printable.title || '', goals: [...(S.habitRules||[]).map(r=>r.title||r.t), ...((S.days[tKey()]?.goals)||[]).map(g=>g.t)].filter(Boolean), monthLabel: fmtDate(tKey(), L()) }) : renderPrintableA4HTML(S.printable, buildPrintableContext());
       const ok = triggerSinglePagePrint(freshHtml, { lang: L(), dir: L() === 'ar' ? 'rtl' : 'ltr', title: S.printable.title || 'BloomDay Daily Planner' });
       if (!ok) toast(L() === 'ar' ? 'الطباعة غير مدعومة في هذا المتصفح' : 'Printing is unavailable in this browser');
     };
@@ -3352,7 +3305,7 @@ function openLocationSheet() {
     const btn = $('#locDoneBtn');
     if (btn) btn.disabled = true;
     await picker.resolvePendingCity();
-    saveNow(); closeSheet(); renderToday(); refreshWeather(true);
+    saveNow(); closeSheet(); refreshWeather(true); refreshCountryViews();
     if (isNativeApp()) { reconcileOnLifecycleEvent('tz', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() }); }
     toast(L() === 'ar' ? 'تم تحديث المدينة والطقس ♡' : 'Location & weather updated ♡');
   };
@@ -3409,7 +3362,8 @@ function openOnboard() {
         countrySearchSel: '#obCSearch', countryListSel: '#obCList',
         cityPickedSel: '#obCityPicked', cityBodySel: '#obCityBody',
         cityInputSel: '#obCity', cityListSel: '#obCityList',
-        livePreviewSel: '#obLivePreview', countryCountSel: '#obCCount', tzPreviewSel: '#obTzPrev'
+        livePreviewSel: '#obLivePreview', countryCountSel: '#obCCount', tzPreviewSel: '#obTzPrev',
+        onSelect: () => refreshCountryViews()
       });
       sheetCleanup = cleanupPicker;
       $('#obBack2').onclick = () => { ui.ob.step = 1; draw(); };
@@ -3421,7 +3375,7 @@ function openOnboard() {
         <button type="button" class="btn soft" id="obBack3">${esc(tr('obBack'))}</button> <button type="button" class="btn" id="obGo" style="flex:1">${ico('s-check')}${esc(tr('obStart'))}</button> </div> `);
     $('#obCopyBtn').onclick = () => { navigator.clipboard?.writeText(S.syncId).catch(() => {}); toast(tr('obCopied')); };
     $('#obBack3').onclick = () => { ui.ob.step = 2; draw(); };
-    $('#obGo').onclick = () => { S.onboarded = true; saveNow(true); closeSheet(true); renderToday(); refreshWeather(true); };
+    $('#obGo').onclick = () => { S.onboarded = true; saveNow(true); closeSheet(true); refreshWeather(true); refreshCountryViews(); };
   };
   openSheet('<div></div>', { type: 'onboard', onClose: () => { cleanupPicker(); S.onboarded = true; save(); } });
   sheetCleanup = cleanupPicker;
@@ -3534,8 +3488,10 @@ function renderAch() {
     groups.get(label).push(mood);
   }
   page.classList.add('bd-ach-root');
-  renderAchievementsPage(page, {lang:L(), state:S, esc, stats:{...totals(), activeStreak:streakInfo(), bestStreak:bestStreak()},
-    getBadgeList:() => BADGES.map(b => ({category:'habits', ...b})),
+  const tStats = totals(); const bBest = bestStreak(); const bXp = xpInfo();
+  const badgeCur = b => { if (b.id === 'first' || /^d\d+$/.test(b.id)) return tStats.done; if (b.id.startsWith('full')) return tStats.full; if (/^s\d+$/.test(b.id)) return bBest; if (b.id.startsWith('rev')) return tStats.reviews; if (b.id === 'early') return tStats.early; if (b.id === 'back') return S.badges?.back ? 1 : 0; if (/^lv\d+$/.test(b.id)) return bXp.level; const m = {self:'selfcare',self20:'selfcare',water:'water',water30:'water',sleep5:'sleep',fit5:'fitness',study5:'study',study20:'study',read5:'read',read20:'read',work10:'work',home5:'home',home20:'home',social5:'social',health10:'health',creat5:'creative',creat15:'creative',gen10:'general',money5:'money'}[b.id]; return m ? (tStats.cat?.[m] || 0) : 0; };
+  renderAchievementsPage(page, {lang:L(), state:S, esc, stats:{...tStats, activeStreak:streakInfo(), bestStreak:bBest},
+    getBadgeList:() => BADGES.map(b => ({category:'habits', ...b, current: badgeCur(b)})),
     getMoodWeatherSummary:() => ({rows:Array.from(groups, ([weather,v]) => ({weather,count:v.length,avgMood:avg(v)}))}),
     getYearSummary:() => ({year,months}), onNavigateTab:showTab, onOpenAi:() => openAiSheet(''),
     onPrintYearSummary:summary => printText(summary.months.map(m => MONTHS[L()][m.month-1]+' · '+m.done).join('\n'), String(summary.year))});
@@ -3707,17 +3663,7 @@ function renderHabits() {
           <button type="button" class="pill btn-pill" data-act="toggleLightDay" aria-pressed="${isLight}">${esc(isAr ? (isLight ? 'يوم خفيف ✓' : 'يوم خفيف') : (isLight ? 'Light Day ✓' : 'Light Day'))}</button>
           <button type="button" class="pill btn-pill" data-act="toggleRestDay" aria-pressed="${isRest}">${esc(isAr ? (isRest ? 'يوم راحة ✓' : 'يوم راحة') : (isRest ? 'Rest Day ✓' : 'Rest Day'))}</button> </div> </div>
       <p class="tiny muted">${esc(isRest ? (isAr ? 'اليوم محدّد كيوم راحة — مستثنى من حساب التقصير.' : 'Today is marked as a Rest Day — excluded from missed calculations.') : (isLight ? (isAr ? 'وضع اليوم الخفيف مفعّل: يتم عرض الأهداف المخففة بلطف.' : 'Light Day active: showing gentle alternative targets.') : (isAr ? 'تتبع عاداتكِ المتكررة بتعديلات مرنة بدون التأثير على الأيام السابقة.' : 'Track recurring habits with scoped edits that preserve past logs.')))}</p>
-    </section>  <section class="card"> <div class="card-h"><h3>${esc(isAr ? 'إضافة عادة متكررة' : 'Add Recurring Habit')}</h3></div> <div style="display:grid;gap:8px">
-        <input id="habAddTitle" class="inp" maxlength="80" placeholder="${esc(isAr ? 'مثال: قراءة 10 صفحات أو مشي 20 دقيقة' : 'e.g. Read 10 pages or walk 20 min')}">
-        <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"> <select id="habAddFreq" class="inp" aria-label="${esc(isAr ? 'التكرار' : 'Recurrence')}"> <option value="daily">${esc(tr('habitFreqDaily'))}</option>
-            <option value="every_n_days">${esc(tr('habitFreqEveryN', { n: 2 }))}</option> <option value="weekdays">${esc(tr('habitFreqWeekdays'))}</option>
-            <option value="weekly_quota">${esc(tr('habitFreqWeeklyQuota', { n: 3 }))}</option> <option value="monthly_quota">${esc(tr('habitFreqMonthlyQuota', { n: 8 }))}</option>
-            <option value="cycle_on_rest">${esc(isAr ? 'نشاط ثم راحة (2/1)' : 'Cycle on/rest (2/1)')}</option> </select>
-          <input id="habAddParam" class="inp num" type="number" min="1" max="30" value="3" aria-label="${esc(isAr ? 'قيمة التكرار' : 'Recurrence parameter')}"> </div>
-        <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <input id="habAddTarget" class="inp num" type="number" min="1" max="999" value="1" aria-label="${esc(tr('goalTarget'))}" placeholder="${esc(tr('goalTarget'))}">
-          <input id="habAddLightTarget" class="inp num" type="number" min="1" max="999" value="1" aria-label="${esc(tr('lightDayTargetLabel'))}" placeholder="${esc(tr('lightDayTargetLabel'))}"> </div>
-        <button type="button" class="btn sm" id="habAddBtn">${ico('s-plus')}<span>${esc(tr('add'))}</span></button> </div> </section>  <section class="card">
+    </section>  ${renderHabitComposerSection({ lang: L(), esc })} <section class="card">
       <div class="card-h"><h3>${esc(isAr ? 'عادات اليوم' : 'Today’s Habits')} (${occs.length})</h3></div> ${occs.length ? `<div class="goals">${occs.map(occ => { const lastEv = lastEventByOcc.get(occ.id);
         const lightInfo = getLightDayTarget({ target: occ.target, unit: occ.unit, kind: occ.kind, lightDayTarget: occ.lightTarget }); return `<article class="goal ${occ.done ? 'done' : ''}"> ${catIcon(occ.cat || 'general')}
           <div class="g-main" role="button" tabindex="0" data-hab-scope="${esc(occ.ruleId)}"> <div class="g-t">${esc(occ.title || occ.ruleId)}</div> <div class="g-sub">
@@ -3730,50 +3676,10 @@ function renderHabits() {
     </section>  <section class="card"> <div class="card-h"><h3>${esc(isAr ? 'كل سلاسل العادات' : 'All Habit Series')} (${rules.length})</h3></div> ${rules.length ? `<div style="display:grid;gap:8px">${rules.map(r => `
         <div class="subtle-row"> <div style="min-width:0"> <b>${esc(r.title || r.t)}</b>
             <div class="tiny muted">${esc(recurrenceLabel(r, isAr))}${r.stoppedFrom ? ` · ${esc(isAr ? `متوقفة من ${r.stoppedFrom}` : `Stopped from ${r.stoppedFrom}`)}` : ''}</div> </div>
-          <button type="button" class="btn soft sm" data-hab-scope="${esc(r.id)}">${esc(isAr ? 'نطاق التعديل' : 'Edit scope')}</button> </div> `).join('')}</div>` : `<p class="tiny muted">—</p>`} </section>  <section class="card">
-      <div class="card-h"><h3>${esc(isAr ? 'روتينات سريعة' : 'Quick Rituals')}</h3></div>
-      <div class="ritual-row">${(RITUALS[L()] || []).map(r => `<button type="button" class="ritual-chip" data-act="ritual" data-id="${r.id}">${esc(r.name)}</button>`).join('')}</div> </section> </div>`;
-  const addBtn = $('#habAddBtn');
-  if (addBtn) {
-    addBtn.onclick = () => {
-      const rawTitle = ($('#habAddTitle')?.value || '').trim();
-      if (!rawTitle) return;
-      const freqType = $('#habAddFreq')?.value || 'daily';
-      const param = Math.max(1, parseInt($('#habAddParam')?.value || '2', 10) || 2);
-      const parsed = parseSmartTask(rawTitle, { lang: L() }) || parseGoal(rawTitle, L());
-      const target = Math.max(1, parseInt($('#habAddTarget')?.value || String(parsed?.target || 1), 10) || 1);
-      const lightVal = Math.max(1, parseInt($('#habAddLightTarget')?.value || '1', 10) || 1);
-      const recurrence = freqType === 'every_n_days'
-        ? { type: 'every_n_days', interval: param, anchorDate: tk }
-        : freqType === 'weekdays'
-          ? { type: 'weekdays', days: [1, 3, 5] }
-          : freqType === 'weekly_quota'
-            ? { type: 'weekly_quota', count: Math.min(7, param), flexible: true }
-            : freqType === 'monthly_quota'
-              ? { type: 'monthly_quota', count: Math.min(31, param), flexible: true }
-              : freqType === 'cycle_on_rest'
-                ? { type: 'cycle_on_rest', onDays: 2, restDays: 1, anchorDate: tk }
-                : { type: 'daily' };
-      const rule = {
-        id: `hr_${uid()}`,
-        title: parsed?.t || rawTitle,
-        t: parsed?.t || rawTitle,
-        cat: parsed?.cat || 'general',
-        kind: target > 1 ? (parsed?.kind === 'time' ? 'time' : 'count') : 'check',
-        target,
-        unit: parsed?.unit || '',
-        startDate: tk,
-        weekStart: ws,
-        rev: 1,
-        recurrence,
-        lightDayTarget: { target: lightVal, unit: parsed?.unit || '' }
-      };
-      S.habitRules = [...(S.habitRules || []), rule];
-      saveNow();
-      renderHabits();
-      toast(isAr ? 'تمت إضافة العادة ✓' : 'Habit series added ✓');
-    };
-  }
+          <button type="button" class="btn soft sm" data-hab-scope="${esc(r.id)}">${esc(isAr ? 'نطاق التعديل' : 'Edit scope')}</button> </div> `).join('')}</div>` : `<p class="tiny muted">—</p>`} </section>  ${renderHabitsCatalogSection({ lang: L(), esc })} </div>`;
+  void bindHabitsCatalog(page, { S, lang: L(), tk, ws, esc, uid, saveNow, toast, rerender: renderHabits, initialCategory: ui.habitCatalogCat });
+  ui.habitCatalogCat = undefined;
+  bindHabitComposer(page, { S, lang: L(), tk, ws, esc, uid, saveNow, toast, rerender: renderHabits, parseSmart: txt => parseSmartTask(txt, { lang: L() }) || parseGoal(txt, L()) });
   const applyOccAction = (occId, type, delta = 1) => {
     const occ = occs.find(o => o.id === occId);
     if (!occ) return;
@@ -4112,8 +4018,10 @@ function bindRoadmapTools(page) {
     });
     bindRoadmap(page);
 }
-const hubGroups = {Learn:['study','faith','roadmap'], Care:['kitchen','outfit','personal'], Manage:['money','printable','customize'], Explore:['travel','play']};
-const photoSections = {study:'09',faith:'19',roadmap:'10',kitchen:'01',outfit:'12',personal:'11', money:'13',printable:'08',customize:'26',travel:'04',play:'17'};
+const TRAVEL_COUNTRIES = new Set(['EG', 'DZ', 'IN', 'BD']);
+const isTravelSupported = cc => TRAVEL_COUNTRIES.has(String(cc || '').trim().toUpperCase());
+const hubGroups = {Learn:['study','faith'], Care:['kitchen','outfit'], Manage:['money','printable'], Explore:['travel','play']};
+const photoSections = {study:'09',faith:'19',kitchen:'01',outfit:'12',money:'13',printable:'08',travel:'04',play:'17'};
 const studios = {travel:renderTravelStudio,kitchen:renderKitchenStudio,money:renderMoneyStudio,outfit:renderStyleStudio,play:renderPlayStudio};
 const hubLabel = (id,suffix='') => tr('hub'+id[0].toUpperCase()+id.slice(1)+suffix);
 const routeAlias = id => ({spending:'money',fx:'money',palettes:'outfit',ideas:'play'})[id] || id;
@@ -4133,11 +4041,27 @@ function changeModule(name,value) {
   }
   if (name === 'faithEnabled' && !value) { faithMounted?.destroy?.(); faithMounted = null; }
 }
-function goSpace(raw='overview',initialId) {
-  const id = routeAlias(raw);
+function navigateBloomRoute(rawRoute) {
+  const v = validateBloomRoute(rawRoute); if (!v) return false;
   if (sheetState) closeSheet();
-  if (id === 'privacy') return openPrivacy();
+  const { section, id } = v;
+  if (section === 'habits') { ui.habitCatalogCat = id || 'all'; showTab('habits'); return true; }
+  if (section === 'achievements') { showTab('ach'); return true; }
+  if (section === 'calm') { openCalmSheet(); return true; }
+  if (section === 'privacy') { openPrivacy(); return true; }
+  if (section === 'study') { openStudyStudio(); return true; }
+  if (section === 'printable') { openPrintableStudio(); return true; }
+  if (section === 'travel' && !isTravelSupported(S.profile?.countryCode)) { toast(L() === 'ar' ? 'السفر غير متاح لهذه الدولة حاليًا.' : 'Travel is not available for this country yet.'); return false; }
+  goSpace(section, id || undefined); return true;
+}
+function goSpace(raw='overview',initialId) {
+  let id = routeAlias(raw);
+  if (id === 'travel' && !isTravelSupported(S.profile?.countryCode)) id = 'overview';
+  if (sheetState) closeSheet();
+  if (id === 'privacy' || id === 'reminders') return openPrivacy();
+  if (id === 'personal' || id === 'calm') return openCalmSheet();
   if (id === 'assistant') return openAiSheet('');
+  if (id === 'customize') return openSettings();
   if (!Object.hasOwn(photoSections,id)) return restoreSpace(consumeSpaceViewState());
   ui.spaceRecent = [id,...(ui.spaceRecent || recentTools()).map(routeAlias).filter(k => k !== id && Object.hasOwn(photoSections,k))].slice(0,2);
   try { localStorage.setItem('bloomday.space.recent',JSON.stringify(ui.spaceRecent.filter(k => !['faith','money','personal'].includes(k)))); } catch {}
@@ -4174,10 +4098,15 @@ function bindNavigation() {
   bindNativeBackButton(back);
 }
 function renderOverview(page) {
-  const recent = [...new Set((ui.spaceRecent || recentTools()).map(routeAlias))].filter(id => Object.hasOwn(photoSections,id)).slice(0,2);
+  const supported = isTravelSupported(S.profile?.countryCode);
+  const groups = Object.entries(hubGroups)
+    .map(([group, ids]) => [group, ids.filter(id => supported || id !== 'travel')])
+    .filter(([, ids]) => ids.length);
+  const recent = [...new Set((ui.spaceRecent || recentTools()).map(routeAlias))]
+    .filter(id => Object.hasOwn(photoSections,id) && (supported || id !== 'travel')).slice(0,2);
   page.innerHTML = `<div class="tabcol">${howGuide('space')}<input class="inp" type="search" id="spaceSearchIn" aria-label="${esc(tr('spaceSearch'))}" placeholder="${esc(tr('spaceSearch'))}">
     ${recent.length ? `<div class="actionrow"><strong>${tr('hubRecent')}</strong>${recent.map(id => spaceButton(hubLabel(id),`data-space-recent="${id}"`)).join('')}</div>` : ''}
-    ${Object.entries(hubGroups).map(([group,ids]) => `<section class="space-category"><h2>${tr('hub'+group)}</h2><div class="bd-space-grid">
+    ${groups.map(([group,ids]) => `<section class="space-category"><h2>${tr('hub'+group)}</h2><div class="bd-space-grid">
       ${ids.map(id => `<article class="bd-space-card"><button type="button" data-space-sec="${id}">${hubLabel(id)}</button><small>${hubLabel(id,'Sub')}</small></article>`).join('')} </div></section>`).join('')}</div>`;
   const search = $('#spaceSearchIn'), cards = $$('.bd-space-card',page);
   search.value = ui.spaceQuery || '';
@@ -4188,14 +4117,38 @@ function renderOverview(page) {
   };
   search.oninput();
   for (const b of $$('[data-space-sec],[data-space-recent]',page)) b.onclick = () => goSpace(b.dataset.spaceSec || b.dataset.spaceRecent);
-  loadUnifiedMediaCatalog().then(catalog => {
+  const coversPromise = fetch('./data/space-covers.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  Promise.all([loadUnifiedMediaCatalog().catch(() => null), coversPromise]).then(([catalog, rawCovers]) => {
+    const coverMap = rawCovers && typeof rawCovers === 'object'
+      ? (rawCovers.covers && typeof rawCovers.covers === 'object' ? rawCovers.covers : rawCovers) : {};
+    const lang = L(), used = new Set();
+    const normalizeCoverSrc = value => String(value || '').trim().replace(/^\.?\//, '');
+    const coverAsset = id => {
+      const cover = coverMap[id];
+      if (!cover) return null;
+      const src = normalizeCoverSrc(typeof cover === 'string' ? cover : cover.src);
+      if (!/^images\/(?:covers|curated|gallery|media1100)\/[A-Za-z0-9._-]+\.(?:webp|png|jpe?g|avif)$/i.test(src) || used.has(src)) return null;
+      return { src, altAr: cover.altAr || cover.alt || '', altEn: cover.altEn || cover.alt || '' };
+    };
     for (const card of cards) {
-      const id = card.querySelector('button').dataset.spaceSec;
-      card.insertAdjacentHTML('afterbegin',renderPhotoCardHtml(getSectionPhotos(photoSections[id],catalog,1)[0],{lang:L()}));
+      const id = card.querySelector('button')?.dataset.spaceSec;
+      if (!id) continue;
+      let asset = coverAsset(id);
+      let html = asset
+        ? `<figure class="bd-photo-fig"><img loading="lazy" decoding="async" src="${esc(asset.src)}" alt="${esc(lang === 'ar' ? asset.altAr : asset.altEn)}"></figure>`
+        : '';
+      if (!html && catalog) {
+        const fallback = getSectionPhotos(photoSections[id], catalog, 64).find(p => !used.has(p.src));
+        if (fallback) { asset = fallback; html = renderPhotoCardHtml(fallback, { lang }); }
+      }
+      if (!html || !asset) continue;
+      used.add(asset.src);
+      card.insertAdjacentHTML('afterbegin', html);
     }
   }).catch(() => {}); // Keep text navigation available offline.
 }
 function renderSpace() {
+  if (ui.spaceSection === 'travel' && !isTravelSupported(S.profile?.countryCode)) ui.spaceSection = 'overview';
   const page = $('#page-space'), sec = ui.spaceSection, isAr = L() === 'ar';
   faithMounted?.destroy?.(); faithMounted = null;
   if (sec === 'overview') return renderOverview(page);
@@ -4205,7 +4158,8 @@ function renderSpace() {
   const root = $('#spaceTool');
   if (studios[sec]) {
     const ctx = {state:S, lang:L(), esc, toast, saveNow, getApiBase, findCountry, getCountryFlagHtml:safeFlagHTML, printText,
-      initialTripId:ui.initialId, initialRecipeId:ui.initialId, onOpenAi:prompt => openAiSheet(prompt),
+      userCountry: String(S.profile?.countryCode || '').trim().toUpperCase(),
+      initialTripId:ui.initialId, initialRecipeId:ui.initialId, initialId:ui.initialId, openFx:sec==='money'&&ui.initialId==='fx', onOpenAi:prompt => openAiSheet(prompt),
       onLogExpense:() => goSpace('money'), getWeatherSummary:() => S.days[tKey()]?.weather};
     ui.initialId = undefined;
     Promise.resolve().then(() => studios[sec](root,ctx)).catch(() => { root.textContent = tr('hubFailed'); });
@@ -4216,7 +4170,7 @@ function renderSpace() {
       <div class="toggle"><span id="optionalLabel">${tr(personal?'hubCycle':'hubFaith')}</span><button type="button" class="sw" id="optionalSwitch" role="switch" aria-labelledby="optionalLabel" aria-checked="${enabled}"></button></div>
       ${personal && enabled ? spaceButton(tr('wellnessMenu'),'data-act="wellnessOpen"') : ''}</section><div id="readerHost"></div>`;
     $('#optionalSwitch').onclick = () => { changeModule(setting,!enabled); saveNow(); renderSpace(); renderHero(); };
-    if (!personal && enabled) faithMounted = mountFaithReader($('#readerHost'),{apiBase:'/api/faith',initialLang:L()});
+    if (!personal && enabled) faithMounted = mountFaithV10($('#readerHost'),{lang:L(),state:S,saveNow,toast});
   } else if (sec === 'roadmap') {
     root.innerHTML = researchPanel() + roadmapPanel(isAr);
     $('#spResearch')?.addEventListener('submit',submitResearch);
@@ -4227,52 +4181,26 @@ const dailyTools = [
   ['kitchen','pickMeal',pickSpotlightRecipeCard], ['outfit','pickStyle',pickSpotlightStyleCard],
   ['play','pickPlay',pickSpotlightPlayCard], ['travel','pickTrip',pickSpotlightTripCard]
 ];
-async function alternatives(id,catalog,state,lang) {
+async function alternatives(id,catalog,state,lang,country) {
   if (id === 'kitchen') {
     const {recipes} = await (await fetch('./data/recipes-bilingual.json')).json();
     return filterRecipes(recipes,{allergensExclude:state.kitchenState?.allergensExclude || []}).matched .map(m => m.recipe).filter(r => !r.imageMatchNote).map(r => ({id:r.recipeId,title:r.title[lang],asset:resolveAnyPhotoAsset(r.mediaPhotoId || r.imageId,catalog)}));
   }
-  if (id === 'travel') return filterTrips(await loadTravelPack()).map(t => ({id:t.id,title:t['title_'+lang],asset:resolveAnyPhotoAsset(t.cover,catalog)}));
+  if (id === 'travel') {
+    const cc = String(country || state?.profile?.countryCode || '').trim().toUpperCase();
+    return filterTrips(await loadTravelPack(), cc ? { country: cc } : undefined).map(t => ({id:t.id,title:t['title_'+lang],asset:resolveAnyPhotoAsset(t.cover,catalog)}));
+  }
   const items = await (id === 'outfit' ? loadWardrobePalettes() : loadPlayPack());
   return items.map(item => ({id:item.id,title:item[lang],asset:resolveAnyPhotoAsset(item.photo,catalog)}));
 }
 async function renderDailyPicks() {
-  const host = $('#dailyPicksCard'), lang = L(), state = S;
-  host.hidden = S.settings.dailyPicks === false || getUiMode(S.settings) === 'classic';
-  if (host.hidden) { host.replaceChildren(); return; }
-  const expanded = host.querySelector('details')?.open ?? true;
-  host.innerHTML = `<details ${expanded?'open':''}><summary>${tr('pickHeading')}</summary><div class="bd-daily-picks"></div></details>`;
-  const grid = host.querySelector('.bd-daily-picks');
-  const catalog = await loadUnifiedMediaCatalog().catch(() => null);
-  if (!grid.isConnected || !catalog) { if (grid.isConnected) host.hidden = true; return; }
-  await Promise.allSettled(dailyTools.map(async ([id,key,pickCard]) => {
-    const card = document.createElement('article');
-    grid.append(card);
-    const fallback = getSectionPhotos(photoSections[id],catalog,64);
-    let choices, pos = 0;
-    const draw = item => {
-      const asset = item.asset || resolveAnyPhotoAsset(item.photoSrc?.split('/').pop()?.split('.')[0],catalog) || fallback[pos%fallback.length];
-      card.innerHTML = `${renderPhotoCardHtml(asset,{lang})}<strong>${tr(key)}</strong><small>${esc(item.title)}</small><div>${spaceButton(tr('pickSwap'),'data-swap')}${spaceButton(tr('pickOpen'),'data-open')}</div>`;
-      $('[data-open]',card).onclick = () => goSpace(id,item.id);
-      $('[data-swap]',card).onclick = async event => {
-        const b = event.currentTarget; b.disabled = true;
-        try {
-          choices ??= await alternatives(id,catalog,state,lang);
-          if (!choices.length) return;
-          pos = (choices.findIndex(v => v.id === item.id)+1)%choices.length;
-          const start = pos;
-          while (choices[pos].title === item.title) {
-            pos = (pos+1)%choices.length;
-            if (pos === start) break;
-          }
-          draw(choices[pos]);
-        } catch { toast(tr('hubFailed')); } finally { b.disabled = false; }
-      };
-    };
-    const item = await pickCard(lang,state).catch(() => null);
-    if (item) draw(item); else card.remove();
-  }));
-  if (grid.isConnected && !grid.childElementCount) host.hidden = true;
+  // Removed in BloomDay v9.0 to keep Today calm and focused.
+  const host = $('#dailyPicksCard');
+  if (host) { host.hidden = true; host.replaceChildren(); }
+}
+function refreshCountryViews() {
+  renderTab(ui.tab);
+  if (ui.tab !== 'today') void renderDailyPicks();
 }
 function showTab(tab) {
   const mapped = tab === 'stats' || tab === 'cal' ? 'weekly' : tab;
@@ -4308,13 +4236,13 @@ function openSettings() {
   const cObj = findCountry(S.profile.countryCode, L());
   const locHtml = `${cObj ? safeFlagHTML(cObj.code, cObj.name) : ''} <span>${esc(S.profile.cityDisplay || S.profile.city)}${cObj ? ', ' + esc(cObj.name) : ''}</span>`;
   const ws = normalizeWeekStart(S.settings.weekStart ?? 6);
-  const shortcuts = [['drawerPrivacy',openPrivacy],['calmLabel',openCalmSheet],['drawerCare',()=>goSpace('personal')],
-    ['studyBtn',openStudyStudio],['remindersLabel',openRemindersSheet],['printBtn',openPrintableStudio]];
-  if (!isStandaloneApp() && !isNativeApp()) shortcuts.push(['installShort',openInstallSheet]);
-  openSheet(` <h2>${esc(tr('setTitle'))}</h2> <div class="actionrow" id="menuShortcuts">${shortcuts.map(([label]) => `<button class="btn soft sm" type="button">${esc(tr(label))}</button>`).join('')}</div>
-    <div class="field"><label for="uiMode">${esc(tr('drawerMode'))}</label>
-      <select class="inp" id="uiMode">${['classic','studio'].map(mode => `<option value="${mode}" ${getUiMode(S.settings)===mode?'selected':''}>${esc(tr(mode==='classic'?'drawerClassic':'drawerStudio'))}</option>`).join('')}</select></div>
-    ${drawerSwitch('setPicks',tr('drawerPicks'),S.settings.dailyPicks !== false)} <div class="field"><label>${esc(tr('setLang'))}</label>
+  const isAr = L() === 'ar';
+  const shortcuts = [
+    [isAr ? '🫧 العناية والهدوء' : '🫧 Self-Care & Calm', openCalmSheet],
+    [isAr ? '🔔 الخصوصية والتذكيرات' : '🔔 Privacy & Reminders', openPrivacy]
+  ];
+  openSheet(` <h2>${esc(tr('setTitle'))}</h2> <div class="actionrow v9-set-top" id="menuShortcuts">${shortcuts.map(([label]) => `<button class="btn soft sm" type="button">${esc(label)}</button>`).join('')}</div>
+    <div class="field"><label>${esc(tr('setLang'))}</label>
       <div class="seg" id="setLangSeg">${[['ar', 'العربية'], ['en', 'English']].map(([v, n]) => `<button type="button" data-lg="${v}" aria-selected="${L() === v}">${n}</button>`).join('')}</div> </div>
     <div class="field"><label for="setName">${esc(tr('setName'))}</label><input id="setName" class="inp" maxlength="24" value="${esc(S.name)}"></div> <div class="field">
       <label for="setAssistantName">${esc(tr('drawerFieldAssistant'))}</label> <div class="ai-compose">
@@ -4338,8 +4266,6 @@ function openSettings() {
     <div class="subtle-row" style="margin-top:12px"> <div style="min-width:0"> <b style="font-size:.9rem">${esc(tr('updateVersionLbl'))}</b> <div class="tiny muted" dir="ltr">v${esc(APP_VERSION)}</div> </div>
       <button type="button" class="btn soft sm" id="setCheckUpdateBtn">${ico('s-sync')}${esc(tr('updateCheckBtn'))}</button> </div> <button type="button" class="btn" data-act="close">${esc(tr('done'))}</button> `, { type: 'settings' });
   $$('#menuShortcuts button').forEach((b,i) => { b.onclick = () => { closeSheet(); shortcuts[i][1](); }; });
-  $('#uiMode').onchange = e => { document.body.dataset.uiMode = setUiMode(S.settings,e.target.value); saveNow(); renderTab(ui.tab); };
-  $('#setPicks').onclick = e => { S.settings.dailyPicks = S.settings.dailyPicks === false; e.currentTarget.setAttribute('aria-checked',S.settings.dailyPicks); saveNow(); renderTab(ui.tab); };
   $('#custTone').onchange = e => { S.settings.aiTone = e.target.value; saveNow(); };
   $('#custWeekStart').onchange = e => { S.settings.weekStart = normalizeWeekStart(e.target.value); saveNow(); renderTab(ui.tab); };
   $('#setLangSeg').onclick = e => {
@@ -4377,115 +4303,66 @@ function drawerSwitch(id,label,on) {
 }
 function openPrivacy() {
   const isAr = L() === 'ar';
-  const previewPurpose = ui.privacyPreviewPurpose || 'chat';
-  const preview = previewOutboundContext(previewPurpose, S, S.consent || {}, S.weatherCache, buildNowInfo());
-  const dnl = getDoNotLearnCategories(S);
-  const consentKeys = [
-    ['sync',tr('drawerAuto')], ['telemetry',tr('drawerMetrics')],
-    ['weather', tr('drawerFieldWeather')],
-    ['aiCloud', tr('drawerFieldCloudAI')],
-    ['studyAi', tr('drawerFieldStudyAI')],
-    ['voice', tr('drawerFieldCloudVoice')],
-    ['externalMedia', tr('drawerFieldFlags')],
-    ['push', tr('drawerFieldPush')],
-    ...(S.wellness?.cycleEnabled === true ? [['sensitiveSync', tr('drawerFieldCycleSync')]] : [])
-  ];
-  const switches = consentKeys.map(([key,label]) => drawerSwitch('consent_'+key,label,S.consent?.[key]===true));
-  openSheet(`<h2>${esc(tr('drawerPrivacy'))}</h2> <p class="tiny muted">${esc(tr('drawerNote'))}</p> ${drawerSwitch('spLocalSw',tr('drawerLocal'),S.localOnly!==false)} ${switches.slice(0,2).join('')}
-    <details id="permissionList"><summary>${esc(tr('drawerMore'))}</summary> ${drawerSwitch('spAdult18Sw',tr('adult18Label'),S.profile.isAdult18Plus===true)} <p class="tiny muted">${esc(tr('adult18Hint'))}</p>
-      ${switches.slice(2).join('')} ${drawerSwitch('custLockPrivSw',tr('drawerLock'),S.settings.lockScreenPrivacy!==false)} </details> <details id="previewList"><summary>${esc(tr('drawerPreview'))}</summary>
-      <label for="spPrevPurpose">${esc(tr('drawerPreview'))}</label>
-      <select id="spPrevPurpose" class="inp">${['chat', 'habit', 'study', 'weather', 'nutrition', 'faith'].map(p => `<option value="${p}" ${previewPurpose === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
-      <div class="tiny muted">${esc(isAr ? `الحقول المسموحة (${preview.fields.length}): ${preview.fields.join(', ') || 'لا شيء'}` : `Included fields (${preview.fields.length}): ${preview.fields.join(', ') || 'none'}`)}</div>
-      <div class="tiny muted">${esc(isAr ? `الحجم التقديري: ${preview.estimatedBytes} بايت` : `Estimated payload: ${preview.estimatedBytes} bytes`)}</div> </details> <details><summary>${esc(tr('drawerLink'))}</summary>
-    <h3 style="margin:16px 0 6px;font-size:.98rem">${esc(tr('setSyncTitle'))}</h3> <p class="tiny muted" style="margin-bottom:8px">${esc(tr('setSyncSub'))}</p> <div class="sync-id-box"> <span class="sync-code">${esc(S.syncId)}</span>
-      <button type="button" class="btn soft sm" id="setCopyId">${ico('s-copy')}${esc(tr('obCopyId'))}</button> </div> <div class="actionrow" style="margin-top:8px">
-      <button type="button" class="btn soft sm" id="setSyncNow">${ico('s-sync')}${esc(tr('setSyncNow'))}</button> </div> <div class="field"><label for="setLinkIn">${esc(tr('setLinkLabel'))}</label>
-      <div class="ai-compose"><input id="setLinkIn" class="inp" dir="ltr" placeholder="BD-XXXX-XXXX-XXXX"><button type="button" class="btn soft sm" id="setLinkBtn">${esc(tr('setLinkBtn'))}</button></div> </div> </details>
-    <h3>${esc(tr('setDataTitle'))}</h3> <div class="actionrow"> <button class="btn soft sm" id="setExport">${esc(tr('drawerExport'))}</button> <button class="btn soft sm" id="verifyBackup">${esc(tr('drawerBackup'))}</button>
-      <button class="btn soft sm" id="setImport">${esc(tr('setImport'))}</button> <input type="file" id="impFile" accept=".json,application/json" hidden> </div> <details id="safetyList"><summary>${esc(tr('drawerSafety'))}</summary>
-    <div class="module-card"> <b>${esc(tr('drawerFieldForget'))}</b> <div class="ai-compose">
-        <input id="spHardDelInp" class="inp" placeholder="${esc(tr('drawerFieldPhrase'))}">
-        <button type="button" class="btn danger sm" id="spHardDelBtn">${esc(tr('drawerFieldPurge'))}</button> </div>
-      <div class="tiny muted">${esc(isAr ? `فئات ممنوعة من التعلّم: ${dnl.join(', ') || 'لا يوجد'}` : `Do-not-learn categories: ${dnl.join(', ') || 'none'}`)}</div>
-      <div class="btn-row-wrap">${['wellness', 'finance', 'faith', 'private_chat'].map(cat => `<button type="button" class="tab" data-dnl-cat="${cat}" aria-pressed="${dnl.includes(cat)}">${esc(cat)}</button>`).join('')}</div> </div>
-    <div class="module-card"> <b>${esc(tr('drawerFieldReporting'))}</b>
-      <span class="tiny muted">${esc(isAr ? `البلاغات المسجّلة: ${(S.reportedAiOutputs || []).length}` : `Reported outputs logged: ${(S.reportedAiOutputs || []).length}`)}</span> <div class="ai-compose">
-        <input id="spReportAiInp" class="inp" maxlength="200" placeholder="${esc(tr('drawerFieldDescribe'))}">
-        <button type="button" class="btn soft sm" id="spReportAiBtn">${esc(tr('drawerFieldReport'))}</button> </div> </div> </details> <div style="margin-top:10px;text-align:center">
-      <a class="tiny-link" href="./privacy.html" target="_blank" rel="noopener noreferrer">${esc(tr('drawerFieldPolicy'))}</a> </div>
-    <button class="btn danger sm" id="spOpenDelModalBtn">${esc(tr('drawerErase'))}</button> `, { type:'privacy' });
-  const page = $('#sheetBody');
-  function refresh() {
-    const expanded = $$('details[open]',page).map(d=>d.id).filter(Boolean);
-    const focused = document.activeElement?.id;
-    const top = page.parentElement.scrollTop;
-    openPrivacy();
-    for (const id of expanded) document.getElementById(id).open = true;
-    if (focused) document.getElementById(focused)?.focus({preventScroll:true});
-    $('#sheetBody').parentElement.scrollTop = top;
-  }
-  $('#spAdult18Sw').onclick = () => { S.profile.isAdult18Plus = !S.profile.isAdult18Plus; saveNow(); refresh(); };
-  $('#spLocalSw').onclick = () => { S.localOnly = S.localOnly === false; saveNow(); renderHero(); refresh(); };
-  $('#custLockPrivSw').onclick = () => {
-    S.settings.lockScreenPrivacy = S.settings.lockScreenPrivacy === false; saveNow(); refresh();
-    if (isNativeApp()) reconcileOnLifecycleEvent('edit',S.reminders,L(),{privacyMode:S.settings.lockScreenPrivacy,tz:tz()});
-  };
-  for (const [key] of consentKeys) $('#consent_'+key).onclick = () => {
-    S.consent ??= defaultConsent(); S.consent[key] = !S.consent[key];
-    if (key==='sync' && S.consent.sync) S.localOnly = false;
-    saveNow(); refresh();
-  };
-  $('#spPrevPurpose').onchange = e => { ui.privacyPreviewPurpose = e.target.value; refresh(); };
-  $('#spHardDelBtn').onclick = () => {
-    const phrase = $('#spHardDelInp').value.trim(); if (!phrase) return;
-    const res = hardDeleteTextEverywhere(S,phrase); saveNow(); refresh();
-    toast(isAr ? `تم الحذف النهائي (${res.removedCount})` : `Purged everywhere (${res.removedCount})`);
-  };
-  for (const b of $$('[data-dnl-cat]',page)) b.onclick = () => { const cat = b.dataset.dnlCat; setDoNotLearnCategory(S,cat,!dnl.includes(cat)); saveNow(); refresh(); };
-  $('#spReportAiBtn').onclick = () => {
-    const reason = $('#spReportAiInp').value.trim(); if (!reason) return;
-    S.reportedAiOutputs = [...(S.reportedAiOutputs || []), { id: `rep_${uid()}`, snippet: reason, reason:'privacy_hub_report', at:Date.now() }].slice(-50);
-    saveNow(); refresh(); toast(tr('drawerFieldReported'));
-  };
-  $('#spOpenDelModalBtn').onclick = openDeleteChoiceModal;
-  $('#setCopyId').onclick = async () => {
-    try { await navigator.clipboard.writeText(S.syncId); toast(tr('obCopied')); } catch { toast(tr('drawerFieldCopyError')); }
-  };
-  $('#setSyncNow').onclick = async () => {
-    if (S._syncConflict) { closeSheet(); return; }
-    const p = await doSyncPush();
-    toast(p.ok ? tr('setSyncOk') : tr('setSyncFail'));
-    renderTab(ui.tab);
-  };
-  $('#setLinkBtn').onclick = async () => {
-    const nid = normalizeSyncId($('#setLinkIn').value);
-    if (!isValidSyncId(nid)) { toast(tr('setBadId')); return; }
-    const btn = $('#setLinkBtn');
-    if (btn) btn.disabled = true;
-    const r = await pullProfile(nid, getApiBase(), { state: { ...S, localOnly: false }, consent: { ...S.consent, sync: true } });
-    if (btn) btn.disabled = false;
-    if (r.ok && r.found && r.state) { openStagedLinkModal(nid, r.state, { revision: r.revision }); } else { toast(r.revoked ? (tr('drawerFieldRevoked')) : tr('setSyncFail')); }
-  };
-  $('#verifyBackup').onclick = async () => {
-    const result = await verifyUpdateBackup(S,APP_VERSION);
-    if (result.verified) saveNow(false);
-    toast(tr(result.verified?'drawerVerified':'drawerFailed'));
-  };
-  $('#setExport').onclick = () => downloadBlobFile(`bloomday-backup-${tKey()}.json`,JSON.stringify(buildScrubbedExport(S),null,2),'application/json');
-  $('#setImport').onclick = () => $('#impFile').click();
-  $('#impFile').onchange = async e => {
-    const file = e.target.files?.[0]; if (!file) return;
-    try {
-      const raw = JSON.parse(await file.text()), data = raw?.scrubbed ? raw.data : raw;
-      if (!data?.days || typeof data.days !== 'object' || Array.isArray(data.days)) throw new Error('invalid');
-      const merged = mergeStates(S,data);
-      S = migrate({...merged, syncId:S.syncId, deviceId:S.deviceId, consent:S.consent, localOnly:S.localOnly,
-        wellness:S.wellness, settings:{...merged.settings,faithEnabled:S.settings.faithEnabled}});
-      await saveNow(); applyTheme(); applyStaticLang(); closeSheet(); renderTab(ui.tab);
-      toast(storageOK ? tr('setSyncOk') : tr('storage_full'));
-    } catch { toast(tr('drawerFieldInvalidFile')); }
-  };
+  openPrivacyRemindersSheet({
+    S, L, esc, tr, ico, tz, uid, toast, save, saveNow, openSheet, setSheetBody,
+    getApiBase, defaultConsent, isNativeApp, reconcileOnLifecycleEvent, downloadICS,
+    deleteReminder, enableBackgroundPushFlow, unsubscribeBackgroundPush,
+    updatePushPreferences, sendTestPush, subscribeBackgroundPush,
+    getDoNotLearnCategories, renderHero,
+    bindAdvancedPrivacyHandlers(refresh) {
+      const page = $('#sheetBody');
+      const dnl = getDoNotLearnCategories(S);
+      $('#spHardDelBtn')?.addEventListener('click', () => {
+        const phrase = $('#spHardDelInp')?.value.trim(); if (!phrase) return;
+        const res = hardDeleteTextEverywhere(S, phrase); saveNow(); refresh();
+        toast(isAr ? `تم الحذف النهائي (${res.removedCount})` : `Purged everywhere (${res.removedCount})`);
+      });
+      for (const b of $$('[data-dnl-cat]', page)) b.onclick = () => { const cat = b.dataset.dnlCat; setDoNotLearnCategory(S, cat, !dnl.includes(cat)); saveNow(); refresh(); };
+      $('#spReportAiBtn')?.addEventListener('click', () => {
+        const reason = $('#spReportAiInp')?.value.trim(); if (!reason) return;
+        S.reportedAiOutputs = [...(S.reportedAiOutputs || []), { id: `rep_${uid()}`, snippet: reason, reason: 'privacy_hub_report', at: Date.now() }].slice(-50);
+        saveNow(); refresh(); toast(tr('drawerFieldReported'));
+      });
+      $('#spOpenDelModalBtn')?.addEventListener('click', openDeleteChoiceModal);
+      $('#setCopyId')?.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(S.syncId); toast(tr('obCopied')); } catch { toast(tr('drawerFieldCopyError')); }
+      });
+      $('#setSyncNow')?.addEventListener('click', async () => {
+        if (S._syncConflict) { closeSheet(); return; }
+        const p = await doSyncPush();
+        toast(p.ok ? tr('setSyncOk') : tr('setSyncFail'));
+        renderTab(ui.tab);
+      });
+      $('#setLinkBtn')?.addEventListener('click', async () => {
+        const nid = normalizeSyncId($('#setLinkIn')?.value);
+        if (!isValidSyncId(nid)) { toast(tr('setBadId')); return; }
+        const btn = $('#setLinkBtn');
+        if (btn) btn.disabled = true;
+        const r = await pullProfile(nid, getApiBase(), { state: { ...S, localOnly: false }, consent: { ...S.consent, sync: true } });
+        if (btn) btn.disabled = false;
+        if (r.ok && r.found && r.state) { openStagedLinkModal(nid, r.state, { revision: r.revision }); } else { toast(r.revoked ? tr('drawerFieldRevoked') : tr('setSyncFail')); }
+      });
+      $('#verifyBackup')?.addEventListener('click', async () => {
+        const result = await verifyUpdateBackup(S, APP_VERSION);
+        if (result.verified) saveNow(false);
+        toast(tr(result.verified ? 'drawerVerified' : 'drawerFailed'));
+      });
+      $('#setExport')?.addEventListener('click', () => downloadBlobFile(`bloomday-backup-${tKey()}.json`, JSON.stringify(buildScrubbedExport(S), null, 2), 'application/json'));
+      $('#setImport')?.addEventListener('click', () => $('#impFile')?.click());
+      $('#impFile')?.addEventListener('change', async e => {
+        const file = e.target.files?.[0]; if (!file) return;
+        try {
+          const raw = JSON.parse(await file.text()), data = raw?.scrubbed ? raw.data : raw;
+          if (!data?.days || typeof data.days !== 'object' || Array.isArray(data.days)) throw new Error('invalid');
+          const merged = mergeStates(S, data);
+          S = migrate({ ...merged, syncId: S.syncId, deviceId: S.deviceId, consent: S.consent, localOnly: S.localOnly,
+            wellness: S.wellness, settings: { ...merged.settings, faithEnabled: S.settings.faithEnabled } });
+          await saveNow(); applyTheme(); applyStaticLang(); closeSheet(); renderTab(ui.tab);
+          toast(storageOK ? tr('setSyncOk') : tr('storage_full'));
+        } catch { toast(tr('drawerFieldInvalidFile')); }
+      });
+    }
+  });
 }
 
 /* ============ Action Dispatcher ============ */
@@ -4696,6 +4573,7 @@ async function init() {
   lastKey = tKey();
   $$('#nav button').forEach(b => b.onclick = () => b.dataset.tab === 'space' ? restoreSpace(consumeSpaceViewState()) : showTab(b.dataset.tab));
   $('#btnSettings').addEventListener('click', openSettings);
+  $('#btnCalmCare')?.addEventListener('click', openCalmSheet);
   $('#btnAi').addEventListener('click', () => openAiSheet(''));
   $('#btnLangTop').onclick = () => switchLanguage(L() === 'ar' ? 'en' : 'ar');
   bindNavigation();

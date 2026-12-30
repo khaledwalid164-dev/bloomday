@@ -76,9 +76,9 @@ function sanitizeFlagHtml(raw) {
   const attrs = tagMatch[1];
   if (/javascript:|data:|vbscript:/i.test(attrs)) return esc(s);
   // Reject any event handler attribute other than flagImgHTML's exact benign hide-on-error handler
-  const cleanedAttrs = attrs.replace(/\bonerror\s*=\s*(?:"this\.style\.display='none'"|'this\.style\.display="none"')/gi, '');
+  const cleanedAttrs = attrs.replace(/\bonerror\s*=\s*(?:"this\.style\.display='none'"|'this\.style\.display="none"'|"this\.replaceWith\(document\.createTextNode\('[^']{0,16}'\)\)")/gi, '');
   if (/\bon[a-z]+\s*=/i.test(cleanedAttrs)) return esc(s);
-  const srcMatch = cleanedAttrs.match(/\bsrc\s*=\s*"(https:\/\/flagcdn\.com\/[a-zA-Z0-9_/-]+\.(?:png|svg|webp))"/i);
+  const srcMatch = cleanedAttrs.match(/\bsrc\s*=\s*"((?:https:\/\/flagcdn\.com\/|(?:\.\/)?images\/flags\/)[a-zA-Z0-9_/-]+\.(?:png|svg|webp))"/i);
   if (!srcMatch) return esc(s);
   const altMatch = cleanedAttrs.match(/\balt\s*=\s*"([^"]*)"/i);
   const srcsetMatch = cleanedAttrs.match(/\bsrcset\s*=\s*"(https:\/\/flagcdn\.com\/[a-zA-Z0-9_/-]+\.(?:png|svg|webp)(?:\s+[1-4]x)?)"/i);

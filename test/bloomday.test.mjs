@@ -78,7 +78,7 @@ test('i18n.js parses Arabic and English goals, detects crisis, and formats dynam
   assert.ok(fmtClock(cairo, 'ar').ap === 'ص' || fmtClock(cairo, 'ar').ap === 'م');
   assert.ok(fmtDate('2026-12-26', 'en').includes('December'));
   assert.equal(Object.keys(CATS).length, 13);
-  assert.equal(BADGES.length, 16);
+  assert.equal(BADGES.length, 64);
   assert.ok(RITUALS.ar.length >= 3 && RITUALS.en.length >= 3);
   assert.ok(t('ar', 'obCopyId').length > 0);
 });
@@ -437,7 +437,7 @@ test('v3 HTTP routes: understanding learning, permanent forget, push subscriptio
     const syncId = generateSyncId();
     // 1. Health & VAPID key
     const health = await fetch(`${srv.url}/api/health`).then(r => r.json());
-    assert.equal(health.version, '8.0');
+    assert.equal(health.version, '10.0');
     assert.equal(health.otaConfigured, true);
     assert.equal(typeof health.voiceConfigured, 'boolean');
     assert.equal(health.pushConfigured, true);
@@ -690,7 +690,7 @@ test('v3.2 Worker routes: /api/health v7.2, /api/weather & /api/geocode validati
   const healthRes = await worker.fetch(new Request('https://bloomday.test/api/health'), {}, { waitUntil() {} });
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
-  assert.equal(health.version, '8.0');
+  assert.equal(health.version, '10.0');
   assert.equal(health.otaConfigured, true);
   assert.equal(typeof health.voiceConfigured, 'boolean');
 

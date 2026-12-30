@@ -56,7 +56,7 @@ export const RETENTION_TABLE = Object.freeze([
 
 /** Minimal allowlisted field selectors per AI tool purpose (BD-22). */
 export const TOOL_CONTEXT_ALLOWLIST = Object.freeze({
-  chat: Object.freeze(['name', 'lang', 'companionGender', 'voiceGender', 'location', 'localTime', 'hour', 'phase', 'weather', 'goals', 'appointments', 'energy', 'streak', 'memories', 'recentChat', 'conversationDigest', 'printable', 'studySummary', 'cycle']),
+  chat: Object.freeze(['name', 'assistantName', 'aiTone', 'lang', 'companionGender', 'voiceGender', 'location', 'localTime', 'hour', 'phase', 'weather', 'goals', 'habits', 'appointments', 'energy', 'moodTrend', 'streak', 'achievements', 'dietPref', 'memories', 'recentChat', 'conversationDigest', 'printable', 'studySummary', 'appMatches', 'cycle']),
   habit: Object.freeze(['name', 'lang', 'localTime', 'hour', 'phase', 'goals', 'streak', 'energy']),
   study: Object.freeze(['lang', 'studySummary', 'recentChat']),
   weather: Object.freeze(['lang', 'location', 'localTime', 'weather']),
@@ -71,7 +71,7 @@ export const ALL_SAFE_SYNC_FIELDS = Object.freeze([
   'badges', 'printable',
   'aiChat', 'aiMemories', 'studyNotebooks',
   'deletedChatIds', 'deletedMemoryIds', 'deletedGoalIds', 'deletedApptIds',
-  'deletedNotebookIds', 'deletedRepeatIds', 'deletedReminderIds',
+  'deletedNotebookIds', 'deletedRepeatIds', 'deletedReminderIds', 'deletedHabitRuleIds',
   'fieldMeta', '_cleared', 'rev', 'revision', 'revocationEpoch',
   'deviceAckWatermarks', 'needsFullResync', 'tombstoneLog'
 ]);

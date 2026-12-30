@@ -1,6 +1,6 @@
 # BloomDay Blueprint gallery credits
 
-All 471 images were orientation-corrected and resized to at most 480 px, encoded as WebP at quality 68, and stripped of EXIF, XMP and ICC metadata. These modifications apply to CC BY and CC BY-SA works. Adaptations of CC BY-SA works retain the corresponding ShareAlike license linked below.
+All 472 images were orientation-corrected and resized to at most 480 px, encoded as WebP at quality 68, and stripped of EXIF, XMP and ICC metadata. These modifications apply to CC BY and CC BY-SA works. Adaptations of CC BY-SA works retain the corresponding ShareAlike license linked below.
 
 | ID | Category | Topic | Credit | License | Source URL | KB (1,000 bytes) |
 | --- | --- | --- | --- | --- | --- | ---: |
@@ -136,6 +136,7 @@ All 471 images were orientation-corrected and resized to at most 480 px, encoded
 | BD176 | التعلم والتنظيم | Calculator | Mc681 | [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>) | https://commons.wikimedia.org/wiki/File:Casio_calculator_JS-20WK_in_201901_002.jpg | 16.836 |
 | BD177 | التعلم والتنظيم | Microscope | Ann 2000 | [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>) | https://commons.wikimedia.org/wiki/File:Ukrainian_microscope_(cropped).jpg | 13.936 |
 | BD196 | الحركة والعناية | Comb | Crisco 1492 | [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>) | https://commons.wikimedia.org/wiki/File:Plastic_comb,_2015-06-07.jpg | 5.756 |
+| BD229 | الفن والهوايات | Egyptian Museum | Holger Uwe Schmitt | [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>) | https://commons.wikimedia.org/wiki/File:1897_bis_1902_wurde_das_%C3%84gyptische_Museum_in_Kairo_gebaut._04.jpg | 18.696 |
 | BD236 | الراحة والطقس | Rabbit | JM Ligero Loarte | [CC BY 3.0](<https://creativecommons.org/licenses/by/3.0>) | https://commons.wikimedia.org/wiki/File:Oryctolagus_cuniculus_Rcdo.jpg | 32.688 |
 | BD238 | الراحة والطقس | Earth from space | ABI imagery from NOAA's GOES-18 satellite | [Public domain](<https://commons.wikimedia.org/wiki/File:Pacific_Ocean_as_viewed_from_GOES-18_on_September_23,_2023.jpg>) | https://commons.wikimedia.org/wiki/File:Pacific_Ocean_as_viewed_from_GOES-18_on_September_23,_2023.jpg | 43.234 |
 | BD240 | الراحة والطقس | Forest | lubasi | [CC BY-SA 2.0](<https://creativecommons.org/licenses/by-sa/2.0>) | https://commons.wikimedia.org/wiki/File:Aerial_view_of_the_Amazon_Rainforest.jpg | 19.626 |

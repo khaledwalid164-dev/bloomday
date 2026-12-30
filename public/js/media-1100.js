@@ -113,11 +113,9 @@ function link(url, label) {
 /** @param {Asset|null} asset @param {{lang?:string}} [options] */
 export function renderPhotoCardHtml(asset, { lang = 'ar' } = {}) {
   if (!asset || !validPath(asset.src)) return '';
-  const { width, height, src, credit, license, licenseUrl, sourceUrl } = asset;
+  const { width, height, src } = asset;
   const dimensions = Number.isInteger(width) && width > 0 && Number.isInteger(height) && height > 0
     ? ` width="${width}" height="${height}"` : '';
-  const caption = [escapeHtml(credit), license && link(licenseUrl, license),
-    https(sourceUrl) && link(sourceUrl, 'Wikimedia Commons')].filter(Boolean).join(' · ');
   const alt = escapeHtml(lang === 'ar' ? asset.altAr : asset.altEn);
-  return `<figure class="bd-photo-fig"><img loading="lazy" decoding="async"${dimensions} src="${escapeHtml(src)}" alt="${alt}"><figcaption>${caption}</figcaption></figure>`;
+  return `<figure class="bd-photo-fig"><img loading="lazy" decoding="async"${dimensions} src="${escapeHtml(src)}" alt="${alt}"></figure>`;
 }

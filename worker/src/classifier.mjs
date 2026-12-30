@@ -235,8 +235,9 @@ export function isCrisisText(text) {
 export function buildLocalAiFallback(context = {}, prompt = '', lang = '') {
   const useLang = (lang || context?.lang || (ARABIC_RE.test(prompt) ? 'ar' : 'en')) === 'en' ? 'en' : 'ar';
   const isAr = useLang === 'ar';
+  const rawPrompt = String(prompt || '');
 
-  if (isCrisisText(prompt)) {
+  if (isCrisisText(rawPrompt)) {
     return isAr
       ? 'سلامتكِ أهم من أي قائمة أهداف. من فضلكِ تحدّثي الآن مع شخص تثقين به أو مختص أو اتصلي بخط مساعدة/طوارئ في بلدكِ. لستِ وحدكِ وطلب المساعدة قوة.'
       : 'Your safety matters more than any goal list. Please reach out right now to someone you trust, a professional, or your local emergency/support helpline. You are not alone.';
@@ -244,59 +245,114 @@ export function buildLocalAiFallback(context = {}, prompt = '', lang = '') {
 
   const nm = context?.name ? (isAr ? ` يا ${context.name}` : `, ${context.name}`) : '';
   const city = context?.location?.city ? (isAr ? ` في ${context.location.city}` : ` in ${context.location.city}`) : '';
+  const phase = String(context?.phase || '').toLowerCase();
+  const aiTone = ['gentle', 'concise', 'coach'].includes(String(context?.aiTone || '').toLowerCase())
+    ? String(context.aiTone).toLowerCase()
+    : 'gentle';
+  const greetAr = phase === 'morning' ? `صباح الخير${nm}` : phase === 'evening' || phase === 'night' ? `مساء الخير${nm}` : `أهلًا${nm}`;
+  const greetEn = phase === 'morning' ? `Good morning${nm}` : phase === 'evening' ? `Good evening${nm}` : phase === 'night' ? `Hi tonight${nm}` : `Hi${nm}`;
   const lines = [];
 
-  if (context?.weather && typeof context.weather.temp === 'number') {
+  const isLowMood = /تعب|مرهق|مضغوط|ضغط|قلق|خايف|حزين|زعلان|مخنوق|وحيد|مكتئب|بكيت|tired|exhausted|stressed|overwhelmed|anxious|worried|sad|down|lonely|drained|low energy/i.test(rawPrompt);
+  const isFood = /أكل|اكل|طبخ|وصف|غداء|عشاء|فطار|إفطار|جوع|تحلي|حلويات|دايت|نظام غذائي|سعرات|food|cook|recipe|meal|dinner|lunch|breakfast|dessert|diet|hungry/i.test(rawPrompt);
+  const isPlan = /جدول|رتب|مذاكر|دراس|امتحان|تنظيم|مواعيد|أهداف|خطة|schedule|plan|study|exam|organize|agenda|todo/i.test(rawPrompt);
+  const isHabit = /عاد[ةه]|عادات|روتين|التزام|استمرار|habit|routine|streak|consistency/i.test(rawPrompt);
+
+  if (isLowMood) {
+    lines.push(isAr
+      ? `${greetAr} ♡ مسموح لكِ تهدئي وتأخذي نفسًا؛ مشاعركِ مفهومة تمامًا وليست تقصيرًا أبدًا. جرّبي دقيقتين فقط من تنفس 4-4-6 أو راحة 5-4-3-2-1 من [العناية والهدوء](bloom://calm) وخفّفي قائمة اليوم.`
+      : `${greetEn} ♡ It is completely okay to slow down — your feelings make sense and rest counts as real progress. Try just 2 minutes of 4-4-6 breathing or 5-4-3-2-1 Rest in [Self-Care & Calm](bloom://calm).`);
+  } else if (context?.weather && typeof context.weather.temp === 'number') {
     const tVal = Math.round(context.weather.temp);
     const rainSoon = Array.isArray(context.weather.daily)
       && context.weather.daily.slice(0, 3).some(d => Number(d.rainProb || 0) >= 50);
     if (tVal >= 30) {
       lines.push(isAr
-        ? `أهلًا${nm} ♡ الطقس${city} حار الآن (${tVal}°)، فاشربي ماءً كافيًا وابدئي بأخف خطوة في مكان مريح.`
-        : `Hi${nm} ♡ It's warm${city} right now (${tVal}°), so hydrate well and start with a light indoor step.`);
+        ? `${greetAr} ♡ الطقس${city} حار الآن (${tVal}°)، فاشربي ماءً كافيًا وابدئي بأخف خطوة في مكان مريح.`
+        : `${greetEn} ♡ It's warm${city} right now (${tVal}°), so hydrate well and start with a light indoor step.`);
     } else if (tVal <= 13) {
       lines.push(isAr
-        ? `أهلًا${nm} ♡ الجو${city} بارد الآن (${tVal}°)، ارتدي شيئًا دافئًا واصنعي مشروبًا مريحًا.`
-        : `Hi${nm} ♡ It's chilly${city} (${tVal}°), so layer warmly and enjoy a cozy drink.`);
+        ? `${greetAr} ♡ الجو${city} بارد الآن (${tVal}°)، ارتدي شيئًا دافئًا واصنعي مشروبًا مريحًا.`
+        : `${greetEn} ♡ It's chilly${city} (${tVal}°), so layer warmly and enjoy a cozy drink.`);
     } else {
       lines.push(isAr
-        ? `أهلًا${nm} ♡ الطقس${city} لطيف الآن (${tVal}°)${rainSoon ? ' مع احتمال مطر خلال الأيام القادمة' : ''}.`
-        : `Hi${nm} ♡ Weather${city} looks lovely (${tVal}°)${rainSoon ? ' with possible rain over the next few days' : ''}.`);
+        ? `${greetAr} ♡ الطقس${city} لطيف الآن (${tVal}°)${rainSoon ? ' مع احتمال مطر خلال الأيام القادمة' : ''}.`
+        : `${greetEn} ♡ Weather${city} looks lovely (${tVal}°)${rainSoon ? ' with possible rain over the next few days' : ''}.`);
     }
   } else {
-    lines.push(isAr ? `أهلًا${nm} ♡ أنا معكِ خطوة بخطوة.` : `Hi${nm} ♡ I'm right here with you step by step.`);
+    lines.push(isAr ? `${greetAr} ♡ أنا معكِ خطوة بخطوة.` : `${greetEn} ♡ I'm right here with you step by step.`);
   }
 
+  // Intent-aware actionable guidance
   const openTitles = Array.isArray(context?.goals?.openTitles) ? context.goals.openTitles : [];
   const total = Number(context?.goals?.total || 0);
   const done = Number(context?.goals?.done || 0);
-  if (openTitles.length) {
+  const apptsToday = Array.isArray(context?.appointments?.today) ? context.appointments.today : [];
+  const habits = Array.isArray(context?.habits) ? context.habits : [];
+  const studyTop = Array.isArray(context?.studySummary) ? context.studySummary[0] : null;
+
+  if (isFood && aiTone !== 'concise') {
     lines.push(isAr
-      ? `متبقٍ لكِ اليوم ${total - done} هدف — ابدئي بـ 5 دقائق هادئة فقط في «${openTitles[0]}».`
-      : `You have ${total - done} open goal(s) left — try just 5 gentle minutes on “${openTitles[0]}”.`);
+      ? 'تقدري تختاري وجبة مشبعة ومناسبة لكِ مع حساب السعرات لكل مكوّن من [استوديو المطبخ](bloom://kitchen) — ولو حابة نظامًا متوازنًا، منشئ النظام الغذائي الشخصي جاهز لكِ.'
+      : 'You can pick a hearty, balanced meal with per-ingredient nutrition in [Kitchen Studio](bloom://kitchen), or build a personalized meal plan safely there.');
+  } else if (isPlan) {
+    if (studyTop?.title) {
+      lines.push(isAr
+        ? `للمذاكرة، ابدئي بـ 20 دقيقة مركزة على «${studyTop.title}» من [استوديو المذاكرة](bloom://study) ثم استراحة قصيرة 5 دقائق.`
+        : `For studying, start with 20 calm focused minutes on “${studyTop.title}” in [Study Studio](bloom://study), then take a 5-minute break.`);
+    } else if (apptsToday.length) {
+      lines.push(isAr
+        ? `لديكِ اليوم موعد «${apptsToday[0].title}» الساعة ${apptsToday[0].startTime || '—'}، فرتّبي خطوة واحدة بسيطة قبله فقط.`
+        : `You have “${apptsToday[0].title}” at ${apptsToday[0].startTime || '—'} today — just anchor one small step around it.`);
+    }
+  }
+
+  if (openTitles.length) {
+    const nudgeAr = aiTone === 'coach'
+      ? `الخطوة العملية الآن: افتحي «${openTitles[0]}» لمدة 5 دقائق فقط لتكسري حاجز البداية (${done}/${total} منجز).`
+      : `متبقٍ لكِ اليوم ${total - done} هدف — ابدئي بـ 5 دقائق هادئة فقط في «${openTitles[0]}».`;
+    const nudgeEn = aiTone === 'coach'
+      ? `Next concrete step: give “${openTitles[0]}” 5 focused minutes to build momentum (${done}/${total} done).`
+      : `You have ${total - done} open goal(s) left — try just 5 gentle minutes on “${openTitles[0]}”.`;
+    lines.push(isAr ? nudgeAr : nudgeEn);
   } else if (total > 0) {
     lines.push(isAr
       ? `أنجزتِ كل أهداف اليوم (${done}/${total})! استمتعي براحة بدون أي شعور بالذنب.`
       : `You finished every goal today (${done}/${total})! Enjoy guilt-free rest.`);
   }
 
+  if (isHabit && habits.length && aiTone !== 'concise') {
+    const hTitle = typeof habits[0] === 'string' ? habits[0] : habits[0]?.title;
+    if (hTitle) {
+      lines.push(isAr
+        ? `لديكِ بالفعل عادة نشطة مثل «${hTitle}» — الاستمرار البسيط يومًا بعد يوم أهم من الكمال.`
+        : `You already have an active habit like “${hTitle}” — gentle daily consistency beats perfection.`);
+    }
+  }
+
   const memories = Array.isArray(context?.memories) ? context.memories : [];
-  if (memories.length) {
-    const lastMem = memories[memories.length - 1]?.text || '';
+  if (memories.length && aiTone !== 'concise') {
+    const lastMem = typeof memories[memories.length - 1] === 'string'
+      ? memories[memories.length - 1]
+      : (memories[memories.length - 1]?.text || '');
     if (lastMem) {
       lines.push(isAr ? `أتذكّر تفضيلكِ: «${lastMem}».` : `Keeping your preference in mind: “${lastMem}”.`);
     }
   }
 
-  // Only included if the caller opted into cycle tracking (never invented!)
+  // Only included if the caller explicitly enabled cycle tracking & sent context.cycle (never invented!)
   if (context?.cycle && context.cycle.tip) {
     lines.push(context.cycle.tip);
   }
 
-  if (prompt && /تعب|مرهق|tired|low energy|exhausted/i.test(prompt)) {
-    lines.push(isAr
-      ? 'الراحة جزء من الإنجاز — جرّبي تمرين التنفس 4-4-6 لدقيقتين وخفّفي قائمة اليوم.'
-      : 'Rest counts as progress — try 2 minutes of 4-4-6 breathing and keep today light.');
+  // Include up to 2 validated bloom:// links from context.appMatches (avoiding duplicates already added)
+  const matches = Array.isArray(context?.appMatches) ? context.appMatches.slice(0, 2) : [];
+  const joinedSoFar = lines.join('\n');
+  const linkBits = matches
+    .filter(m => m && typeof m.route === 'string' && /^bloom:\/\/[a-z]+(?:\/[A-Za-z0-9_-]{1,40})?$/.test(m.route) && !joinedSoFar.includes(m.route))
+    .map(m => `[${String(m.title || m.route).slice(0, 60)}](${m.route})`);
+  if (linkBits.length) {
+    lines.push(isAr ? `قد يساعدكِ هنا: ${linkBits.join(' · ')}` : `Helpful quick jumps: ${linkBits.join(' · ')}`);
   }
 
   return lines.join('\n\n');

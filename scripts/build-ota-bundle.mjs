@@ -188,6 +188,22 @@ export function buildOtaBundle({ dryRun = false } = {}) {
   let files = walkFiles(PUBLIC_DIR).filter(({ rel, full }) =>
     !rel.startsWith('images/media1100/') &&
     !rel.startsWith('images/gallery/') &&
+    !rel.startsWith('images/dishes/') &&
+    !rel.startsWith('images/covers/') &&
+    !rel.startsWith('images/flags/') &&
+    !rel.startsWith('images/outfits/') &&
+    !rel.startsWith('images/posters/') &&
+    !rel.startsWith('images/travel/') &&
+    !rel.startsWith('images/apps/') &&
+    !rel.startsWith('data/mushaf/') &&
+    rel !== 'data/entertainment-v90.json' &&
+    rel !== 'data/entertainment-v100.json' &&
+    rel !== 'data/outfits-v90.json' &&
+    rel !== 'data/outfits-v100.json' &&
+    rel !== 'data/usda-ar-catalog.json' &&
+    rel !== 'data/faith-100-hope.json' &&
+    !/^data\/travel-(?:EG|DZ|IN|BD)\.json$/.test(rel) &&
+    rel !== 'data/faith-verbatim-starter.json' &&
     (rel !== 'data/gallery-catalog.json' || fs.statSync(full).size <= 200_000));
   let zipBuf = buildZipBuffer(files);
   if (zipBuf.length > 3_750_000 && files.some(({ rel }) => rel === 'data/media-1100.json')) {

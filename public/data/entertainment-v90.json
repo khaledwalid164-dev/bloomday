@@ -1,0 +1,1374 @@
+{
+  "schema": "bloomday.entertainment.v9",
+  "total": 68,
+  "postersAvailable": 68,
+  "counts": {
+    "cartoon": 26,
+    "movie": 18,
+    "anime": 16,
+    "book": 8
+  },
+  "items": [
+    {
+      "id": "C01",
+      "kind": "cartoon",
+      "year": 2024,
+      "rating": "PG",
+      "runtimeMin": 96,
+      "genre": "family",
+      "title": {
+        "ar": "قلباً وقالباً 2",
+        "en": "Inside Out 2"
+      },
+      "summary": {
+        "ar": "مشاعر رايلي الجديدة تكبر معها في رحلة دافئة عن القلق والثقة بالنفس.",
+        "en": "Riley navigates new teenage emotions in a heartfelt story about anxiety and self-acceptance."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Inside_Out_2",
+      "poster": "images/posters/C01.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C02",
+      "kind": "cartoon",
+      "year": 2024,
+      "rating": "PG",
+      "runtimeMin": 102,
+      "genre": "adventure",
+      "title": {
+        "ar": "الروبوت البري",
+        "en": "The Wild Robot"
+      },
+      "summary": {
+        "ar": "روبوتة تتعلم معنى الأمومة والتعاطف وهي تربي فرخ إوز في جزيرة برية.",
+        "en": "A stranded robot discovers warmth and motherhood while raising an orphaned gosling."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/The_Wild_Robot",
+      "poster": "images/posters/C02.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C03",
+      "kind": "cartoon",
+      "year": 2024,
+      "rating": "PG",
+      "runtimeMin": 85,
+      "genre": "adventure",
+      "title": {
+        "ar": "تدفق",
+        "en": "Flow"
+      },
+      "summary": {
+        "ar": "قطة وحيدة تتعاون مع حيوانات مختلفة للنجاة بعد فيضان عالمي مذهل بصريًا.",
+        "en": "A brave cat learns to trust unlikely animal companions after a sweeping flood."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Flow_(2024_film)",
+      "poster": "images/posters/C03.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C04",
+      "kind": "cartoon",
+      "year": 2023,
+      "rating": "PG",
+      "runtimeMin": 140,
+      "genre": "action",
+      "title": {
+        "ar": "سبايدر مان: عبر عالم العنكبوت",
+        "en": "Spider-Man: Across the Spider-Verse"
+      },
+      "summary": {
+        "ar": "مايلز وجوين يواجهان عوالم مذهلة فنياً في قصة عن الهوية والاختيار.",
+        "en": "Miles and Gwen leap across dazzling animated universes exploring identity and duty."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Spider-Man:_Across_the_Spider-Verse",
+      "poster": "images/posters/C04.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C05",
+      "kind": "cartoon",
+      "year": 2023,
+      "rating": "PG",
+      "runtimeMin": 101,
+      "genre": "heartwarming",
+      "title": {
+        "ar": "عناصر",
+        "en": "Elemental"
+      },
+      "summary": {
+        "ar": "صداقة رقيقة بين عنصري النار والماء في مدينة تحتفي بالاختلاف والأحلام.",
+        "en": "A fiery woman and gentle water guy discover how much they share in Element City."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Elemental_(2023_film)",
+      "poster": "images/posters/C05.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C06",
+      "kind": "cartoon",
+      "year": 2022,
+      "rating": "PG",
+      "runtimeMin": 102,
+      "genre": "adventure",
+      "title": {
+        "ar": "القط ذو الحذاء: الأمنية الأخيرة",
+        "en": "Puss in Boots: The Last Wish"
+      },
+      "summary": {
+        "ar": "مغامرة مدهشة عن تقدير الحياة والتغلب على الخوف بأسلوب بصري أخاذ.",
+        "en": "Puss embarks on an unforgettable quest that teaches him to cherish every moment."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Puss_in_Boots:_The_Last_Wish",
+      "poster": "images/posters/C06.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C07",
+      "kind": "cartoon",
+      "year": 2022,
+      "rating": "PG",
+      "runtimeMin": 100,
+      "genre": "comedy",
+      "title": {
+        "ar": "الباندا الأحمر",
+        "en": "Turning Red"
+      },
+      "summary": {
+        "ar": "مراهقة تتحول لباندا أحمر عملاق كلما انفعَلت، في قصة لطيفة عن العائلة.",
+        "en": "A spirited teen turns into a giant red panda whenever she feels strong emotions."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Turning_Red",
+      "poster": "images/posters/C07.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C08",
+      "kind": "cartoon",
+      "year": 2021,
+      "rating": "PG",
+      "runtimeMin": 102,
+      "genre": "musical",
+      "title": {
+        "ar": "إنكانتو",
+        "en": "Encanto"
+      },
+      "summary": {
+        "ar": "ميرابل تكتشف أن قوتها الحقيقية ليست سحرية بل في فهم ولم شمل عائلتها.",
+        "en": "Mirabel is the only Madrigal without magic, yet she becomes her family’s true heart."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Encanto",
+      "poster": "images/posters/C08.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C09",
+      "kind": "cartoon",
+      "year": 2021,
+      "rating": "PG",
+      "runtimeMin": 95,
+      "genre": "heartwarming",
+      "title": {
+        "ar": "لوكا",
+        "en": "Luca"
+      },
+      "summary": {
+        "ar": "صيف إيطالي دافئ عن صداقة حقيقية وشجاعة تجربة أشياء جديدة خارج المألوف.",
+        "en": "Two young friends spend an unforgettable Italian summer of freedom and friendship."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Luca_(2021_film)",
+      "poster": "images/posters/C09.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C10",
+      "kind": "cartoon",
+      "year": 2020,
+      "rating": "PG",
+      "runtimeMin": 100,
+      "genre": "heartwarming",
+      "title": {
+        "ar": "الروح",
+        "en": "Soul"
+      },
+      "summary": {
+        "ar": "موسيقي شغوف يكتشف أن جمال الحياة يكمن في تفاصيلها اليومية الصغيرة.",
+        "en": "A jazz teacher discovers that life’s true spark lives inside everyday small moments."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Soul_(2020_film)",
+      "poster": "images/posters/C10.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C11",
+      "kind": "cartoon",
+      "year": 2019,
+      "rating": "PG",
+      "runtimeMin": 96,
+      "genre": "family",
+      "title": {
+        "ar": "كلاوس",
+        "en": "Klaus"
+      },
+      "summary": {
+        "ar": "ساعي بريد أناني وصانع ألعاب هادئ يشعلان اللطف والأمل في بلدة متجمدة.",
+        "en": "A selfish postman and a reclusive toymaker spark unexpected kindness in a frosty town."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Klaus_(film)",
+      "poster": "images/posters/C11.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C12",
+      "kind": "cartoon",
+      "year": 2017,
+      "rating": "PG",
+      "runtimeMin": 105,
+      "genre": "musical",
+      "title": {
+        "ar": "كوكو",
+        "en": "Coco"
+      },
+      "summary": {
+        "ar": "رحلة مليئة بالموسيقى والذكريات عن حب العائلة وتحقيق الشغف الفني.",
+        "en": "A vibrant musical journey celebrating family roots, remembrance, and dreams."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Coco_(2017_film)",
+      "poster": "images/posters/C12.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C13",
+      "kind": "cartoon",
+      "year": 2016,
+      "rating": "PG",
+      "runtimeMin": 107,
+      "genre": "adventure",
+      "title": {
+        "ar": "موانا",
+        "en": "Moana"
+      },
+      "summary": {
+        "ar": "فتاة شجاعة تبحر لإنقاذ جزيرتها وتكتشف صوتها وهويتها الحقيقية.",
+        "en": "A courageous islander sails across the ocean to save her people and find her path."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Moana_(2016_film)",
+      "poster": "images/posters/C13.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C14",
+      "kind": "cartoon",
+      "year": 2016,
+      "rating": "PG",
+      "runtimeMin": 108,
+      "genre": "comedy",
+      "title": {
+        "ar": "زوتوبيا",
+        "en": "Zootopia"
+      },
+      "summary": {
+        "ar": "أرنبة طموحة تكشف لغزًا في مدينة الحيوانات وتثبت أن المثابرة تصنع الفرق.",
+        "en": "A determined bunny officer cracks a mystery in a bustling city where anyone can thrive."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Zootopia",
+      "poster": "images/posters/C14.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C15",
+      "kind": "cartoon",
+      "year": 2015,
+      "rating": "PG",
+      "runtimeMin": 95,
+      "genre": "family",
+      "title": {
+        "ar": "قلباً وقالباً",
+        "en": "Inside Out"
+      },
+      "summary": {
+        "ar": "نظرة ذكية ومؤثرة إلى داخل عقلنا وكيف يساعدنا الحزن والفرح معًا.",
+        "en": "An inventive peek inside a young girl’s mind showing why every emotion matters."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Inside_Out_(2015_film)",
+      "poster": "images/posters/C15.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C16",
+      "kind": "cartoon",
+      "year": 2014,
+      "rating": "PG",
+      "runtimeMin": 102,
+      "genre": "sci-fi",
+      "title": {
+        "ar": "الأبطال الستة",
+        "en": "Big Hero 6"
+      },
+      "summary": {
+        "ar": "روبوت طبي لطيف اسمه بايماكس يرافق فتى عبقري في تجاوز الفقد والابتكار.",
+        "en": "An inflatable healthcare robot helps a young inventor heal and protect his city."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Big_Hero_6_(film)",
+      "poster": "images/posters/C16.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C17",
+      "kind": "cartoon",
+      "year": 2013,
+      "rating": "PG",
+      "runtimeMin": 102,
+      "genre": "musical",
+      "title": {
+        "ar": "ملكة الثلج",
+        "en": "Frozen"
+      },
+      "summary": {
+        "ar": "أختان تثبتان أن الحب الصادق والتقبل يذيبان أي عزلة أو خوف.",
+        "en": "Two sisters discover that love and understanding are stronger than any winter spell."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Frozen_(2013_film)",
+      "poster": "images/posters/C17.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C18",
+      "kind": "cartoon",
+      "year": 2010,
+      "rating": "PG",
+      "runtimeMin": 100,
+      "genre": "musical",
+      "title": {
+        "ar": "رابونزل",
+        "en": "Tangled"
+      },
+      "summary": {
+        "ar": "فتاة متفائلة تخرج من برجها أخيرًا لتشهد الفوانيس العائمة وتكتشف حلمها.",
+        "en": "A curious princess leaves her tower to chase floating lanterns and find her freedom."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Tangled",
+      "poster": "images/posters/C18.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C19",
+      "kind": "cartoon",
+      "year": 2009,
+      "rating": "PG",
+      "runtimeMin": 96,
+      "genre": "heartwarming",
+      "title": {
+        "ar": "فوق",
+        "en": "Up"
+      },
+      "summary": {
+        "ar": "رجل مسن يحقق حلم زوجته بالبالونات في رحلة دافئة عن الأمل والبدايات الجديدة.",
+        "en": "A widower lifts his house with balloons on a touching adventure toward a lifelong dream."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Up_(2009_film)",
+      "poster": "images/posters/C19.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C20",
+      "kind": "cartoon",
+      "year": 2008,
+      "rating": "G",
+      "runtimeMin": 98,
+      "genre": "sci-fi",
+      "title": {
+        "ar": "وال-إي",
+        "en": "WALL-E"
+      },
+      "summary": {
+        "ar": "روبوت صغير يعشق النبتات الخضراء يوقظ الإنسانية بحب وبساطة شاعرية.",
+        "en": "A tiny trash-compacting robot sparks hope across the stars with pure devotion."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/WALL-E",
+      "poster": "images/posters/C20.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C21",
+      "kind": "cartoon",
+      "year": 2007,
+      "rating": "G",
+      "runtimeMin": 111,
+      "genre": "comedy",
+      "title": {
+        "ar": "الفأر الطباخ",
+        "en": "Ratatouille"
+      },
+      "summary": {
+        "ar": "قصة ملهمة في مطابخ باريس تؤكد أن الشغف والموهبة قد يأتيان من أي مكان.",
+        "en": "A gifted rat dreams of becoming a Paris chef in this joyous tribute to craft."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Ratatouille_(film)",
+      "poster": "images/posters/C21.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C22",
+      "kind": "cartoon",
+      "year": 2021,
+      "rating": "PG",
+      "runtimeMin": 113,
+      "genre": "comedy",
+      "title": {
+        "ar": "آل ميتشل ضد الآلات",
+        "en": "The Mitchells vs. the Machines"
+      },
+      "summary": {
+        "ar": "عائلة غريبة ومضحكة تنقذ العالم بالحب والضحك في رحلة برية غير متوقعة.",
+        "en": "A quirky family’s road trip turns into a hilarious mission to save humanity."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/The_Mitchells_vs._the_Machines",
+      "poster": "images/posters/C22.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C23",
+      "kind": "cartoon",
+      "year": 2022,
+      "rating": "PG",
+      "runtimeMin": 100,
+      "genre": "comedy",
+      "title": {
+        "ar": "الأشرار",
+        "en": "The Bad Guys"
+      },
+      "summary": {
+        "ar": "مجموعة طريفة تحاول إثبات قدرتها على التغيير وفعل الخير برفقة كوميديا سريعة.",
+        "en": "A stylish crew of misfits attempts their hardest heist yet: becoming good citizens."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/The_Bad_Guys_(2022_film)",
+      "poster": "images/posters/C23.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C24",
+      "kind": "cartoon",
+      "year": 2022,
+      "rating": "PG",
+      "runtimeMin": 115,
+      "genre": "adventure",
+      "title": {
+        "ar": "وحش البحر",
+        "en": "The Sea Beast"
+      },
+      "summary": {
+        "ar": "فتاة ذكية تقلب الموازين وتكتشف أن الفهم والرحمة أقوى من الخوف والأساطير.",
+        "en": "A young stowaway challenges centuries of fear on the high seas with empathy."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/The_Sea_Beast_(2022_film)",
+      "poster": "images/posters/C24.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C25",
+      "kind": "cartoon",
+      "year": 2020,
+      "rating": "PG",
+      "runtimeMin": 103,
+      "genre": "fantasy",
+      "title": {
+        "ar": "سائرو الذئاب",
+        "en": "Wolfwalkers"
+      },
+      "summary": {
+        "ar": "تحفة فنية مرسومة يدويًا عن صداقة حرة في غابات أيرلندا الساحرة.",
+        "en": "A hand-drawn Irish gem celebrating fierce friendship and wild nature."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Wolfwalkers",
+      "poster": "images/posters/C25.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "C26",
+      "kind": "cartoon",
+      "year": 2023,
+      "rating": "PG",
+      "runtimeMin": 101,
+      "genre": "adventure",
+      "title": {
+        "ar": "نيمونا",
+        "en": "Nimona"
+      },
+      "summary": {
+        "ar": "قصة حيوية وجريئة عن تقبل الذات وكسر الصور النمطية بروح مرحة.",
+        "en": "A lively shapeshifter helps a framed knight question rules and embrace who they are."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Nimona_(film)",
+      "poster": "images/posters/C26.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M01",
+      "kind": "movie",
+      "year": 2016,
+      "rating": "PG-13",
+      "runtimeMin": 127,
+      "genre": "inspiring",
+      "title": {
+        "ar": "شخصيات خفية",
+        "en": "Hidden Figures"
+      },
+      "summary": {
+        "ar": "ثلاث رياضيات عبقريات يصنعن التاريخ في ناسا بالإصرار والعلم والذكاء.",
+        "en": "Three brilliant mathematicians break barriers to power humanity’s space journey."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Hidden_Figures",
+      "poster": "images/posters/M01.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M02",
+      "kind": "movie",
+      "year": 2019,
+      "rating": "PG",
+      "runtimeMin": 135,
+      "genre": "classic",
+      "title": {
+        "ar": "نساء صغيرات",
+        "en": "Little Women"
+      },
+      "summary": {
+        "ar": "الأخوات مارش يحلمن ويكبرن معًا بدفء أدبي وتصوير سينمائي آسر.",
+        "en": "The March sisters navigate ambition, sisterhood, and art with timeless warmth."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Little_Women_(2019_film)",
+      "poster": "images/posters/M02.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M03",
+      "kind": "movie",
+      "year": 2013,
+      "rating": "PG",
+      "runtimeMin": 114,
+      "genre": "adventure",
+      "title": {
+        "ar": "الحياة السرية لوالتر ميتي",
+        "en": "The Secret Life of Walter Mitty"
+      },
+      "summary": {
+        "ar": "موظف خجول يخرج من خياله إلى مغامرة حقيقية في آيسلندا وجبال الهيمالايا.",
+        "en": "A daydreamer steps out of routine into sweeping real-world adventures."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/The_Secret_Life_of_Walter_Mitty_(2013_film)",
+      "poster": "images/posters/M03.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M04",
+      "kind": "movie",
+      "year": 2015,
+      "rating": "PG",
+      "runtimeMin": 121,
+      "genre": "cozy",
+      "title": {
+        "ar": "المتدرب",
+        "en": "The Intern"
+      },
+      "summary": {
+        "ar": "حكمة ولطف متدرب كبير السن تضفي هدوءًا وثقة على شركة ناشئة مزدحمة.",
+        "en": "A gentle retired executive brings calm wisdom to a fast-paced fashion startup."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/The_Intern_(2015_film)",
+      "poster": "images/posters/M04.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M05",
+      "kind": "movie",
+      "year": 2005,
+      "rating": "PG",
+      "runtimeMin": 129,
+      "genre": "classic",
+      "title": {
+        "ar": "كبرياء وتحامل",
+        "en": "Pride & Prejudice"
+      },
+      "summary": {
+        "ar": "كلاسيكية إنجليزية هادئة بين الأرياف الخضراء والحوارات الذكية الدافئة.",
+        "en": "Jane Austen’s beloved tale unfolds across lush English countryside and sharp wit."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Pride_%26_Prejudice_(2005_film)",
+      "poster": "images/posters/M05.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M06",
+      "kind": "movie",
+      "year": 2014,
+      "rating": "PG",
+      "runtimeMin": 114,
+      "genre": "cozy",
+      "title": {
+        "ar": "الشيف",
+        "en": "Chef"
+      },
+      "summary": {
+        "ar": "طاهٍ يستعيد شغفه عبر شاحنة طعام وعلاقة دافئة مع ابنه في رحلة مبهجة.",
+        "en": "A chef rediscovers joy and family connection through a road-tripping food truck."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Chef_(2014_film)",
+      "poster": "images/posters/M06.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M07",
+      "kind": "movie",
+      "year": 2016,
+      "rating": "PG-13",
+      "runtimeMin": 128,
+      "genre": "musical",
+      "title": {
+        "ar": "لا لا لاند",
+        "en": "La La Land"
+      },
+      "summary": {
+        "ar": "موسيقى وألوان حالمة عن الشغف والأحلام الفنية وثمن الاختيارات.",
+        "en": "A radiant musical homage to dreamers chasing music and cinema in Los Angeles."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/La_La_Land",
+      "poster": "images/posters/M07.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M08",
+      "kind": "movie",
+      "year": 2017,
+      "rating": "PG",
+      "runtimeMin": 104,
+      "genre": "musical",
+      "title": {
+        "ar": "أعظم رجل استعراض",
+        "en": "The Greatest Showman"
+      },
+      "summary": {
+        "ar": "طاقة موسيقية مبهجة تحتفي بالطموح وتقبل الاختلاف والاحتفال بالحياة.",
+        "en": "An exuberant musical celebration of ambition, belonging, and spectacle."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/The_Greatest_Showman",
+      "poster": "images/posters/M08.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M09",
+      "kind": "movie",
+      "year": 2019,
+      "rating": "PG-13",
+      "runtimeMin": 130,
+      "genre": "mystery",
+      "title": {
+        "ar": "إخراج السكاكين",
+        "en": "Knives Out"
+      },
+      "summary": {
+        "ar": "لغز بوليسي ذكي وممتع في قصر دافئ مليء بالتفاصيل والمفاجآت.",
+        "en": "A razor-sharp cozy whodunit set inside a grand manor with sparkling wit."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Knives_Out",
+      "poster": "images/posters/M09.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M10",
+      "kind": "movie",
+      "year": 2015,
+      "rating": "PG-13",
+      "runtimeMin": 144,
+      "genre": "sci-fi",
+      "title": {
+        "ar": "المريخي",
+        "en": "The Martian"
+      },
+      "summary": {
+        "ar": "علم وذكاء وتفاؤل في قصة بقاء مشوقة لمهندس يزرع البطاطس على المريخ.",
+        "en": "Pure ingenuity, humor, and optimism drive an astronaut’s survival on Mars."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/The_Martian_(film)",
+      "poster": "images/posters/M10.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M11",
+      "kind": "movie",
+      "year": 2014,
+      "rating": "PG-13",
+      "runtimeMin": 169,
+      "genre": "sci-fi",
+      "title": {
+        "ar": "بين النجوم",
+        "en": "Interstellar"
+      },
+      "summary": {
+        "ar": "رحلة مذهلة عبر الفضاء والزمن تحركها رابطة الأبوة والعلم العميق.",
+        "en": "A breathtaking sci-fi odyssey powered by cosmic science and a father’s promise."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Interstellar_(film)",
+      "poster": "images/posters/M11.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M12",
+      "kind": "movie",
+      "year": 2021,
+      "rating": "PG-13",
+      "runtimeMin": 111,
+      "genre": "heartwarming",
+      "title": {
+        "ar": "كودا",
+        "en": "CODA"
+      },
+      "summary": {
+        "ar": "فتاة ممزقة بين دعم عائلتها الصماء وحلمها بالغناء في قصة تلامس القلب.",
+        "en": "The sole hearing member of a Deaf family chases music with tender honesty."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/CODA_(2021_film)",
+      "poster": "images/posters/M12.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M13",
+      "kind": "movie",
+      "year": 2013,
+      "rating": "PG",
+      "runtimeMin": 119,
+      "genre": "inspiring",
+      "title": {
+        "ar": "إنقاذ السيد بانكس",
+        "en": "Saving Mr. Banks"
+      },
+      "summary": {
+        "ar": "كواليس ولادة واحدة من أحب قصص الطفولة بين التمسك بالذكريات والتصالح.",
+        "en": "Behind-the-scenes warmth exploring nostalgia, creative friction, and healing."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Saving_Mr._Banks",
+      "poster": "images/posters/M13.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M14",
+      "kind": "movie",
+      "year": 2018,
+      "rating": "PG-13",
+      "runtimeMin": 120,
+      "genre": "comedy",
+      "title": {
+        "ar": "أثرياء آسيويون مجانين",
+        "en": "Crazy Rich Asians"
+      },
+      "summary": {
+        "ar": "كوميديا أنيقة مفعمة بالألوان والموسيقى والأزياء الفاخرة في سنغافورة.",
+        "en": "A sparkling modern romance balancing family expectations and dazzling style."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Crazy_Rich_Asians_(film)",
+      "poster": "images/posters/M14.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M15",
+      "kind": "movie",
+      "year": 2015,
+      "rating": "PG-13",
+      "runtimeMin": 111,
+      "genre": "classic",
+      "title": {
+        "ar": "بروكلين",
+        "en": "Brooklyn"
+      },
+      "summary": {
+        "ar": "رحلة فتاة هادئة تبني بيتًا جديدًا لنفسها بشجاعة وحنين رقيق.",
+        "en": "A luminous coming-of-age portrait of courage, homesickness, and belonging."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Brooklyn_(film)",
+      "poster": "images/posters/M15.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M16",
+      "kind": "movie",
+      "year": 2017,
+      "rating": "PG",
+      "runtimeMin": 113,
+      "genre": "heartwarming",
+      "title": {
+        "ar": "عجيب",
+        "en": "Wonder"
+      },
+      "summary": {
+        "ar": "تذكير رقيق بأن اللطف هو أجمل اختيار في كل موقف يومي.",
+        "en": "A tender reminder that choosing kindness transforms schools and families alike."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Wonder_(film)",
+      "poster": "images/posters/M16.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M17",
+      "kind": "movie",
+      "year": 2022,
+      "rating": "PG-13",
+      "runtimeMin": 120,
+      "genre": "cozy",
+      "title": {
+        "ar": "السيدة هاريس تذهب إلى باريس",
+        "en": "Mrs. Harris Goes to Paris"
+      },
+      "summary": {
+        "ar": "سيدة بسيطة تسافر إلى باريس لتحقيق حلم فستان فتُغيّر قلوب من حولها باللطف.",
+        "en": "A widowed housekeeper chases a Paris couture dream and charms everyone she meets."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Mrs._Harris_Goes_to_Paris",
+      "poster": "images/posters/M17.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "M18",
+      "kind": "movie",
+      "year": 2014,
+      "rating": "PG",
+      "runtimeMin": 118,
+      "genre": "cozy",
+      "title": {
+        "ar": "بادينغتون",
+        "en": "Paddington"
+      },
+      "summary": {
+        "ar": "دب مهذب يعشق المربى ينشر الدفء والفكاهة البريطانية في لندن.",
+        "en": "A polite marmalade-loving bear brings pure warmth and whimsy to rainy London."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Paddington_(film)",
+      "poster": "images/posters/M18.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "A01",
+      "kind": "anime",
+      "year": 2001,
+      "rating": "PG",
+      "runtimeMin": 125,
+      "genre": "fantasy",
+      "title": {
+        "ar": "المخطوفة",
+        "en": "Spirited Away"
+      },
+      "summary": {
+        "ar": "تشيهيرو تكتشف شجاعتها وسط عالم أرواح مرسوم بدقة ساحرة.",
+        "en": "Chihiro finds quiet courage inside a breathtaking, hand-painted spirit bathhouse."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Spirited_Away",
+      "poster": "images/posters/A01.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "A02",
+      "kind": "anime",
+      "year": 2016,
+      "rating": "PG",
+      "runtimeMin": 106,
+      "genre": "heartwarming",
+      "title": {
+        "ar": "اسمك",
+        "en": "Your Name."
+      },
+      "summary": {
+        "ar": "رابطة عابرة للوقت بين شابين تحول السماء والذكريات إلى لوحة شاعرية.",
+        "en": "Two strangers connected across time race to save what matters most."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Your_Name.",
+      "poster": "images/posters/A02.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "A03",
+      "kind": "anime",
+      "year": 2022,
+      "rating": "PG",
+      "runtimeMin": 122,
+      "genre": "adventure",
+      "title": {
+        "ar": "سوزومي",
+        "en": "Suzume"
+      },
+      "summary": {
+        "ar": "رحلة يابانية ساحرة لإغلاق أبواب الذكريات وشفاء جراح الماضي.",
+        "en": "A heartfelt road trip across Japan closing mysterious doors to protect tomorrow."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Suzume",
+      "poster": "images/posters/A03.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "A04",
+      "kind": "anime",
+      "year": 2004,
+      "rating": "PG",
+      "runtimeMin": 119,
+      "genre": "fantasy",
+      "title": {
+        "ar": "قلعة هاول المتحركة",
+        "en": "Howl’s Moving Castle"
+      },
+      "summary": {
+        "ar": "صوفي تتغلب على لعنة الشيخوخة بالطيبة وتكتشف سحر البيت المتحرك.",
+        "en": "Sophie turns a quiet curse into strength inside a whimsical walking castle."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Howl%27s_Moving_Castle_(film)",
+      "poster": "images/posters/A04.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "A05",
+      "kind": "anime",
+      "year": 1989,
+      "rating": "G",
+      "runtimeMin": 103,
+      "genre": "cozy",
+      "title": {
+        "ar": "كيكي لخدمة التوصيل",
+        "en": "Kiki’s Delivery Service"
+      },
+      "summary": {
+        "ar": "ساحرة شابة تتعلم الاعتماد على النفس واستعادة شغفها في مدينة ساحلية دافئة.",
+        "en": "A young witch opens a flying delivery service and learns how to beat creative burnout."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Kiki%27s_Delivery_Service",
+      "poster": "images/posters/A05.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "A06",
+      "kind": "anime",
+      "year": 1988,
+      "rating": "G",
+      "runtimeMin": 86,
+      "genre": "cozy",
+      "title": {
+        "ar": "جاري توتورو",
+        "en": "My Neighbor Totoro"
+      },
+      "summary": {
+        "ar": "أيام ريفية هادئة تغمرها براءة الطفولة ودفء الطبيعة الخلابة.",
+        "en": "Two sisters discover gentle forest spirits during a sunlit countryside summer."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/My_Neighbor_Totoro",
+      "poster": "images/posters/A06.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "A07",
+      "kind": "anime",
+      "year": 2016,
+      "rating": "PG-13",
+      "runtimeMin": 130,
+      "genre": "heartwarming",
+      "title": {
+        "ar": "صوت صامت",
+        "en": "A Silent Voice"
+      },
+      "summary": {
+        "ar": "قصة مؤثرة وصادقة عن الاعتذار والغفران وبناء الثقة بعد الألم.",
+        "en": "A poignant, deeply empathetic drama about remorse, forgiveness, and friendship."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/A_Silent_Voice_(film)",
+      "poster": "images/posters/A07.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "A08",
+      "kind": "anime",
+      "year": 2023,
+      "rating": "PG-13",
+      "runtimeMin": 124,
+      "genre": "fantasy",
+      "title": {
+        "ar": "الصبي ومالك الحزين",
+        "en": "The Boy and the Heron"
+      },
+      "summary": {
+        "ar": "رحلة فلسفية وخيالية عميقة عن الحداد وبناء عالم أفضل من جديد.",
+        "en": "A sweeping hand-animated meditation on grief, imagination, and moving forward."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/The_Boy_and_the_Heron",
+      "poster": "images/posters/A08.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "A09",
+      "kind": "anime",
+      "year": 2023,
+      "rating": "PG",
+      "runtimeMin": 110,
+      "genre": "fantasy",
+      "title": {
+        "ar": "فريرن: ما وراء نهاية الرحلة",
+        "en": "Frieren: Beyond Journey’s End"
+      },
+      "summary": {
+        "ar": "جنية هادئة تتعلم قيمة اللحظات والذكريات بعد انتهاء المغامرة الكبرى.",
+        "en": "An immortal mage learns to treasure fleeting memories after the quest ends."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Frieren:_Beyond_Journey%27s_End",
+      "poster": "images/posters/A09.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "A10",
+      "kind": "anime",
+      "year": 2019,
+      "rating": "PG-13",
+      "runtimeMin": 111,
+      "genre": "heartwarming",
+      "title": {
+        "ar": "أغير الطقس معك",
+        "en": "Weathering with You"
+      },
+      "summary": {
+        "ar": "أمطار طوكيو المضيئة تروي قصة أمل وإرادة في مواجهة تقلبات الطقس.",
+        "en": "A luminous rain-soaked tale of hope and devotion above neon Tokyo skies."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Weathering_with_You",
+      "poster": "images/posters/A10.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "A11",
+      "kind": "anime",
+      "year": 2012,
+      "rating": "PG",
+      "runtimeMin": 117,
+      "genre": "family",
+      "title": {
+        "ar": "أطفال الذئب",
+        "en": "Wolf Children"
+      },
+      "summary": {
+        "ar": "أم قوية تربي طفليها وسط الطبيعة بتضحية هادئة ومشاهد فصول السنة المبهرة.",
+        "en": "A devoted mother raises two spirited children across quiet changing mountain seasons."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Ookami_Kodomo_no_Ame_to_Yuki",
+      "poster": "images/posters/A11.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "A12",
+      "kind": "anime",
+      "year": 1995,
+      "rating": "G",
+      "runtimeMin": 111,
+      "genre": "cozy",
+      "title": {
+        "ar": "همس القلب",
+        "en": "Whisper of the Heart"
+      },
+      "summary": {
+        "ar": "فتاة تعشق الكتب والكتابة تكتشف شغفها الإبداعي في تلال طوكيو الدافئة.",
+        "en": "A book-loving student discovers her creative voice over one golden summer."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Whisper_of_the_Heart",
+      "poster": "images/posters/A12.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "A13",
+      "kind": "anime",
+      "year": 2008,
+      "rating": "G",
+      "runtimeMin": 101,
+      "genre": "family",
+      "title": {
+        "ar": "بونيو",
+        "en": "Ponyo"
+      },
+      "summary": {
+        "ar": "مغامرة مائية مليئة بالألوان والضحك عن صداقة بريئة تتحدى العاصفة.",
+        "en": "A joyful hand-painted sea tale bursting with color, laughter, and childhood wonder."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Ponyo",
+      "poster": "images/posters/A13.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "A14",
+      "kind": "anime",
+      "year": 2010,
+      "rating": "G",
+      "runtimeMin": 94,
+      "genre": "cozy",
+      "title": {
+        "ar": "آريتي",
+        "en": "Arrietty"
+      },
+      "summary": {
+        "ar": "عالم مصغر ساحر تحت أرضية المنزل يفيض بتفاصيل الطبيعة واللطف.",
+        "en": "A miniature borrower discovers quiet friendship in a sunlit garden house."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Arrietty",
+      "poster": "images/posters/A14.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "A15",
+      "kind": "anime",
+      "year": 2014,
+      "rating": "PG",
+      "runtimeMin": 103,
+      "genre": "heartwarming",
+      "title": {
+        "ar": "عندما كانت مارني هناك",
+        "en": "When Marnie Was There"
+      },
+      "summary": {
+        "ar": "لغز دافئ في قرية ساحلية يعلمنا قيمة الانتماء وحب الذات.",
+        "en": "A dreamy coastal mystery about loneliness, family memory, and gentle belonging."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/When_Marnie_Was_There_(film)",
+      "poster": "images/posters/A15.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "A16",
+      "kind": "anime",
+      "year": 2020,
+      "rating": "PG",
+      "runtimeMin": 104,
+      "genre": "inspiring",
+      "title": {
+        "ar": "جوزيه، النمر والسمك",
+        "en": "Josee, the Tiger and the Fish"
+      },
+      "summary": {
+        "ar": "فنانة شابة تكسر مخاوفها وتخطو بثقة نحو البحر وأحلام الرسم.",
+        "en": "An aspiring illustrator finds courage to step beyond fear and chase her art."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Josee,_the_Tiger_and_the_Fish",
+      "poster": "images/posters/A16.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "B01",
+      "kind": "book",
+      "year": 1943,
+      "rating": "G",
+      "pages": 96,
+      "genre": "classic",
+      "title": {
+        "ar": "الأمير الصغير",
+        "en": "The Little Prince"
+      },
+      "summary": {
+        "ar": "حكاية شاعرية خالدة تذكرنا أن أجمل الأشياء لا تُرى إلا بالقلب.",
+        "en": "A poetic fable reminding us that what is essential is invisible to the eye."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/The_Little_Prince",
+      "poster": "images/posters/B01.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "B02",
+      "kind": "book",
+      "year": 1908,
+      "rating": "G",
+      "pages": 320,
+      "genre": "cozy",
+      "title": {
+        "ar": "آن في المرتفعات الخضراء",
+        "en": "Anne of Green Gables"
+      },
+      "summary": {
+        "ar": "خيال واسع وتفاؤل معدي في ريف جزيرة الأمير إدوارد الأخضر.",
+        "en": "An imaginative orphan fills a green island farm with warmth and wonder."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Anne_of_Green_Gables",
+      "poster": "images/posters/B02.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "B03",
+      "kind": "book",
+      "year": 2018,
+      "rating": "PG",
+      "pages": 320,
+      "genre": "growth",
+      "title": {
+        "ar": "العادات الذرية",
+        "en": "Atomic Habits"
+      },
+      "summary": {
+        "ar": "خطوات عملية صغيرة تُحدث تغييرًا حقيقيًا مستدامًا في يومك.",
+        "en": "Tiny repeatable habits that compound into calm, lasting daily growth."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Atomic_Habits",
+      "poster": "images/posters/B03.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "B04",
+      "kind": "book",
+      "year": 1988,
+      "rating": "PG",
+      "pages": 163,
+      "genre": "inspiring",
+      "title": {
+        "ar": "الخيميائي",
+        "en": "The Alchemist"
+      },
+      "summary": {
+        "ar": "رحلة رمزية عبر الصحراء عن الإصغاء للقلب واكتشاف الأسطورة الشخصية.",
+        "en": "A luminous fable about following your curiosity across the desert."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/The_Alchemist_(novel)",
+      "poster": "images/posters/B04.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "B05",
+      "kind": "book",
+      "year": 1911,
+      "rating": "G",
+      "pages": 288,
+      "genre": "classic",
+      "title": {
+        "ar": "الحديقة السرية",
+        "en": "The Secret Garden"
+      },
+      "summary": {
+        "ar": "أطفال يحيون حديقة منسية فتُزهر معها أرواحهم وصحتهم.",
+        "en": "A forgotten garden blooms again alongside the children who care for it."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/The_Secret_Garden",
+      "poster": "images/posters/B05.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "B06",
+      "kind": "book",
+      "year": 2021,
+      "rating": "PG",
+      "pages": 240,
+      "genre": "cozy",
+      "title": {
+        "ar": "قبل أن تبرد القهوة",
+        "en": "Before the Coffee Gets Cold"
+      },
+      "summary": {
+        "ar": "مقهى ياباني هادئ يمنح زبائنه فرصة لطيفة لقول كلمات مؤجلة.",
+        "en": "A tiny Tokyo café lets guests revisit one quiet moment before their coffee cools."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Before_the_Coffee_Gets_Cold",
+      "poster": "images/posters/B06.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    },
+    {
+      "id": "B07",
+      "kind": "book",
+      "year": 1997,
+      "rating": "PG",
+      "pages": 192,
+      "genre": "growth",
+      "title": {
+        "ar": "ثلاثاء مع موري",
+        "en": "Tuesdays with Morrie"
+      },
+      "summary": {
+        "ar": "حوارات دافئة وملهمة عن معنى الحياة والامتنان والعلاقات الصادقة.",
+        "en": "Warm, timeless conversations about kindness, forgiveness, and living fully."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/Tuesdays_with_Morrie",
+      "poster": "images/posters/B07.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest",
+      "sha256": "c2b881bf4afa25109d0da03921e6f3387c4fa88fc1a28252cfc0e77bb9ac6e56"
+    },
+    {
+      "id": "B08",
+      "kind": "book",
+      "year": 2020,
+      "rating": "PG",
+      "pages": 304,
+      "genre": "heartwarming",
+      "title": {
+        "ar": "مكتبة منتصف الليل",
+        "en": "The Midnight Library"
+      },
+      "summary": {
+        "ar": "تأمل دافئ في الفرص والاختيارات وتقدير الحياة التي نملكها الآن.",
+        "en": "A comforting tale about alternate paths and choosing to appreciate this life."
+      },
+      "wikiUrl": "https://en.wikipedia.org/wiki/The_Midnight_Library",
+      "poster": "images/posters/B08.webp",
+      "posterAvailable": true,
+      "posterSource": "wikipedia-rest"
+    }
+  ]
+}

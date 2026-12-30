@@ -168,3 +168,28 @@ Owner must record provenance and rights for these pre-existing files before publ
 ## Blueprint gallery
 
 See [gallery credits, licenses and modifications](GALLERY_ATTRIBUTIONS.md).
+
+---
+
+## BloomDay v9.0.0 Media & Content Attributions (Centralized)
+
+To keep the app visual surface calm with **zero credit links under images**, all v9.0 attributions are recorded centrally here (and linked from `privacy.html` and the collapsed Privacy advanced options):
+
+- **Space Hub Replacement Covers (6):** `personal`, `money`, `printable`, `travel`, `outfit`, `kitchen` — sourced from Wikimedia Commons & Wikipedia REST (CC0 / Public Domain / CC BY / CC BY-SA). Bespoke `assistant`, `study`, `play`, and `faith` covers are BloomDay Original illustrations. Exact per-file author, license, license URL, source URL, and SHA-256 live in `public/data/space-covers.json`.
+- **Style Lookbook (50 Real Outfits, `LOOK01..LOOK50`):** `public/images/outfits/LOOK01.webp..LOOK50.webp` — sourced from Wikimedia Commons free-license categories (CC0 / Public Domain / CC BY / CC BY-SA). Exact per-file author, license, source URL, and SHA-256 live in `public/data/outfits-v90.json`.
+- **Kitchen Expansion (`R61..R90`, 30 New Hearty Dishes):** `public/images/dishes/R61.webp..R90.webp` — sourced from Wikimedia Commons & Wikipedia REST (CC0 / Public Domain / CC BY / CC BY-SA). Recipe metadata and per-dish source URLs live in `public/data/recipes-bilingual.json`.
+- **Travel Expansion (82 Cities across EG/DZ/IN/BD):** `public/images/travel/*.webp` — sourced via Wikipedia REST API page summaries. Exact landmarks, coordinates, and `mapsQuery` values live in `public/data/travel-{EG,DZ,IN,BD}.json` and `public/data/travel-pack.json`.
+- **Entertainment Library (68 Titles: 26 Modern Cartoons, 18 English Movies, 16 Global Anime, 8 Books):** `public/images/posters/*.webp` — informational thumbnail references retrieved from Wikipedia REST API (`wikiUrl` recorded per item in `public/data/entertainment-v90.json`). All titles/artwork remain property of their respective copyright holders.
+- **Verbatim Faith Starter Snapshot (33 Ayahs + 15 Sahih Hadiths):** Read-only verbatim export from `faith.sqlite` + `english.sqlite` (King Fahd Complex Al-Muyassar V1.0.1, Al-Mukhtasar V1.0.0, Al-Siraj V1.0.1, Noor International `english_saheeh`, Al-Hilali & Khan, HadeethEnc EN v1.25.0). Zero AI generation; `R03` stays strictly on `approval_required_hold`.
+
+---
+
+## BloomDay v10.0.0 Media & Content Attributions (Centralized)
+
+- **Complete 604-page Madani Uthmani Mushaf (`public/data/mushaf/`):** 12 lazy JSON chunks (`p01..p12.json` + `index.json`, 6,236 ayahs) sourced verbatim from AlQuran Cloud (`quran-uthmani`). Zero AI generation (`aiModified: false`).
+- **100 Verbatim Hope, Relief, Trust, Patience & Dua Hadiths (`public/data/faith-100-hope.json`):** Read-only verbatim export from local `faith.sqlite` + `english.sqlite` (HadeethEnc AR/EN v1.25.0, strictly `ar_match=1`, `صحيح`/`متفق`/`حسن`). Zero AI generation (`aiModified: false`).
+- **Companion Quran App Icons (`public/images/apps/tarteel.webp`, `makkah.webp`):** Cropped 160×160 owner-supplied references linking to official Google Play and App Store pages for Tarteel AI and Mushaf Makkah (trademarks remain property of their respective owners).
+- **Kitchen Expansion (`R91..R170`, +50 Hearty Mains & +30 Desserts = 170 Total) + Arabic USDA Lookup (`public/data/usda-ar-catalog.json`):** Dish photos sourced from Wikimedia Commons / Wikipedia REST (CC0 / Public Domain / CC BY / CC BY-SA); nutritional data referenced from USDA SR Legacy (`fdcId` per ingredient); verified direct YouTube AR/EN cooking tutorials (`oembed_verified`). Exact per-dish details live in `public/data/recipes-bilingual.json`.
+- **Hijabi Modest Fashion Lookbook (`H001..H060`, 60 Full Head-to-Toe Outfits):** `public/images/outfits/H001.webp..H060.webp` — Generated for BloomDay v10.0 via Cloudflare Workers AI FLUX.1-schnell (zero third-party identity/copyright claims; `H061..H100` queued via `scripts/build-hijabi-100-v100.mjs` once daily free-tier neurons reset). Sharp-extracted 4-band HEX palettes, stylist notes, and SHA-256 live in `public/data/outfits-v100.json`.
+- **Regional Travel Expansion (`travel-{EG,DZ,IN,BD}.json`):** Coherent regional clusters (66 hubs, 188 landmarks, 145 trips) with unique per-landmark SHA-256 photos (181 Wikimedia Commons / Wikipedia REST photographs + 7 studio-rendered landmarks for replaced maps/crowded shots), realistic local-currency `budgetEstimate`, and verified coordinates.
+- **Entertainment Library Expansion (100 Titles):** `public/data/entertainment-v100.json` and 32 new informational thumbnail references (`public/images/posters/`) retrieved from Wikipedia REST API with verified direct official YouTube trailers. All titles/artwork remain property of their respective copyright holders.

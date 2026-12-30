@@ -113,7 +113,7 @@
     <main class="card">
       <header>
         <div>
-          <span class="pill">BloomDay v8.0.0 · Local-First · Effective 2026-12-30</span>
+          <span class="pill">BloomDay v10.0.0 · Local-First · Effective 2026-12-30</span>
           <h1 id="pageTitle">سياسة الخصوصية وحذف البيانات</h1>
         </div>
         <div class="lang-toggle" role="group" aria-label="Language switch">
@@ -125,14 +125,14 @@
 
       <section id="secAr" dir="rtl" lang="ar" aria-labelledby="pageTitle">
         <div class="callout">
-          <strong>الوضع الافتراضي هو «جهازي فقط»:</strong> يعمل <strong>BloomDay</strong> بدون حساب أو بريد إلكتروني أو كلمة مرور أو رقم هاتف، ولا يجري أي اتصالات خارجية عند الفتح النظيف (لا خطوط من Google، ولا أعلام خارجية، ولا طقس أو مزامنة أو ذكاء اصطناعي أو إحصاءات مخفية قبل موافقتكِ الصريحة).
+          <strong>خصوصية هادئة وبسيطة:</strong> يعمل <strong>BloomDay</strong> بدون حساب أو بريد إلكتروني أو كلمة مرور أو رقم هاتف. عند الفتح النظيف لا تُحمَّل خطوط خارجية ولا أعلام خارجية ولا تتبع مخفي. المزامنة المشفّرة والطقس والمساعد وإحصاءات الاستخدام الأساسية تعمل تلقائيًا لتجربة سلسة، ويمكنكِ إيقاف كل ذلك بلمسة واحدة من مفتاح «العمل دون إنترنت فقط». بياناتكِ الحساسة (الدورة، الإيمان، الإنفاق، المحادثات الخاصة) تبقى محلية ومغلقة افتراضيًا.
         </div>
 
         <h2>1. أين تُحفظ بياناتكِ وما الذي يغادر جهازكِ؟</h2>
         <ul>
           <li><strong>البيانات الأساسية (محليًا افتراضيًا):</strong> عاداتكِ، قواعد التكرار، أهداف اليوم، المواعيد، التقييمات، اللغة، المظهر، التخصيص، وتسمية المساعد (فارغة افتراضيًا) تُحفظ محليًا على جهازكِ في <code>localStorage</code> و<code>IndexedDB</code>.</li>
           <li><strong>المزامنة الاختيارية المشفرة.</strong> عند تفعيلها يُشفّر التطبيق الخزنة تلقائيًا على جهازكِ قبل الرفع باستخدام AES-256-GCM من طرف إلى طرف. احتفظي بسرية معرّف المزامنة لأنه يُستخدم لاشتقاق المفتاح. يمكن استيراد الملفات القديمة غير المشفرة ورفعها كخزنة مشفرة.</li>
-          <li><strong>إحصاءات المطوّر.</strong> عند تفعيل المزامنة تُرسل بشكل منفصل بيانات الاسم والمعرّف المختصر المرتبط بمعرّف مجزّأ والبلد وحالة الاتصال ووقت ظهور الأقسام غير الحساسة والمنصة والإصدار واللغة. لا تشمل المحادثات أو الذكريات أو الملاحظات أو بيانات الدورة أو الإيمان أو التفاصيل المالية أو المحتوى الخاص. يوقف الوضع المحلي الإرسال.</li>
+          <li><strong>إحصاءات الاستخدام الأساسية.</strong> عند تفعيل خيار مشاركة الإحصاءات تُرسل بشكل منفصل بيانات الاسم والمعرّف المختصر المرتبط بمعرّف مجزّأ والبلد وحالة الاتصال ووقت ظهور الأقسام غير الحساسة والمنصة والإصدار واللغة. لا تشمل المحادثات أو الذكريات أو الملاحظات أو بيانات الدورة أو الإيمان أو التفاصيل المالية أو أي بيانات شخصية أخرى. يمكنكِ إيقافها وحدها دون التأثير على المزامنة، كما يوقفها الوضع دون إنترنت بالكامل.</li>
           <li><strong>المجالات الحساسة (محلية فقط ومغلقة افتراضيًا):</strong>
             <ul>
               <li><strong>متتبع الدورة الشهرية:</strong> مغلق افتراضيًا ومحلي فقط. لا يُفعّله المساعد الذكي تلقائيًا أبدًا. عند إيقافه يمكنكِ الاختيار صراحةً بين الاحتفاظ المحلي بالسجل أو حذف الماضي نهائيًا مع إيقاف مزامنته.</li>
@@ -141,15 +141,14 @@
               <li><strong>المحادثات الخاصة:</strong> معزولة حسب الجلسة والملف ولا تورّث بين الجلسات إلا بإذنكِ.</li>
             </ul>
           </li>
-          <li><strong>الطقس والوسائط الخارجية (اختيارية):</strong> معطّلة في الوضع المحلي. عند تفعيل الطقس اختياريًا تُرسَل إحداثيات المدينة المقرّبة فقط دون موقع GPS دقيق.</li>
+          <li><strong>الطقس والوسائط الخارجية:</strong> تعمل تلقائيًا عند السماح بالاتصال، وتتوقف في وضع «العمل دون إنترنت فقط». تُرسَل إحداثيات المدينة المقرّبة فقط دون موقع GPS دقيق.</li>
           <li><strong>ملفات المذاكرة والصوت:</strong> تُفهرَس محليًا للبحث والاسترجاع، ولا تُرفَع الملفات الثنائية الخام (<code>dataBase64</code>) إلى قاعدة المزامنة السحابية.</li>
           <li><strong>المقترحات والآراء الطوعية:</strong> لا تتضمن محادثاتكِ الخاصة أو بيانات الدورة أو الإيصالات أو القراءة الإيمانية.</li>
         </ul>
 
-        <h2>2. الذكاء الاصطناعي وحماية من دون 18 عامًا</h2>
+        <h2>2. الذكاء الاصطناعي والتوجيه الآمن حسب العمر</h2>
         <div class="callout">
-          خيار تأكيد بلوغ 18 عامًا اختياري ولا يفعّل الذكاء الاصطناعي السحابي تلقائيًا. من دون التأكيد يُحظر Gemini، ولا يُستخدم Groq أو OpenRouter إلا بموافقة صريحة وعبر مسار مؤهل لمن هم دون 18 عامًا. وإلا تبقى المعالجة محلية.
-          تُحجَب أي مسارات ذكاء اصطناعي سحابية ذات قيود عمرية أو محاسبية (مثل <strong>Google Gemini</strong>) عندما لا يكون التطبيق مؤهلًا أو مصرحًا للجمهور أو المنطقة أو لمن هم دون 18 عامًا. في غياب موافقة صريحة ومؤهلة يعمل التطبيق محليًا بالكامل بدون أي مفاتيح API أو اتصالات ذكاء اصطناعي، وتتوفر معاينة «ما سيُرسل؟» قبل أي طلب سحابي اختياري، كما يمكنكِ الإبلاغ عن أي مخرج غير مناسب من داخل التطبيق.
+          يعمل التوجيه الآمن حسب العمر تلقائيًا وبهدوء: تُوجَّه الطلبات السحابية عبر مسارات مناسبة دون أي نافذة أو مفتاح إضافي. لا تُستخدم أي مسارات ذكاء اصطناعي مقيّدة بالعمر أو غير مؤهلة للجمهور أو المنطقة، وعندما يكون المستخدم دون 18 عامًا أو غير محدد العمر تُستخدم المسارات الآمنة المخصصة فقط، وإلا تبقى المعالجة على الجهاز. عند إيقاف وضع الاتصال يعمل التطبيق محليًا بالكامل، ويمكنكِ الإبلاغ عن أي مخرج غير مناسب من داخل التطبيق.
         </div>
 
         <h2>3. جدول الاحتفاظ بالبيانات</h2>
@@ -159,7 +158,7 @@
             <tr><td><code>localStorage / IndexedDB</code></td><td>العادات، الأهداف، الإعدادات، المسودات، طابور المزامنة</td><td>حتى تحذفيه أو تمسحي هذا الجهاز</td></tr>
             <tr><td>المخزن الحساس المحلي</td><td>الدورة، القراءة الإيمانية، الإنفاق، الدردشة الخاصة</td><td>محلي فقط ومغلق افتراضيًا حتى تحذفيه</td></tr>
             <tr><td>لقطات النسخ الاحتياطي</td><td>نسخة ما قبل التحديث</td><td>تُحذَف بالكامل عند المسح المحلي أو الشامل</td></tr>
-            <tr><td>Cloudflare D1 (عند تفعيل المزامنة فقط)</td><td>الخزنة المشفرة المرتبطة بـ <code>SHA-256(SyncID)</code></td><td>حتى تنفيذ «احذف بياناتي من كل مكان»</td></tr>
+            <tr><td>سحابة المزامنة المشفّرة (عند تفعيل المزامنة فقط)</td><td>الخزنة المشفرة المرتبطة بـ <code>SHA-256(SyncID)</code></td><td>حتى تنفيذ «احذف بياناتي من كل مكان»</td></tr>
           </tbody>
         </table>
 
@@ -178,22 +177,25 @@
         </ul>
 
         <h2>6. لا تتبع ولا إعلانات</h2>
-        <p>لا يحتوي BloomDay على شبكات إعلانية أو ملفات تعريف ارتباط تتبعية أو تحليلات طرف ثالث مخفية. قياسات المنتج افتراضيًا محلية فقط على جهازكِ.</p>
+        <p>لا يحتوي BloomDay على شبكات إعلانية أو ملفات تعريف ارتباط تتبعية أو تحليلات طرف ثالث مخفية. إحصاءات الاستخدام الأساسية محدودة بالإحصاءات المذكورة أعلاه، ولا تشمل محادثاتكِ أو ملاحظاتكِ أو بياناتكِ الشخصية، ويمكنكِ إيقافها في أي وقت.</p>
 
         <h2>7. التواصل</h2>
         <p>لأي استفسار عن الخصوصية: افتحي صفحة المشاكل في <a href="https://github.com/khaledwalid164-dev/bloomday/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> (ولا تنشري معرّف المزامنة أو أي بيانات خاصة أو حساسة علنًا أبدًا). للتواصل الخاص، راسلينا على <a href="mailto:khaledwalid164@gmail.com">khaledwalid164@gmail.com</a>.</p>
+
+        <h2>8. نسب الصور والتراخيص المفتوحة</h2>
+        <p>للحفاظ على واجهة هادئة خالية من الروابط تحت الصور، تُجمع جميع حقوق ونسب صور Wikimedia Commons وبيانات USDA ونصوص القرآن الكريم والأحاديث في سجلّي <a href="https://github.com/khaledwalid164-dev/bloomday/blob/main/ATTRIBUTIONS.md" target="_blank" rel="noopener noreferrer">ATTRIBUTIONS.md</a> و<a href="https://github.com/khaledwalid164-dev/bloomday/blob/main/GALLERY_ATTRIBUTIONS.md" target="_blank" rel="noopener noreferrer">GALLERY_ATTRIBUTIONS.md</a>. ملصقات الأفلام والأنمي والكتب محفوظة كإشارات بصرية تعريفية مع روابطها المرجعية.</p>
       </section>
 
       <section id="secEn" dir="ltr" lang="en" hidden aria-labelledby="pageTitle">
         <div class="callout">
-          <strong>Local-only by default:</strong> <strong>BloomDay</strong> requires no account, email, password, or phone number, and makes zero outbound network calls on clean load (no Google Fonts, no external flag CDNs, and no weather, sync, AI, or hidden telemetry before your explicit opt-in).
+          <strong>Calm, simple privacy:</strong> <strong>BloomDay</strong> requires no account, email, password, or phone number. On clean load it loads no external fonts, external flag CDNs, or hidden tracking. Encrypted sync, weather, the assistant, and basic usage stats work automatically for a smooth experience, and you can pause all of them with one tap on the “Offline / This device only” switch. Sensitive data (cycle, faith, spending, private chats) stays local and off by default.
         </div>
 
         <h2>1. Where Your Data Lives &amp; What Leaves Your Device</h2>
         <ul>
           <li><strong>Core planning data (local by default):</strong> Habits, recurrence rules, today’s goals, appointments, reviews, language, theme, customization, and optional assistant name (empty/null by default) are stored locally in <code>localStorage</code> and <code>IndexedDB</code>.</li>
           <li><strong>Optional encrypted sync.</strong> When you enable sync, BloomDay automatically encrypts the vault on your device with AES-256-GCM before upload (end-to-end encryption). Keep your Sync ID private. It derives the key needed to read the vault. Older unencrypted profiles can be imported and uploaded as an encrypted vault.</li>
-          <li><strong>Developer telemetry.</strong> With sync enabled, a separate heartbeat reports your display name, short ID linked to a hashed identifier, country, online status and visible seconds per non-sensitive section. It includes platform, app version and language. It never includes chats, memories, notes, cycle or faith records, financial details or other private content. Local-only mode stops transmission.</li>
+          <li><strong>Basic usage stats.</strong> When the usage-stats switch is on, a separate heartbeat reports your display name, short ID linked to a hashed identifier, country, online status and visible seconds per non-sensitive section. It includes platform, app version and language. It never includes chats, memories, notes, cycle or faith records, financial details, or any other personal data. You can turn it off independently of sync, and Offline mode stops all transmission.</li>
           <li><strong>Sensitive domains (local-only &amp; OFF by default):</strong>
             <ul>
               <li><strong>Cycle tracking:</strong> Off by default and local-only. The assistant can never enable it on your behalf. Turning it off prompts you explicitly to keep local history or permanently delete past records.</li>
@@ -202,15 +204,14 @@
               <li><strong>Private chat:</strong> Scoped per session and profile; memory is never inherited across sessions without explicit consent.</li>
             </ul>
           </li>
-          <li><strong>Weather &amp; external media (opt-in):</strong> Paused in local-only mode. Opting into weather sends rounded city-level coordinates only — never exact GPS.</li>
+          <li><strong>Weather &amp; external media:</strong> Work automatically when online and pause in “Offline / This device only” mode. Weather requests send rounded city-level coordinates only — never exact GPS.</li>
           <li><strong>Study files &amp; voice:</strong> Indexed locally for search and retrieval; raw binary payloads (<code>dataBase64</code>) are stripped before any cloud sync.</li>
           <li><strong>Voluntary feedback:</strong> Never includes private chats, cycle records, receipts, or faith entries.</li>
         </ul>
 
-        <h2>2. AI Eligibility &amp; Under-18 / Gemini Notice</h2>
+        <h2>2. AI &amp; Silent Age-Safe Routing</h2>
         <div class="callout">
-          The optional 18+ toggle does not enable cloud AI. Without adult confirmation, Gemini stays blocked. With explicit consent, only eligible under-18 routes through Groq or OpenRouter may be used. Otherwise processing stays local.
-          Cloud AI providers with age or billing restrictions (including <strong>Google Gemini</strong>) are gated off whenever the app audience, region, or billing tier is not approved — including any deployment directed at or likely accessed by users under 18. Without explicit approval and opt-in, BloomDay runs entirely offline with zero API keys or AI calls. Optional cloud requests expose a “What will be sent?” preview and an in-app report control for problematic outputs.
+          Age-safe routing happens automatically and silently: cloud requests are routed through suitable routes with no extra popup or switch. Any AI route with age restrictions or that is not approved for the app audience or region is gated off; when the user is under 18 or of unknown age, only designated safe routes are used, and otherwise processing stays on your device. In Offline mode the app runs entirely locally, and an in-app report control is available for problematic outputs.
         </div>
 
         <h2>3. Retention Summary</h2>
@@ -220,7 +221,7 @@
             <tr><td><code>localStorage / IndexedDB</code></td><td>Habits, goals, settings, drafts, sync outbox</td><td>Until you delete them or erase this device</td></tr>
             <tr><td>Local sensitive store</td><td>Cycle, faith reader, spending ledger, private chat</td><td>Local-only &amp; off by default until deleted</td></tr>
             <tr><td>Pre-update backups</td><td>Safety snapshot before app updates</td><td>Wiped immediately on local or global erase</td></tr>
-            <tr><td>Cloudflare D1 (opt-in sync only)</td><td>Encrypted vault keyed by <code>SHA-256(SyncID)</code></td><td>Until “Delete everywhere” completes</td></tr>
+            <tr><td>Encrypted sync cloud (opt-in sync only)</td><td>Encrypted vault keyed by <code>SHA-256(SyncID)</code></td><td>Until “Delete everywhere” completes</td></tr>
           </tbody>
         </table>
 
@@ -239,10 +240,13 @@
         </ul>
 
         <h2>6. Zero Ads &amp; Zero Hidden Telemetry</h2>
-        <p>BloomDay has no ad networks, no tracking cookies, and no hidden third-party analytics. Product metrics stay local by default on your device.</p>
+        <p>BloomDay has no ad networks, no tracking cookies, and no hidden third-party analytics. Basic usage stats are limited to the counters described above, never include your chats, notes, or personal data, and can be turned off anytime.</p>
 
         <h2>7. Contact</h2>
         <p>Privacy questions: open an issue on <a href="https://github.com/khaledwalid164-dev/bloomday/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> (never post a Sync ID or private/sensitive data publicly). For private inquiries, email <a href="mailto:khaledwalid164@gmail.com">khaledwalid164@gmail.com</a>.</p>
+
+        <h2>8. Image Attributions &amp; Open Licenses</h2>
+        <p>To keep the app visual surface calm and clutter-free with no credit links beneath images, all Wikimedia Commons credits, USDA nutrition sources, and verified Quran/Hadith source notices are documented centrally in <a href="https://github.com/khaledwalid164-dev/bloomday/blob/main/ATTRIBUTIONS.md" target="_blank" rel="noopener noreferrer">ATTRIBUTIONS.md</a> and <a href="https://github.com/khaledwalid164-dev/bloomday/blob/main/GALLERY_ATTRIBUTIONS.md" target="_blank" rel="noopener noreferrer">GALLERY_ATTRIBUTIONS.md</a>.</p>
       </section>
     </main>
     <footer class="muted">BloomDay · Local-First Daily Companion · Zero Ads · Privacy First</footer>

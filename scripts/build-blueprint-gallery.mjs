@@ -25,7 +25,10 @@ if (set(curated) != existing or len(curated) != catalog['count']
     raise ValueError('Curated catalog and files disagree')
 
 def exclusion(row):
-    if row['risk'] == 'مراجعة إضافية':
+    # Reviewed facade, Holger Uwe Schmitt, CC BY-SA 4.0. Re-review any replacement.
+    reviewed = (row['id'] == 'BD229' and row.get('sha256') ==
+                '506af50808176a5d52dbaca8ee887ba2a0a4d59540d017f98822c94710e29f5c')
+    if row['risk'] == 'مراجعة إضافية' and not reviewed:
         return 'additionalReview'
     if row['id'] in ('BD130', 'BD199'):
         return 'blockedId'

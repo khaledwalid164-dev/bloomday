@@ -3,7 +3,7 @@
 // Immutable versioned cache name (BD-27).
 // Never mutate an existing version's cache, never call skipWaiting() if any critical asset fails,
 // and never delete the last-known-good cache until explicit BLOOM_APP_HEALTHY confirmation.
-const CACHE_VERSION = '8.0.0';
+const CACHE_VERSION = '10.0.0';
 const CACHE_PREFIX = 'bloomday-shell-';
 const CACHE_NAME = `${CACHE_PREFIX}v${CACHE_VERSION}`;
 const MEDIA_CACHE_PREFIX = 'bloomday-media-';
@@ -61,11 +61,21 @@ const PRECACHE_URLS = [
   './js/play-hobbies.js',
   './js/media-1100.js',
   './js/ui-nav-stack.js',
+  './js/ui-privacy-reminders.js',
+  './js/ui-habits-catalog.js',
+  './js/ui-faith-mushaf.js',
+  './js/ui-kitchen-nutrition.js',
+  './js/ui-style-evaluator.js',
+  './js/ui-printable-templates.js',
+  './js/ai-app-index.js',
   './js/ui-achievements.js',
   './js/ui-space-travel.js',
   './js/ui-space-kitchen.js',
   './js/ui-space-money.js',
+  './js/ui-space-style.js',
+  './js/ui-space-play.js',
   './js/ui-space-style-play.js',
+  './data/habits-catalog.json',
   './js/app.js'
 ];
 
@@ -245,12 +255,12 @@ self.addEventListener('fetch', (event) => {
       event.respondWith(galleryResponse(req, MEDIA_CACHE_NAME, 300));
       return;
     }
-    if (url.href.startsWith(root) && /^images\/gallery\/[\w-]+\.webp$/.test(relative)) {
-      event.respondWith(galleryResponse(req, GALLERY_CACHE_NAME, 200));
+    if (url.href.startsWith(root) && /^images\/(?:gallery|dishes|covers|flags|outfits|posters|travel|apps)\/[\w-]+\.webp$/.test(relative)) {
+      event.respondWith(galleryResponse(req, GALLERY_CACHE_NAME, 420));
       return;
     }
   }
-  const publicPack = /^data\/(?:media-1100|gallery-catalog|image-catalog|recipes-bilingual|usda-index|ingredients-per-100g|menu-drafts|palettes|play-pack|travel-pack)\.json$/.test(relative);
+  const publicPack = /^data\/(?:(?:media-1100|gallery-catalog|image-catalog|recipes-bilingual|usda-index|usda-ar-catalog|ingredients-per-100g|menu-drafts|palettes|play-pack|travel-pack|travel-(?:EG|DZ|IN|BD)|space-covers|faith-verbatim-starter|faith-100-hope|entertainment-v90|entertainment-v100|outfits-v90|outfits-v100|habits-catalog)\.json|mushaf\/(?:index|p\d{2})\.json)$/.test(relative);
   const publicImage = /^images\/curated\/[A-Za-z0-9_-]+\.webp$/.test(relative);
   if (!url.href.startsWith(root) || url.search || hasAuthOrCookie(req) ||
       !(publicPack || publicImage || PRECACHE_URLS.includes('./' + relative))) return;

@@ -1,0 +1,120 @@
+{
+  "schema": "bloomday.space-covers.v2",
+  "covers": {
+    "assistant": {
+      "src": "images/covers/assistant.webp",
+      "altAr": "ركن دافئ بجانب كوب شاي ومفكرة",
+      "altEn": "Cozy corner desk with tea mug and journal",
+      "credit": "BloomDay Editorial Illustration",
+      "license": "BloomDay Original",
+      "licenseUrl": "https://github.com/khaledwalid164-dev/bloomday",
+      "sourceUrl": "https://github.com/khaledwalid164-dev/bloomday"
+    },
+    "study": {
+      "src": "images/covers/study.webp",
+      "altAr": "مكتب مذاكرة مرتب بكتب ومصباح دافئ",
+      "altEn": "Neat study desk with books and warm lamp",
+      "credit": "BloomDay Editorial Illustration",
+      "license": "BloomDay Original",
+      "licenseUrl": "https://github.com/khaledwalid164-dev/bloomday",
+      "sourceUrl": "https://github.com/khaledwalid164-dev/bloomday"
+    },
+    "kitchen": {
+      "src": "images/covers/kitchen.webp",
+      "altAr": "مائدة منزلية طازجة ومرتبة بالخضروات والأعشاب",
+      "altEn": "Bright home-cooked mezze table spread with fresh herbs",
+      "credit": "Wikimedia Commons via Wikipedia",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Meze",
+      "sha256": "28cd0be2c6eb13b94f4fad3496a8a0a50c2d6deac119a60a71975f265d0b4aeb"
+    },
+    "money": {
+      "src": "images/covers/money.webp",
+      "altAr": "حصالة ادخار وردية لتنظيم المصروفات والميزانية بسهولة",
+      "altEn": "Cute piggy bank for calm personal savings and budgeting",
+      "credit": "GreenZeb",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/?curid=42641939",
+      "sha256": "be3356c7f5742af1989042471d63011275448287f84a5a3cfbffe4d98d1e255d"
+    },
+    "travel": {
+      "src": "images/covers/travel.webp",
+      "altAr": "إطلالة ساحلية مشرقة على البحر الأحمر للاستكشاف والسفر",
+      "altEn": "Bright sunny Red Sea coastal vista in Dahab for travel planning",
+      "credit": "Wikimedia Commons via Wikipedia",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Dahab",
+      "sha256": "510a7b7315062120a33e3180739f0e4199fcef8d7fd50f9d71a11aa8b00d3b1c"
+    },
+    "outfit": {
+      "src": "images/covers/outfit.webp",
+      "altAr": "تشكيلة ملابس أنيقة معلقة ومنسقة في متجر هادئ",
+      "altEn": "Coordinated pastel outfits hanging neatly in a boutique",
+      "credit": "Wikimedia Commons via Wikipedia",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Capsule_wardrobe",
+      "sha256": "9e1ac66f22aca2edc55dc26b1b97bff3cb900fc00df3b02c0eb5a2415c5cd938"
+    },
+    "play": {
+      "src": "images/covers/play.webp",
+      "altAr": "لوحة ألوان مائية ودفتر رسم وكوب شاي",
+      "altEn": "Pastel watercolor palette, sketchbook, and herbal tea",
+      "credit": "BloomDay Editorial Illustration",
+      "license": "BloomDay Original",
+      "licenseUrl": "https://github.com/khaledwalid164-dev/bloomday",
+      "sourceUrl": "https://github.com/khaledwalid164-dev/bloomday"
+    },
+    "printable": {
+      "src": "images/covers/printable.webp",
+      "altAr": "مفكرة تخطيط ورقية منظمة مع أقلام ورسومات باستيل",
+      "altEn": "Organized bullet journal planner spread with pens",
+      "credit": "Wikimedia Commons via Wikipedia",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Bullet_journal",
+      "sha256": "2d1a9f3092bb9f779b590b55f13e4158c116e1bbc0d164cc907b6affbcd6761d"
+    },
+    "personal": {
+      "src": "images/covers/personal.webp",
+      "altAr": "شموع هادئة وزيوت عطرية للعناية الشخصية والاسترخاء",
+      "altEn": "Calm spa candles and essential oils for self-care and rest",
+      "credit": "Wikimedia Commons via Wikipedia",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Aromatherapy",
+      "sha256": "287e9dfef24348aa2161553a5805e7fe4516f82fa01dbfed5a921077413eddf5"
+    },
+    "faith": {
+      "src": "images/covers/faith.webp",
+      "altAr": "حامل خشبي مضاء ومصباح وزهور ياسمين",
+      "altEn": "Sunlit wooden reading stand, lantern, and jasmine flowers",
+      "credit": "BloomDay Editorial Illustration",
+      "license": "BloomDay Original",
+      "licenseUrl": "https://github.com/khaledwalid164-dev/bloomday",
+      "sourceUrl": "https://github.com/khaledwalid164-dev/bloomday"
+    },
+    "roadmap": {
+      "src": "images/covers/roadmap.webp",
+      "altAr": "لوحة أفكار وتخطيط ببطاقات باستيل هادئة",
+      "altEn": "Creative planning desk with pastel index cards",
+      "credit": "BloomDay Editorial Illustration",
+      "license": "BloomDay Original",
+      "licenseUrl": "https://github.com/khaledwalid164-dev/bloomday",
+      "sourceUrl": "https://github.com/khaledwalid164-dev/bloomday"
+    },
+    "customize": {
+      "src": "images/covers/customize.webp",
+      "altAr": "رفوف زاوية مرتبة بأوانٍ لطيفة",
+      "altEn": "Tidy corner shelves with small ceramic accents",
+      "sourceId": "BD-1059",
+      "credit": "Enric",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/?curid=152974158"
+    }
+  }
+}

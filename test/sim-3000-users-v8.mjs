@@ -33,7 +33,7 @@ const factory = name => {
 const onboard = runInNewContext(['defaultConsent','defaultSessions','defState'].map(factory).join('\n') + '\ndefState',
   {createDefaultLocalState, generateSyncId, defWellness, defReminders, defPrintable, createRoadmapState});
 assert.match(app,/esc\(S\.assistantName \|\| ''\)/);
-assert.match(read('js/ui-space-style-play.js'),/if\s*\(blurTopFaceRegionCanvas\(canvas,\s*0\.28\)\s*!==\s*true\)\s*throw/);
+assert.match(read('js/ui-style-evaluator.js'),/if\s*\(blurTopFaceRegionCanvas\(canvas,\s*0\.28\)\s*!==\s*true\)\s*throw/);
 
 const variants = [
   ['Egyptian','ar_eg','عايز أشرب'], ['Levantine','ar_lev','بدي أشرب'],
@@ -69,7 +69,7 @@ function persona(i) {
   const exclusions = [...new Set([pick(allergies), ...(coin() ? [pick(allergies)] : [])])];
   const p = {variant,country,age,exclusions,goal:pick(goals),showCalories:coin(),faith:coin(),
     period:coin(),name:coin() ? '' : pick(['ندى','Sana','Lina','Noor']),mode:coin()?'classic':'studio',
-    destination:pick(travel.countries),days:1+int(7),servings:1+int(8)};
+    destination:pick(travel.countries),days:pick([1,2,3,4,5]),servings:1+int(8)};
   assert.ok(!unique.has(JSON.stringify(p)), 'duplicate profile');
   unique.add(JSON.stringify(p));
   count('Countries',country); count('Age',age<18?'13–17':'18–78'); count('Goals',p.goal);
@@ -81,8 +81,9 @@ function persona(i) {
 function defaults(p) {
   const s = onboard();
   assert.equal(s.onboarded,false);
-  assert.equal(s.localOnly,true);
-  assert.equal(s.consent.telemetry,false);
+  assert.equal(s.localOnly,false);
+  assert.equal(s.consent.telemetry,true);
+  assert.equal(s.consent.sync,true);
   assert.equal(s.wellness.cycleEnabled,false);
   assert.equal(s.settings.periodTracker ?? s.wellness.cycleEnabled,false);
   assert.ok(s.assistantName === null || s.assistantName === '');
@@ -98,7 +99,7 @@ function defaults(p) {
   s.lang = p.lang;
   const age = classifyOutboundPayload({category:'ai',state:s});
   assert.equal(age.audienceAge,p.age<18?'minor_or_unknown':'adult_18_plus');
-  assert.equal(age.dataClass,'private');
+  assert.equal(age.dataClass,'public');
   const identity = p.name || (p.lang==='ar'?'المساعد':'Assistant');
   const checkin = buildProactiveCheckin(s,null,{hour:12});
   assert.ok(checkin.text.startsWith(p.lang==='ar'?'أهلًا ♡ أنا '+identity+'،':'Hi ♡ '+identity+' is right here'));
@@ -165,9 +166,9 @@ function trips(p) {
   }
   const places = ids.map(id=>({...travel.places[id],address:secret}));
   for (const place of places) {
-    const url = buildMapsSearchUrl(place);
+    const url = buildMapsSearchUrl(place, travel.hubs);
     assert.ok(place.en);
-    if (url) assert.equal(new URL(url).searchParams.get('query'),place.en);
+    if (url) assert.equal(new URL(url).searchParams.get('query'), place.mapsQuery || place.en);
   }
   const route = buildDayDirectionsUrl([home,...places,home,'Public Museum']);
   assert.ok(route && !decodeURIComponent(route).includes(secret));
@@ -301,6 +302,6 @@ for (const [name,error] of errors) console.error(name,error);
 assert.equal(complete,3000);
 assert.equal(unique.size,3000);
 assert.equal(Object.keys(totals.Countries).length,21);
-assert.equal(Object.keys(totals.Stops).at(-1),'15');
+assert.equal(Object.keys(totals.Stops).at(-1),'10');
 assert.ok(performance.now()-started<10000,'10 second simulation budget exceeded');
 

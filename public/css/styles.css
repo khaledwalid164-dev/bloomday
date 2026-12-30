@@ -431,8 +431,8 @@ tr.pr td{font-size:.68rem;color:var(--muted);padding-top:6px}
 .picker-item .flag{font-size:1.25rem;line-height:1}
 .picker-item small{margin-inline-start:auto;color:var(--muted);font-size:.74rem}
 
-.sync-id-box{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:18px;background:color-mix(in srgb,var(--cream) 72%,var(--card-2));border:1.5px dashed var(--primary)}
-.sync-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-weight:700;font-size:1.02rem;letter-spacing:.6px;direction:ltr;unicode-bidi:isolate;color:var(--rose-text);overflow-wrap:anywhere}
+.sync-id-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:18px;background:color-mix(in srgb,var(--cream) 72%,var(--card-2));border:1.5px dashed var(--primary)}
+.sync-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-weight:700;font-size:.82rem;letter-spacing:.3px;direction:ltr;unicode-bidi:isolate;color:var(--rose-text);white-space:nowrap}
 
 .ai-aware{display:flex;flex-wrap:wrap;gap:6px;padding:9px 12px;border-radius:16px;background:color-mix(in srgb,var(--lavender) 24%,var(--card-2));border:1px solid var(--line);font-size:.78rem;color:var(--muted);margin:10px 0}
 .ai-chips{display:flex;gap:7px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
@@ -633,8 +633,11 @@ html[dir="rtl"] .cell .cy-dot{transform:translateX(50%)}
 .print-pill-row{display:flex;flex-wrap:wrap;gap:6px}
 .print-checks{display:flex;flex-wrap:wrap;gap:8px 12px;font-size:.82rem;color:var(--ink)}
 .print-checks label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-weight:500}
-.a4-preview-frame{border-radius:18px;padding:10px;background:color-mix(in srgb,var(--blush) 55%,var(--bg));border:1px solid var(--line);overflow:hidden;box-shadow:var(--shadow-sm)}
-.a4-sheet{--p-bg:#FFF9FA;--p-ink:#543642;--p-muted:#7F5E6B;--p-accent:#C98296;--p-tint:#FCE8ED;--p-line:#E9CCD4;--p-card:#FFFFFF;background:var(--p-bg);color:var(--p-ink);border:1.5px solid var(--p-line);border-radius:14px;padding:14px 15px;display:flex;flex-direction:column;gap:9px;font-size:11px;line-height:1.4;aspect-ratio:210/297;overflow:hidden;box-sizing:border-box}
+.a4-preview-frame{border-radius:18px;padding:10px;background:color-mix(in srgb,var(--blush) 55%,var(--bg));border:1px solid var(--line);overflow:auto;box-shadow:var(--shadow-sm)}
+.a4-sheet{--p-bg:#FFF9FA;--p-ink:#543642;--p-muted:#7F5E6B;--p-accent:#C98296;--p-tint:#FCE8ED;--p-line:#E9CCD4;--p-card:#FFFFFF;background:var(--p-bg);color:var(--p-ink);border:1.5px solid var(--p-line);border-radius:14px;padding:14px 15px;display:flex;flex-direction:column;gap:9px;font-size:11px;line-height:1.4;min-width:260px;aspect-ratio:210/297;overflow:hidden;box-sizing:border-box}
+.a4-meta-chip{white-space:normal;word-break:break-word;max-width:100%}
+.a4-header{flex-wrap:wrap;gap:6px}
+@media(max-width:480px){.a4-sheet{aspect-ratio:auto;min-height:360px;padding:12px}}
 .a4-sheet.theme-rose{--p-bg:#FFF9FA;--p-ink:#543642;--p-muted:#7F5E6B;--p-accent:#C98296;--p-tint:#FCE8ED;--p-line:#E9CCD4}
 .a4-sheet.theme-sage{--p-bg:#F8FBF6;--p-ink:#394A38;--p-muted:#5D705B;--p-accent:#6E8E64;--p-tint:#E6F0E1;--p-line:#C8D9C1}
 .a4-sheet.theme-lavender{--p-bg:#FAF8FD;--p-ink:#423654;--p-muted:#6C5D82;--p-accent:#8E6BB0;--p-tint:#EFE8F8;--p-line:#D8C8EC}
@@ -1089,3 +1092,39 @@ body[data-ui-mode="classic"] .hero-art{display:none}
 #page-ach .module-card:nth-child(3n+1){border-block-start:4px solid var(--sage)}
 #page-ach .module-card:nth-child(3n+2){border-block-start:4px solid var(--lavender)}
 #page-ach .module-card:nth-child(3n){border-block-start:4px solid var(--gold)}
+
+/* ============ BloomDay v9.0 UI Additions ============ */
+.v9-set-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.v9-set-top .btn{width:100%;justify-content:center;text-align:center;min-height:44px;font-size:.86rem}
+.hab-catalog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px}
+.hab-cat-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);min-width:0}
+.hab-cat-item.added{opacity:.75;background:color-mix(in srgb,var(--sage) 18%,var(--surface-2))}
+.hab-cat-info{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.hab-cat-chips{display:flex;flex-wrap:wrap;gap:6px}
+.hab-cat-chips .tab[aria-pressed="true"]{background:var(--primary-strong);color:#fff;border-color:var(--primary-strong)}
+.ai-deeplink-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ai-deeplink-pill{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;border:1px solid var(--primary);background:var(--cream);color:var(--primary-strong);font-size:.82rem;font-weight:600;cursor:pointer;min-height:36px;text-align:start}
+.ai-deeplink-pill:hover{background:var(--blush)}
+.k-steps{border:1px solid var(--line);border-radius:14px;padding:8px 10px;background:var(--cream)}
+.k-steps summary{cursor:pointer;font-weight:600;color:var(--primary-strong)}
+.k-steps-list{margin:8px 0 0;padding-inline-start:1.3rem;display:grid;gap:5px;font-size:.88rem}
+.faith-quick-chips{display:flex;flex-wrap:wrap;gap:6px}
+.faith-meta-details{border:1px solid var(--line);border-radius:14px;padding:8px 10px;background:var(--surface-2)}
+.faith-meta-details summary{cursor:pointer;font-weight:600;font-size:.85rem;color:var(--muted)}
+.faith-form{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+.faith-form select,.faith-form input{max-width:100%;min-width:0;box-sizing:border-box}
+.faith-form select{flex:1 1 180px}
+.ai-bubble.assistant{padding-inline-end:76px}
+.ai-bubble.user{padding-inline-end:76px}
+#btnCalmCare{min-width:36px;min-height:36px}
+#sheetBody h2{display:flex;align-items:center;gap:8px;padding-inline-end:44px}
+#sheetBody .art-banner{margin-top:44px}
+@media(max-width:440px){
+  .topbar{flex-wrap:nowrap;gap:4px;padding-inline:2px}
+  .brand b{font-size:.96rem}
+  .brand small{display:none}
+  .topbar-actions{gap:4px}
+  .topbar-actions .icon-btn{width:36px;height:36px;min-width:36px;min-height:36px}
+  #btnSyncPill{min-height:36px;padding:4px 8px;font-size:.74rem;max-width:104px;white-space:nowrap;overflow:hidden;gap:5px}
+  #syncPillTxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:74px}
+}
