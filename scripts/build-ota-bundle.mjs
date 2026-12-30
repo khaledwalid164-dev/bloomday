@@ -185,10 +185,16 @@ export function buildOtaBundle({ dryRun = false } = {}) {
   const minNativeVersionCode = readMinNativeVersionCode();
 
   // Keep the shared walker inclusive for offline Windows packages.
-  const files = walkFiles(PUBLIC_DIR).filter(({ rel, full }) =>
+  let files = walkFiles(PUBLIC_DIR).filter(({ rel, full }) =>
+    !rel.startsWith('images/media1100/') &&
     !rel.startsWith('images/gallery/') &&
     (rel !== 'data/gallery-catalog.json' || fs.statSync(full).size <= 200_000));
-  const zipBuf = buildZipBuffer(files);
+  let zipBuf = buildZipBuffer(files);
+  if (zipBuf.length > 3_750_000 && files.some(({ rel }) => rel === 'data/media-1100.json')) {
+    files = files.filter(({ rel }) => rel !== 'data/media-1100.json');
+    zipBuf = buildZipBuffer(files);
+  }
+  if (zipBuf.length >= 3_800_000) throw new Error('Core OTA exceeds size limit');
   const zipPath = path.join(OTA_DIR, BUNDLE_NAME);
 
   const sha256 = crypto.createHash('sha256').update(zipBuf).digest('hex');

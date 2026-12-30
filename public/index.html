@@ -171,18 +171,15 @@
       <svg class="crown" aria-hidden="true"><use href="#i-crown"/></svg>
       <div><b>BloomDay</b><small id="brandSub">مساحتكِ اليومية الهادئة</small></div>
     </div>
-    <button type="button" class="install-pill" id="installBannerBtn" hidden><svg class="ico" aria-hidden="true"><use href="#s-install"/></svg><span id="installBannerTxt">تثبيت</span></button>
     <div class="topbar-actions">
-      <button type="button" class="icon-btn" id="btnCalm" aria-label="تنفس وهدوء"><svg class="ico" aria-hidden="true"><use href="#s-breath"/></svg></button>
-      <button type="button" class="icon-btn" id="btnWellness" aria-label="العناية والدورة"><svg class="ico" aria-hidden="true"><use href="#s-wellness"/></svg></button>
-      <button type="button" class="icon-btn" id="btnPrint" aria-label="جدول للطباعة"><svg class="ico" aria-hidden="true"><use href="#s-print"/></svg></button>
-      <button type="button" class="icon-btn" id="btnStudy" aria-label="مساعد المذاكرة"><svg class="ico" aria-hidden="true"><use href="#s-study"/></svg></button>
-      <button type="button" class="icon-btn" id="btnReminders" aria-label="التذكيرات"><svg class="ico" aria-hidden="true"><use href="#s-bell"/></svg></button>
+      <button type="button" class="icon-btn" id="btnLangTop" lang="en">EN</button>
+      <button type="button" class="pill btn-pill" id="btnSyncPill"><span class="badge-dot off" id="syncPillDot"></span><span id="syncPillTxt"></span></button>
       <button type="button" class="icon-btn" id="btnAi" aria-label="المساعد"><svg class="ico" aria-hidden="true"><use href="#s-ai"/></svg></button>
       <button type="button" class="icon-btn" id="btnSettings" aria-label="الإعدادات"><svg class="ico" aria-hidden="true"><use href="#s-gear"/></svg></button>
     </div>
   </header>
 
+  <aside id="syncConflictBanner" role="alert" hidden></aside>
   <main id="mainContent">
     <section class="page" id="page-today" data-page="today" aria-label="اليوم">
       <div id="demoBanner" class="update-banner" hidden>
@@ -225,6 +222,7 @@
           <section class="card ring-card" id="ringCard" style="order:2"></section>
           <section class="card" id="energyCard" style="order:3" hidden></section>
           <section class="card" id="pinnedModulesCard" style="order:4" hidden></section>
+          <section class="card" id="dailyPicksCard" hidden></section>
           <section class="card" id="sugCard" style="order:5">
             <div class="card-h"><h2 id="sugCardTitle"><svg class="ico" aria-hidden="true"><use href="#s-bulb"/></svg><span>اقتراحات اليوم لكِ</span></h2></div>
             <div class="strip" id="sugStrip"></div>
@@ -245,12 +243,14 @@
     </section>
 
     <section class="page" id="page-habits" data-page="habits" hidden aria-label="عاداتي"></section>
+    <section class="page" id="page-ach" data-page="ach" hidden aria-label="إنجازاتي"></section>
     <section class="page" id="page-weekly" data-page="weekly" hidden aria-label="أسبوعي"></section>
     <section class="page" id="page-space" data-page="space" hidden aria-label="مساحتي"></section>
   </main>
 
   <div class="app-footer">
     <button type="button" class="tiny-link" data-act="feedback" id="footerFeedbackBtn"><svg class="ico" aria-hidden="true"><use href="#s-feedback"/></svg><span>اقترحي فكرة أو تعديل</span></button>
+    <button type="button" class="install-pill" id="installBannerBtn" hidden><svg class="ico" aria-hidden="true"><use href="#s-install"/></svg><span id="installBannerTxt">تثبيت</span></button>
     <a class="tiny-link" id="footerPrivacyLink" href="./privacy.html"><svg class="ico" aria-hidden="true"><use href="#s-shield"/></svg><span>الخصوصية وحذف البيانات</span></a>
   </div>
 
@@ -259,6 +259,7 @@
   <nav class="nav" id="nav" aria-label="التنقل">
     <button type="button" data-tab="today" aria-current="page"><svg class="ico" aria-hidden="true"><use href="#s-home"/></svg><span>اليوم</span></button>
     <button type="button" data-tab="habits"><svg class="ico" aria-hidden="true"><use href="#s-habits"/></svg><span>عاداتي</span></button>
+    <button type="button" data-tab="ach"><svg class="ico" aria-hidden="true"><use href="#s-trophy"/></svg><span>إنجازاتي</span></button>
     <button type="button" data-tab="weekly"><svg class="ico" aria-hidden="true"><use href="#s-cal"/></svg><span>أسبوعي</span></button>
     <button type="button" data-tab="space"><svg class="ico" aria-hidden="true"><use href="#s-space"/></svg><span>مساحتي</span></button>
   </nav>

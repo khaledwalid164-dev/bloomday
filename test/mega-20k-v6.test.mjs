@@ -1,3 +1,4 @@
+import { auditRecipes } from './recipe-audit-v8.mjs';
 // BloomDay v6 Mega-20k Deterministic Test Suite
 // 12 Mandatory Families x >= 20,000 meaningful seeded assertions (>= 240,000 total)
 // + T1 Local Save p95 Latency Benchmark (3 devices x 1,095 days x 15 habits/day, < 100 ms target)
@@ -1281,14 +1282,15 @@ test('Family 9: Spending Ledger (M1) & Savings (F09) Minor Units & No Cross-Curr
 /* ============================================================================
  * FAMILY 10: Illustrated Kitchen (K1) (>= 20,000 assertions)
  * ========================================================================== */
-test('Family 10: Illustrated Kitchen (K1) 7,793 USDA Rows, 20 Bilingual Recipes & Allergen Safety', () => {
+test('Family 10: Illustrated Kitchen (K1) 7,793 USDA Rows, 60+ Bilingual Recipes & Allergen Safety', () => {
   const F = 9;
-  const usdaData = JSON.parse(fs.readFileSync(path.join(CANDIDATE_ROOT, 'public', 'data', 'usda-index.json'), 'utf8'));
-  const recipeDoc = JSON.parse(fs.readFileSync(path.join(CANDIDATE_ROOT, 'public', 'data', 'recipes-bilingual.json'), 'utf8'));
+  const usdaData = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'data', 'usda-index.json'), 'utf8'));
+  const recipeDoc = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'data', 'recipes-bilingual.json'), 'utf8'));
   const recipes = recipeDoc.recipes;
 
   chkEq(F, usdaData.rows.length, 7793, '7,793 USDA rows loaded');
-  chkEq(F, recipes.length, 20, '20 bilingual recipes loaded');
+  chk(F, recipes.length >= 60, 'at least 60 bilingual recipes loaded');
+  auditRecipes(recipes, usdaData);
 
   // 10A. Verify ALL 7,793 USDA rows preserve null strictly (never coerced to 0) (7,793 * 2 = 15,586 assertions)
   for (let i = 0; i < usdaData.rows.length; i++) {
@@ -1305,7 +1307,7 @@ test('Family 10: Illustrated Kitchen (K1) 7,793 USDA Rows, 20 Bilingual Recipes 
     chkEq(F, hydrated.fdcId, Number(tuple[0]), 'fdcId matches');
   }
 
-  // 10B. Verify all 20 bilingual recipes (120 macros) + computeRecipeMacrosFromUsda + search + filterRecipes + scaleRecipe (1,000 rounds -> 5,000+ assertions)
+  // 10B. Verify all bilingual recipes + computeRecipeMacrosFromUsda + search + filterRecipes + scaleRecipe (1,000 rounds -> 5,000+ assertions)
   for (const r of recipes) {
     for (const k of NUTRIENT_KEYS) {
       chk(F, k in r.perServing, `recipe ${r.recipeId} has macro ${k}`);

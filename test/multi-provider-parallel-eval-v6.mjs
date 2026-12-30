@@ -11,16 +11,25 @@ import { detectDialect, detectMood, parseSmartTask } from '../public/js/quantity
 
 const output = 'E:/AI-Workspace/BloomDay-Lab/run-20261227/results/candidate';
 const providers = [
-  ['freellmapi', 'http://127.0.0.1:3131/v1/chat/completions', 'FREELLMAPI_UNIFIED_KEY', 'auto'],
-  ['opencode', null, null, 'opencode/deepseek-v4.1-flash-free'],
-  ['groq', 'https://api.groq.com/openai/v1/chat/completions', 'GROQ_API_KEY', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b'],
-  ['openrouter', 'https://openrouter.ai/api/v1/chat/completions', 'OPENROUTER_API_KEY', 'openrouter/free'],
-  ['cohere', 'https://api.cohere.com/v2/chat', 'COHERE_API_KEY', 'command-a-03-2025', 'command-r-08-2024'],
-  ['zai', 'https://api.z.ai/api/paas/v4/chat/completions', 'ZAI_API_KEY', 'glm-4.7-flash', 'glm-4.5-flash'],
-  ['google_gemini', 'https://generativelanguage.googleapis.com/v1beta/models/', 'GEMINI_API_KEY', 'gemini-2.5-flash', 'gemini-3.1-flash-lite'],
-  ['ovhcloud', 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', null, 'Meta-Llama-3_3-70B-Instruct'],
-  ['llm7', 'https://api.llm7.io/v1/chat/completions', null, 'default']
-].map(([id, url, key, ...models]) => ({ id, url, key, models }));
+  { id: 'freellmapi', url: 'http://127.0.0.1:3131/v1/chat/completions', secretEnv: 'FREELLMAPI_UNIFIED_KEY',
+    models: ['auto'] },
+  { id: 'opencode', url: null, secretEnv: null,
+    models: ['opencode/deepseek-v4.1-flash-free'] },
+  { id: 'groq', url: 'https://api.groq.com/openai/v1/chat/completions', secretEnv: 'GROQ_API_KEY',
+    models: ['llama-3.3-70b-versatile', 'openai/gpt-oss-20b'] },
+  { id: 'openrouter', url: 'https://openrouter.ai/api/v1/chat/completions', secretEnv: 'OPENROUTER_API_KEY',
+    models: ['openrouter/free'] },
+  { id: 'cohere', url: 'https://api.cohere.com/v2/chat', secretEnv: 'COHERE_API_KEY',
+    models: ['command-a-03-2025', 'command-r-08-2024'] },
+  { id: 'zai', url: 'https://api.z.ai/api/paas/v4/chat/completions', secretEnv: 'ZAI_API_KEY',
+    models: ['glm-4.7-flash', 'glm-4.5-flash'] },
+  { id: 'google_gemini', url: 'https://generativelanguage.googleapis.com/v1beta/models/', secretEnv: 'GEMINI_API_KEY',
+    models: ['gemini-2.5-flash', 'gemini-3.1-flash-lite'] },
+  { id: 'ovhcloud', url: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', secretEnv: null,
+    models: ['Meta-Llama-3_3-70B-Instruct'] },
+  { id: 'llm7', url: 'https://api.llm7.io/v1/chat/completions', secretEnv: null,
+    models: ['default'] }
+];
 const flags = { BLOOM_LOCAL_ONLY: false, BLOOM_AI_CLOUD: true, BLOOM_ALLOW_BILLING: false,
   BLOOM_MAX_USD: 0, audienceAge: 'adult_18_plus' };
 const policy = { flags, dataClass: 'public', audienceAge: flags.audienceAge };
@@ -29,11 +38,11 @@ const secrets = new Map();
 async function loadKeys() {
   try {
     const { readVaultSecret } = await import('file:///E:/AI-Workspace/bridge-main/scripts/lib/vault-secret.mjs');
-    for (const { key } of providers) {
-      if (!key) continue;
+    for (const { secretEnv } of providers) {
+      if (!secretEnv) continue;
       try {
-        const value = readVaultSecret(key);
-        if (value) secrets.set(key, value);
+        const value = readVaultSecret(secretEnv);
+        if (value) secrets.set(secretEnv, value);
       } catch { /* A missing credential affects only its own route. */ }
     }
   } catch { /* Keep keyless and local checks available. */ }
@@ -83,8 +92,8 @@ async function request(p, model, prompt, signal, system) {
   if (p.id === 'opencode') return cli(model, prompt);
   const gemini = p.id === 'google_gemini';
   const headers = { 'Content-Type': 'application/json' };
-  if (p.key) {
-    const key = secrets.get(p.key);
+  if (p.secretEnv) {
+    const key = secrets.get(p.secretEnv);
     if (!key) return { status: 'AUTH_SKIP', code: 401 };
     if (gemini) headers['x-goog-api-key'] = key;
     else headers.Authorization = 'Bearer ' + key;

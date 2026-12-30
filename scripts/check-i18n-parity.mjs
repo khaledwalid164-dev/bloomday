@@ -166,16 +166,16 @@ if (/['"`](Bloomie|Kareem|بلوم|كريم)['"`]/.test(appCodeNoComments)) {
   errors.push('C01 violation: hardcoded assistant name literal (Bloomie/Kareem/بلوم/كريم) found in app.js.');
 }
 
-// Verify 4 main nav tabs exist in index.html AND are dynamically localized in app.js
+// Verify 5 main nav tabs exist in index.html AND are dynamically localized in app.js
 const navMatches = Array.from(indexHtml.matchAll(/<button[^>]*data-tab="([^"]+)"[^>]*>/g)).map(m => m[1]);
-const expectedTabs = ['today', 'habits', 'weekly', 'space'];
+const expectedTabs = ['today', 'habits', 'ach', 'weekly', 'space'];
 for (const tab of expectedTabs) {
   if (!navMatches.includes(tab)) {
-    errors.push(`4-tab IA violation: missing nav button data-tab="${tab}" in index.html`);
+    errors.push(`5-tab IA violation: missing nav button data-tab="${tab}" in index.html`);
   }
 }
-if (navMatches.length !== 4) {
-  errors.push(`4-tab IA violation: expected 4 nav tabs in index.html, found ${navMatches.length} (${navMatches.join(', ')})`);
+if (navMatches.length !== 5) {
+  errors.push(`5-tab IA violation: expected 5 nav tabs in index.html, found ${navMatches.length} (${navMatches.join(', ')})`);
 }
 for (const tab of expectedTabs) {
   if (!new RegExp(`\\b${tab}\\s*:\\s*(tr\\(|'|")`).test(appJs) && !appJs.includes(`'${tab}'`) && !appJs.includes(`"${tab}"`)) {

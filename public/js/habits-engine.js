@@ -477,8 +477,8 @@ export function mergeTombstones(listA, listB) {
     const curRev = Number(t.rev ?? 0);
     const prevAt = Number(prev.updatedAt ?? 0);
     const curAt = Number(t.updatedAt ?? 0);
-    const curId = String(t.id ?? '');
-    const prevId = String(prev.id ?? '');
+    const curId = JSON.stringify([t.id, t.targetOccurrenceId]);
+    const prevId = JSON.stringify([prev.id, prev.targetOccurrenceId]);
     if (curRev > prevRev || (curRev === prevRev && (curAt > prevAt || (curAt === prevAt && curId > prevId)))) {
       byKey.set(key, { ...t, effectiveDate: effDate });
     }
@@ -887,9 +887,10 @@ export function snoozeOccurrence(rule, occurrence, targetDate, mode = 'move', co
   const tombstones = context.tombstones || [];
 
   // Idempotency guard: if source was already moved to this targetDate, return cleanly with zero duplicate
-  const alreadyMoved = tombstones.some(
-    tb => tb.ruleId === rule.id && tb.type === 'move_source' && tb.effectiveDate === sourceDate && tb.targetDate === targetDate
-  );
+  const previous = mergeTombstones(tombstones, []).find(tb =>
+    tb.ruleId === rule.id && tb.type === 'move_source' && tb.effectiveDate === sourceDate &&
+    normalizePeriod(tb.period) === period);
+  const alreadyMoved = previous?.targetDate === targetDate && previous.targetOccurrenceId === baseTargetId;
 
   if (mode === 'extra_session') {
     const alreadyExtra = existing.find(o => o.id === extraTargetId);
@@ -969,14 +970,14 @@ export function snoozeOccurrence(rule, occurrence, targetDate, mode = 'move', co
 
   /** @type {Tombstone} */
   const moveTombstone = {
-    id: `mv:${rule.id}:${sourceDate}:${targetDate}`,
+    id: `mv:${rule.id}:${period}:${sourceDate}`,
     ruleId: rule.id,
     type: 'move_source',
     effectiveDate: sourceDate,
     period,
     targetDate,
     targetOccurrenceId: baseTargetId,
-    rev,
+    rev: Math.max(rev, Number(previous?.rev ?? 0) + 1),
     updatedAt,
     deviceId: context.deviceId
   };
@@ -992,8 +993,8 @@ export function snoozeOccurrence(rule, occurrence, targetDate, mode = 'move', co
       targetDate,
       occurrenceId: baseTargetId,
       options: conflict ? ['merge_progress', 'extra_session'] : [],
-      tombstones: [moveTombstone],
-      occurrences: existing.filter(o => o.id !== srcId)
+      tombstones: [previous],
+      occurrences: [...existing.filter(o => o.id !== srcId && o.id !== baseTargetId), existingTarget]
     };
   }
 
@@ -1030,6 +1031,9 @@ export function snoozeOccurrence(rule, occurrence, targetDate, mode = 'move', co
   const byId = new Map();
   for (const item of existing) {
     if (item.id === srcId) continue;
+    // A naturally due target belongs to its own day. Remove only a synthetic move.
+    if (item.id === previous?.targetOccurrenceId && item.movedFrom &&
+        item.sourceDate === sourceDate && !item.isExtraSession && !item.done && !item.count) continue;
     byId.set(item.id, item);
   }
   byId.set(baseTargetId, targetOcc);
@@ -1216,10 +1220,14 @@ export function projectDayOccurrences(rules, events = [], tombstones = [], dateS
     });
   }
 
+  // A second move (A -> B -> C) supersedes the inbound occurrence on B.
+  const movedAway = new Set(mergedTombstones
+    .filter(tb => tb.type === 'move_source' && tb.effectiveDate === dateStr)
+    .map(tb => occurrenceId(tb.ruleId, normalizePeriod(tb.period), dateStr)));
   // Include occurrences moved TO dateStr by move_source tombstones (never duplicating existing base ID!)
   for (const tb of mergedTombstones) {
     if (tb.type === 'move_source' && tb.targetDate === dateStr && tb.targetOccurrenceId) {
-      if (occMap.has(tb.targetOccurrenceId)) continue;
+      if (movedAway.has(tb.targetOccurrenceId) || occMap.has(tb.targetOccurrenceId)) continue;
       const r = ruleById.get(tb.ruleId);
       if (!r) continue;
       const eff = resolveRuleVersion(r, dateStr, mergedTombstones.filter(x => x.id !== tb.id)) || r;

@@ -1,3 +1,4 @@
+import { auditRecipes } from './recipe-audit-v8.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -75,7 +76,7 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const CANDIDATE_ROOT = path.resolve(__dirname, '..');
-const LAB_ROOT = path.resolve(CANDIDATE_ROOT, '..');
+const LAB_ROOT = process.env.BLOOMDAY_LAB_ROOT || 'E:/AI-Workspace/BloomDay-Lab/run-20261227';
 const LAB_TMP = path.join(LAB_ROOT, 'tmp');
 const FAITH_DB = path.join(LAB_ROOT, 'kit', 'BloomDay-Antigravity', 'v2', 'faith.sqlite');
 const ENGLISH_DB = path.join(LAB_ROOT, 'kit', 'BloomDay-Antigravity', 'v3', 'english.sqlite');
@@ -427,13 +428,14 @@ test('V2/V3 Admin Console: 401/403, masked user_id, minor hidden, Host rebind 40
 // ---------------------------------------------------------------------------
 // 3. public/js/kitchen.js
 // ---------------------------------------------------------------------------
-test('V2/V3 Kitchen: 7,793 USDA, 20 recipes, null preservation, allergen-first (soy/fish/shellfish/oats), multi-turn & servings clamp', () => {
+test('V2/V3 Kitchen: 7,793 USDA, 60+ recipes, null preservation, allergen-first (soy/fish/shellfish/oats), multi-turn & servings clamp', () => {
   const usda = JSON.parse(fs.readFileSync(path.join(CANDIDATE_ROOT, 'public', 'data', 'usda-index.json'), 'utf8'));
   const recipesData = JSON.parse(fs.readFileSync(path.join(CANDIDATE_ROOT, 'public', 'data', 'recipes-bilingual.json'), 'utf8'));
 
   assert.equal(usda.count, 7793);
   assert.equal(usda.rows.length, 7793);
-  assert.equal(recipesData.recipes.length, 20);
+  assert.ok(recipesData.recipes.length >= 60);
+  auditRecipes(recipesData.recipes, usda);
 
   // Null preservation in USDA & scaled recipe macros (never coerced to 0)
   const foodNullFiber = getUsdaFoodById(usda, 167514);

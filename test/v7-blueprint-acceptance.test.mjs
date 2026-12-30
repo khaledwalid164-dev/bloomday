@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import worker from '../worker/src/index.mjs';
 import { deriveVaultKey, encryptVaultPayload, decryptVaultPayload, verifyBackupEnvelope } from '../public/js/vault-crypto.js';
@@ -52,33 +53,65 @@ family('1. E2EE vault and authentication', 6000, async (a, rand) => {
     }
     const wrong = 'BD-TEST-FAIL-0000';
     await a.rejects(decryptVaultPayload(wrong, e), /Invalid vault or Sync ID/);
-    const iv = Buffer.from(e.iv, 'base64'), ct = Buffer.from(e.ct, 'base64');
-    const params = {name:'AES-GCM', iv, additionalData:Buffer.from(String(e.updatedAt))};
     const key = await deriveVaultKey(id);
     a.equal(key.algorithm.length, 256);
     a.equal(key.extractable, false);
-    a.deepEqual(JSON.parse(Buffer.from(await crypto.subtle.decrypt(params, key, ct)).toString()), {rows});
-    await a.rejects(crypto.subtle.decrypt(params, await deriveVaultKey(wrong), ct), {name:'OperationError'});
-    ct[rand(ct.length)] ^= 1;
-    const tampered = {...e, ct:ct.toString('base64')};
-    a.equal(await verifyBackupEnvelope(tampered), false);
-    // Even recomputing the public checksum cannot forge a valid authentication tag.
-    tampered.sha256 = createHash('sha256').update(ct).update(iv).digest('hex');
-    await a.rejects(decryptVaultPayload(id, tampered), {name:'OperationError'});
-    await a.rejects(decryptVaultPayload(id, {...e, updatedAt:e.updatedAt+1}), {name:'OperationError'});
+    const raw = Buffer.from(JSON.stringify({rows}));
+    const legacyIv = crypto.getRandomValues(new Uint8Array(12));
+    const legacyCt = Buffer.from(await crypto.subtle.encrypt({
+      name:'AES-GCM', iv:legacyIv, additionalData:Buffer.from(String(e.updatedAt))
+    }, key, raw));
+    function digest(ct, iv, meta) {
+      return createHash('sha256').update(ct).update(iv).update(meta).digest('hex');
+    }
+    const legacy = {v:1, alg:e.alg, kdf:e.kdf, schemaVersion:7, salt:e.salt,
+      updatedAt:e.updatedAt, iv:Buffer.from(legacyIv).toString('base64'),
+      ct:legacyCt.toString('base64'), sha256:digest(legacyCt, legacyIv, '')};
+    a.equal(Object.keys(legacy).length, 9);
+    a.equal(legacy.enc, undefined);
+    a.deepEqual(await decryptVaultPayload(id, legacy), {rows});
+    a.equal(e.enc, typeof CompressionStream === 'function' && typeof DecompressionStream === 'function'
+      ? 'gzip' : undefined);
+    if (e.enc === 'gzip') a.ok(Buffer.from(e.ct,'base64').length < legacyCt.length);
+    const wrongKey = await deriveVaultKey(wrong);
+    for (const envelope of [legacy, e]) {
+      const gzip = envelope.enc === 'gzip';
+      const meta = time => gzip ? time + ':gzip' : '';
+      const iv = Buffer.from(envelope.iv,'base64'), ct = Buffer.from(envelope.ct,'base64');
+      const params = {name:'AES-GCM', iv, additionalData:Buffer.from(meta(e.updatedAt) || String(e.updatedAt))};
+      const bytes = Buffer.from(await crypto.subtle.decrypt(params, key, ct));
+      a.deepEqual(JSON.parse((gzip ? gunzipSync(bytes) : bytes).toString()), {rows});
+      await a.rejects(crypto.subtle.decrypt(params, wrongKey, ct), {name:'OperationError'});
+      for (const field of ['ct','iv','updatedAt']) {
+        const changed = {...envelope};
+        if (field === 'updatedAt') changed.updatedAt++;
+        else {
+          const data = Buffer.from(changed[field],'base64');
+          data[rand(data.length)] ^= 1;
+          changed[field] = data.toString('base64');
+        }
+        if (gzip || field !== 'updatedAt') a.equal(await verifyBackupEnvelope(changed), false);
+        // Recompute the public digest so rejection must come from GCM authentication.
+        changed.sha256 = digest(Buffer.from(changed.ct,'base64'), Buffer.from(changed.iv,'base64'), meta(changed.updatedAt));
+        a.equal(await verifyBackupEnvelope(changed), true);
+        await a.rejects(decryptVaultPayload(id, changed), {name:'OperationError'});
+      }
+    }
   }
 });
 
 family('2. Developer telemetry scope and admin isolation', 3000, async (a, rand) => {
-  const allowed = 'today habits weekly space study companion kitchen money travel style play printable'.split(' ');
+  const allowed = 'today habits weekly space study companion kitchen money travel style play printable ach fx outfit palettes ideas roadmap customize'.split(' ');
   a.deepEqual(ALLOWED_TELEMETRY_SECTIONS, allowed);
+  const forbidden = 'faith cycle wellness spending finance privacy chat assistant private'.split(' ');
+  for (const section of forbidden) a.equal(ALLOWED_TELEMETRY_SECTIONS.includes(section), false);
   for (const env of [{}, {BLOOMDAY_ADMIN_TOKEN:'offline-fixture'}]) {
     const r = await worker.fetch(new Request('https://offline.invalid/api/admin/developer-overview'), env, {});
     a.equal(r.status, 401);
     a.equal((await r.json()).ok, false);
   }
   const syncId = 'BD-TEST-ONLY-0001';
-  const privateFields = ['chat','memory','cycle','faith','finance','notes','aiChat','aiMemories'];
+  const privateFields = [...forbidden,'memory','notes','aiChat','aiMemories'];
   for (let i = 0; i < 360; i++) {
     const key = allowed[i % allowed.length], n = rand(5000);
     const secret = 'private-' + i;
@@ -94,11 +127,11 @@ family('2. Developer telemetry scope and admin isolation', 3000, async (a, rand)
     const options = {fetchImpl, consent:{sync:true, telemetry:true}};
     a.equal((await sendDeveloperHeartbeat(input, '', options)).ok, true);
     a.deepEqual(sent.sectionSeconds, {[key]:n});
-    a.equal(sent.displayName, 'Test '+i);
+    a.equal(Object.hasOwn(sent, 'displayName'), false);
     a.equal(sent.countryCode, 'EG');
     a.match(sent.syncId, /^sha256:[a-f0-9]{64}$/);
     a.equal(JSON.stringify(sent).includes(secret), false);
-    a.deepEqual(Object.keys(sent).sort(), ['appVersion','countryCode','displayName','isOnline','lang','platform','sectionSeconds','syncId']);
+    a.deepEqual(Object.keys(sent).sort(), ['appVersion','countryCode','isOnline','lang','platform','sectionSeconds','syncId']);
     a.equal((await sendDeveloperHeartbeat({...input,localOnly:true}, '', options)).blocked, true);
     a.equal((await sendDeveloperHeartbeat(input, '', {fetchImpl,consent:{sync:true}})).blocked, true);
     a.equal((await sendDeveloperHeartbeat(input, '', {fetchImpl,consent:{telemetry:false}})).blocked, true);

@@ -12,8 +12,8 @@
 // requires read-back verified backup before staging/applying, and calls notifyAppReady().
 // 100% pure ESM & Node.js-safe.
 
-export const APP_VERSION = '7.2.0';
-export const NATIVE_VERSION_CODE = 720;
+export const APP_VERSION = '8.0.0';
+export const NATIVE_VERSION_CODE = 800;
 export const PRE_UPDATE_BACKUP_KEY = 'bloomday.v2.pre_update_bak';
 
 const ALLOWED_OTA_HOSTS = new Set([

@@ -113,6 +113,10 @@ async function connect(url) {
         pages.set(t.targetId,id);
       }
       await send('Runtime.runIfWaitingForDebugger',{},id);
+    } else if (method==='Page.javascriptDialogOpening') {
+      const accept=p.type==='confirm' && /Approve as one transaction|اعتماد كعملية واحدة/.test(p.message);
+      if (!accept) report.failures.push('unexpected '+p.type);
+      await send('Page.handleJavaScriptDialog',{accept},s);
     } else if (method==='Fetch.requestPaused') {
       const bad = external(p.request.url);
       if (bad) report.externalRequests.push(new URL(p.request.url).origin);
@@ -138,7 +142,7 @@ async function connect(url) {
 }
 
 // Serialized into the page. All assertions below use the live app and its persisted state.
-async function exercise(lang,phase) {
+async function exercise(lang,phase,width,height) {
   const ar = lang==='ar', q = s=>document.querySelector(s), all = s=>[...document.querySelectorAll(s)];
   const state = ()=>JSON.parse(localStorage.getItem('bloomday.v2'));
   const check = (value,msg)=>{ if (!value) throw Error(lang+' '+msg); };
@@ -151,7 +155,7 @@ async function exercise(lang,phase) {
     }
     throw Error(lang+' timeout '+msg);
   }
-  const visible = el=>el && el.getClientRects().length && getComputedStyle(el).visibility==='visible';
+  const visible = el=>el && el.getClientRects().length && el.checkVisibility({visibilityProperty:true}) && !el.closest('details:not([open]) > :not(summary)');
   const get = s=>wait(()=>visible(q(s)) && !q(s).disabled && q(s),s);
   const click = async s=>(await get(s)).click();
   async function fill(s,v) {
@@ -171,23 +175,43 @@ async function exercise(lang,phase) {
       await click('[data-space-sec="overview"]');
     }
     await click('[data-space-sec="'+id+'"]');
-    await get(id==='overview' ? '[data-space-sec="kitchen"]' : '[data-space-sec="overview"]');
+    await get(['study','customize','printable'].includes(id)?'#sheetBody':'[data-space-sec=overview]');
     clean();
   }
-  async function photos(n) {
-    const imgs = all('#page-space article.module-card img.space-photo');
-    check(imgs.length===n,'image count '+imgs.length);
-    imgs.forEach(i=>i.loading='eager');
-    await wait(()=>imgs.every(i=>i.complete && i.naturalWidth>0 && i.src.startsWith(location.origin+'/images/curated/') && i.src.endsWith('.webp')),'curated WebP '+n);
-    return imgs.length;
+  const shown = s=>all(s).filter(visible);
+  const close = ()=>click('#sheetRoot [data-act=close]');
+  const metrics={screens:0,images:0};
+  async function audit(label) {
+    await document.fonts.ready;
+    const images=shown('img');
+    for (const img of images) img.loading='eager';
+    await wait(()=>images.every(i=>i.complete),label+' images');
+    for (const img of images) check(img.naturalWidth>0 && img.getBoundingClientRect().width>0,label+' broken '+img.src);
+    const root=document.documentElement;
+    check(root.scrollWidth<=root.clientWidth,label+' overflow '+root.scrollWidth+'/'+root.clientWidth);
+    clean();
+    metrics.screens++;
+    metrics.images+=images.length;
+  }
+  async function photos(selector,n) {
+    await wait(()=>shown(selector).length===n,selector+' expected '+n);
+    await audit(selector);
+    check(shown(selector).every(i=>i.naturalWidth>0 && i.src.startsWith(location.origin+'/images/') && i.src.endsWith('.webp')),selector+' local photos');
+    return n;
+  }
+  function noCycle() {
+    check(!/period tracker|متابعة الدورة|menstrual|تتبع الدورة|تتبّع الدورة|الدورة الشهرية/i.test(document.body.innerText) &&
+      !shown('[data-act=wellnessOpen],#optionalSwitch,#cyLogToday').length,'cycle exposed');
   }
   if (phase==='onboard') {
     await click('[data-ob-lang="'+lang+'"]');
-    await click('#obNext1');
+    noCycle(); await audit('language'); await click('#obNext1');
     await fill('#obName','Sam');
-    await click('#obNext2');
+    noCycle(); await audit('profile'); await click('#obNext2');
     const go = await get('#obGo');
-    check(innerWidth===320 && innerHeight===640,'viewport');
+    noCycle(); await audit('onboard');
+    check(innerWidth===width && innerHeight===height,'viewport');
+    await Promise.all(go.closest('.sheet').getAnimations().map(a=>a.finished));
     return wait(()=>{
       go.scrollIntoView({block:'center',behavior:'instant'});
       const r = go.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
@@ -201,19 +225,50 @@ async function exercise(lang,phase) {
   }
   if (phase==='inject') {
     const s = state(), text='Photosynthesis stores sunlight in chemical bonds.';
+    const day=s.days['2025-01-03'] ??= {goals:[]};
+    day.weather={temp:24}; day.review={...day.review,mood:4};
     s.studyNotebooks=[{id:'nb_e2e',title:'Science',sources:[{id:'src_e2e',title:'Leaves',text,textPreview:text}]}];
     localStorage.setItem('bloomday.v2',JSON.stringify(s));
     return true;
   }
   await wait(()=>document.readyState==='complete' && document.documentElement.lang===lang && q('#page-today') && !q('#obGo'),'app reload');
   await tab('today');
+  check(document.documentElement.dir===(ar?'rtl':'ltr'),'direction');
+  check(shown('#nav button').map(b=>b.dataset.tab).join()==='today,habits,ach,weekly,space','five tabs');
+  check(shown('.topbar button').map(b=>b.id).join()==='btnLangTop,btnSyncPill,btnAi,btnSettings','four actions');
+  noCycle();
+  await photos('#dailyPicksCard article img',4);
+  check(shown('#dailyPicksCard article').length===4,'four daily cards');
+  metrics.hero=q('#hero').offsetHeight;
+  check(metrics.hero>0 && metrics.hero<=280,'hero height '+metrics.hero);
   const steps = ar?8000:10000;
   await click('#btnAddGoalTop');
   await fill('#goalIn',ar?'مشي ٨٠٠٠ خطوة':'Walk 10,000 steps');
   await click('#addBtn');
   await wait(()=>Object.values(state().days).some(d=>d.goals?.some(g=>g.kind==='count' && +g.target===steps)) &&
     q('#goalList').innerText.replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[,٬\s]/g,'').includes(String(steps)),'steps '+steps);
+  await click('#btnSettings');
+  const name=await get('#setAssistantName');
+  check(!name.value && !name.hasAttribute('placeholder') && !state().assistantName,'blank assistant');
+  check(document.body.dataset.uiMode==='studio','default studio');
+  const goals=()=>JSON.stringify(Object.values(state().days).map(d=>d.goals));
+  const savedGoals=goals();
+  for (const mode of ['classic','studio']) {
+    await fill('#uiMode',mode);
+    check(document.body.dataset.uiMode===mode && state().settings.uiMode===mode && goals()===savedGoals,'mode '+mode);
+    await audit(mode);
+  }
+  await close();
+  await photos('#dailyPicksCard article img',4);
+  await click('#btnSyncPill');
+  check((await get('#spLocalSw')).getAttribute('aria-checked')==='true' && visible(q('#consent_sync')) &&
+    shown('[role=dialog]').length===1 && shown('#sheetRoot [role=switch]').length===3 &&
+    !q('#permissionList').open && q('#permissionList #consent_weather'),'privacy drawer '+JSON.stringify([shown('[role=dialog]').length,shown('#sheetRoot [role=switch]').map(b=>b.id),q('#spLocalSw').ariaChecked]));
+  await get('#spOpenDelModalBtn');
+  await audit('privacy');
+  await close();
   await tab('habits');
+  await audit('habits');
   for (const mode of ['Light','Rest']) {
     const sel='#page-habits [data-act="toggle'+mode+'Day"]';
     for (const v of ['true','false']) {
@@ -221,69 +276,172 @@ async function exercise(lang,phase) {
       check(q(sel).getAttribute('aria-pressed')===v,mode+' toggle');
     }
   }
+  await tab('ach');
+  const ach=q('#page-ach');
+  check(ach.innerText.includes(ar?'حديقة الإنجازات':'Bloom Garden') && shown('#page-ach .badges article').length>0,'garden and badges');
+  check(shown('#page-ach tbody td').map(e=>e.innerText).join()==='1,4.0','mood weather '+ach.querySelector('tbody').innerText);
+  check(ach.innerText.includes(ar?'حصاد السنة':'Year in Review') && shown('#page-ach ul li').length===12,'year months');
+  await audit('achievements');
   await tab('weekly');
+  await audit('weekly');
   const day = q('#wkStartSel').value==='1'?'0':'1';
   await fill('#wkStartSel',day);
   check(q('#wkStartSel').value===day && String(state().settings.weekStart)===day,'week start');
   await tab('space');
+  await photos('.bd-space-card img',11);
+  const tiles=shown('#page-space [data-space-sec]');
+  check(tiles.length===11 && new Set(tiles.map(b=>b.dataset.spaceSec)).size===11 &&
+    shown('.space-category').length===4 && shown('.bd-space-card').length===11 &&
+    tiles.every(b=>b.closest('.space-category .bd-space-card')?.querySelectorAll('img').length===1),'Space tiles');
+  await fill('#spaceSearchIn','travel');
+  check(shown('.bd-space-card').length===1 && visible(q('[data-space-sec=travel]')),'search');
+  await fill('#spaceSearchIn','');
+  check(shown('.bd-space-card').length===11,'clear search');
+  await space('personal');
+  check((await get('#optionalSwitch')).getAttribute('aria-checked')==='false' && !state().wellness.cycleEnabled,'period default');
+  check(q('#optionalLabel').innerText===(ar?'متابعة الدورة':'Period Tracker'),'period label');
+  await audit('personal');
+  const action=window.__bloomHandleBack();
+  check(action==='space-overview','first back returned '+action);
+  await get('#spaceSearchIn');
+  check(window.__bloomHandleBack()==='today','second back');
+  await get('#page-today');
+  await tab('space');
+  await space('travel');
+  await photos('.bd-trv-country img',4);
+  await click('.bd-trv-country button');
+  const duration=shown('.bd-trv-query ~ .bd-trv-row button').find(b=>b.innerText==='2');
+  check(duration,'two-day filter'); duration.click();
+  await click('.bd-trv-card button');
+  const days=shown('#spaceTool .bd-trv-row button[aria-pressed]');
+  check(days.length===2,'two-day program '+days.length);
+  for (const button of days) {
+    button.click();
+    const stops=shown('ol.bd-trv-timeline > li');
+    let end=0;
+    check(stops.length>1,'ordered stops');
+    for (const [i,stop] of stops.entries()) {
+      const range=stop.querySelector('bdi').textContent.replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).match(/\d\d:\d\d/g);
+      const [a,b]=(range||[]).map(t=>Number(t.slice(0,2))*60+Number(t.slice(3)));
+      check(a>=end && b>a && stop.querySelector('h3').innerText.startsWith((i+1)+' ·'),'stop time '+range);
+      end=b;
+    }
+    await photos('.bd-trv-stop img',stops.length);
+    await get('#spaceTool a[href^="https://www.google.com/maps/"]');
+  }
+  await click('[data-space-sec=overview]');
+  check(shown('[data-space-recent]').map(b=>b.dataset.spaceRecent).join()==='travel,personal','recent pair');
   await space('kitchen');
-  const ids = ()=>all('[data-portions]').map(i=>i.dataset.portions).sort();
-  await wait(()=>ids().length===20 && q('#spFood').closest('label').innerText.includes('7793'),'20 recipes and USDA 7793');
-  const data = await (await fetch('./data/recipes-bilingual.json')).json();
-  const recipes = data.recipes || data;
-  const exact = list=>JSON.stringify(ids())===JSON.stringify(list.map(r=>r.recipeId).sort());
-  check(exact(recipes) && new Set(ids()).size===20,'recipe catalog');
-  const recipeImages = await photos(20);
-  await fill('#spFood','apple');
-  check(q('#spFoods p b') && /apple/i.test(q('#spFoods').innerText),'USDA matches');
-  check(q('#spKitCalSw').getAttribute('aria-checked')==='false' &&
-    !/kcal|سعرات/i.test(q('#spFoods').innerText+all('#page-space article').map(e=>e.innerText).join('')),'calories hidden');
-  const first=q('[data-portions]'), servings=+first.value;
-  const grams=()=>parseFloat(q('[data-portions]').closest('article').querySelector('li').innerText.split('·').at(-1));
-  const before=grams();
-  await fill('[data-portions]',servings*2);
+  const cards=()=>shown('#spaceTool [data-recipe]');
+  const more='[data-k=more]';
+  await get('[data-k=cook]');
+  check(cards().length===12,'12 first page');
+  await photos('[data-recipe] img',12);
+  for (let n=24;n<=60;n+=12) {
+    await click(more);
+    check(cards().length===n,'page '+n);
+  }
+  const {recipes}=await (await fetch('./data/recipes-bilingual.json')).json();
+  const exact=list=>cards().map(c=>c.dataset.recipe).sort().join()===list.map(r=>r.recipeId).sort().join();
+  check(!q(more) && exact(recipes) && new Set(cards().map(c=>c.dataset.recipe)).size===60,'catalog');
+  const recipeImages=await photos('[data-recipe] img',60);
+  for (const card of cards()) {
+    const links=[...card.querySelectorAll('a.k-link')];
+    check(links.length===2 && links[0].innerText.includes('عربي') && links[1].innerText.includes('EN') &&
+      links.every(a=>a.href.startsWith('https://www.youtube.com/')),'videos '+card.dataset.recipe);
+    check(!/kcal|سعرات/i.test(card.innerText),'calories hidden');
+  }
+  check(!q('iframe') && !q('[data-cal]').checked,'no embeds or calories');
+  check(q('[data-k=cook]').innerText===(ar?'اطبخيها خطوة بخطوة':'Cook step-by-step'),'guide label');
+  await click('[data-k=cook]');
+  const timer=await get('.k-guide [role=timer]'), start=timer.textContent;
+  check(/^\d+:\d\d$/.test(start),'clock');
+  await click('[data-k=timer]');
+  await wait(()=>q('.k-guide [role=timer]').textContent<start,'timer ticks');
+  await audit('cooking');
+  check(!q('iframe'),'no auto embed');
+  await click('[data-k=close]');
+  await click('[data-weights] summary');
+  const grams=()=>parseFloat(q('[data-weights] mark').textContent);
+  const before=grams(), portions=parseInt(q('[data-k=minus]').nextElementSibling.textContent);
+  for(let i=0;i<portions;i++) await click('[data-k=plus]');
   check(before>0 && Math.abs(grams()-2*before)<0.11,'scaled grams');
-  await click('[data-exclude=milk]');
-  check(ids().length>0 && ids().length<20 && exact(recipes.filter(r=>!r.allergenTags.includes('milk'))),'milk exclusion');
-  await space('spending');
-  async function expense(mode,text,total) {
-    await fill('#spExpense [name=mode]',mode);
-    await fill('#spExpense [name=currency]','EGP');
-    // Keep entries inside the comparable period even on the 31st of a longer month.
-    const date='#spExpense [name=date]';
-    await fill(date,q(date).value.slice(0,8)+'01');
-    await fill('#spExpInp',text);
-    await click('#spExpAddBtn');
-    await click('#spApprove');
-    summary(total);
+  await click('[data-allergies] summary');
+  await click('[data-k=exclude][value=milk]');
+  for(let i=0;i<4 && q(more);i++) await click(more);
+  check(cards().length>0 && cards().length<60 && exact(recipes.filter(r=>!r.allergenTags.includes('milk'))),'milk exclusion');
+  await click('[data-k=tab][value=plans]');
+  await get('[data-k=plan]');
+  check(shown('[data-k=plan]').length===3 && shown('.k-grid article').length===7,'weekly plans');
+  await audit('plans');
+  await click('[data-k=tab][value=usda]');
+  await fill('[data-food]','apple');
+  const usdaRows=(await (await fetch('./data/usda-index.json')).json()).rows.length;
+  check(usdaRows===7793 && /apple/i.test(q('[data-results]').innerText) && !/kcal|سعرات/i.test(q('[data-results]').innerText),'USDA matches');
+  await audit('USDA');
+  await click('[data-space-sec=overview]');
+  check(shown('[data-space-recent]').map(b=>b.dataset.spaceRecent).join()==='kitchen,travel','recent eviction');
+  await click('[data-space-recent=travel]');
+  await get('.bd-trv-country button');
+  await space('money');
+  await fill('#spaceTool [name=currency]','EGP');
+  await fill('#spaceTool [name=quick]',ar?'قهوة ٨٥':'coffee 85');
+  await click('#spaceTool form button');
+  function summary(total,n) {
+    const amount=s=>parseFloat(q('#spaceTool article '+s).innerText.match(/-?[\d.]+(?= EGP)/)?.[0]);
+    check(amount('h3')===total && amount('p')===total && shown('#spaceTool li').length===n,'ledger and delta '+total+' '+q('#spaceTool').innerText.slice(0,160));
   }
-  function summary(total) {
-    const el=q('#spExpense + section'), line=el.querySelector('div')?.innerText || '';
-    const amounts = [...el.innerText.matchAll(/(-?\d+(?:\.\d+)?)\s*EGP/g)].map(m=>Number(m[1]));
-    check(line.includes('Δ') && amounts.join(',')===[total,total,0,total].join(','),'monthly and MoM '+total+' '+amounts);
+  summary(85,1);
+  await click('[data-do=hide]');
+  check(['h3','article p','td','li'].every(s=>q('#spaceTool '+s).innerText.includes('••••') &&
+    !/85/.test(q('#spaceTool '+s).innerText)),'masked amounts');
+  await audit('masked');
+  await click('[data-do=hide]');
+  for (const [paste,total,n] of [['item,amount\nTea,10\nRice,20',115,2],['item\tamount\nBread\t7\nMilk\t8',130,3]]) {
+    await click('#spaceTool details summary');
+    await fill('[name=paste]',paste);
+    await click('[data-do=import]');
+    summary(total,n);
   }
-  await expense('text',ar?'قهوة ٨٥':'coffee 85',85);
-  await expense('table','item,amount\nTea,10\nRice,20',115);
-  await expense('table','item\tamount\nBread\t7\nMilk\t8',130);
-  await click('#spExpUndoBtn');
-  summary(115);
-  check(all('#page-space article').length===2,'ledger undo');
+  await click('[data-do=undo]');
+  summary(115,2);
+  await click('[data-do=receipt]');
+  const file='#spaceTool input[type=file][accept="image/*"]';
+  await get(file);
+  await audit('receipt');
+  await click('[data-do=fx]');
+  await get('#spaceTool [name=rate]');
+  await get('[data-do=swap]');
+  await audit('FX');
   await space('outfit');
-  await fill('#spOutfitOcc',all('#spOutfitOcc option').find(o=>!o.selected).value);
-  for (const category of ['top','bottom','outerwear']) {
-    await fill('#spGarment',category);
-    await click(category==='outerwear'?'[data-wear=wardrobe]':'[data-wear=items]');
-  }
-  if (!q('#spRain').checked) await click('#spRain');
-  const outfit=q('#page-space article'), feedback=outfit.innerText;
-  check([...outfit.querySelectorAll('p')].filter(p=>p.innerText.startsWith('✓')).length===2 &&
-    outfit.querySelectorAll('b').length===1 && outfit.querySelector('b').nextSibling.textContent.trim() &&
-    /From your wardrobe|من خزانتك/.test(feedback) && !/body|weight|BMI|score|وزن|جسم|تقييم|\d+\s*(%|\/10)/iu.test(feedback),'outfit feedback');
+  await get(file);
+  const blur='#spaceTool [name=blur]';
+  check(q(blur).checked,'blur default');
+  await click(blur);
+  check(q(file).disabled && q('[data-action=ask]').disabled && !q('[data-preview] canvas'),'fail closed');
+  await click(blur);
+  await click('[data-action=add]');
+  await fill('#spaceTool [data-pieces] > :last-child [name=piece]','outerwear');
+  await click('#spaceTool [name=rain]');
+  const feedback=q('#spaceTool output');
+  check(feedback.querySelector('p')?.innerText && feedback.querySelector('strong')?.innerText &&
+    !/body|weight|BMI|score|وزن|جسم|تقييم|\d+\s*(%|\/10)/iu.test(feedback.innerText),'outfit feedback');
+  await audit('style');
+  // Studio displays one strength. Verify both strengths and owned alternatives at their source.
+  const {evaluateOutfit}=await import('/js/outfit-style.js');
+  const look=evaluateOutfit({garments:[{category:'top',color:'ivory'},{category:'bottom',color:'navy'}],
+    occasion:'casual',isRainy:true,wardrobe:[{id:'coat',category:'outerwear',color:'black'}]});
+  check(look.strengths.length===2 && look.gentleTweak[lang] &&
+    look.alternatives.some(a=>a.source==='owned_wardrobe' && a.item.id==='coat'),'owned wardrobe');
+  await click('[data-action=palettes]');
+  await photos('#spaceTool article img',24);
+  check(shown('#spaceTool article').length===24 && shown('#spaceTool article').every(a=>
+    a.querySelector('img') && /#[\da-f]{6}/i.test(a.innerText)),'sRGB palettes');
   await space('faith');
-  check(q('#spFaithSw').getAttribute('aria-checked')==='false' && !q('#spFaithRoot'),'faith default');
-  await click('#spFaithSw');
+  check(q('#optionalSwitch').getAttribute('aria-checked')==='false' && !q('#readerHost').childElementCount,'faith default');
+  await click('#optionalSwitch');
   if (q('.faith-enable-btn')) await click('.faith-enable-btn');
-  await get('#spFaithRoot [data-faith-enabled=true]');
+  await get('#readerHost [data-faith-enabled=true]');
   const api=async route=>{
     const res=await fetch('/api/faith/'+route,{cache:'no-store'});
     check(res.ok,'faith '+route);
@@ -313,11 +471,15 @@ async function exercise(lang,phase) {
   const hold=await api('support-match?emotion=stress&consent=1');
   check(hold.supportMatchingEnabled===false && hold.matches.length===0 &&
     (await get('[data-support-enabled=false]')).innerText.includes('HOLD'),'R03 HOLD');
+  await audit('faith');
   await space('study');
-  await fill('#spStudyBm25Q','photosynthesis');
-  await click('#spStudyBm25Btn');
-  check((await get('#spStudyBm25Out article q')).textContent.includes('Photosynthesis stores sunlight') &&
-    /Leaves.*\[1\]/.test(q('#spStudyBm25Out article b').innerText),'BM25 quote and citation');
+  await click('[data-study-tab=ask]');
+  await fill('#studyAskIn','photosynthesis');
+  await click('#studyAskBtn');
+  await wait(()=>q('#studyAskBox .assistant')?.innerText.includes('Photosynthesis stores sunlight') &&
+    q('#studyAskBox .study-cite')?.innerText==='[1]' && state().studyNotebooks[0].sources[0].title==='Leaves','BM25 quote and citation');
+  await audit('study');
+  await close();
   await space('roadmap');
   for (let i=1;i<=10;i++) await get('[data-rm-sw="F'+String(i).padStart(2,'0')+'"]');
   const seal='[data-road-form="F03"]', index=all('[data-capsule]').length;
@@ -363,37 +525,57 @@ async function exercise(lang,phase) {
   await click(sw);
   await get('#spRmYearBtn');
   const pin='[data-rm-pin=F05]', title=q(pin).closest('.space-panel-h').querySelector('b').innerText;
+  await audit('roadmap');
   await click(pin);
   await tab('today');
   check((await get('#pinnedModulesCard [data-sec=roadmap]')).innerText===title,'Today pin');
   await tab('space');
   await space('play');
-  await click('[data-play-game="20_questions"]');
-  await click('[data-ask=living]');
-  check(/Living\?\s*(Yes|No)|حي؟\s*(نعم|لا)/.test(q('#spPlayOut').innerText),'interactive turn');
-  const hobbyImages=await photos(10);
-  const grid='#page-space article.module-card ';
-  const direct=q(grid+'img[src*="BD222.webp"]');
-  check(direct?.naturalWidth>0 && direct.currentSrc.includes('BD222.webp'),'BD222 direct hobby image');
-  check(!q(grid+'img[src*="BD218.webp"]') && !all(grid+'img').some(img=>img.currentSrc.includes('BD218.webp')),
-    'unexpected BD218 hobby fallback');
-  const taste='#spRecs [name=taste]', genre='#spRecs [name=genre]';
-  check(!q(taste).checked && q(genre).disabled,'recommendations opt-in default');
-  await click(taste);
-  await get(genre);
-  await click('#spRecs button');
-  await get('#spRecs output p b');
-  await click(taste);
-  check(q(genre).disabled && !q('#spRecs output').textContent,'opt out');
-  await space('privacy');
-  check(q('#spLocalSw').getAttribute('aria-checked')==='true' && all('[data-con-key]').length>0,'local privacy');
-  await get('#spOpenDelModalBtn');
-  await space('customize');
-  const name=await get('#custAssistantName');
-  check(!name.value && !name.hasAttribute('placeholder') && !state().assistantName && q('#custWeekStart').value===day,'C01');
-  await space('printable');
-  await click('#page-space [data-act=printOpen]');
+  await get('[data-action=swap]');
+  await photos('#spaceTool article img',1);
+  const firstIdea=q('#spaceTool article h3').innerText;
+  check(/5/.test(q('[data-action=timer]').innerText),'five minute timer');
+  await click('[data-action=swap]');
+  check(firstIdea!==q('#spaceTool article h3').innerText,'swap idea');
+  await click('[data-action=timer]');
+  check(q('#spaceTool [role=timer]').textContent==='5:00','five minute countdown');
+  await click('[data-action=timer]');
+  await audit('swap');
+  await click('[data-action=games]');
+  check(shown('#spaceTool article [data-action^=game]').length===9,'nine games');
+  await click('[data-action=game0]');
+  await fill('#spaceTool [name=attr]','living');
+  await click('[data-action=question]');
+  check(/Yes|No|نعم|لا/.test(q('[data-session] [role=status]').innerText),'interactive turn');
+  const hobbyImages=await photos('#spaceTool article:has(h4) img',16);
+  // Studio uses the expanded gallery. Keep the curated hobby regression independently.
+  const {FIVE_MINUTE_HOBBIES:hobbies,getRecommendations}=await import('/js/play-hobbies.js');
+  check(hobbies.length===10 && hobbies.some(h=>h.imageId==='BD222') &&
+    !hobbies.some(h=>h.imagePath.includes('BD218')),'direct hobby art');
+  await Promise.all(hobbies.map(async h=>{
+    const img=new Image();
+    img.src=h.imagePath;
+    await img.decode();
+    check(img.naturalWidth>0 && img.currentSrc.endsWith(h.imageId+'.webp'),'curated '+h.imageId);
+  }));
+  const picks=optIn=>getRecommendations({category:'movie',tastePrefs:{optIn,maxMinutes:1}}).items;
+  check(picks(false).length>0 && picks(true).length===0 && picks(false).length>0,'taste consent');
+  await click('[data-action=recs]');
+  const titleBefore=q('#spaceTool article h3').innerText;
+  await click('[data-action=alternative]');
+  check(titleBefore && q('#spaceTool article h3').innerText!==titleBefore && !state().recommendationState?.seenIds?.length,'private alternative');
+  await click('[data-action=expansions]');
+  check(shown('#spaceTool article').length===10,'expansion packs');
+  for (const summary of shown('#spaceTool details summary')) summary.click();
+  await photos('#spaceTool article img',100);
+  check(shown('#spaceTool article').every(a=>a.querySelectorAll('img').length===10),'ten per pack');
+  await click('[data-space-sec=overview]');
+  await click('[data-space-sec=customize]');
+  check((await get('#custWeekStart')).value===day,'week start preserved');
+  await close();
+  await click('[data-space-sec=printable]');
   await get('#a4PreviewFrame');
+  await audit('print preview');
   clean();
   const registration=await navigator.serviceWorker.ready;
   await wait(()=>registration.active?.state==='activated','SW activation');
@@ -405,17 +587,17 @@ async function exercise(lang,phase) {
   try { await click('#printExportBtn'); } finally { window.print=original; }
   check(invoked && document.body.dataset.printing==='1' && q('#bloomPrintArea').textContent.trim(),'print content');
   await document.fonts.ready;
-  return {steps,weekStart:day,recipeImages,usdaRows:7793,ledgerEGP:115,faith:'2:255 verified, 5457 blocked, R03 HOLD',
-    study:'Leaves [1]',capsuleAlgorithm:envelope.alg,added,hobbyImages,hobbyImage:'BD222.webp',serviceWorker:registration.active.state};
+  return {width,height,lang,dir:document.documentElement.dir,steps,weekStart:day,recipeImages,usdaRows,ledgerEGP:115,faith:'2:255 verified, 5457 blocked, R03 HOLD',
+    study:'Leaves [1]',capsuleAlgorithm:envelope.alg,added,hobbyImages,...metrics,serviceWorker:registration.active.state};
 }
 
-async function flow(lang,origin,session) {
+async function flow(lang,origin,session,width,height) {
   const call=(method,params,timeout)=>cdp.send(method,params,session,timeout);
   const run=async phase=>{
     let result;
     for (let attempt=0; attempt<3; attempt++) {
       try {
-        result=await call('Runtime.evaluate',{expression:'('+exercise+')('+JSON.stringify(lang)+','+JSON.stringify(phase)+')',
+        result=await call('Runtime.evaluate',{expression:'('+exercise+')('+JSON.stringify(lang)+','+JSON.stringify(phase)+','+width+','+height+')',
           awaitPromise:true,returnByValue:true,userGesture:true},90000);
       } catch(e) {
         if (/navigated or closed/i.test(e.message) && attempt<2) { await ready(); await new Promise(r=>setTimeout(r,300)); continue; }
@@ -429,7 +611,7 @@ async function flow(lang,origin,session) {
     if (result.exceptionDetails) throw Error(`[${phase}] `+(result.exceptionDetails.exception?.description || result.exceptionDetails.text));
     return result.result.value;
   };
-  await call('Emulation.setDeviceMetricsOverride',{width:320,height:640,mobile:true,deviceScaleFactor:1});
+  await call('Emulation.setDeviceMetricsOverride',{width,height,mobile:width===390,deviceScaleFactor:1});
   await call('Page.navigate',{url:origin+'/'});
   const ready=async()=>until(async()=>{
     try {
@@ -455,7 +637,7 @@ async function flow(lang,origin,session) {
   await ready();
   await new Promise(r=>setTimeout(r,250));
   await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seed.identifier});
-  const result=report.flows[lang]=await run('modules');
+  const result=report.flows[lang+'-'+width]=await run('modules');
   const {data}=await call('Page.printToPDF',{printBackground:true,preferCSSPageSize:true,paperWidth:210/25.4,paperHeight:297/25.4,
     marginLeft:0,marginRight:0,marginTop:0,marginBottom:0});
   const pdf=Buffer.from(data,'base64').toString('latin1');
@@ -468,7 +650,8 @@ async function flow(lang,origin,session) {
 }
 
 async function main() {
-  assert.equal(candidate.toLowerCase(),join(lab,'candidate').toLowerCase());
+  assert([join(lab,'candidate'),String.raw`E:\AI-Workspace\projects\bloomday`]
+    .some(path=>path.toLowerCase()===candidate.toLowerCase()),'unexpected repository path');
   await mkdir(tmp,{recursive:true});
   await mkdir(profile); // Fail closed on an existing profile or concurrent run.
   ownsProfile=true;
@@ -502,9 +685,9 @@ async function main() {
   cdp=await connect(endpoint);
   report.browser=(await cdp.send('Browser.getVersion')).product;
   let activeSession=await until(()=>cdp.pages.values().next().value,'page attachment');
-  for (const lang of ['ar','en']) {
+  for (const [width,height] of [[390,844],[1280,800]]) for (const lang of ['ar','en']) {
     try {
-      if (lang==='en') {
+      if (lang==='en' || width!==390) {
         const { browserContextId } = await cdp.send('Target.createBrowserContext');
         const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank', browserContextId });
         activeSession = await until(async () => {
@@ -512,8 +695,8 @@ async function main() {
           return null;
         }, 'en target attachment');
       }
-      await flow(lang,origin,activeSession);
-    } catch(e) { report.failures.push(lang+' '+(e.stack||e.message)); }
+      await flow(lang,origin,activeSession,width,height);
+    } catch(e) { console.error(lang,width,e.message); report.failures.push(lang+' '+width+' '+(e.stack||e.message)); }
   }
   const current=(await cdp.send('Page.getFrameTree',{},activeSession)).frameTree.frame.url;
   assert.equal(new URL(current).origin,origin);
@@ -540,10 +723,17 @@ finally {
   if (ownsDb) for (const f of files) await cleanup('DB',()=>rm(f,{force:true}));
   if (ownsProfile) await cleanup('profile',()=>rm(profile,{recursive:true,force:true,maxRetries:8,retryDelay:250}));
   report.finished=new Date();
-  report.ok=['ar','en'].every(l=>report.flows[l]?.pageCount===1) &&
+  report.ok=['ar-390','en-390','ar-1280','en-1280'].every(l=>report.flows[l]?.pageCount===1) &&
     [report.externalRequests,report.consoleErrors,report.pageErrors,report.failures].every(a=>a.length===0);
   await mkdir(dirname(output),{recursive:true});
   await writeFile(output,JSON.stringify(report,null,2)+'\n');
   console.log(report.ok?'PASS':'FAIL',output);
+  const runs=Object.values(report.flows);
+  console.log(JSON.stringify({status:report.ok?'PASS':'FAIL',
+    layouts:runs.map(r=>[r.lang,r.dir,r.width,r.height]),heroPx:runs.map(r=>r.hero),
+    imageChecks:runs.reduce((n,r)=>n+r.images,0),a4Pages:runs.map(r=>r.pageCount),
+    externalRequests:report.externalRequests.length,consoleErrors:report.consoleErrors.length,
+    pageErrors:report.pageErrors.length,failures:report.failures.length,
+    ...(report.ok?{brokenImages:0,horizontalOverflow:0,defaultAssistantNames:0}:{})}));
   if (!report.ok) process.exitCode=1;
 }

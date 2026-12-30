@@ -207,11 +207,11 @@ test('Direct install has bilingual platform instructions and fixed GitHub assets
   assert.match(mac || '', /macOS/i);
   assert.match(html, /<svg\b[^>]*aria-labelledby="scan"[^>]*>\s*(?:<rect\b[^>]*>\s*)?<path\b[^>]*d="[^"]{500,}"[^>]*>\s*<\/svg>\s*<figcaption id="scan">/i);
   const links = [...html.matchAll(/\bhref\s*=\s*["']([^"']+)["']/gi)].map(m => m[1]);
-  const base = 'https://github.com/khaledwalid164-dev/bloomday/releases/download/v7.2.0/';
+  const base = 'https://github.com/khaledwalid164-dev/bloomday/releases/download/v8.0.0/';
   const assets = [
-    'BloomDay-v7.2.0-installable.apk', 'BloomDay-v7.2.0-windows-portable.zip',
-    'BloomDay-v7.2.0-playstore.aab', 'BloomDay-v7.2.0-ios-simulator.zip',
-    'BloomDay-v7.2.0-ota-web.zip', 'SHA256SUMS.txt'
+    'BloomDay-v8.0.0-installable.apk', 'BloomDay-v8.0.0-windows-portable.zip',
+    'BloomDay-v8.0.0-playstore.aab', 'BloomDay-v8.0.0-ios-simulator.zip',
+    'BloomDay-v8.0.0-ota-web.zip', 'SHA256SUMS.txt'
   ];
   assert.deepEqual(links.filter(url => /releases\/download|\.apk|\.zip/i.test(url)).sort(), assets.map(a => base + a).sort());
   assert.doesNotMatch(html, /location\s*(?:\.\s*search|\[\s*['"]search['"]\s*\])|URLSearchParams/i);

@@ -389,8 +389,8 @@ test('webpush.mjs performs RFC 8291 encrypt/decrypt round-trip and ES256 VAPID J
 });
 
 test('ai-engine.mjs validates FreeLLMAPI URLs strictly and strips companion metadata cleanly', () => {
-  assert.equal(isAllowedFreeLlmApiUrl('http://127.0.0.1:3131/v1'), true);
-  assert.equal(isAllowedFreeLlmApiUrl('http://localhost:3131/v1'), true);
+  assert.equal(isAllowedFreeLlmApiUrl('http://127.0.0.1:3131/v1'), false);
+  assert.equal(isAllowedFreeLlmApiUrl('http://localhost:3131/v1'), false);
   assert.equal(isAllowedFreeLlmApiUrl('https://api.example.com/v1'), true);
   assert.equal(isAllowedFreeLlmApiUrl('https://evil.test/?127.0.0.1:3131'), true); // valid https public host, no credential leak to loopback
   assert.equal(isAllowedFreeLlmApiUrl('http://evil.test/?127.0.0.1:3131'), false);
@@ -437,7 +437,7 @@ test('v3 HTTP routes: understanding learning, permanent forget, push subscriptio
     const syncId = generateSyncId();
     // 1. Health & VAPID key
     const health = await fetch(`${srv.url}/api/health`).then(r => r.json());
-    assert.equal(health.version, '7.2');
+    assert.equal(health.version, '8.0');
     assert.equal(health.otaConfigured, true);
     assert.equal(typeof health.voiceConfigured, 'boolean');
     assert.equal(health.pushConfigured, true);
@@ -690,7 +690,7 @@ test('v3.2 Worker routes: /api/health v7.2, /api/weather & /api/geocode validati
   const healthRes = await worker.fetch(new Request('https://bloomday.test/api/health'), {}, { waitUntil() {} });
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
-  assert.equal(health.version, '7.2');
+  assert.equal(health.version, '8.0');
   assert.equal(health.otaConfigured, true);
   assert.equal(typeof health.voiceConfigured, 'boolean');
 

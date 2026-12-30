@@ -838,10 +838,10 @@ for (let i = 0; i < 200; i++) {
 
 // M2B: 160 SSRF & URL-smuggling matrix tests (100 FreeLLMAPI + 60 OTA URL)
 const FREELLM_CASES = [
-  ['http://127.0.0.1:3131/v1', true],
-  ['http://localhost:3131/v1', true],
-  ['http://127.0.0.1:3131/', true],
-  ['http://LOCALHOST:3131/v1/chat/completions', true],
+  ['http://127.0.0.1:3131/v1', false],
+  ['http://localhost:3131/v1', false],
+  ['http://127.0.0.1:3131/', false],
+  ['http://LOCALHOST:3131/v1/chat/completions', false],
   ['https://api.example.com/v1', true],
   ['https://llm.provider.org/openai/v1', true],
   ['https://evil.test/?127.0.0.1:3131', true],
@@ -2141,7 +2141,7 @@ test('W3A SSRF blocks IPv6-mapped IPv4, unique-local, link-local and unspecified
     assert.equal(isAllowedFreeLlmApiUrl(url), false, `Expected blocked SSRF URL: ${url}`);
   }
   assert.equal(isAllowedFreeLlmApiUrl('https://api.groq.com/openai/v1'), true);
-  assert.equal(isAllowedFreeLlmApiUrl('http://127.0.0.1:3131/v1'), true);
+  assert.equal(isAllowedFreeLlmApiUrl('http://127.0.0.1:3131/v1'), false);
 });
 
 test('W3A stripUnsafeObjectKeys truncates nesting >12 to empty container without leaking unsafe keys', () => {

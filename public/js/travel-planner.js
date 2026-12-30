@@ -2,7 +2,8 @@
 /** @typedef {{ar?:string,en?:string,name?:string,label?:string,id?:string,kind?:string,type?:string,
  * hub?:string,photo?:string,private?:boolean,isPrivate?:boolean,isHome?:boolean,home?:boolean,privateHome?:boolean,isPrivateHome?:boolean,
  * verifyAR?:string,verifyEN?:string,activity_ar?:string,activity_en?:string}} Place */
-/** @typedef {{ordinal:number,stopIds:string[],activityMinutesOnly:number}} Day */
+/** @typedef {{stopId:string,timeRange:string,startMin:number,endMin:number,durationMin:number,transitNoteAr:string,transitNoteEn:string}} Stop */
+/** @typedef {{ordinal:number,stopIds:string[],activityMinutesOnly:number,stopSchedule?:Stop[]}} Day */
 /** @typedef {{id:string,country:string,hub:string,days:number,title_ar?:string,title_en?:string,schedule:Day[]}} Trip */
 /** @typedef {{trips:Trip[],places:Record<string,Place>,hubs:Record<string,{ar:string,en:string,tz:string}>,countries:string[]}} TravelPack */
 
@@ -49,6 +50,11 @@ function httpsLink(value) {
 
 /** @param {string|undefined} id @param {GalleryCatalog} catalog */
 export function resolvePhotoAsset(id, catalog) {
+  if (typeof id !== 'string') return null;
+  if (/^BD-\d{4}$/.test(id)) {
+    return {id, src:`images/media1100/${id}.webp`, source:'media1100',
+      altAr:id, altEn:id, credit:'', license:'', licenseUrl:'', sourceUrl:'', width:0, height:0};
+  }
   if (!id || id === 'BD130' || id === 'BD199' || !/^(?:BD|X)\d{3}$/.test(id)) return null;
   const curated = catalog?.curated?.[id];
   const item = catalog?.items?.[id];
@@ -97,7 +103,8 @@ function attribution(url, text) {
 /** @param {(NonNullable<ReturnType<typeof resolvePhotoAsset>> & {labelAr?:string,labelEn?:string})|null} asset
  * @param {{lang?:string,labelAr?:string,labelEn?:string}} [options] */
 export function renderPhotoFigureHtml(asset, { lang = 'ar', labelAr = '', labelEn = '' } = {}) {
-  if (!asset || !/^images\/(?:gallery|curated)\/(?:BD|X)\d{3}\.webp$/.test(asset.src)) return '';
+  if (!asset || !/^images\/(?:(?:gallery|curated)\/(?:BD|X)\d{3}|media1100\/BD-\d{4})\.webp$/.test(asset.src)
+    || /\/BD(?:130|199)\.webp$/.test(asset.src)) return '';
   const { width, height, src, credit, license, licenseUrl, sourceUrl } = asset;
   const dimensions = Number.isInteger(width) && width > 0 && Number.isInteger(height) && height > 0
     ? ` width="${width}" height="${height}"` : '';
@@ -174,6 +181,20 @@ export function buildDayDirectionsUrl(stops) {
     (waypoints ? '&waypoints=' + encode(waypoints) : '');
 }
 
+/** @param {{timeRange?:string,startMin?:number,endMin?:number}} entry @param {string} [lang] */
+export function formatStopTimeWindow(entry, lang = 'en') {
+  const {startMin:start, endMin:end} = entry ?? {};
+  let range = entry?.timeRange ?? '';
+  if (typeof start === 'number' && typeof end === 'number' && Number.isInteger(start) &&
+      Number.isInteger(end) && start >= 0 && end > start && end < 1440) {
+    const clock = (/** @type {number} */ n) =>
+      String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+    range = clock(start) + '–' + clock(end);
+  }
+  if (!/^(?:[01]\d|2[0-3]):[0-5]\d–(?:[01]\d|2[0-3]):[0-5]\d$/.test(range)) return '';
+  return lang === 'ar' ? range.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]) : range;
+}
+
 /** Plain text for printing via textContent.
  * @param {Trip} trip @param {Record<string,Place>} placesById @param {string} [lang] */
 export function buildPrintableTripSummary(trip, placesById, lang = 'ar') {
@@ -186,7 +207,8 @@ export function buildPrintableTripSummary(trip, placesById, lang = 'ar') {
     for (const id of day.stopIds) {
       const place = placesById[id];
       const name = publicName(place, lang);
-      if (name) lines.push([name, ar ? place.activity_ar : place.activity_en,
+      const stop = day.stopSchedule?.find(s => s.stopId === id);
+      if (name) lines.push([stop && formatStopTimeWindow(stop, lang), name, ar ? place.activity_ar : place.activity_en,
         ar ? place.verifyAR : place.verifyEN].filter(Boolean).join(' — '));
     }
   }

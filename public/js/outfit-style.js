@@ -606,7 +606,7 @@ export function evaluateOutfit(input) {
   const summary = {
     ar: garments.length === 0
       ? OUTFIT_LABELS.ar.visionFallback
-      : `تنسيق متماسك من ${garments.length} قطع بتناغم لوني (${colorHarmony.scheme})؛ ركّزنا على الراحة والطقس والألوان دون أي تقييم للشكل أو الجسم.`,
+      : `تنسيق متماسك من ${garments.length} قطع بتناغم لوني (${colorHarmony.scheme}). ركّزنا على تناسق القطع وراحتها وملاءمتها للطقس.`,
     en: garments.length === 0
       ? OUTFIT_LABELS.en.visionFallback
       : `Coordinated ${garments.length}-piece outfit with ${colorHarmony.scheme.replace('_', ' ')} palette harmony; focused strictly on garments, comfort, and weather.`

@@ -3,9 +3,13 @@
 // Immutable versioned cache name (BD-27).
 // Never mutate an existing version's cache, never call skipWaiting() if any critical asset fails,
 // and never delete the last-known-good cache until explicit BLOOM_APP_HEALTHY confirmation.
-const CACHE_VERSION = '7.2.0';
+const CACHE_VERSION = '8.0.0';
 const CACHE_PREFIX = 'bloomday-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v${CACHE_VERSION}-usda`;
+const CACHE_NAME = `${CACHE_PREFIX}v${CACHE_VERSION}`;
+const MEDIA_CACHE_PREFIX = 'bloomday-media-';
+const MEDIA_CACHE_NAME = `${MEDIA_CACHE_PREFIX}v${CACHE_VERSION}`;
+const GALLERY_CACHE_PREFIX = 'bloomday-gallery-';
+const GALLERY_CACHE_NAME = `${GALLERY_CACHE_PREFIX}v${CACHE_VERSION}`;
 
 const PRECACHE_URLS = [
   './',
@@ -52,6 +56,13 @@ const PRECACHE_URLS = [
   './js/outfit-style.js',
   './js/roadmap-modules.js',
   './js/play-hobbies.js',
+  './js/media-1100.js',
+  './js/ui-nav-stack.js',
+  './js/ui-achievements.js',
+  './js/ui-space-travel.js',
+  './js/ui-space-kitchen.js',
+  './js/ui-space-money.js',
+  './js/ui-space-style-play.js',
   './js/app.js'
 ];
 
@@ -60,35 +71,14 @@ let healthyBootConfirmed = false;
 
 async function precacheCriticalShell() {
   precacheVerified = false;
-  let cache;
   try {
-    cache = await caches.open(CACHE_NAME);
-    const fetched = await Promise.all(
-      PRECACHE_URLS.map(async (url) => {
-        const resolvedUrl = (self.location && (self.location.href || self.location.origin))
-          ? new URL(url, self.location.href || `${self.location.origin}/`).href
-          : url;
-        const res = await fetch(resolvedUrl, { cache: 'reload' });
-        if (!res || !res.ok) {
-          throw new Error(`Precache failed for ${url}: HTTP ${res ? res.status : 'no-response'}`);
-        }
-        return { url, res };
-      })
-    );
-    await Promise.all(fetched.map(({ url, res }) => cache.put(url, res.clone())));
-    // Read-back verification for critical entry assets
-    const checkHtml = await cache.match('./index.html');
-    const checkApp = await cache.match('./js/app.js');
-    if (!checkHtml || !checkApp) {
-      throw new Error('Precache verification failed for critical shell entries');
-    }
+    const cache = await caches.open(CACHE_NAME);
+    // Cache.addAll commits one atomic batch only after every fetch succeeds.
+    await cache.addAll(PRECACHE_URLS.map(url =>
+      new Request(new URL(url, self.location.href), { cache: 'reload', credentials: 'omit' })));
     precacheVerified = true;
     return true;
   } catch (err) {
-    // Roll back ONLY the failed candidate cache; preserve last-known-good previous cache untouched!
-    try {
-      await caches.delete(CACHE_NAME);
-    } catch { /* ignore cleanup error */ }
     precacheVerified = false;
     throw err;
   }
@@ -97,7 +87,10 @@ async function precacheCriticalShell() {
 async function cleanupObsoleteBloomCaches() {
   if (!healthyBootConfirmed) return [];
   const keys = await caches.keys();
-  const toDelete = keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME);
+  const toDelete = keys.filter(k =>
+    (k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME) ||
+    (k.startsWith(MEDIA_CACHE_PREFIX) && k !== MEDIA_CACHE_NAME) ||
+    (k.startsWith(GALLERY_CACHE_PREFIX) && k !== GALLERY_CACHE_NAME));
   await Promise.all(toDelete.map((k) => caches.delete(k)));
   return toDelete;
 }
@@ -172,21 +165,33 @@ self.addEventListener('message', (event) => {
 });
 
 // Serialize writes so concurrent image requests cannot race the FIFO limit.
-let galleryWrites = Promise.resolve();
-async function galleryResponse(req) {
-  const cache = await caches.open('bloomday-gallery-v7.2').catch(() => null);
+const imageWrites = new Map();
+function hasAuthOrCookie(req) {
+  return Boolean(req?.headers?.has('authorization') || req?.headers?.has('cookie'));
+}
+function cacheable(req, res) {
+  return !hasAuthOrCookie(req) && res.status === 200 && res.type === 'basic' &&
+    !res.redirected && !res.headers.has('set-cookie') &&
+    !/(?:^|,)\s*\*\s*(?:,|$)/.test(res.headers.get('vary') || '') &&
+    !/private|no-store/i.test(res.headers.get('cache-control') || '');
+}
+
+async function galleryResponse(req, name, limit) {
+  if (hasAuthOrCookie(req)) return fetch(req);
+  const cache = await caches.open(name).catch(() => null);
   const hit = await cache?.match(req).catch(() => null);
   if (hit) return hit;
-  const res = await fetch(req);
-  if (cache && res.status === 200 && res.type === 'basic' && !res.redirected &&
-      !/private|no-store/i.test(res.headers.get('cache-control') || '')) {
+  const cleanReq = new Request(req.url, { method: 'GET', credentials: 'omit' });
+  const res = await fetch(cleanReq);
+  if (cache && cacheable(cleanReq, res)) {
     const copy = res.clone();
-    galleryWrites = galleryWrites.then(async () => {
+    const write = (imageWrites.get(name) || Promise.resolve()).then(async () => {
       await cache.put(req, copy);
       const keys = await cache.keys();
-      for (const key of keys.slice(0, -200)) await cache.delete(key);
+      for (const key of keys.slice(0, -limit)) await cache.delete(key);
     }).catch(() => {});
-    await galleryWrites;
+    imageWrites.set(name, write);
+    await write;
   }
   return res;
 }
@@ -232,22 +237,28 @@ self.addEventListener('fetch', (event) => {
   // Cache only packaged assets, never user-specific URLs.
   const root = new URL('./', self.location.href).href;
   const relative = url.href.slice(root.length);
-  if (url.href.startsWith(root) && /^images\/gallery\/[\w-]+\.webp$/.test(relative) &&
-      !req.headers?.has('authorization')) {
-    event.respondWith(galleryResponse(req));
-    return;
+  if (!url.search && !hasAuthOrCookie(req)) {
+    if (url.pathname.startsWith('/images/media1100/')) {
+      event.respondWith(galleryResponse(req, MEDIA_CACHE_NAME, 300));
+      return;
+    }
+    if (url.href.startsWith(root) && /^images\/gallery\/[\w-]+\.webp$/.test(relative)) {
+      event.respondWith(galleryResponse(req, GALLERY_CACHE_NAME, 200));
+      return;
+    }
   }
-  const publicPack = /^data\/(?:gallery-catalog|image-catalog|recipes-bilingual|usda-index|ingredients-per-100g|menu-drafts|palettes|play-pack|travel-pack)\.json$/.test(relative);
+  const publicPack = /^data\/(?:media-1100|gallery-catalog|image-catalog|recipes-bilingual|usda-index|ingredients-per-100g|menu-drafts|palettes|play-pack|travel-pack)\.json$/.test(relative);
   const publicImage = /^images\/curated\/[A-Za-z0-9_-]+\.webp$/.test(relative);
-  if (!url.href.startsWith(root) || url.search || req.headers?.has('authorization') ||
+  if (!url.href.startsWith(root) || url.search || hasAuthOrCookie(req) ||
       !(publicPack || publicImage || PRECACHE_URLS.includes('./' + relative))) return;
 
-  // Immutable shell assets: serve verified cache first, then network (updating cache only if healthy & basic)
+  // Immutable shell assets: serve verified cache first, then credential-free network fetch.
   event.respondWith(
     matchFromAnyBloomCache(req).then((cached) => {
       if (cached) return cached;
-      return fetch(req).then(async (res) => {
-        if (res && res.ok && res.type === 'basic' && !res.redirected && !/private|no-store/i.test(res.headers.get('cache-control') || '') && (precacheVerified || publicPack || publicImage)) {
+      const cleanReq = new Request(req.url, { method: 'GET', credentials: 'omit' });
+      return fetch(cleanReq).then(async (res) => {
+        if (res && cacheable(cleanReq, res) && (precacheVerified || publicPack || publicImage)) {
           const copy = res.clone();
           await caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
         }
@@ -257,44 +268,30 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+function safePushUrl(raw) {
+  try {
+    if (typeof raw !== 'string') return './';
+    const u = new URL(raw, self.location.origin);
+    if (u.origin !== self.location.origin || u.protocol !== self.location.protocol ||
+        u.pathname !== '/' || u.hash || !/^(?:\.)?\/(?:\?open=[a-z0-9_-]{1,32})?$/i.test(raw)) return './';
+    return '/' + u.search;
+  } catch { return './'; }
+}
+
 self.addEventListener('push', (event) => {
-  // Neutral lock-screen text (privacy-safe: never expose private cycle/mood/health content)
-  let payload = { title: 'BloomDay', body: 'You have a reminder ready.', tag: 'bloomday-nudge', url: './?open=today' };
-  if (event.data) {
-    try {
-      const parsed = event.data.json();
-      if (parsed && typeof parsed === 'object') {
-        payload = {
-          title: parsed.title || payload.title,
-          body: parsed.body || payload.body,
-          tag: parsed.tag || payload.tag,
-          url: parsed.url || payload.url
-        };
-      }
-    } catch {
-      const txt = event.data.text();
-      if (txt) payload.body = txt;
-    }
-  }
-  event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
-      icon: './icons/icon-192.png',
-      badge: './icons/icon-192.png',
-      tag: payload.tag,
-      renotify: true,
-      data: { url: payload.url }
-    })
-  );
+  let payload;
+  try { payload = event.data?.json(); } catch { /* Ignore raw push text. */ }
+  event.waitUntil(self.registration.showNotification('BloomDay', {
+    body: payload?.lang === 'en' ? 'You have a reminder from BloomDay' : 'عندك تذكير من BloomDay',
+    icon: './icons/icon-192.png', badge: './icons/icon-192.png',
+    tag: 'bloomday-nudge', renotify: true, data: { url: safePushUrl(payload?.url) }
+  }));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = event.notification.data?.url || './?open=today';
-  let openTarget = '';
-  try {
-    openTarget = new URL(targetUrl, self.location.origin).searchParams.get('open') || '';
-  } catch { openTarget = ''; }
+  const targetUrl = safePushUrl(event.notification.data?.url);
+  const openTarget = new URL(targetUrl, self.location.origin).searchParams.get('open');
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "$comment": "Strict JSDoc checks via @ts-check in all 21 included modules. Imported dependencies opt in separately.",
+  "$comment": "Strict JSDoc checks via @ts-check in included modules. Imported dependencies opt in separately.",
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
@@ -20,6 +20,13 @@
     "public/js/vault-crypto.js",
     "public/js/fx-converter.js",
     "public/js/travel-planner.js",
+    "public/js/media-1100.js",
+    "public/js/ui-nav-stack.js",
+    "public/js/ui-achievements.js",
+    "public/js/ui-space-travel.js",
+    "public/js/ui-space-kitchen.js",
+    "public/js/ui-space-money.js",
+    "public/js/ui-space-style-play.js",
     "public/js/study.js",
     "public/js/wellness.js",
     "public/js/weather.js",

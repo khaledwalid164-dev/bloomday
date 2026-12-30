@@ -17,7 +17,9 @@ export const CONTINUITY_STATES = Object.freeze({
   verified_backup: { ar: 'آخر نسخة تم التحقق منها • التاريخ', en: 'Last verified backup • date' }
 });
 
-export const ALLOWED_TELEMETRY_SECTIONS = Object.freeze(['today', 'habits', 'weekly', 'space', 'study', 'companion', 'kitchen', 'money', 'travel', 'style', 'play', 'printable']);
+export const CONFLICT_MESSAGES = Object.freeze(CONTINUITY_STATES.needs_review);
+export const ALLOWED_TELEMETRY_SECTIONS = Object.freeze(['today', 'habits', 'weekly', 'space', 'study', 'companion', 'kitchen', 'money', 'travel', 'style', 'play', 'printable',
+  'ach', 'fx', 'outfit', 'palettes', 'ideas', 'roadmap', 'customize']);
 function telemetryFields(input) {
   const sectionSeconds = {};
   for (const key of ALLOWED_TELEMETRY_SECTIONS) {
@@ -27,7 +29,6 @@ function telemetryFields(input) {
   const text = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) : '';
   const version = text(input.appVersion, 32);
   return {
-    displayName: text(input.displayName, 64),
     countryCode: text(input.countryCode, 8).toUpperCase().replace(/[^A-Z0-9-]/g, ''),
     sectionSeconds, isOnline: input.isOnline === true,
     platform: ['web', 'android', 'ios', 'windows'].includes(input.platform) ? input.platform : 'web',
@@ -50,6 +51,13 @@ async function vaultRequest(url, opts, payload) {
     ...(body ? { body, headers: { 'Content-Type': 'application/json' },
       keepalive: opts.keepalive === true && new TextEncoder().encode(body).length <= 65536 } : {})
   });
+  if (response.status === 409 && url.endsWith('/api/vault/push')) {
+    let data;
+    try { data = await response.json(); } catch { /* A bodyless 409 is still a conflict. */ }
+    return { ok: false, status: 409, conflict: true,
+      serverRevision: data?.serverRevision ?? data?.revision ?? null,
+      serverUpdatedAt: data?.serverUpdatedAt ?? data?.updatedAt ?? null };
+  }
   const data = await response.json();
   return response.ok && data?.ok === true ? data :
     { ok: false, status: response.status, revoked: response.status === 410, error: data?.error || 'Request failed' };
@@ -59,6 +67,11 @@ export async function pushEncryptedVault(state, apiBase = getApiBase(), opts = {
   if (!isValidSyncId(state?.syncId)) return { ok: false, error: 'Invalid Sync ID' };
   const gate = checkOutboundGate('sync', state, opts);
   if (!gate.ok) return gate;
+  const baseRevision = opts.baseRevision !== undefined ? opts.baseRevision : opts.expectedRevision ?? state.baseRevision ?? 0;
+  if (!Number.isSafeInteger(baseRevision) || baseRevision < 0 ||
+      (opts.expectedRevision !== undefined && opts.expectedRevision !== baseRevision)) {
+    return { ok: false, error: 'Invalid base revision' };
+  }
   const syncId = normalizeSyncId(state.syncId);
   const consent = opts.consent ?? state.consent;
   if (state.consent?.sync === false) return { ok: false, blocked: true, reason: 'consent_required' };
@@ -76,12 +89,147 @@ export async function pushEncryptedVault(state, apiBase = getApiBase(), opts = {
         (includeSensitive && ((opts.consent ?? state.consent)?.sensitiveSync !== true ||
           state.consent?.sensitiveSync === false))) return { ok: false, blocked: true };
     const result = await vaultRequest(apiBase + '/api/vault/push', opts, {
-      syncId: address, envelope, expectedRevision: opts.expectedRevision
+      syncId: address, envelope, baseRevision, expectedRevision: baseRevision
     });
     if (result.ok && (!Number.isSafeInteger(result.revision) || result.revision < 1 ||
         result.sha256 !== envelope.sha256)) return { ok: false, error: 'Invalid vault acknowledgement' };
     return result;
   } catch { return { ok: false, error: 'Vault upload failed' }; }
+}
+
+// Vault snapshots can include nested day, notebook, ledger and roadmap collections.
+const vaultEntities = {
+  goals: 'goal', habits: 'habit', habitRules: 'habit', appointments: 'appointment',
+  studyNotebooks: 'notebook', chatSessions: 'chatSession', messages: 'chat', aiChat: 'chat',
+  entries: 'entry', memories: 'memory', aiMemories: 'memory', history: 'history', roadmapState: 'roadmap'
+};
+function vaultEntity(name) {
+  return ({ appt: 'appointment', ledger: 'entry', ledgerEntry: 'entry', studyNotebook: 'notebook' })[name]
+    ?? vaultEntities[name] ?? name;
+}
+function vaultTime(row) {
+  const t = row?.deletedAt ?? row?.updatedAt ?? row?.ts ?? row?.createdAt;
+  return Number.isFinite(Number(t)) ? Number(t) : Date.parse(t) || 0;
+}
+function vaultOrder(a, b) {
+  const ar = Number(a?.rev ?? a?.revision), br = Number(b?.rev ?? b?.revision);
+  return (Number.isFinite(ar) && Number.isFinite(br) && ar - br) ||
+    vaultTime(a) - vaultTime(b) || (ar || 0) - (br || 0);
+}
+function vaultObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+export function mergeVaultStatesNonDestructive(localState, remoteState) {
+  const [left, right] = [localState, remoteState].map(s => JSON.parse(canonicalString(s || {})));
+  const removed = new Map();
+  const inline = [];
+  const unversioned = row => !vaultTime(row) && row.rev == null && row.revision == null;
+  function mark(entity, entry) {
+    const id = entry?.entityId ?? entry?.id ?? entry;
+    if (id == null || typeof id === 'object') return;
+    const key = canonicalString([vaultEntity(entity), String(id)]);
+    const marker = vaultObject(entry) ? entry : { id };
+    const prior = removed.get(key);
+    if (!prior || unversioned(marker) || (!unversioned(prior) && vaultOrder(marker, prior) > 0)) removed.set(key, marker);
+  }
+  for (const state of [left, right]) {
+    for (const [key, list] of Object.entries(state)) {
+      const match = /^deleted(.+)Ids$/.exec(key);
+      if (match && Array.isArray(list)) {
+        const entity = match[1][0].toLowerCase() + match[1].slice(1);
+        for (const item of list) mark(entity, item);
+      }
+    }
+    for (const source of [state.tombstones, state.tombstoneLog, state.deletedIds]) {
+      if (Array.isArray(source)) {
+        for (const t of source) mark(t?.entity ?? t?.collection ?? t?.kind ?? t?.type ?? 'any', t);
+      } else if (vaultObject(source)) {
+        for (const [entity, rows] of Object.entries(source)) {
+          if (Array.isArray(rows)) for (const item of rows) mark(entity, item);
+          else if (vaultObject(rows) && ('updatedAt' in rows || 'deletedAt' in rows || 'rev' in rows)) {
+            mark('any', { ...rows, id: entity });
+          } else if (!vaultObject(rows)) mark('any', { id: entity, deletedAt: rows });
+          else for (const [id, value] of Object.entries(rows)) {
+            mark(entity, vaultObject(value) ? { ...value, id } : { id, deletedAt: value });
+          }
+        }
+      }
+    }
+    if (Array.isArray(state.ledgerState?.deletedIds)) {
+      for (const id of state.ledgerState.deletedIds) mark('entry', id);
+    }
+  }
+
+  function mergeRows(a, b, name) {
+    const rows = new Map();
+    const markers = /^(tombstones|tombstoneLog|deleted.*Ids)$/.test(name);
+    for (const row of [...a, ...b]) {
+      const id = row?.id ?? row?.uuid ?? row?.key;
+      const key = markers || id == null ? canonicalString(row) : String(id);
+      if (!markers && id != null && (row.deleted || row.deletedAt || row._deleted || row.tombstone)) {
+        const marker = { entity: vaultEntity(name), id, deletedAt: vaultTime(row) };
+        if ((row.rev ?? row.revision) != null) marker.rev = row.rev ?? row.revision;
+        inline.push(marker);
+        mark(name, marker);
+        continue;
+      }
+      const previous = rows.get(key);
+      rows.set(key, vaultObject(row) && !markers ? combine(previous || {}, row, name) : row);
+    }
+    const result = [];
+    for (const [key, row] of [...rows].sort(([a],[b]) => compareCodeUnits(a,b))) {
+      if (!markers && [vaultEntity(name), 'any'].some(entity => {
+        const deletion = removed.get(canonicalString([entity, key]));
+        return deletion && (unversioned(deletion) ||
+          vaultOrder(deletion, row) >= 0);
+      })) continue;
+      result.push(row);
+    }
+    return result;
+  }
+
+  function combine(a, b, name, parentOrder = 0) {
+    const diff = name === 'settings' ? vaultTime(a) - vaultTime(b) || parentOrder : vaultOrder(a,b);
+    const takeA = diff > 0 || (!diff && compareCodeUnits(canonicalString(a), canonicalString(b)) > 0);
+    const out = takeA ? { ...b, ...a } : { ...a, ...b };
+    const conflicts = {};
+    for (const key of Object.keys(out)) {
+      if (key === '_mergedFromConflictAt') continue;
+      const x = a[key], y = b[key];
+      if (['faithEnabled','periodTracker','cycleEnabled','devMetricsConsent','telemetryConsent'].includes(key) ||
+          name === 'consent' && (typeof x === 'boolean' || typeof y === 'boolean')) {
+        out[key] = x === true && y === true;
+      } else if (['tombstones','deletedIds'].includes(key) && (vaultObject(x) || vaultObject(y))) {
+        // Preserve scoped deletion arrays as evidence, never filter them as live rows.
+        out[key] = {};
+        for (const group of new Set([...Object.keys(x || {}), ...Object.keys(y || {})])) {
+          const l = x?.[group], r = y?.[group];
+          if (Array.isArray(l) || Array.isArray(r)) {
+            out[key][group] = mergeRows(l || [], r || [], 'tombstones');
+          } else if (vaultObject(l) || vaultObject(r)) {
+            out[key][group] = combine(l || {}, r || {}, 'tombstones');
+          } else out[key][group] = vaultTime({ts:l}) > vaultTime({ts:r}) ? l : r ?? l;
+        }
+      } else if (Array.isArray(x ?? []) && Array.isArray(y ?? []) && (x || y)) {
+        out[key] = mergeRows(x ?? [], y ?? [], key);
+      } else if (vaultObject(x ?? {}) && vaultObject(y ?? {}) && (x || y)) {
+        out[key] = combine(x ?? {}, y ?? {}, key, diff);
+      } else if (/^(t|title|text|body|notes?|description|content|name|summary|details|comment|prompt|answer|label)$/i.test(key)) {
+        const versions = [x,y, ...[a,b].flatMap(row => row._mergedFromConflictAt?.[key] ?? [])]
+          .filter(v => typeof v === 'string');
+        const distinct = [...new Set(versions)].sort();
+        if (distinct.length > 1) conflicts[key] = distinct;
+      }
+    }
+    if (Object.keys(conflicts).length) out._mergedFromConflictAt = conflicts;
+    return out;
+  }
+
+  const result = combine(left, right, 'root');
+  // Keep inline deletions after filtering the visible rows, including on subsequent merges.
+  if (inline.length) result.tombstoneLog = mergeRows(result.tombstoneLog || [], inline, 'tombstoneLog');
+  return result;
 }
 
 export async function pullEncryptedVault(syncId, apiBase = getApiBase(), opts = {}) {
@@ -110,7 +258,9 @@ export async function requestPersistentStorage() {
 }
 
 export async function sendDeveloperHeartbeat(input, apiBase = getApiBase(), opts = {}) {
-  const telemetryConsent = opts.consent?.telemetry ?? opts.state?.consent?.telemetry;
+  const consentFlags = [opts.consent?.telemetry, opts.state?.consent?.telemetry,
+    ...[opts, opts.state, input].flatMap(source => [source?.devMetricsConsent, source?.telemetryConsent])];
+  const telemetryConsent = consentFlags.includes(true) && !consentFlags.includes(false);
   if ((opts.localOnly ?? opts.state?.localOnly ?? input?.localOnly) !== false ||
       input?.localOnly === true || !isValidSyncId(input?.syncId) ||
       telemetryConsent !== true) {

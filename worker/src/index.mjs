@@ -50,6 +50,7 @@ import { researchPublicPlanAZ } from './deep-research.mjs';
 import { createBridgeClient } from './bridge-contract.mjs';
 
 const MAX_SYNC_BYTES = 512 * 1024;
+const MAX_VAULT_BYTES = 1_572_864;
 const MAX_OPS_BATCH_BYTES = 64 * 1024;
 const MAX_OPS_PER_BATCH = 50;
 const MAX_REMINDERS = 500;
@@ -86,7 +87,7 @@ const V7_SCHEMA_DDL = [
   last_active_at INTEGER NOT NULL,
   is_online INTEGER NOT NULL DEFAULT 0,
   platform TEXT NOT NULL DEFAULT 'web',
-  app_version TEXT NOT NULL DEFAULT '7.2.0',
+  app_version TEXT NOT NULL DEFAULT '8.0.0',
   lang TEXT NOT NULL DEFAULT 'ar',
   updated_at INTEGER NOT NULL
 )`,
@@ -1441,6 +1442,11 @@ function decodeBase64ToBytes(b64Raw) {
   return { bytes, detectedMime };
 }
 
+function safeProviderError(code) {
+  return ['rate_limited', 'timeout', 'invalid_audio', 'auth_failed'].includes(code)
+    ? code : 'provider_unavailable';
+}
+
 async function handleTranscribe(request, env) {
   const contentType = String(request.headers.get('content-type') || '').toLowerCase();
   const contentLength = Number(request.headers.get('content-length') || 0);
@@ -1529,7 +1535,7 @@ async function handleTranscribe(request, env) {
     circuitBreaker: SHARED_AI_CIRCUIT_BREAKER
   });
   if (!result.ok) {
-    return json({ ok: false, error: result.error || 'Transcription failed' }, 502);
+    return json({ ok: false, error: safeProviderError(result.error) }, 502);
   }
   return json({ ok: true, text: result.text, source: result.source });
 }
@@ -1540,7 +1546,7 @@ async function handleTts(request, env) {
   const text = String(body?.text || '').trim();
   if (!text) return json({ ok: false, error: 'Text required' }, 400);
   if (!env.GEMINI_API_KEY && !env.GROQ_API_KEY) {
-    return json({ ok: false, error: 'TTS not configured' }, 503);
+    return json({ ok: false, error: 'provider_unavailable', fallback: true, useBrowserSpeech: true }, 503);
   }
   const gender = String(body?.gender || 'female').trim().toLowerCase() === 'male' ? 'male' : 'female';
   const voiceName = String(body?.voiceName || '').trim();
@@ -1559,8 +1565,9 @@ async function handleTts(request, env) {
     circuitBreaker: SHARED_AI_CIRCUIT_BREAKER
   });
   if (!result.ok) {
-    return json({ ok: false, error: result.error || 'TTS synthesis failed', fallback: true, useBrowserSpeech: true }, 502);
+    return json({ ok: false, error: safeProviderError(result.error), fallback: true, useBrowserSpeech: true }, 502);
   }
+  if (result.useBrowserSpeech) return json({ ok: true, fallback: true, useBrowserSpeech: true });
   return json({
     ok: true,
     audioBase64: result.audioBase64,
@@ -1718,7 +1725,7 @@ async function handleStudyAnalyze(request, env) {
   });
   if (!result.ok) {
     return json({
-      ok: false, error: result.error || 'Study analysis failed',
+      ok: false, error: safeProviderError(result.error),
       ...(normalizeDataClass(dataClass) === 'private' ? { policyBlocked: true, useLocalRag: true } : {})
     }, 502);
   }
@@ -1765,7 +1772,7 @@ async function handleStudyAsk(request, env) {
   });
   if (!result.ok) {
     return json({
-      ok: false, error: result.error || 'Study Q&A failed',
+      ok: false, error: safeProviderError(result.error),
       ...(normalizeDataClass(dataClass) === 'private' ? { policyBlocked: true, useLocalRag: true } : {})
     }, 502);
   }
@@ -2452,8 +2459,8 @@ async function handleOtaManifest(request, env) {
   const noStore = { 'Cache-Control': 'no-store, max-age=0' };
   const fallback = {
     schema: 1,
-    version: '7.2.0',
-    minNativeVersionCode: 720,
+    version: '8.0.0',
+    minNativeVersionCode: 800,
     bundleUrl: '',
     sha256: '',
     sizeBytes: 0,
@@ -2481,7 +2488,13 @@ async function handleOtaManifest(request, env) {
   return json(fallback, 200, noStore);
 }
 
-const ALLOWED_TELEMETRY_SECTIONS = ['today', 'habits', 'weekly', 'space', 'study', 'companion', 'kitchen', 'money', 'travel', 'style', 'play', 'printable'];
+const ALLOWED_TELEMETRY_SECTIONS = new Set([
+  'today', 'habits', 'weekly', 'space', 'study', 'companion', 'kitchen', 'money', 'travel', 'style',
+  'play', 'printable', 'ach', 'fx', 'outfit', 'palettes', 'ideas', 'roadmap', 'customize'
+]);
+const ALLOWED_HEARTBEAT_FIELDS = new Set([
+  'syncId', 'displayName', 'countryCode', 'sectionSeconds', 'isOnline', 'platform', 'appVersion', 'lang'
+]);
 function telemetryFields(input) {
   const sectionSeconds = {};
   for (const key of ALLOWED_TELEMETRY_SECTIONS) {
@@ -2495,7 +2508,7 @@ function telemetryFields(input) {
     countryCode: text(input.countryCode, 8).toUpperCase().replace(/[^A-Z0-9-]/g, ''),
     sectionSeconds, isOnline: input.isOnline === true,
     platform: ['web', 'android', 'ios', 'windows'].includes(input.platform) ? input.platform : 'web',
-    appVersion: /^\d+\.\d+\.\d+(?:[-+][a-zA-Z0-9.-]+)?$/.test(version) ? version : '7.2.0',
+    appVersion: /^\d+\.\d+\.\d+(?:[-+][a-zA-Z0-9.-]+)?$/.test(version) ? version : 'unknown',
     lang: input.lang === 'en' ? 'en' : 'ar'
   };
 }
@@ -2530,7 +2543,7 @@ async function handleVaultRoute(request, url, env) {
   const heartbeat = url.pathname === '/api/telemetry/heartbeat';
   let body;
   if (!pull) {
-    const limit = heartbeat ? 16384 : 512 * 1024;
+    const limit = heartbeat ? 16384 : MAX_VAULT_BYTES;
     const tooLarge = () => json({ ok: false, error: 'Payload too large' }, 413);
     if (Number(request.headers.get('content-length')) > limit) return tooLarge();
     const decoder = new TextDecoder();
@@ -2565,6 +2578,12 @@ async function handleVaultRoute(request, url, env) {
   }
   const now = Date.now();
   if (heartbeat) {
+    const sections = body.sectionSeconds ?? {};
+    if (Object.keys(body).some(key => !ALLOWED_HEARTBEAT_FIELDS.has(key)) ||
+        typeof sections !== 'object' || Array.isArray(sections) ||
+        Object.keys(sections).some(key => !ALLOWED_TELEMETRY_SECTIONS.has(key) || !Number.isFinite(sections[key]))) {
+      return json({ ok: false, error: 'Invalid telemetry fields' }, 400);
+    }
     const t = telemetryFields(body);
     const shortId = 'USR-' + hash.slice(0, 8).toUpperCase();
     const saved = await db.prepare(`INSERT INTO developer_telemetry
@@ -2577,9 +2596,12 @@ async function handleVaultRoute(request, url, env) {
         now, Number(t.isOnline), t.platform, t.appVersion, t.lang, now, hash).first();
     return saved ? json({ ok: true, shortId }) : gone();
   }
-  const { envelope, expectedRevision = null } = body;
-  if (!await verifyBackupEnvelope(envelope) ||
-      (expectedRevision !== null && (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0))) {
+  const { envelope, baseRevision } = body;
+  const expectedRevision = baseRevision ?? body.expectedRevision ?? null;
+  if ((baseRevision !== undefined && (baseRevision === null ||
+        (body.expectedRevision !== undefined && body.expectedRevision !== baseRevision))) ||
+      (expectedRevision !== null && (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)) ||
+      !await verifyBackupEnvelope(envelope)) {
     return json({ ok: false, error: 'Invalid vault envelope or revision' }, 400);
   }
   // Check revocation and optional compare-and-swap in the same statement as the write.
@@ -2593,11 +2615,12 @@ async function handleVaultRoute(request, url, env) {
       expectedRevision, expectedRevision, hash, expectedRevision, expectedRevision).first();
   if (saved) return json({ ok: true, revision: saved.revision, sha256: envelope.sha256 });
   if (await revoked()) return gone();
-  const current = await db.prepare('SELECT revision,payload_sha256 FROM sync_vaults WHERE sync_id_hash = ?').bind(hash).first();
-  if (current?.payload_sha256 === envelope.sha256) {
+  const current = await db.prepare('SELECT revision,payload_sha256,updated_at FROM sync_vaults WHERE sync_id_hash = ?').bind(hash).first();
+  if (current?.payload_sha256 === envelope.sha256 && (baseRevision === undefined || baseRevision === current.revision)) {
     return json({ ok: true, revision: current.revision, sha256: envelope.sha256, duplicate: true });
   }
-  return json({ ok: false, error: 'Revision conflict', revision: current?.revision ?? 0 }, 409);
+  return json({ error: 'conflict', serverRevision: current?.revision ?? 0,
+    serverUpdatedAt: current?.updated_at ?? null }, 409);
 }
 
 async function handleFx(url, env) {
@@ -2645,7 +2668,7 @@ export default {
         return json({
           ok: true,
           service: 'bloomday',
-          version: '7.2',
+          version: '8.0',
           e2eeVault: true, developerTelemetryScoped: true, fxRates: true,
           db: Boolean(env.DB),
           pushConfigured: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
@@ -2723,8 +2746,8 @@ export default {
         return assetRes;
       }
       return json({ ok: false, error: 'Not Found' }, 404);
-    } catch (e) {
-      return json({ ok: false, error: e?.message || 'Internal Error' }, 500);
+    } catch {
+      return json({ ok: false, error: 'Internal Error' }, 500);
     }
   },
 

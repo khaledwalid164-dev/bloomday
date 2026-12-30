@@ -55,6 +55,49 @@ export function onInstallAvailabilityChange(fn) {
   return () => installListeners.delete(fn);
 }
 
+/** @typedef {{remove:()=>void|Promise<void>}} BackSubscription */
+/** @typedef {Window & {__bloomHandleBack?:()=>boolean|string, Capacitor?:{Plugins?:{App?:{addListener?:(event:'backButton', callback:()=>boolean)=>BackSubscription|Promise<BackSubscription>}}}}} BackHost */
+
+/** @type {(()=>void)|undefined} */
+let releaseBack;
+
+/**
+ * Accept synchronous navigation actions or an explicit handled boolean.
+ * @param {()=>boolean|string} handler
+ */
+export function bindNativeBackButton(handler) {
+  if (typeof window === 'undefined') return () => {};
+  releaseBack?.();
+  const host = /** @type {BackHost} */ (window);
+  const previous = host.__bloomHandleBack;
+  const back = () => {
+    if (host.__bloomHandleBack !== back) return false;
+    try {
+      const action = handler();
+      // Android's WebView callback compares the serialized result to "true".
+      return isNativeApp() ? Boolean(action) : action;
+    } catch { return false; }
+  };
+  host.__bloomHandleBack = back;
+  /** @type {Promise<BackSubscription|undefined>|undefined} */
+  let listener;
+  try {
+    listener = Promise.resolve(host.Capacitor?.Plugins?.App?.addListener?.('backButton', () => Boolean(back())))
+      .catch(() => undefined);
+  } catch { /* The direct WebView hook also works without the App plugin. */ }
+  const dispose = () => {
+    if (releaseBack !== dispose) return;
+    releaseBack = undefined;
+    if (host.__bloomHandleBack === back) {
+      if (previous) host.__bloomHandleBack = previous;
+      else delete host.__bloomHandleBack;
+    }
+    void listener?.then(sub => sub?.remove()).catch(() => {});
+  };
+  releaseBack = dispose;
+  return dispose;
+}
+
 export function isNativeApp() {
   try {
     return typeof window !== 'undefined' && Boolean(/** @type {NativeWindow} */ (window).Capacitor?.isNativePlatform?.());

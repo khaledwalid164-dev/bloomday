@@ -1457,8 +1457,11 @@ test('G5 ai-engine [5] synthesizeSpeechCascade fails cleanly when unconfigured',
   assert.equal(r.ok, false);
 });
 
+// Complete 44-byte mono PCM WAV header, shared by both mocked providers.
+const mockWavBase64 = 'UklGRiQAAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YQAAAAA=';
+
 test('G5 ai-engine [6] synthesizeSpeechCascade returns mocked Gemini audio/wav', async () => {
-  const fakeWav = Buffer.from('RIFFtestWAVE').toString('base64');
+  const fakeWav = mockWavBase64;
   let sentVoice = '';
   const mockFetch = async (_u, o) => {
     const b = JSON.parse(o.body);
@@ -1497,7 +1500,7 @@ test('G5 ai-engine [8] synthesizeSpeechCascade falls back to Groq Orpheus AR fem
   const mockFetch = async (url, o) => {
     if (String(url).includes('generativelanguage')) return new Response('', { status: 500 });
     reqBody = JSON.parse(o.body);
-    return new Response(new Uint8Array([82, 73, 70, 70]), { status: 200 });
+    return new Response(Buffer.from(mockWavBase64, 'base64'), { status: 200 });
   };
   const r = await synthesizeSpeechCascade({ text: 'صباح الخير', gender: 'female', lang: 'ar', env: { GEMINI_API_KEY: 'gk', GROQ_API_KEY: 'qk' }, unsafeUnitTestCompat: true, fetchImpl: mockFetch });
   assert.equal(r.ok, true);
@@ -1510,7 +1513,7 @@ test('G5 ai-engine [9] synthesizeSpeechCascade Groq Orpheus EN male uses troy', 
   let reqBody = null;
   const mockFetch = async (_u, o) => {
     reqBody = JSON.parse(o.body);
-    return new Response(new Uint8Array([82, 73, 70, 70]), { status: 200 });
+    return new Response(Buffer.from(mockWavBase64, 'base64'), { status: 200 });
   };
   const r = await synthesizeSpeechCascade({ text: 'Good morning', gender: 'male', lang: 'en', env: { GROQ_API_KEY: 'qk' }, unsafeUnitTestCompat: true, fetchImpl: mockFetch });
   assert.equal(r.ok, true);
@@ -1522,7 +1525,7 @@ test('G5 ai-engine [10] synthesizeSpeechCascade Groq Orpheus AR male uses fahad'
   let reqBody = null;
   const mockFetch = async (_u, o) => {
     reqBody = JSON.parse(o.body);
-    return new Response(new Uint8Array([82, 73, 70, 70]), { status: 200 });
+    return new Response(Buffer.from(mockWavBase64, 'base64'), { status: 200 });
   };
   const r = await synthesizeSpeechCascade({ text: 'أهلًا', gender: 'male', lang: 'ar', env: { GROQ_API_KEY: 'qk' }, unsafeUnitTestCompat: true, fetchImpl: mockFetch });
   assert.equal(r.ok, true);
@@ -1534,7 +1537,7 @@ test('G5 ai-engine [11] synthesizeSpeechCascade falls back to catalog[0] for unk
   const mockFetch = async (_u, o) => {
     sentVoice = JSON.parse(o.body).generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName;
     return new Response(JSON.stringify({
-      candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/wav', data: 'UklGRg==' } }] } }]
+      candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/wav', data: mockWavBase64 } }] } }]
     }), { status: 200 });
   };
   const r = await synthesizeSpeechCascade({ text: 'Test', gender: 'male', voiceName: 'NoSuchVoice', env: { GEMINI_API_KEY: 'gk' }, unsafeUnitTestCompat: true, fetchImpl: mockFetch });
@@ -1547,7 +1550,7 @@ test('G5 ai-engine [12] synthesizeSpeechCascade strips markdown symbols before T
   const mockFetch = async (_u, o) => {
     sentText = JSON.parse(o.body).contents[0].parts[0].text;
     return new Response(JSON.stringify({
-      candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/wav', data: 'UklGRg==' } }] } }]
+      candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/wav', data: mockWavBase64 } }] } }]
     }), { status: 200 });
   };
   await synthesizeSpeechCascade({ text: '**Bold** [Link](https://x.test) `code`', env: { GEMINI_API_KEY: 'gk' }, unsafeUnitTestCompat: true, fetchImpl: mockFetch });
@@ -1730,8 +1733,7 @@ test('G5 ai-engine [23] askStudyGroundedCascade returns grounded answer, citatio
   });
   assert.equal(r.ok, true);
   assert.deepEqual(r.citations, ['[1]']);
-  assert.equal(r.actions.length, 1);
-  assert.equal(r.actions[0].type, 'add_goal');
+  assert.deepEqual(r.actions, []); // A grounded question does not authorize a goal.
 });
 
 test('G5 ai-engine [24] askStudyGroundedCascade falls back to Groq cleanly', async () => {
@@ -1825,8 +1827,8 @@ test('G5 ai-engine [35] parseCompanionOutput rejects malformed JSON yet keeps cl
 });
 
 test('G5 ai-engine [36] isAllowedFreeLlmApiUrl enforces SSRF & port rules strictly', () => {
-  assert.equal(isAllowedFreeLlmApiUrl('http://127.0.0.1:3131/v1'), true);
-  assert.equal(isAllowedFreeLlmApiUrl('http://localhost:3131/v1'), true);
+  assert.equal(isAllowedFreeLlmApiUrl('http://127.0.0.1:3131/v1'), false);
+  assert.equal(isAllowedFreeLlmApiUrl('http://localhost:3131/v1'), false);
   assert.equal(isAllowedFreeLlmApiUrl('http://127.0.0.1:8080/v1'), false);
   assert.equal(isAllowedFreeLlmApiUrl('https://user:pass@api.example.com/v1'), false);
   assert.equal(isAllowedFreeLlmApiUrl('https://10.0.0.1/v1'), false);
@@ -2169,7 +2171,7 @@ async function withMockedExternalFetch(handler, fn) {
 test('G7 HTTP [1] /api/health unconfigured reports v5.0 flags accurately', async () => {
   const h = await fetch(`${srvUnconf.url}/api/health`).then(r => r.json());
   assert.equal(h.ok, true);
-  assert.equal(h.version, '7.2');
+  assert.equal(h.version, '8.0');
   assert.equal(h.otaConfigured, true);
   assert.equal(h.ttsConfigured, false);
   assert.equal(h.studyConfigured, false);
@@ -2180,7 +2182,7 @@ test('G7 HTTP [1] /api/health unconfigured reports v5.0 flags accurately', async
 test('G7 HTTP [2] /api/health configured reports v5.0 true flags', async () => {
   const h = await fetch(`${srvMock.url}/api/health`).then(r => r.json());
   assert.equal(h.ok, true);
-  assert.equal(h.version, '7.2');
+  assert.equal(h.version, '8.0');
   assert.equal(h.otaConfigured, true);
   assert.equal(h.ttsConfigured, true);
   assert.equal(h.studyConfigured, true);
@@ -2331,7 +2333,7 @@ test('G7 HTTP [20] /api/transcribe returns 503 when unconfigured', async () => {
 
 // 7B. Mocked 200 AI Media Endpoints on srvMock
 test('G7 HTTP [21] /api/tts returns 200 mocked Gemini WAV', async () => {
-  const wavB64 = Buffer.from('RIFFmockWAVE').toString('base64');
+  const wavB64 = mockWavBase64;
   await withMockedExternalFetch(async () => new Response(JSON.stringify({
     candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/wav', data: wavB64 } }] } }]
   }), { status: 200 }), async () => {
@@ -2368,7 +2370,7 @@ test('G7 HTTP [22] /api/tts converts Gemini L16 PCM to WAV over HTTP', async () 
 test('G7 HTTP [23] /api/tts falls back to Groq Orpheus when Gemini fails', async () => {
   await withMockedExternalFetch(async (url) => {
     if (url.includes('generativelanguage')) return new Response('', { status: 500 });
-    return new Response(new Uint8Array([82, 73, 70, 70, 1, 2]), { status: 200 });
+    return new Response(Buffer.from(mockWavBase64, 'base64'), { status: 200 });
   }, async () => {
     const r = await fetch(`${srvMock.url}/api/tts`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -2448,7 +2450,7 @@ test('G7 HTTP [25] /api/study/ask returns 200 on mocked multimodal PDF + image +
     const j = await r.json();
     assert.equal(j.ok, true);
     assert.deepEqual(j.citations, ['[1]', '[2]']);
-    assert.equal(j.actions.length, 1);
+    assert.deepEqual(j.actions, []); // Explanation only, even with multimodal sources.
   });
 });
 
@@ -2760,9 +2762,9 @@ import {
 } from '../public/js/ota-updater.js';
 import { buildOtaBundle } from '../scripts/build-ota-bundle.mjs';
 
-test('G8 OTA [01] APP_VERSION & NATIVE_VERSION_CODE match v7.2.0 / 720', () => {
-  assert.equal(OTA_APP_VERSION, '7.2.0');
-  assert.equal(OTA_NATIVE_CODE, 720);
+test('G8 OTA [01] APP_VERSION & NATIVE_VERSION_CODE match v8.0.0 / 800', () => {
+  assert.equal(OTA_APP_VERSION, '8.0.0');
+  assert.equal(OTA_NATIVE_CODE, 800);
 });
 
 test('G8 OTA [02] compareSemver handles equal, greater, lesser, and v-prefix', () => {
@@ -2922,7 +2924,7 @@ test('G8 OTA [15] GET /api/ota/manifest returns 200 with Cache-Control: no-store
 
 test('G8 OTA [16] buildOtaBundle creates valid non-recursive ZIP with matching SHA-256 manifest', () => {
   const manifest = buildOtaBundle();
-  assert.equal(manifest.version, '7.2.0');
+  assert.equal(manifest.version, '8.0.0');
   assert.equal(isValidSha256(manifest.sha256), true);
   assert.ok(manifest.sizeBytes > 100000);
   assert.ok(manifest.fileCount >= 30);
