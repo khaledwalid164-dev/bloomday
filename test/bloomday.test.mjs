@@ -78,7 +78,7 @@ test('i18n.js parses Arabic and English goals, detects crisis, and formats dynam
   assert.ok(fmtClock(cairo, 'ar').ap === 'ص' || fmtClock(cairo, 'ar').ap === 'م');
   assert.ok(fmtDate('2026-12-26', 'en').includes('December'));
   assert.equal(Object.keys(CATS).length, 13);
-  assert.equal(BADGES.length, 40);
+  assert.equal(BADGES.length, 64);
   assert.ok(RITUALS.ar.length >= 3 && RITUALS.en.length >= 3);
   assert.ok(t('ar', 'obCopyId').length > 0);
 });

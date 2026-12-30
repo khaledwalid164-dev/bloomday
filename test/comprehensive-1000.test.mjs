@@ -2090,13 +2090,13 @@ test('G6 Wellness [54] calmBreathingHTML AR renders all 3 tabs including CBT ref
   assert.ok(html.includes('data-calm-tab="ground"'));
   assert.ok(html.includes('data-calm-tab="reframe"'));
   assert.ok(html.includes('id="calmPaneReframe"'));
-  assert.ok(html.includes('data-reframe-chip="fact"'));
+  assert.ok(html.includes('data-rf-cat="all"'));
 });
 
 test('G6 Wellness [55] calmBreathingHTML EN renders all 3 tabs including CBT reframe', () => {
   const html = calmBreathingHTML('en');
   assert.ok(html.includes('4-4-6 Breath'));
-  assert.ok(html.includes('5-4-3-2-1 Reset'));
+  assert.ok(html.includes('5-4-3-2-1 Rest'));
   assert.ok(html.includes('Thought Reframe'));
   assert.ok(html.includes('id="calmThoughtInput"'));
 });

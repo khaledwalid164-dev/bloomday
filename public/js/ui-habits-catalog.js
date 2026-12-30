@@ -169,3 +169,144 @@ export async function bindHabitsCatalog(page, ctx) {
   };
   draw();
 }
+
+const DAY_PILLS = [
+  [6, 'سبت', 'Sat'], [0, 'أحد', 'Sun'], [1, 'إثنين', 'Mon'],
+  [2, 'ثلاثاء', 'Tue'], [3, 'أربعاء', 'Wed'], [4, 'خميس', 'Thu'], [5, 'جمعة', 'Fri']
+];
+
+/**
+ * Clean natural-language Habit Composer mirroring "هدف جديد" with interactive recurrence controls:
+ * Daily, Every N days, Specific Days (7-day tap pills), Weekly/Monthly quota, and Active-then-Rest steppers!
+ * @param {{lang:string, esc:(s:string)=>string}} ctx
+ */
+export function renderHabitComposerSection(ctx) {
+  const ar = ctx.lang === 'ar';
+  const e = ctx.esc;
+  return `<section class="card" id="habComposerCard">
+    <div class="card-h"><h3>${e(ar ? '✨ أضيفي عادة جديدة بسهولة' : '✨ New Habit')}</h3></div>
+    <p class="tiny muted">${e(ar ? 'اكتبي العادة بطريقتكِ العادية (مثال: «مذاكرة كيمياء ساعة الصبح» أو «مشي 20 دقيقة»).' : 'Write your habit naturally (e.g. “Read 15 pages” or “Walk 20 min”).')}</p>
+    <div style="display:grid;gap:10px;margin-top:8px">
+      <textarea id="habAddTitle" class="inp" rows="2" maxlength="120" style="min-height:66px" placeholder="${e(ar ? 'مثال: قراءة 10 صفحات أو شرب 8 أكواب ماء' : 'e.g. Read 10 pages or drink 8 glasses water')}"></textarea>
+      <div id="habSmartPreview" class="tiny muted"></div>
+      <div class="hab-cat-chips" id="habFreqPills" role="group" aria-label="${e(ar ? 'التكرار' : 'Recurrence')}">
+        ${[
+          ['daily', ar ? 'يوميًا' : 'Daily'],
+          ['every_n_days', ar ? 'كل عدة أيام' : 'Every N days'],
+          ['weekdays', ar ? 'أيام محددة' : 'Specific days'],
+          ['weekly_quota', ar ? 'مرات أسبوعيًا' : 'Weekly quota'],
+          ['monthly_quota', ar ? 'مرات شهريًا' : 'Monthly quota'],
+          ['cycle_on_rest', ar ? 'نشاط ثم راحة' : 'Active / Rest']
+        ].map(([k, lbl]) => `<button type="button" class="tab" data-hab-freq="${k}" aria-pressed="${k === 'daily'}">${e(lbl)}</button>`).join('')}
+      </div>
+      <div id="habFreqOptions"></div>
+      <button type="button" class="btn sm" id="habAddBtn">${e(ar ? '+ أضيفي العادة' : '+ Add Habit')}</button>
+    </div>
+  </section>`;
+}
+
+/**
+ * Binds natural-language composer + recurrence pickers inside `page`.
+ * @param {HTMLElement} page
+ * @param {{S:any, lang:string, tk:string, ws:number, esc:(s:string)=>string, uid:()=>string, saveNow:()=>unknown, toast:(s:string)=>void, rerender:()=>void, parseSmart:(txt:string)=>any}} ctx
+ */
+export function bindHabitComposer(page, ctx) {
+  const { S, lang, tk, ws, esc, uid, saveNow, toast, rerender, parseSmart } = ctx;
+  const ar = lang === 'ar';
+  const inp = /** @type {HTMLTextAreaElement|null} */ (page.querySelector('#habAddTitle'));
+  const prev = /** @type {HTMLElement|null} */ (page.querySelector('#habSmartPreview'));
+  const optsHost = /** @type {HTMLElement|null} */ (page.querySelector('#habFreqOptions'));
+  const addBtn = /** @type {HTMLButtonElement|null} */ (page.querySelector('#habAddBtn'));
+  if (!inp || !optsHost || !addBtn) return;
+
+  let freq = 'daily';
+  let intervalN = 2;
+  let quotaW = 3;
+  let quotaM = 8;
+  let onDays = 2;
+  let restDays = 1;
+  const selectedDays = new Set([6, 1, 3]); // Sat, Mon, Wed default
+
+  const renderPreview = () => {
+    if (!prev) return;
+    const raw = inp.value.trim();
+    if (!raw) { prev.textContent = ''; return; }
+    const p = parseSmart(raw);
+    if (!p) { prev.textContent = ''; return; }
+    const parts = [p.t || raw];
+    if (p.target > 1) parts.push(`${p.target} ${p.unit || ''}`.trim());
+    prev.textContent = (ar ? '💡 سأضيف: ' : '💡 Will add: ') + parts.join(' · ');
+  };
+
+  const renderFreqOpts = () => {
+    if (freq === 'daily') { optsHost.innerHTML = ''; return; }
+    if (freq === 'every_n_days') {
+      optsHost.innerHTML = `<div class="btn-row-wrap" style="align-items:center"><span class="tiny">${esc(ar ? 'تتكرر كل' : 'Repeat every')}</span><input id="hfInterval" type="number" class="inp num" min="2" max="30" value="${intervalN}" style="width:74px"><span class="tiny">${esc(ar ? 'أيام' : 'days')}</span></div>`;
+      optsHost.querySelector('#hfInterval')?.addEventListener('change', e => { intervalN = Math.max(2, Math.min(30, parseInt(/** @type {HTMLInputElement} */ (e.target).value, 10) || 2)); });
+      return;
+    }
+    if (freq === 'weekdays') {
+      optsHost.innerHTML = `<div class="tiny muted" style="margin-bottom:4px">${esc(ar ? 'اختاري الأيام المناسبة:' : 'Tap active days:')}</div><div class="btn-row-wrap">${DAY_PILLS.map(([idx, la, le]) =>
+        `<button type="button" class="pill btn-pill" data-hf-day="${idx}" aria-pressed="${selectedDays.has(/** @type {number} */ (idx))}">${esc(ar ? /** @type {string} */ (la) : /** @type {string} */ (le))}</button>`
+      ).join('')}</div>`;
+      optsHost.querySelectorAll('[data-hf-day]').forEach(b => b.addEventListener('click', () => {
+        const d = Number(/** @type {HTMLElement} */ (b).dataset.hfDay);
+        if (selectedDays.has(d)) { if (selectedDays.size > 1) selectedDays.delete(d); } else selectedDays.add(d);
+        b.setAttribute('aria-pressed', String(selectedDays.has(d)));
+      }));
+      return;
+    }
+    if (freq === 'weekly_quota') {
+      optsHost.innerHTML = `<div class="btn-row-wrap" style="align-items:center"><span class="tiny">${esc(ar ? 'عدد المرات أسبوعيًا:' : 'Times per week:')}</span><input id="hfQW" type="number" class="inp num" min="1" max="7" value="${quotaW}" style="width:74px"></div>`;
+      optsHost.querySelector('#hfQW')?.addEventListener('change', e => { quotaW = Math.max(1, Math.min(7, parseInt(/** @type {HTMLInputElement} */ (e.target).value, 10) || 3)); });
+      return;
+    }
+    if (freq === 'monthly_quota') {
+      optsHost.innerHTML = `<div class="btn-row-wrap" style="align-items:center"><span class="tiny">${esc(ar ? 'عدد المرات شهريًا:' : 'Times per month:')}</span><input id="hfQM" type="number" class="inp num" min="1" max="31" value="${quotaM}" style="width:74px"></div>`;
+      optsHost.querySelector('#hfQM')?.addEventListener('change', e => { quotaM = Math.max(1, Math.min(31, parseInt(/** @type {HTMLInputElement} */ (e.target).value, 10) || 8)); });
+      return;
+    }
+    if (freq === 'cycle_on_rest') {
+      optsHost.innerHTML = `<div class="btn-row-wrap" style="align-items:center;gap:10px">
+        <label class="tiny">${esc(ar ? 'أيام النشاط' : 'Active days')} <input id="hfOn" type="number" class="inp num" min="1" max="14" value="${onDays}" style="width:70px"></label>
+        <label class="tiny">${esc(ar ? 'ثم أيام الراحة' : 'then Rest days')} <input id="hfRest" type="number" class="inp num" min="1" max="14" value="${restDays}" style="width:70px"></label>
+      </div>`;
+      optsHost.querySelector('#hfOn')?.addEventListener('change', e => { onDays = Math.max(1, Math.min(14, parseInt(/** @type {HTMLInputElement} */ (e.target).value, 10) || 2)); });
+      optsHost.querySelector('#hfRest')?.addEventListener('change', e => { restDays = Math.max(1, Math.min(14, parseInt(/** @type {HTMLInputElement} */ (e.target).value, 10) || 1)); });
+    }
+  };
+
+  inp.addEventListener('input', renderPreview);
+  page.querySelectorAll('[data-hab-freq]').forEach(b => b.addEventListener('click', () => {
+    freq = /** @type {HTMLElement} */ (b).dataset.habFreq || 'daily';
+    page.querySelectorAll('[data-hab-freq]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    renderFreqOpts();
+  }));
+  addBtn.addEventListener('click', () => {
+    const raw = inp.value.trim();
+    if (!raw) return;
+    const p = parseSmart(raw);
+    const target = Math.max(1, Number(p?.target) || 1);
+    const recurrence = freq === 'every_n_days'
+      ? { type: 'every_n_days', interval: intervalN, anchorDate: tk }
+      : freq === 'weekdays'
+        ? { type: 'weekdays', days: [...selectedDays].sort((a, b) => a - b) }
+        : freq === 'weekly_quota'
+          ? { type: 'weekly_quota', count: quotaW, flexible: true }
+          : freq === 'monthly_quota'
+            ? { type: 'monthly_quota', count: quotaM, flexible: true }
+            : freq === 'cycle_on_rest'
+              ? { type: 'cycle_on_rest', onDays, restDays, anchorDate: tk }
+              : { type: 'daily' };
+    S.habitRules = [...(S.habitRules || []), {
+      id: `hr_${uid()}`, title: p?.t || raw, t: p?.t || raw, cat: p?.cat || 'general',
+      kind: target > 1 ? (p?.kind === 'time' ? 'time' : 'count') : 'check',
+      target, unit: p?.unit || '', startDate: tk, weekStart: ws, rev: 1,
+      recurrence, lightDayTarget: { target: Math.max(1, Math.ceil(target / 2)), unit: p?.unit || '' }
+    }];
+    saveNow();
+    toast(ar ? 'تمت إضافة العادة بنجاح ✓' : 'Habit added ✓');
+    rerender();
+  });
+  renderFreqOpts();
+}

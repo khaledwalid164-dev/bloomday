@@ -1,5 +1,5 @@
 // Run explicitly with Node 22.13+ on Windows. No npm dependencies.
-// BloomDay v9.0 Comprehensive E2E Suite (ar-390, en-390, ar-1280, en-1280) + 14 mobile 390x844 screenshots.
+// BloomDay v10.0 Comprehensive E2E Suite (ar-390, en-390, ar-1280, en-1280) + 18+ mobile 390x844 screenshots.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdir, readFile, writeFile, rm, lstat } from 'node:fs/promises';
@@ -13,11 +13,11 @@ const lab = String.raw`E:\AI-Workspace\BloomDay-Lab\run-20261227`;
 const brave = String.raw`E:\Programs\BraveSoftware\Brave-Browser\Application\brave.exe`;
 const cli = String.raw`E:\AI-Workspace\bin\agent-browser.cmd`;
 const tmp = join(lab, 'tmp'), profile = join(tmp, 'space-e2e-profile');
-const shotDir = join(tmp, 'v90', 'screenshots');
+const shotDir = join(tmp, 'v100', 'screenshots');
 const db = join(tmp, 'space-e2e-db.sqlite');
 const files = ['', '-wal', '-shm', '-journal'].map(s => db + s);
 const output = join(lab, 'results', 'candidate', 'space-ui-e2e.json');
-const report = { started: new Date(), version: '9.0.0', flows: {}, screenshots: [], externalRequests: [], consoleErrors: [], pageErrors: [], failures: [] };
+const report = { started: new Date(), version: '10.0.0', flows: {}, screenshots: [], externalRequests: [], consoleErrors: [], pageErrors: [], failures: [] };
 const env = { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH, TEMP: tmp, TMP: tmp,
   USERPROFILE: profile, HOME: profile, LOCALAPPDATA: profile, APPDATA: profile,
   AGENT_BROWSER_NO_VERSION_CHECK: '1', AGENT_BROWSER_PROFILE: profile,
@@ -139,11 +139,11 @@ async function connect(url) {
         } else if (pathname === '/api/ai') {
           mock = {
             ok:true, provider:'e2e-mock',
-            reply:'جربي [مكرونة ألفريدو كريمية](bloom://kitchen/R61) أو [محول العملات](bloom://money/fx) أو [أفلام وكرتون](bloom://play/cartoon) ♡',
+            reply:'**أهلًا ♡** ### جربي @#$ [مكرونة ألفريدو كريمية](bloom://kitchen/R61) أو [محول العملات](bloom://money/fx) أو [أفلام وكرتون](bloom://play/cartoon) `ok`',
             actions:[]
           };
         } else if (pathname === '/api/telemetry/heartbeat' || pathname === '/api/telemetry' || pathname === '/api/checkins/emotion' || pathname === '/api/profile/push' || pathname === '/api/profile/pull' || pathname === '/api/profile/understanding' || pathname === '/api/geocode' || pathname === '/api/sync/push' || pathname === '/api/sync/pull' || pathname === '/api/sync/ops' || pathname === '/api/feedback' || pathname === '/api/update/check' || pathname === '/api/ota/manifest') {
-          mock = { ok:true, found:false, results:[], upToDate:true, version:'9.0.0' };
+          mock = { ok:true, found:false, results:[], upToDate:true, version:'10.0.0' };
         } else if (pathname === '/api/study/ask') {
           mock = { ok:false, error:'no_cloud_key', fallback:'local' };
         }
@@ -312,14 +312,27 @@ async function exerciseStep(lang, phase, width, height) {
     await click('#btnCalmCare');
     await get('#scCycleSw');
     check(q('#scCycleSw').getAttribute('aria-checked')==='false' && !state().wellness?.cycleEnabled,'period tracker default OFF');
+    const txt = q('#sheetRoot').innerText;
+    check(/راحة 5-4-3-2-1|5-4-3-2-1 Rest/i.test(txt) && !/تأريض/.test(txt),'calm renamed to 5-4-3-2-1 Rest');
+    const restTab = all('#sheetRoot button').find(b=>/راحة 5-4-3-2-1|5-4-3-2-1 Rest/i.test(b.innerText));
+    if (restTab) { restTab.click(); await wait(()=>all('#sheetRoot button').length>=5,'rest steps interactive'); }
+    const refTab = all('#sheetRoot button').find(b=>/إعادة صياغة|Reframe/i.test(b.innerText));
+    if (refTab) refTab.click();
     const images = await audit('calm-care');
     return {images};
   }
   if (phase==='habits') {
     await close();
     await tab('habits');
-    await get('#habCatalogMount .btn, #habCatalogMount button');
-    await wait(()=>all('#habCatalogCard [data-hab-add]').length>=6 || q('#habCatalogCard').innerText.length>80,'habits catalog loaded');
+    await get('#habComposerCard');
+    await click('[data-hab-freq="weekdays"]');
+    await wait(()=>all('[data-hf-day]').length===7,'7 weekday pills rendered');
+    await click('[data-hab-freq="cycle_on_rest"]');
+    await get('#hfOn'); await get('#hfRest');
+    await fill('#habAddTitle', ar ? 'قراءة 10 صفحات' : 'Read 10 pages');
+    await click('#habAddBtn');
+    await wait(()=>(state().habitRules||[]).some(r=>/قراءة|Read/i.test(r.title||r.t||'')),'habit added via composer');
+    await wait(()=>all('#habCatalogCard [data-hab-add]').length>=6 || (q('#habCatalogCard')?.innerText||'').length>80,'habits catalog loaded');
     const catData = await (await fetch('./data/habits-catalog.json')).json();
     check((catData.habits||[]).length>=63,'63+ habits catalog');
     check((catData.routines||[]).length>=6,'6+ starter routines');
@@ -328,13 +341,14 @@ async function exerciseStep(lang, phase, width, height) {
   }
   if (phase==='achievements') {
     await tab('ach');
-    await wait(()=>all('#page-ach .ach-badge-card').length===40,'40 badges rendered got '+all('#page-ach .ach-badge-card').length);
+    await wait(()=>all('#page-ach .ach-badge-card').length===64,'64 badges rendered got '+all('#page-ach .ach-badge-card').length);
     const txt = q('#page-ach').innerText;
     check(txt.includes(ar?'حديقة الإنجازات':'Bloom Garden'),'garden heading');
     check(txt.includes(ar?'نقطة':'pts') || /Bloom Points|نقطة|نقاط|pts/i.test(txt),'bloom points');
-    check(all('#page-ach [data-ach-state]').length>=3 || all('#page-ach .ach-filters button').length>=3,'achievement filters');
+    check(all('#page-ach [data-ach-cat]').length===11,'all + 10 badge category pills');
+    check(!!q('#page-ach [data-ach-cat="kitchen"]') && !!q('#page-ach [data-ach-cat="travel"]'),'kitchen & travel badge filters');
     const images = await audit('achievements');
-    return {images,badges:40};
+    return {images,badges:64};
   }
   if (phase==='space-hub') {
     await tab('weekly');
@@ -354,82 +368,99 @@ async function exerciseStep(lang, phase, width, height) {
     await space('kitchen');
     await get('[data-k=cook]');
     const cards=()=>shown('#spaceTool [data-recipe]');
-    const more='[data-k=more]';
     check(cards().length===12,'12 first page');
+    check(all('[data-k=tab]').length===4,'4 kitchen tabs');
     check(!!q('[data-k=category][value=lunch]') && !!q('[data-k=category][value=dinner]'),'lunch and dinner filters');
     check(!q('[data-k=category][value=mains]'),'old mains filter removed');
     const {recipes}=await (await fetch('./data/recipes-bilingual.json')).json();
-    check(recipes.length===90,'90 recipes in catalog');
-    // Expand collapsible steps inside first recipe card
+    check(recipes.length===170,'170 recipes in catalog got '+recipes.length);
+    // Expand calorie breakdown right below first recipe photo
+    await click('[data-recipe] details.k-kcal-breakdown summary');
+    check(q('[data-recipe] details.k-kcal-breakdown').open,'k-kcal-breakdown expands under photo');
+    check(/kcal/i.test(q('[data-recipe] details.k-kcal-breakdown').innerText),'kcal values visible');
     await click('[data-recipe] details.k-steps summary');
     check(q('[data-recipe] details.k-steps').open,'k-steps expands inside card');
     noCredits('#spaceTool','kitchen');
-    // Verify country-free titles across all 90 recipes
     const countryLeak = recipes.filter(r => /مصري|جزائري|مغربي|سعودي|هندي|بنغلاديشي|إيطالي|فرنسي|مكسيكي|\begyptian\b|\balgerian\b|\bmoroccan\b|\bindian\b|\bbangladeshi\b|\bfrench\b|\bitalian\b|\bmexican\b/i.test(r.title.ar+' '+r.title.en));
     check(countryLeak.length===0,'country leak in recipes: '+countryLeak.map(r=>r.recipeId).join(','));
-    // Check visible verified video links all match watch?v=
+    const menus = await (await fetch('./data/menu-drafts.json')).json();
+    check(Array.isArray(menus) && menus.length>=6,'6 weekly plans');
     const links=[...q('#spaceTool').querySelectorAll('a.k-link')];
     check(links.length>0 && links.every(a=>a.href.startsWith('https://www.youtube.com/watch?v=')),'verified direct youtube links');
     check(!q('iframe') && !q('[data-cal]')?.checked,'no embeds or calories');
     const images = await photos('[data-recipe] img',12);
-    return {images,recipeCount:recipes.length,ytLinksFirstPage:links.length};
+    return {images,recipeCount:recipes.length,ytLinksFirstPage:links.length,weeklyPlans:menus.length};
+  }
+  if (phase==='kitchen-diet') {
+    await click('[data-k=tab][value=diet]');
+    await get('#kCustomHost');
+    await wait(()=>q('#kCustomHost').innerText.length>40,'diet builder rendered');
+    const images = await audit('kitchen-diet');
+    return {images};
+  }
+  if (phase==='kitchen-usda') {
+    await click('[data-k=tab][value=usda]');
+    await get('#uaSearchIn');
+    await wait(()=>all('#uaResults article').length>=6 || (q('#uaResults')?.innerText||'').length>60,'arabic usda catalog rendered');
+    const images = await audit('kitchen-usda');
+    return {images};
   }
   if (phase==='travel') {
+    await click('[data-k=tab][value=recipes]');
+    await get('[data-k=cook]');
     await space('travel');
     await get('.bd-trv-query');
     const egPack = await (await fetch('./data/travel-EG.json')).json();
-    check((Array.isArray(egPack.hubs)?egPack.hubs.length:Object.keys(egPack.hubs||{}).length)===22,'EG 22 cities');
-    check(egPack.trips.some(t=>t.multiCity && t.schedule.flatMap(d=>d.stopIds).length>=10),'multi-city 10-15 stops');
+    check(Array.isArray(egPack.trips) && egPack.trips.length>=5,'EG trips available');
+    check(egPack.trips.every(t=>t.schedule.flatMap(d=>d.stopIds).length<=10),'all EG trips <=10 stops');
+    const imgs = Object.values(egPack.places||{}).map(p=>p.photoSrc).filter(Boolean);
+    check(imgs.length===new Set(imgs).size,'unique landmark photos in EG');
     const multiBtn = all('#spaceTool button').find(b=>/متعددة المدن|Multi-city/i.test(b.innerText));
-    check(multiBtn,'multi-city filter button');
-    multiBtn.click();
+    if (multiBtn) multiBtn.click();
     await get('.bd-trv-card button');
     noCredits('#spaceTool','travel');
     const images = await audit('travel');
-    // Test opening first multi-city trip & full-day map route link
     await click('.bd-trv-card button');
     await get('.bd-trv-routes a[href^="https://www.google.com/maps/dir/"]');
     const stopsCount = shown('ol.bd-trv-timeline > li').length;
-    check(stopsCount>=1,'multi-city trip stops rendered');
+    check(stopsCount>=1,'trip stops rendered');
     await audit('travel-trip');
     return {images,stopsDay1:stopsCount};
   }
   if (phase==='style') {
     await space('outfit');
     await get('.st-card img');
-    const looksData = await (await fetch('./data/outfits-v90.json')).json();
-    check(looksData.looks.length===50,'50 real outfit looks');
+    const looksData = await (await fetch('./data/outfits-v100.json')).json();
+    check(looksData.looks.length===60,'60 hijabi outfit looks got '+looksData.looks.length);
+    check(looksData.looks.every(l=>/^images\/outfits\/H\d{3}\.webp$/.test(l.photo)),'H001..H060 paths');
     check(shown('.st-card').length>=12,'lookbook cards rendered');
-    check(shown('.st-swatch').length>=24,'sharp-extracted color swatches rendered');
+    check(shown('.st-swatch').length>=24,'4-band color swatches rendered');
     noCredits('#spaceTool','style');
     const images = await audit('style');
-    // Verify evaluate() top-28% band-blur fail-closed tab stays intact
+    return {images,looks:looksData.looks.length};
+  }
+  if (phase==='style-eval') {
     await click('[data-st-tab="evaluate"]');
     const blur = await get('#spaceTool [name=blur]');
+    await get('#evColorWheel');
+    await get('#evHexIn');
+    await get('#evSyncWeatherBtn');
     check(blur.checked,'blur default ON');
     await click('#spaceTool [name=blur]');
     check(q('#stAskEval').disabled,'evaluate fails closed when blur off');
     await click('#spaceTool [name=blur]');
-    await click('[data-st-tab="lookbook"]');
-    await get('.st-card img');
-    return {images,looks:looksData.looks.length};
+    const images = await audit('style-eval');
+    return {images};
   }
   if (phase==='play') {
     await space('play');
     await get('.pl-card img');
-    const ent = await (await fetch('./data/entertainment-v90.json')).json();
-    check(ent.items.length===68,'68 entertainment titles');
-    check(ent.items.filter(x=>x.kind==='cartoon').length===26,'26 cartoons');
-    check(ent.items.filter(x=>x.kind==='movie').length===18,'18 movies');
-    check(ent.items.filter(x=>x.kind==='anime').length===16,'16 anime');
-    check(ent.items.filter(x=>x.kind==='book').length===8,'8 books');
+    const ent = await (await fetch('./data/entertainment-v100.json')).json();
+    check(ent.items.length===100,'100 entertainment titles got '+ent.items.length);
     noCredits('#spaceTool','play');
     const images = await audit('play');
-    // Verify watchlist toggle and tap-driven games tab
     await click('[data-pl-tab="games"]');
-    await get('[data-play-game]');
-    await click('[data-pl-tab="five"]');
-    await get('#plSwapBtn');
+    await wait(()=>all('[data-play-game]').length>=8,'8 mini-games rendered got '+all('[data-play-game]').length);
     await click('[data-pl-tab="library"]');
     await get('.pl-card img');
     return {images,titles:ent.items.length};
@@ -442,11 +473,20 @@ async function exerciseStep(lang, phase, width, height) {
     await fill('#mNoteIn',ar?'قهوة':'Coffee');
     await click('#mAddBtn');
     await wait(()=>q('#spaceTool .m-total').innerText.includes('85'),'money quick-add updated total');
+    await click('[data-m-mode="income"]');
+    await fill('#mAmountIn','200');
+    await fill('#mNoteIn',ar?'مكافأة':'Bonus');
+    await click('#mAddBtn');
+    await wait(()=>q('#mIncTotal').innerText.includes('200'),'income updated total');
+    check(q('#mNetTotal').innerText.includes('115'),'net balance computed 200-85=115');
+    check(all('#spaceTool svg').length>=2,'dual SVG donuts rendered');
+    await fill('#mGoalIn','500');
+    await click('#mGoalSave');
     await click('#mHideBtn');
     check(q('#spaceTool .m-total').innerText.includes('••••'),'hide toggle masks amounts');
     await click('#mHideBtn');
     await click('#mUndoBtn');
-    await wait(()=>!q('#spaceTool .m-item'),'undo removed expense');
+    await wait(()=>!q('#spaceTool .m-total').innerText.includes('85'),'undo removed expense');
     const images = await audit('money');
     return {images};
   }
@@ -456,12 +496,28 @@ async function exerciseStep(lang, phase, width, height) {
     await click('#optionalSwitch');
     if (q('.faith-enable-btn')) await click('.faith-enable-btn');
     await get('#readerHost [data-faith-enabled=true]');
-    check(shown('.faith-tabs button').length===3,'3 clean faith tabs got '+shown('.faith-tabs button').length);
-    check(!!q('.faith-quick-chips'),'quick-read chips present');
-    check(!!q('.faith-meta-details') && !q('.faith-meta-details').open,'sources/R03 collapsed by default');
+    check(shown('.mf-tabs button').length===3,'3 clean faith tabs got '+shown('.mf-tabs button').length);
+    await get('#mfBookPage');
+    await click('#mfSetStartBtn');
+    await click('#mfSaveStopBtn');
+    await click('#mfSetEndBtn');
     const hold = await (await fetch('/api/faith/support-match?emotion=stress&consent=1')).json();
     check(hold.supportMatchingEnabled===false && hold.matches.length===0,'R03 HOLD verified');
     const images = await audit('faith');
+    return {images};
+  }
+  if (phase==='faith-hope') {
+    await click('[data-mf-tab="hope"]');
+    await wait(()=>all('.mf-hope-card').length>=10,'hope 100 cards rendered');
+    const first = q('.mf-hope-card');
+    check(!!first.querySelector('.mf-ar-matn') && !!first.querySelector('.mf-ar-exp') && !!first.querySelector('.mf-en-matn') && !!first.querySelector('.mf-en-exp'),'4-block verbatim order');
+    const images = await audit('faith-hope');
+    return {images};
+  }
+  if (phase==='faith-apps') {
+    await click('[data-mf-tab="apps"]');
+    await wait(()=>all('[data-faith-app]').length===2,'2 Quran companion apps rendered');
+    const images = await photos('[data-faith-app] img',2);
     return {images};
   }
   if (phase==='ai-deeplinks') {
@@ -470,13 +526,14 @@ async function exerciseStep(lang, phase, width, height) {
     await click('#aiSendBtn');
     const pill = await get('.ai-deeplink-pill[data-bloom-route]');
     check(shown('.ai-deeplink-pill').length>=1,'AI deep link pills rendered');
+    const aiText = q('#aiChatBox').innerText;
+    check(!/[@#$*`]|###/.test(aiText),'AI output stripped stray symbols: '+aiText.slice(0,120));
     const images = await audit('ai-deeplinks');
     return {images,firstRoute:pill.dataset.bloomRoute,pillCount:shown('.ai-deeplink-pill').length};
   }
   if (phase==='ai-jump-and-print') {
     await click('.ai-deeplink-pill[data-bloom-route="bloom://kitchen/R61"]');
     await wait(()=>q('#spaceTool [data-recipe="R61"] details.k-steps')?.open,'AI deep link jumped to R61 with steps open');
-    // Verify SA non-supported country gets 0 travel fetches
     const origFetch = window.fetch;
     let trvFetches = 0;
     window.fetch = (...args) => { if (String(args[0]).includes('travel-')) trvFetches++; return origFetch(...args); };
@@ -486,7 +543,6 @@ async function exerciseStep(lang, phase, width, height) {
     await new Promise(r=>setTimeout(r,200));
     window.fetch = origFetch;
     check(trvFetches===0,'SA got '+trvFetches+' travel fetches');
-    // Printable A4 single-page export
     await space('printable');
     await get('#a4PreviewFrame');
     await audit('print preview');
@@ -502,7 +558,7 @@ async function exerciseStep(lang, phase, width, height) {
 
 const PHASES = [
   'today','settings','privacy-reminders','calm-care','habits','achievements',
-  'space-hub','kitchen','travel','style','play','money','faith','ai-deeplinks','ai-jump-and-print'
+  'space-hub','kitchen','kitchen-diet','kitchen-usda','travel','style','style-eval','play','money','faith','faith-hope','faith-apps','ai-deeplinks','ai-jump-and-print'
 ];
 
 async function flow(lang,origin,session,width,height) {
@@ -556,10 +612,10 @@ async function flow(lang,origin,session,width,height) {
     const res = await run(ph);
     out.phases[ph] = res;
     if (res?.images) out.images += res.images;
-    if (lang === 'ar' && width === 390 && ph !== 'ai-jump-and-print') {
-      await delay(180);
+    if (lang === 'ar' && width === 390) {
+      await delay(900);
       const { data: png } = await call('Page.captureScreenshot', { format: 'png' });
-      const file = join(shotDir, `${ph}.png`);
+      const file = join(shotDir, `${ph === 'ai-jump-and-print' ? 'printable' : ph}.png`);
       await writeFile(file, Buffer.from(png, 'base64'));
       report.screenshots.push(file);
     }

@@ -133,6 +133,9 @@ export function openPrivacyRemindersSheet(ctx) {
         <p class="tiny muted">${esc(tr('drawerTelemetryNote'))}</p>
         ${sensitiveCycle ? renderSwitchRow('consent_sensitiveSync', esc(tr('drawerFieldCycleSync')), S.consent?.sensitiveSync === true) : ''}
         ${renderSwitchRow('custLockPrivSw', esc(tr('drawerLock')), S.settings?.lockScreenPrivacy !== false)}
+        ${renderSwitchRow('v10ShowRemTextSw', esc(ar ? 'إظهار نص التذكير داخل الإشعار المحلي' : 'Show reminder message in local notifications'), S.settings?.showReminderText === true)}
+        ${renderSwitchRow('v10CheckinNudgeSw', esc(ar ? 'رسائل اطمئنان ودعم يومية لطيفة' : 'Daily gentle supportive check-ins'), S.settings?.checkinNudges === true)}
+        ${S.settings?.faithEnabled === true ? renderSwitchRow('v10FaithAiSw', esc(ar ? 'السماح للمساعد باختيار حديث/دعاء موثّق (نسخ حرفي) عند الحاجة' : 'Allow assistant to share verbatim verified Hadith/Dua cards when comforting'), S.settings?.faithAiSupport === true) : ''}
 
         <div class="push-box">
           <div class="toggle" style="margin:0">
@@ -246,6 +249,15 @@ export function openPrivacyRemindersSheet(ctx) {
       S.settings.lockScreenPrivacy = S.settings.lockScreenPrivacy === false;
       saveNow(); refresh();
       if (isNativeApp()) reconcileOnLifecycleEvent('edit', S.reminders, L(), { privacyMode: S.settings.lockScreenPrivacy, tz: tz() });
+    });
+    sheetBody?.querySelector('#v10ShowRemTextSw')?.addEventListener('click', () => {
+      S.settings ??= {}; S.settings.showReminderText = S.settings.showReminderText !== true; saveNow(); refresh();
+    });
+    sheetBody?.querySelector('#v10CheckinNudgeSw')?.addEventListener('click', () => {
+      S.settings ??= {}; S.settings.checkinNudges = S.settings.checkinNudges !== true; saveNow(); refresh();
+    });
+    sheetBody?.querySelector('#v10FaithAiSw')?.addEventListener('click', () => {
+      S.settings ??= {}; S.settings.faithAiSupport = S.settings.faithAiSupport !== true; saveNow(); refresh();
     });
 
     // Reminders bindings

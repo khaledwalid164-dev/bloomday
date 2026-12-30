@@ -1,5 +1,5 @@
 // @ts-check
-// BloomDay v9.0 — Expanded Achievements (40 Badges across 8 categories, filters, progress bars, Bloom Points)
+// BloomDay v10.0 — Expanded Achievements (64 Badges across 10 categories, filters, progress bars, Bloom Points)
 
 /**
  * @typedef {{done?:number, planned?:number, totalCompleted?:number, completedGoals?:number,
@@ -29,6 +29,8 @@ const CATS = [
   ['study', 'Study', 'الدراسة'],
   ['home', 'Home & Life', 'البيت والحياة'],
   ['play', 'Play & Create', 'اللعب والإبداع'],
+  ['kitchen', 'Kitchen', 'المطبخ'],
+  ['travel', 'Travel', 'السفر'],
   ['savings', 'Milestones', 'المحطات']
 ];
 
@@ -85,7 +87,6 @@ export function renderAchievementsPage(container, ctx) {
 
   const normalizeCat = (/** @type {Badge} */ b) => {
     const raw = (b.category ?? b.module ?? 'habits').toLowerCase();
-    if (raw === 'kitchen' || raw === 'travel') return 'play';
     return CATS.some(([k]) => k === raw) ? raw : 'habits';
   };
 

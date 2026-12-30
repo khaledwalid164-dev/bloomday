@@ -1,7 +1,8 @@
 // @ts-check
-// BloomDay v9.0 — Ultra-simple Money Studio:
-// Quick-add (amount + category pills + optional note), monthly total with hide-eye,
-// recent list + undo, and Currency Converter (FX) cleanly separated in a collapsible bottom box.
+// BloomDay v10.0 — Ultra-Simple Money Studio:
+// Quick-add Expense OR Income, Dual Colored SVG Donut Charts (% Expenses / % Income),
+// Net Balance (+/-) with encouraging logical commentary, optional Savings Goal progress bar,
+// hide-amounts toggle, undo, and separated collapsible FX converter (#moneyFxBox).
 import {
   createLedgerState, parseDelimitedTable, createReceiptDraft,
   detectDuplicateReceipts, approveDraftEntries, undoLastApproval, summarizeMonthSpending,
@@ -12,67 +13,99 @@ import { CURRENCY_DECIMALS, convertCurrencyExact, fetchReferenceRates } from './
 const common = ['EGP', 'DZD', 'INR', 'BDT', 'SAR', 'AED', 'USD', 'EUR'];
 const other = Object.keys(CURRENCY_DECIMALS).filter(c => !common.includes(c)).sort();
 
-const QUICK_CATS = [
-  { id: 'food', icon: '🍲', ar: 'أكل', en: 'Food' },
-  { id: 'transport', icon: '🚗', ar: 'مواصلات', en: 'Transport' },
-  { id: 'shopping', icon: '🛍️', ar: 'تسوق', en: 'Shopping' },
-  { id: 'bills', icon: '🧾', ar: 'فواتير', en: 'Bills' },
-  { id: 'study', icon: '📚', ar: 'دراسة', en: 'Study' },
-  { id: 'health', icon: '💚', ar: 'صحة', en: 'Health' },
-  { id: 'selfcare', icon: '🧴', ar: 'عناية', en: 'Care' },
-  { id: 'other', icon: '✨', ar: 'أخرى', en: 'Other' }
+const EXP_CATS = [
+  { id: 'food', icon: '🍲', color: '#D99AA8', ar: 'أكل', en: 'Food' },
+  { id: 'transport', icon: '🚗', color: '#E6B77A', ar: 'مواصلات', en: 'Transport' },
+  { id: 'shopping', icon: '🛍️', color: '#B48CD9', ar: 'تسوق', en: 'Shopping' },
+  { id: 'bills', icon: '🧾', color: '#7B3F52', ar: 'فواتير', en: 'Bills' },
+  { id: 'study', icon: '📚', color: '#6FA1B8', ar: 'دراسة', en: 'Study' },
+  { id: 'health', icon: '💚', color: '#8FA67A', ar: 'صحة', en: 'Health' },
+  { id: 'selfcare', icon: '🧴', color: '#F1B6A8', ar: 'عناية', en: 'Care' },
+  { id: 'other', icon: '✨', color: '#A595A0', ar: 'أخرى', en: 'Other' }
+];
+const INC_CATS = [
+  { id: 'salary', icon: '💼', color: '#6D9F71', ar: 'راتب', en: 'Salary' },
+  { id: 'freelance', icon: '💻', color: '#5D8AA8', ar: 'عمل حر', en: 'Freelance' },
+  { id: 'gift', icon: '🎁', color: '#E6B77A', ar: 'مصروف / هدية', en: 'Gift / Allowance' },
+  { id: 'invest', icon: '📈', color: '#8FBC8F', ar: 'استثمار', en: 'Investment' },
+  { id: 'other_inc', icon: '✨', color: '#B8C49A', ar: 'أخرى', en: 'Other' }
 ];
 
+/**
+ * Renders a crisp colored SVG donut chart from category totals.
+ * @param {{label:string, color:string, amount:number}[]} slices
+ * @param {string} centerLabel
+ * @param {string} emptyText
+ * @param {(s:string)=>string} esc
+ */
+function donutHtml(slices, centerLabel, emptyText, esc) {
+  const positive = slices.filter(s => s.amount > 0);
+  const total = positive.reduce((a, b) => a + b.amount, 0);
+  if (!total) return `<div style="text-align:center;padding:18px 8px" class="tiny muted">${esc(emptyText)}</div>`;
+  const C = 2 * Math.PI * 38;
+  let offset = 0;
+  const arcs = positive.map(s => {
+    const pct = s.amount / total;
+    const len = pct * C;
+    const out = `<circle cx="50" cy="50" r="38" fill="none" stroke="${s.color}" stroke-width="14" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 50 50)"/>`;
+    offset += len;
+    return out;
+  }).join('');
+  const legend = positive.sort((a, b) => b.amount - a.amount).map(s =>
+    `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.76rem"><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${s.color};margin-inline-end:5px"></span>${esc(s.label)}</span><b>${Math.round(s.amount / total * 100)}%</b></div>`
+  ).join('');
+  return `<div style="display:grid;gap:8px;justify-items:center">
+    <svg width="118" height="118" viewBox="0 0 100 100" role="img" aria-label="${esc(centerLabel)}">
+      <circle cx="50" cy="50" r="38" fill="none" stroke="var(--blush)" stroke-width="14"/>${arcs}
+      <text x="50" y="53" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${esc(centerLabel)}</text>
+    </svg>
+    <div style="width:100%;display:grid;gap:4px">${legend}</div>
+  </div>`;
+}
+
 const styles = `<style>
-.bd-money-v9{display:grid;gap:14px;color:var(--ink)}
-.bd-money-v9 .m-hero{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px;border-radius:20px;background:linear-gradient(135deg,var(--cream),var(--blush));border:1px solid var(--line)}
-.bd-money-v9 .m-total{font-size:1.5rem;font-weight:800;color:var(--primary-strong);font-variant-numeric:tabular-nums}
-.bd-money-v9 .m-cats{display:flex;flex-wrap:wrap;gap:6px}
-.bd-money-v9 .m-cat{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:.86rem;cursor:pointer;min-height:40px}
-.bd-money-v9 .m-cat[aria-pressed="true"]{background:var(--primary-strong);color:#fff;border-color:var(--primary-strong)}
-.bd-money-v9 .m-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.bd-money-v9 .m-inp{border:1px solid var(--line);border-radius:14px;background:var(--surface-2);color:var(--ink);padding:10px 12px;font:inherit;min-height:44px}
-.bd-money-v9 .m-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.bd-money-v9 .m-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
-.bd-money-v9 .money-fx-box{border:1px solid var(--line);border-radius:18px;background:var(--surface-2);padding:12px 14px}
-.bd-money-v9 .money-fx-box summary{cursor:pointer;font-weight:700;color:var(--primary-strong);list-style:none;display:flex;justify-content:space-between;align-items:center}
-.bd-money-v9 .money-fx-box[open] summary{margin-bottom:10px}
-.bd-money-v9 .m-fx-out{display:block;padding:10px 12px;border-radius:12px;background:var(--blush);font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:8px}
+.bd-money-v10{display:grid;gap:14px;color:var(--ink)}
+.bd-money-v10 .m-hero{display:grid;gap:10px;padding:16px;border-radius:20px;background:linear-gradient(135deg,var(--cream),var(--blush));border:1px solid var(--line)}
+.bd-money-v10 .m-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.bd-money-v10 .m-stat-box{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:8px 4px}
+.bd-money-v10 .m-stat-box b{display:block;font-size:.98rem;font-variant-numeric:tabular-nums}
+.bd-money-v10 .m-donuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.bd-money-v10 .m-cats{display:flex;flex-wrap:wrap;gap:6px}
+.bd-money-v10 .m-cat{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:6px 11px;font-size:.84rem;cursor:pointer;min-height:38px}
+.bd-money-v10 .m-cat[aria-pressed="true"]{background:var(--primary-strong);color:#fff;border-color:var(--primary-strong)}
+.bd-money-v10 .m-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bd-money-v10 .m-inp{border:1px solid var(--line);border-radius:14px;background:var(--surface-2);color:var(--ink);padding:9px 11px;font:inherit;min-height:42px}
+.bd-money-v10 .m-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.bd-money-v10 .m-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
+.bd-money-v10 .money-fx-box{border:1px solid var(--line);border-radius:18px;background:var(--surface-2);padding:12px 14px}
+.bd-money-v10 .money-fx-box summary{cursor:pointer;font-weight:700;color:var(--primary-strong);list-style:none;display:flex;justify-content:space-between;align-items:center}
+.bd-money-v10 .money-fx-box[open] summary{margin-bottom:10px}
+.bd-money-v10 .m-fx-out{display:block;padding:10px 12px;border-radius:12px;background:var(--blush);font-weight:700;font-variant-numeric:tabular-nums;margin-top:8px}
 </style>`;
 
 /** @param {File} file */
 async function receiptCanvas(file) {
   if (!file.size || file.size > 10 * 1024 * 1024) throw Error();
-  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-  const head = String.fromCharCode(...bytes);
-  const type = head.startsWith('\xff\xd8\xff') ? 'image/jpeg'
-    : head.startsWith('\x89PNG\r\n\x1a\n') ? 'image/png'
-    : head.startsWith('RIFF') && head.slice(8) === 'WEBP' ? 'image/webp' : '';
-  if (!type || type !== file.type) throw Error();
   const bitmap = await createImageBitmap(file);
   try {
-    const canvas = document.createElement('canvas');
-    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    canvas.style.maxWidth = '100%';
-    const pen = canvas.getContext('2d');
-    if (!pen) throw Error();
-    pen.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return canvas;
+    const c = document.createElement('canvas');
+    const sc = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    c.width = Math.max(1, Math.round(bitmap.width * sc)); c.height = Math.max(1, Math.round(bitmap.height * sc));
+    c.style.maxWidth = '100%';
+    c.getContext('2d')?.drawImage(bitmap, 0, 0, c.width, c.height);
+    return c;
   } finally { bitmap.close(); }
 }
 
-/** @typedef {{lang:string,esc:(s:string)=>string,toast:(s:string)=>void,
- * state:{ledgerState?:ReturnType<typeof createLedgerState>|null,settings?:{hideAmounts?:boolean},profile?:{countryCode?:string}},
- * saveNow:()=>unknown,getApiBase:()=>string,initialTab?:string,openFx?:boolean}} MoneyContext */
-/** @param {HTMLElement} container @param {MoneyContext} ctx */
+/** @param {HTMLElement} container @param {any} ctx */
 export function renderMoneyStudio(container, ctx) {
   const { state, esc, toast } = ctx;
+  const ar = ctx.lang === 'ar';
   const settings = state.settings ??= {};
   const ledger = () => state.ledgerState ??= createLedgerState();
-  /** @param {string} ar @param {string} en */
-  const t = (ar, en) => ctx.lang === 'ar' ? ar : en;
+  const incomeList = () => state.incomeEntries ??= [];
+  /** @param {string} a @param {string} e */
+  const t = (a, e) => (ar ? a : e);
   const now = new Date();
   const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const cc = String(state.profile?.countryCode || '').toUpperCase();
@@ -80,88 +113,133 @@ export function renderMoneyStudio(container, ctx) {
 
   let month = today.slice(0, 7);
   let currency = defaultCur;
+  let mode = 'expense'; // 'expense' | 'income'
   let selectedCat = 'food';
   let fxOpen = Boolean(ctx.openFx || ctx.initialTab === 'fx');
-  let fxLive = /** @type {Awaited<ReturnType<typeof fetchReferenceRates>>|null} */ (null);
-  let fxFailed = false;
-  let fxFrom = 'USD';
-  let fxTo = defaultCur;
-  let fxAmount = '100';
-  let fxManual = '';
+  let fxLive = null, fxFailed = false, fxFrom = 'USD', fxTo = defaultCur, fxAmount = '100', fxManual = '';
 
   const root = document.createElement('section');
-  root.className = 'bd-money-v9';
+  root.className = 'bd-money-v10';
   root.dir = t('rtl', 'ltr');
   container.replaceChildren(root);
 
-  /** @param {string} name @param {string} code */
-  function currencySelect(name, code) {
-    const opt = (/** @type {string} */ c) => `<option${c === code ? ' selected' : ''}>${c}</option>`;
-    return `<select class="m-inp" name="${name}" aria-label="${esc(t('العملة', 'Currency'))}"><optgroup label="★">${common.map(opt).join('')}</optgroup><optgroup label="ISO 4217">${other.map(opt).join('')}</optgroup></select>`;
-  }
-
-  /** @param {string} label */
-  const safeCat = label => (Object.hasOwn(Object.prototype, label) ? 'other' : label);
+  const curSelect = (name, code) => {
+    const opt = c => `<option${c === code ? ' selected' : ''}>${c}</option>`;
+    return `<select class="m-inp" name="${name}" aria-label="${esc(t('العملة', 'Currency'))}"><optgroup label="★">${common.map(opt).join('')}</optgroup><optgroup label="ISO">${other.map(opt).join('')}</optgroup></select>`;
+  };
+  const safeCat = l => (Object.hasOwn(Object.prototype, l) ? 'other' : l);
 
   function render() {
     const { entries, undoStack } = ledger();
     const hidden = Boolean(settings.hideAmounts);
     const summary = summarizeMonthSpending(entries, month);
-    const money = (/** @type {number} */ amt, /** @type {string} */ c) => hidden ? '••••' : esc(formatMinorUnits(amt, c) + ' ' + c);
-    const totals = Object.values(summary.byCurrency);
-    const primaryTotal = totals.length
-      ? totals.map(b => money(b.netExpenseMinor, b.currency)).join(' · ')
-      : money(0, currency);
-    const monthEntries = entries.filter(e => String(e.date).startsWith(month + '-')).slice().reverse();
+    const expMinor = summary.byCurrency[currency]?.netExpenseMinor ?? Object.values(summary.byCurrency)[0]?.netExpenseMinor ?? 0;
+    const activeCur = summary.byCurrency[currency] ? currency : (Object.values(summary.byCurrency)[0]?.currency || currency);
+    const monthIncomes = incomeList().filter(x => String(x.date).startsWith(month + '-') && x.currency === activeCur);
+    const incMinor = monthIncomes.reduce((s, x) => s + Number(x.amountMinor || 0), 0);
+    const netMinor = incMinor - expMinor;
+    const goalMinor = Number(state.savingsGoal?.[activeCur] || 0);
+
+    const money = (amt, c = activeCur) => hidden ? '••••' : esc(formatMinorUnits(amt, c) + ' ' + c);
+    const monthExpenses = entries.filter(e => String(e.date).startsWith(month + '-')).slice().reverse();
+
+    // Aggregate slices for dual colored donuts
+    const expByCat = new Map();
+    for (const e of monthExpenses) {
+      const cat = String(e.category || e.lines?.[0]?.category || 'other');
+      expByCat.set(cat, (expByCat.get(cat) || 0) + Math.max(0, Number(e.ledgerImpactMinor ?? e.total ?? e.amountMinor ?? 0)));
+    }
+    const expSlices = EXP_CATS.map(c => ({ label: ar ? c.ar : c.en, color: c.color, amount: expByCat.get(c.id) || 0 }));
+
+    const incByCat = new Map();
+    for (const x of monthIncomes) incByCat.set(x.category, (incByCat.get(x.category) || 0) + Math.max(0, Number(x.amountMinor || 0)));
+    const incSlices = INC_CATS.map(c => ({ label: ar ? c.ar : c.en, color: c.color, amount: incByCat.get(c.id) || 0 }));
+
+    const balanceComment = incMinor === 0 && expMinor === 0
+      ? t('أضيفي دخلكِ ومصروفاتكِ ليظهر لكِ صافي رصيدكِ وتوزيع نسبتكِ تلقائيًا ♡', 'Add income and expenses to see your balance and charts ♡')
+      : netMinor > 0
+        ? t(`رائع! معكِ فائض ${money(netMinor)} هذا الشهر${goalMinor > 0 ? (netMinor >= goalMinor ? ' — حققتِ هدف الادخار! 🎉' : ` (تبقّى ${money(goalMinor - netMinor)} لهدف الادخار)`) : ' — فرصة جميلة لادخار جزء منه.'}`, `Great! You have a surplus of ${money(netMinor)}${goalMinor > 0 ? (netMinor >= goalMinor ? ' — Savings goal reached! 🎉' : ` (${money(goalMinor - netMinor)} left to goal)`) : ' — nice space to save.'}`)
+        : netMinor === 0
+          ? t('مصروفاتكِ تساوي دخلكِ تمامًا هذا الشهر — توازن دقيق.', 'Your expenses match your income exactly this month.')
+          : t(`تنبيه لطيف: أنتِ سالب بمقدار ${money(Math.abs(netMinor))} — راجعي أكبر بند مصروف في الرسم الدائري لتوازني ميزانيتكِ.`, `Heads up: net balance is −${money(Math.abs(netMinor))} — check your biggest expense slice above.`);
+
+    const cats = mode === 'income' ? INC_CATS : EXP_CATS;
+    if (!cats.some(c => c.id === selectedCat)) selectedCat = cats[0].id;
+    const goalPct = goalMinor > 0 && netMinor > 0 ? Math.min(100, Math.round(netMinor / goalMinor * 100)) : 0;
 
     root.innerHTML = `${styles}
       <div class="m-hero">
-        <div>
-          <div class="tiny muted">${esc(t('إجمالي مصاريف الشهر', 'Monthly Total'))} · <input class="m-inp" type="month" id="mMonthIn" value="${esc(month)}" style="min-height:32px;padding:3px 8px;font-size:.82rem"></div>
-          <div class="m-total">${primaryTotal}</div>
+        <div class="m-row" style="justify-content:space-between">
+          <input class="m-inp" type="month" id="mMonthIn" value="${esc(month)}" style="min-height:36px;padding:4px 8px;font-size:.86rem">
+          <button type="button" class="btn soft sm" id="mHideBtn">${hidden ? '👁️ ' + t('إظهار', 'Show') : '🙈 ' + t('إخفاء', 'Hide')}</button>
         </div>
-        <button type="button" class="btn soft sm" id="mHideBtn" aria-label="${esc(hidden ? t('إظهار', 'Show') : t('إخفاء', 'Hide'))}">${hidden ? '👁️ ' + t('إظهار', 'Show') : '🙈 ' + t('إخفاء', 'Hide')}</button>
+        <div class="m-stats">
+          <div class="m-stat-box"><small class="tiny muted">${esc(t('الدخل', 'Income'))}</small><b style="color:#4F7F52" id="mIncTotal">${money(incMinor)}</b></div>
+          <div class="m-stat-box"><small class="tiny muted">${esc(t('المصاريف', 'Expenses'))}</small><b style="color:var(--primary-strong)" class="m-total">${money(expMinor)}</b></div>
+          <div class="m-stat-box"><small class="tiny muted">${esc(t('الصافي', 'Net'))}</small><b style="color:${netMinor >= 0 ? '#4F7F52' : '#B33B4B'}" id="mNetTotal">${netMinor < 0 && !hidden ? '−' : ''}${money(Math.abs(netMinor))}</b></div>
+        </div>
+        <p class="tiny" style="text-align:center">${balanceComment}</p>
+        ${goalMinor > 0 ? `<div><div class="tiny muted" style="display:flex;justify-content:space-between"><span>${esc(t('هدف الادخار', 'Savings Goal'))}: ${money(goalMinor)}</span><b>${goalPct}%</b></div><progress style="width:100%" value="${goalPct}" max="100"></progress></div>` : ''}
       </div>
 
       <section class="card" style="display:grid;gap:10px">
-        <h3>${esc(t('إضافة مصروف سريع', 'Quick Add Expense'))}</h3>
+        <div class="seg" role="tablist">
+          <button type="button" role="tab" data-m-mode="expense" aria-selected="${mode === 'expense'}">➖ ${esc(t('إضافة مصروف', 'Add Expense'))}</button>
+          <button type="button" role="tab" data-m-mode="income" aria-selected="${mode === 'income'}">➕ ${esc(t('إضافة دخل', 'Add Income'))}</button>
+        </div>
         <div class="m-row">
           <input id="mAmountIn" class="m-inp" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="${esc(t('المبلغ', 'Amount'))}" style="flex:1 1 110px">
-          ${currencySelect('mCur', currency)}
+          ${curSelect('mCur', currency)}
         </div>
-        <div class="m-cats" role="group" aria-label="${esc(t('الفئة', 'Category'))}">
-          ${QUICK_CATS.map(c => `<button type="button" class="m-cat" data-m-cat="${c.id}" aria-pressed="${selectedCat === c.id}">${c.icon} ${esc(c[ctx.lang === 'ar' ? 'ar' : 'en'])}</button>`).join('')}
+        <div class="m-cats" role="group">
+          ${cats.map(c => `<button type="button" class="m-cat" data-m-cat="${c.id}" aria-pressed="${selectedCat === c.id}">${c.icon} ${esc(ar ? c.ar : c.en)}</button>`).join('')}
         </div>
         <div class="m-row">
-          <input id="mNoteIn" class="m-inp" maxlength="100" placeholder="${esc(t('ملاحظة اختيارية (مثال: غداء، أوبر)', 'Optional note (e.g. lunch, taxi)'))}" style="flex:1 1 160px">
+          <input id="mNoteIn" class="m-inp" maxlength="100" placeholder="${esc(mode === 'income' ? t('ملاحظة (مثال: راتب مايو، مشروع)', 'Note (e.g. salary, freelance)') : t('ملاحظة (مثال: غداء، مواصلات)', 'Note (e.g. lunch, taxi)'))}" style="flex:1 1 160px">
           <button type="button" class="btn sm" id="mAddBtn">${esc(t('حفظ', 'Add'))}</button>
+        </div>
+      </section>
+
+      <section class="card" style="display:grid;gap:10px">
+        <h3>${esc(t('التوزيع النسبي (مصاريف ودخل)', 'Breakdown Charts'))}</h3>
+        <div class="m-donuts">
+          <div class="module-card">${donutHtml(expSlices, t('المصاريف', 'Expenses'), t('لا توجد مصاريف بعد', 'No expenses yet'), esc)}</div>
+          <div class="module-card">${donutHtml(incSlices, t('الدخل', 'Income'), t('لا يوجد دخل مسجّل بعد', 'No income logged yet'), esc)}</div>
+        </div>
+      </section>
+
+      <section class="card" style="display:grid;gap:8px">
+        <h3>🎯 ${esc(t('مبلغ أرغب في ادخاره شهريًا', 'Monthly Savings Target'))}</h3>
+        <div class="m-row">
+          <input id="mGoalIn" class="m-inp" type="number" inputmode="decimal" min="0" step="1" value="${goalMinor ? esc(formatMinorUnits(goalMinor, activeCur).replace(/,/g, '')) : ''}" placeholder="${esc(t('مثال: 2000', 'e.g. 2000'))}" style="flex:1 1 120px">
+          <button type="button" class="btn soft sm" id="mGoalSave">${esc(t('حفظ الهدف', 'Save goal'))}</button>
         </div>
       </section>
 
       <section class="card" style="display:grid;gap:8px">
         <div class="card-h">
-          <h3>${esc(t('آخر المصاريف', 'Recent Expenses'))} (${monthEntries.length})</h3>
+          <h3>${esc(t('آخر الحركات', 'Recent Entries'))} (${monthExpenses.length + monthIncomes.length})</h3>
           <button type="button" class="btn ghost sm" id="mUndoBtn" ${undoStack.length ? '' : 'disabled'}>${esc(t('تراجع', 'Undo'))}</button>
         </div>
-        ${monthEntries.length
-          ? `<ul class="m-list">${monthEntries.slice(0, 25).map(e => {
-              const catObj = QUICK_CATS.find(c => c.id === e.category || c.ar === e.category || c.en.toLowerCase() === String(e.category || '').toLowerCase());
-              return `<li class="m-item"><span>${catObj ? catObj.icon + ' ' : ''}${hidden ? esc(t('مصروف', 'Expense')) : esc(e.merchant || e.category || t('مصروف', 'Expense'))}<br><small class="tiny muted">${esc(e.date)}</small></span><b>${money(e.ledgerImpactMinor ?? e.total ?? e.amountMinor, e.currency)}</b></li>`;
-            }).join('')}</ul>`
-          : `<p class="tiny muted">${esc(t('لا توجد مصاريف مسجلة في هذا الشهر بعد.', 'No expenses recorded this month yet.'))}</p>`}
+        ${(monthExpenses.length + monthIncomes.length)
+          ? `<ul class="m-list">
+              ${monthIncomes.slice().reverse().slice(0, 10).map(x => `<li class="m-item"><span>➕ ${hidden ? esc(t('دخل', 'Income')) : esc(x.note || x.label)}<br><small class="tiny muted">${esc(x.date)}</small></span><b style="color:#4F7F52">+${money(x.amountMinor, x.currency)}</b></li>`).join('')}
+              ${monthExpenses.slice(0, 15).map(e => `<li class="m-item"><span>➖ ${hidden ? esc(t('مصروف', 'Expense')) : esc(e.merchant || e.category || t('مصروف', 'Expense'))}<br><small class="tiny muted">${esc(e.date)}</small></span><b>−${money(e.ledgerImpactMinor ?? e.total ?? e.amountMinor, e.currency)}</b></li>`).join('')}
+            </ul>`
+          : `<p class="tiny muted">${esc(t('لا توجد حركات مسجّلة في هذا الشهر بعد.', 'No entries recorded this month yet.'))}</p>`}
       </section>
 
       <details class="money-fx-box" id="moneyFxBox" ${fxOpen ? 'open' : ''}>
         <summary><span>💱 ${esc(t('محول العملات (منفصل)', 'Currency Converter (FX)'))}</span><span class="tiny muted">${esc(t('اختياري', 'Optional'))}</span></summary>
         <div class="m-row">
-          <input id="fxAmountIn" class="m-inp" inputmode="decimal" value="${esc(fxAmount)}" style="flex:1 1 90px" aria-label="${esc(t('المبلغ', 'Amount'))}">
-          ${currencySelect('fxFrom', fxFrom)}
-          <button type="button" class="btn soft sm" id="fxSwapBtn" aria-label="${esc(t('تبديل', 'Swap'))}">⇄</button>
-          ${currencySelect('fxTo', fxTo)}
+          <input id="fxAmountIn" class="m-inp" inputmode="decimal" value="${esc(fxAmount)}" style="flex:1 1 90px">
+          ${curSelect('fxFrom', fxFrom)}
+          <button type="button" class="btn soft sm" id="fxSwapBtn">⇄</button>
+          ${curSelect('fxTo', fxTo)}
         </div>
         <div class="m-row" style="margin-top:8px">
-          <input id="fxManualIn" class="m-inp" inputmode="decimal" value="${esc(fxManual)}" placeholder="${esc(t('سعر يدوي (اختياري)', 'Manual rate (optional)'))}" style="flex:1 1 130px">
-          <button type="button" class="btn soft sm" id="fxLiveBtn">${esc(t('تحديث السعر المباشر', 'Live rate'))}</button>
+          <input id="fxManualIn" class="m-inp" inputmode="decimal" value="${esc(fxManual)}" placeholder="${esc(t('سعر يدوي (اختياري)', 'Manual rate'))}" style="flex:1 1 130px">
+          <button type="button" class="btn soft sm" id="fxLiveBtn">${esc(t('تحديث السعر', 'Live rate'))}</button>
         </div>
         <output class="m-fx-out" id="fxOutput" aria-live="polite"></output>
         <small class="tiny muted" id="fxMeta"></small>
@@ -170,69 +248,53 @@ export function renderMoneyStudio(container, ctx) {
       <details class="money-fx-box" id="moneyMoreBox">
         <summary><span>📎 ${esc(t('خيارات متقدمة (CSV / صورة إيصال)', 'Advanced (CSV / Receipt photo)'))}</span></summary>
         <div style="display:grid;gap:10px">
-          <label class="tiny muted">${esc(t('استيراد نص CSV (صنف، مبلغ)', 'Import CSV lines (item, amount)'))}
-            <textarea id="mCsvIn" class="m-inp" style="width:100%;margin-top:4px" placeholder="coffee,45"></textarea>
-          </label>
+          <textarea id="mCsvIn" class="m-inp" style="width:100%" placeholder="coffee,45"></textarea>
           <button type="button" class="btn soft sm" id="mCsvBtn">${esc(t('استيراد', 'Import'))}</button>
-          <label class="tiny muted">${esc(t('حفظ معاينة إيصال محليًا (بدون رفع)', 'Local receipt preview (never uploaded)'))}
-            <input id="mPhotoIn" type="file" accept="image/*" capture="environment" style="display:block;margin-top:4px">
-          </label>
+          <input id="mPhotoIn" type="file" accept="image/*" capture="environment">
           <div id="mPhotoPreview"></div>
         </div>
       </details>`;
 
     const updateFx = () => {
-      const out = root.querySelector('#fxOutput');
-      const meta = root.querySelector('#fxMeta');
+      const out = root.querySelector('#fxOutput'), meta = root.querySelector('#fxMeta');
       if (!out || !meta) return;
-      const result = convertCurrencyExact({
-        amount: fxAmount, from: fxFrom, to: fxTo,
-        manualRate: fxManual || null,
-        rates: fxLive?.rates, baseCurrency: fxLive?.base || 'USD', fetchedAt: fxLive?.date || fxLive?.fetchedAt
-      });
-      out.textContent = result.convertedMinor == null
-        ? t('أدخلي مبلغًا وسعرًا صالحين', 'Enter a valid amount and rate')
-        : `${formatMinorUnits(result.convertedMinor, fxTo)} ${fxTo} · 1 ${fxFrom} = ${result.rate} ${fxTo}`;
-      meta.textContent = fxFrom === fxTo ? t('نفس العملة', 'Same currency')
-        : fxManual ? t('سعر يدوي', 'Manual rate')
-        : (fxFailed ? t('تعذر التحديث · ', 'Refresh failed · ') : '') + (fxLive ? `${fxLive.source || 'Frankfurter'} · ${fxLive.date || ''}` : t('اضغطي تحديث السعر المباشر أو أدخلي سعرًا يدويًا', 'Tap Live rate or enter a manual rate'));
+      const r = convertCurrencyExact({ amount: fxAmount, from: fxFrom, to: fxTo, manualRate: fxManual || null, rates: fxLive?.rates, baseCurrency: fxLive?.base || 'USD', fetchedAt: fxLive?.date });
+      out.textContent = r.convertedMinor == null ? t('أدخلي مبلغًا وسعرًا صالحين', 'Enter valid amount and rate') : `${formatMinorUnits(r.convertedMinor, fxTo)} ${fxTo} · 1 ${fxFrom} = ${r.rate} ${fxTo}`;
+      meta.textContent = fxFrom === fxTo ? t('نفس العملة', 'Same currency') : fxManual ? t('سعر يدوي', 'Manual rate') : (fxFailed ? t('تعذّر التحديث · ', 'Refresh failed · ') : '') + (fxLive ? `${fxLive.source || 'Frankfurter'} · ${fxLive.date || ''}` : '');
     };
     updateFx();
 
-    root.querySelector('#mMonthIn')?.addEventListener('change', e => {
-      const v = /** @type {HTMLInputElement} */ (e.target).value;
-      if (/^\d{4}-\d\d$/.test(v)) { month = v; render(); }
-    });
-    root.querySelector('[name="mCur"]')?.addEventListener('change', e => {
-      currency = /** @type {HTMLSelectElement} */ (e.target).value;
-    });
-    root.querySelector('#mHideBtn')?.addEventListener('click', () => {
-      settings.hideAmounts = !hidden; render(); ctx.saveNow();
-    });
-    root.querySelectorAll('[data-m-cat]').forEach(b => {
-      b.addEventListener('click', () => {
-        selectedCat = /** @type {HTMLElement} */ (b).dataset.mCat || 'other';
-        root.querySelectorAll('[data-m-cat]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-      });
-    });
+    root.querySelector('#mMonthIn')?.addEventListener('change', e => { const v = /** @type {HTMLInputElement} */ (e.target).value; if (/^\d{4}-\d\d$/.test(v)) { month = v; render(); } });
+    root.querySelector('[name="mCur"]')?.addEventListener('change', e => { currency = /** @type {HTMLSelectElement} */ (e.target).value; });
+    root.querySelector('#mHideBtn')?.addEventListener('click', () => { settings.hideAmounts = !hidden; render(); ctx.saveNow(); });
+    root.querySelectorAll('[data-m-mode]').forEach(b => b.addEventListener('click', () => { mode = /** @type {HTMLElement} */ (b).dataset.mMode || 'expense'; selectedCat = (mode === 'income' ? INC_CATS : EXP_CATS)[0].id; render(); }));
+    root.querySelectorAll('[data-m-cat]').forEach(b => b.addEventListener('click', () => { selectedCat = /** @type {HTMLElement} */ (b).dataset.mCat || 'other'; root.querySelectorAll('[data-m-cat]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
     root.querySelector('#mAddBtn')?.addEventListener('click', () => {
       try {
         const amtRaw = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mAmountIn'))?.value || '').trim();
         const minor = toMinorUnits(amtRaw, currency);
         if (!Number.isSafeInteger(minor) || minor <= 0) throw Error();
         const note = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mNoteIn'))?.value || '').trim();
-        const catObj = QUICK_CATS.find(c => c.id === selectedCat) || QUICK_CATS[QUICK_CATS.length - 1];
-        const merchant = note || catObj[ctx.lang === 'ar' ? 'ar' : 'en'];
-        const draft = createReceiptDraft({ merchant, date: today, currency, total: minor, lines: [{ amount: minor, category: safeCat(selectedCat) }] });
-        const result = approveDraftEntries(ledger(), draft, { approved: true });
-        if (result.saved) { state.ledgerState = result.ledger; month = today.slice(0, 7); ctx.saveNow(); toast(t('تم تسجيل المصروف ♡', 'Expense added ♡')); render(); }
+        if (mode === 'income') {
+          const catObj = INC_CATS.find(c => c.id === selectedCat) || INC_CATS[0];
+          incomeList().push({ id: `inc_${Date.now()}`, category: catObj.id, label: ar ? catObj.ar : catObj.en, note: note || (ar ? catObj.ar : catObj.en), amountMinor: minor, currency, date: today, updatedAt: Date.now() });
+          ctx.saveNow(); toast(t('تم تسجيل الدخل ♡', 'Income added ♡')); render();
+        } else {
+          const catObj = EXP_CATS.find(c => c.id === selectedCat) || EXP_CATS[EXP_CATS.length - 1];
+          const draft = createReceiptDraft({ merchant: note || (ar ? catObj.ar : catObj.en), date: today, currency, total: minor, lines: [{ amount: minor, category: safeCat(selectedCat) }] });
+          const result = approveDraftEntries(ledger(), draft, { approved: true });
+          if (result.saved) { state.ledgerState = result.ledger; month = today.slice(0, 7); ctx.saveNow(); toast(t('تم تسجيل المصروف ♡', 'Expense added ♡')); render(); }
+        }
       } catch { toast(t('أدخلي مبلغًا صحيحًا أكبر من صفر.', 'Enter a valid amount greater than zero.')); }
     });
-    root.querySelector('#mUndoBtn')?.addEventListener('click', () => {
-      state.ledgerState = undoLastApproval(ledger()).ledger; ctx.saveNow(); render();
+    root.querySelector('#mGoalSave')?.addEventListener('click', () => {
+      const raw = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mGoalIn'))?.value || '').trim();
+      const minor = raw ? toMinorUnits(raw, activeCur) : 0;
+      state.savingsGoal ??= {};
+      state.savingsGoal[activeCur] = Math.max(0, Number.isSafeInteger(minor) ? minor : 0);
+      ctx.saveNow(); toast(t('تم حفظ هدف الادخار ✓', 'Savings goal saved ✓')); render();
     });
-
-    // FX bindings
+    root.querySelector('#mUndoBtn')?.addEventListener('click', () => { state.ledgerState = undoLastApproval(ledger()).ledger; ctx.saveNow(); render(); });
     const fxBox = /** @type {HTMLDetailsElement|null} */ (root.querySelector('#moneyFxBox'));
     if (fxBox) fxBox.ontoggle = () => { fxOpen = fxBox.open; };
     root.querySelector('#fxAmountIn')?.addEventListener('input', e => { fxAmount = /** @type {HTMLInputElement} */ (e.target).value; updateFx(); });
@@ -244,37 +306,37 @@ export function renderMoneyStudio(container, ctx) {
       const btn = /** @type {HTMLButtonElement} */ (e.currentTarget); btn.disabled = true;
       try {
         const apiBase = ctx.getApiBase();
-        if (apiBase && !/^https:\/\//i.test(apiBase)) throw Error();
-        const response = await fetchReferenceRates({ optedIn: true, apiBase, symbols: [...new Set([fxFrom, fxTo])].filter(c => c !== 'USD') });
-        if (response.unavailable || !Object.keys(response.rates || {}).length) throw Error();
-        fxLive = response; fxFailed = false;
+        const r = await fetchReferenceRates({ optedIn: true, apiBase, symbols: [...new Set([fxFrom, fxTo])].filter(c => c !== 'USD') });
+        if (r.unavailable || !Object.keys(r.rates || {}).length) throw Error();
+        fxLive = r; fxFailed = false;
       } catch { fxFailed = true; }
-      finally { btn.disabled = false; updateFx(); }
+      btn.disabled = false; updateFx();
     });
-
-    // CSV & local photo preview
     root.querySelector('#mCsvBtn')?.addEventListener('click', () => {
+      const raw = (/** @type {HTMLTextAreaElement|null} */ (root.querySelector('#mCsvIn'))?.value || '').trim();
+      if (!raw) return;
       try {
-        const raw = /** @type {HTMLTextAreaElement|null} */ (root.querySelector('#mCsvIn'))?.value || '';
-        const lines = parseDelimitedTable(raw, { currency }).lines.filter(l => l.kind === 'item');
-        if (!lines.length) throw Error();
-        const total = lines.reduce((sum, l) => sum + l.lineAmountMinor, 0);
-        if (total <= 0) throw Error();
-        const draft = createReceiptDraft({ merchant: 'CSV', date: today, currency, total, lines: lines.map(l => ({ ...l, category: safeCat(l.category) })) });
-        if (detectDuplicateReceipts({ ...draft, total }, ledger().entries).hasDuplicates && !window.confirm(t('إيصال مشابه مسجل. المتابعة؟', 'Similar entry exists. Continue?'))) return;
-        const result = approveDraftEntries(ledger(), draft, { approved: true });
-        if (result.saved) { state.ledgerState = result.ledger; ctx.saveNow(); render(); }
-      } catch { toast(t('تعذّر قراءة نص CSV.', 'Could not parse CSV lines.')); }
+        const parsed = parseDelimitedTable(raw);
+        if (!parsed?.rows?.length) throw Error();
+        let added = 0;
+        for (const row of parsed.rows) {
+          const minor = toMinorUnits(String(row.amount ?? ''), currency);
+          if (!Number.isSafeInteger(minor) || minor <= 0) continue;
+          const draft = createReceiptDraft({ merchant: String(row.item || t('بند', 'Item')), date: today, currency, total: minor, lines: [{ amount: minor, category: 'other' }] });
+          if (!detectDuplicateReceipts(ledger().entries, draft).length) {
+            const res = approveDraftEntries(ledger(), draft, { approved: true });
+            if (res.saved) { state.ledgerState = res.ledger; added++; }
+          }
+        }
+        ctx.saveNow(); toast(t(`تم استيراد ${added} بند ✓`, `Imported ${added} entries ✓`)); render();
+      } catch { toast(t('تعذّر قراءة ملف CSV.', 'Could not parse CSV.')); }
     });
     root.querySelector('#mPhotoIn')?.addEventListener('change', async e => {
-      const file = /** @type {HTMLInputElement} */ (e.target).files?.[0];
+      const f = /** @type {HTMLInputElement} */ (e.target).files?.[0];
       const box = root.querySelector('#mPhotoPreview');
-      if (!file || !box) return;
-      box.replaceChildren();
-      try { box.append(await receiptCanvas(file)); }
-      catch { box.textContent = t('اختاري صورة صالحة حتى 10 ميجابايت.', 'Choose a valid image up to 10 MB.'); }
+      if (!f || !box) return;
+      try { box.replaceChildren(await receiptCanvas(f)); } catch { box.textContent = t('صورة غير صالحة.', 'Invalid image.'); }
     });
   }
-
   render();
 }

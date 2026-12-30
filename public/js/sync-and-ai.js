@@ -104,7 +104,7 @@ const vaultEntities = {
   entries: 'entry', memories: 'memory', aiMemories: 'memory', history: 'history', roadmapState: 'roadmap'
 };
 function vaultEntity(name) {
-  return ({ appt: 'appointment', ledger: 'entry', ledgerEntry: 'entry', studyNotebook: 'notebook' })[name]
+  return ({ appt: 'appointment', ledger: 'entry', ledgerEntry: 'entry', studyNotebook: 'notebook', habitRule: 'habit', incomeEntry: 'income', incomeEntries: 'income', faithFavorite: 'faithFav', faithFavorites: 'faithFav', reframeFavorite: 'reframeFav', reframeFavorites: 'reframeFav' })[name]
     ?? vaultEntities[name] ?? name;
 }
 function vaultTime(row) {
@@ -197,7 +197,7 @@ export function mergeVaultStatesNonDestructive(localState, remoteState) {
     for (const key of Object.keys(out)) {
       if (key === '_mergedFromConflictAt') continue;
       const x = a[key], y = b[key];
-      if (['faithEnabled','periodTracker','cycleEnabled','devMetricsConsent','telemetryConsent'].includes(key) ||
+      if (['faithEnabled','faithAiSupport','periodTracker','cycleEnabled','devMetricsConsent','telemetryConsent'].includes(key) ||
           name === 'consent' && (typeof x === 'boolean' || typeof y === 'boolean')) {
         out[key] = x === true && y === true;
       } else if (['tombstones','deletedIds'].includes(key) && (vaultObject(x) || vaultObject(y))) {

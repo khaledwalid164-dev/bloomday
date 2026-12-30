@@ -187,6 +187,7 @@ export async function renderTravelStudio(container, ctx) {
   const allTrips = /** @type {Trip[]} */ (filterTrips(pack, { country }));
   const initial = allTrips.find(trip => trip.id === ctx.initialTripId);
   let hub = initial?.hub || ctx.initialHub || '';
+  let cluster = '';
   let tripType = 'all'; // 'all' | 'multi' | 'city'
   let days = 0;
   let searchQ = '';
@@ -196,7 +197,8 @@ export async function renderTravelStudio(container, ctx) {
   const browse = el('div', 'stack');
   const input = el('input', 'query');
   input.type = 'search';
-  input.placeholder = t('ابحثي باسم المدينة أو البرنامج (20+ مدينة متاحة)…', 'Search city or program (20+ cities)…');
+  input.placeholder = t('ابحثي باسم المدينة أو المنطقة السياحية…', 'Search city or regional cluster…');
+  const clusterRow = el('div', 'cities-scroll');
   const typeRow = el('div', 'row');
   const citiesRow = el('div', 'cities-scroll');
   const durRow = el('div', 'row');
@@ -206,8 +208,8 @@ export async function renderTravelStudio(container, ctx) {
   const more = button(t('عرض المزيد', 'Show more'), () => { limit += 12; showResults(); });
 
   browse.append(
-    el('h2', 'title', t(`استوديو السفر (${Object.keys(pack.hubs).length} مدينة · ${allTrips.length} برنامجًا)`, `Travel Studio (${Object.keys(pack.hubs).length} cities · ${allTrips.length} trips)`)),
-    input, typeRow, citiesRow, durRow, countEl, grid, more
+    el('h2', 'title', t(`استوديو السفر (${Object.keys(pack.hubs).length} مدينة سياحية · ${allTrips.length} برنامجًا)`, `Travel Studio (${Object.keys(pack.hubs).length} tourist cities · ${allTrips.length} trips)`)),
+    input, clusterRow, typeRow, citiesRow, durRow, countEl, grid, more
   );
   root.replaceChildren(style, browse);
 
@@ -221,6 +223,8 @@ export async function renderTravelStudio(container, ctx) {
   function showResults() {
     const q = normalize(searchQ);
     const trips = allTrips.filter(tr => {
+      const trCluster = /** @type {any} */ (tr).clusterId || /** @type {any} */ (tr).cluster || '';
+      if (cluster && trCluster !== cluster) return false;
       if (tripType === 'multi' && !tr.multiCity) return false;
       if (tripType === 'city' && tr.multiCity) return false;
       if (hub) {
@@ -248,9 +252,17 @@ export async function renderTravelStudio(container, ctx) {
   }
 
   function refreshFilters() {
+    const clusters = Array.isArray(/** @type {any} */ (pack).clusters) ? /** @type {any} */ (pack).clusters : [];
+    clusterRow.replaceChildren();
+    if (clusters.length) {
+      clusterRow.append(button(t('كل المناطق', 'All regions'), () => { cluster = ''; limit = 12; refreshFilters(); }, !cluster));
+      for (const cl of clusters) {
+        clusterRow.append(button(ar ? cl.ar : cl.en, () => { cluster = cl.id; limit = 12; refreshFilters(); }, cluster === cl.id));
+      }
+    }
     typeRow.replaceChildren(
       button(t('الكل', 'All'), () => { tripType = 'all'; limit = 12; refreshFilters(); }, tripType === 'all'),
-      button(t('رحلات متعددة المدن (5–7 أيام · 10–15 محطة)', 'Multi-city loops (5–7d · 10–15 stops)'), () => { tripType = 'multi'; limit = 12; refreshFilters(); }, tripType === 'multi'),
+      button(t('رحلات إقليمية متقاربة (عدّة مدن)', 'Nearby Regional Loops'), () => { tripType = 'multi'; limit = 12; refreshFilters(); }, tripType === 'multi'),
       button(t('برامج مدينة واحدة', 'City escapes'), () => { tripType = 'city'; limit = 12; refreshFilters(); }, tripType === 'city')
     );
     citiesRow.replaceChildren(button(t('كل المدن', 'All cities'), () => { hub = ''; limit = 12; refreshFilters(); }, !hub));
@@ -284,8 +296,22 @@ export async function renderTravelStudio(container, ctx) {
 
     const tabs = el('div', 'row');
     const panel = el('div', 'stack');
+    const bud = /** @type {any} */ (trip).budgetEstimate;
+    let budgetNode = /** @type {HTMLElement|null} */ (null);
+    if (bud && bud.currency) {
+      budgetNode = el('section', 'note');
+      budgetNode.style.display = 'grid';
+      budgetNode.style.gap = '6px';
+      const fmt = n => Number(n || 0).toLocaleString(ar ? 'ar' : 'en');
+      budgetNode.append(
+        el('b', 'budget-title', t(`💰 التكلفة التقريبية للفرد: ${fmt(bud.totalMin)} – ${fmt(bud.totalMax)} ${bud.currency}`, `💰 Est. budget per person: ${fmt(bud.totalMin)} – ${fmt(bud.totalMax)} ${bud.currency}`)),
+        el('div', 'tiny', t(`إقامة: ${fmt(bud.breakdown?.stay)} · طعام: ${fmt(bud.breakdown?.food)} · مواصلات: ${fmt(bud.breakdown?.transport)} · تذاكر: ${fmt(bud.breakdown?.tickets)} (${bud.currency})`, `Stay: ${fmt(bud.breakdown?.stay)} · Food: ${fmt(bud.breakdown?.food)} · Transport: ${fmt(bud.breakdown?.transport)} · Tickets: ${fmt(bud.breakdown?.tickets)} (${bud.currency})`)),
+        el('small', 'muted', ar ? (bud.rationaleAr || '') : (bud.rationaleEn || ''))
+      );
+    }
     root.replaceChildren(
       style, back, el('h2', 'title', title), badges(trip),
+      ...(budgetNode ? [budgetNode] : []),
       el('p', 'note', t('خطة مقترحة متكاملة — تحقّقي من مواعيد الفتح والتذاكر قبل الزيارة.', 'Suggested detailed itinerary — verify opening hours and tickets before visiting.')),
       actions, tabs, panel
     );

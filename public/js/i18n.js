@@ -1307,7 +1307,32 @@ export const BADGES = [
   // Savings & Milestones (3)
   { id: 'money5', category: 'savings', target: 5, ar: 'خطوة ادخار', en: 'Mindful saver', desc: { ar: '5 أهداف مالية منجزة', en: '5 mindful money goals' }, ic: 'i-sprout', c: '#5E7A3C', test: x => (x.cat.money || 0) >= 5 },
   { id: 'lv5', category: 'savings', target: 5, ar: 'أميرة', en: 'Princess', desc: { ar: 'وصلتِ للمستوى الخامس', en: 'Reached level 5' }, ic: 'i-crown', c: '#9A6B2A', test: x => x.xp.level >= 5 },
-  { id: 'lv8', category: 'savings', target: 8, ar: 'ملكة القصر', en: 'Royal bloom', desc: { ar: 'وصلتِ للمستوى الثامن', en: 'Reached level 8' }, ic: 'i-castle', c: '#6F5C9A', test: x => x.xp.level >= 8 }
+  { id: 'lv8', category: 'savings', target: 8, ar: 'ملكة القصر', en: 'Royal bloom', desc: { ar: 'وصلتِ للمستوى الثامن', en: 'Reached level 8' }, ic: 'i-castle', c: '#6F5C9A', test: x => x.xp.level >= 8 },
+  // BloomDay v10.0 Expansion (+24 diverse tiered badges -> 64 total!)
+  { id: 'd365', category: 'habits', target: 365, ar: 'سنة من النور', en: 'Year of bloom', desc: { ar: 'أنجزتِ 365 هدفًا', en: 'Completed 365 goals' }, ic: 'i-crown', c: '#9A6B2A', test: x => x.tt.done >= 365 },
+  { id: 'd500', category: 'habits', target: 500, ar: 'أسطورة الإنجاز', en: 'Five hundred club', desc: { ar: 'أنجزتِ 500 هدف', en: 'Completed 500 goals' }, ic: 'i-star', c: '#7B3F52', test: x => x.tt.done >= 500 },
+  { id: 'full30', category: 'habits', target: 30, ar: 'ثلاثون يومًا كاملًا', en: 'Thirty full days', desc: { ar: 'أنهيتِ كل أهداف 30 يومًا', en: '30 fully completed days' }, ic: 'i-sun', c: '#9A6B2A', test: x => x.tt.full >= 30 },
+  { id: 's60', category: 'streaks', target: 60, ar: 'شهرَان من الثبات', en: 'Sixty-day streak', desc: { ar: '60 يومًا نشطة متتابعة', en: '60 consecutive active days' }, ic: 'i-castle', c: '#6F5C9A', test: x => x.best >= 60 },
+  { id: 's100', category: 'streaks', target: 100, ar: 'مئوية الاستمرارية', en: 'Century streak', desc: { ar: '100 يوم متواصلة من اللطف', en: '100 consecutive active days' }, ic: 'i-crown', c: '#9A6B2A', test: x => x.best >= 100 },
+  { id: 'early20', category: 'streaks', target: 20, ar: 'فراشة الفجر', en: 'Dawn riser', desc: { ar: '20 هدفًا أنجزتِها باكرًا', en: '20 early-morning wins' }, ic: 'i-sun', c: '#E6B77A', test: x => x.tt.early >= 20 },
+  { id: 'self50', category: 'wellness', target: 50, ar: 'حديقة العناية', en: 'Self-care garden', desc: { ar: '50 هدف عناية بالنفس', en: '50 self-care goals done' }, ic: 'i-flower', c: '#B0506A', test: x => (x.cat.selfcare || 0) >= 50 },
+  { id: 'water60', category: 'wellness', target: 60, ar: 'نهر الحياة', en: 'Hydration hero', desc: { ar: '60 هدف ماء منجز', en: '60 water goals done' }, ic: 'i-cloud', c: '#5B72B0', test: x => (x.cat.water || 0) >= 60 },
+  { id: 'sleep20', category: 'wellness', target: 20, ar: 'سكون الليل', en: 'Deep rest', desc: { ar: '20 ليلة نوم مريح', en: '20 restful sleep goals' }, ic: 'i-moon', c: '#6F5C9A', test: x => (x.cat.sleep || 0) >= 20 },
+  { id: 'fit20', category: 'wellness', target: 20, ar: 'نبض الحيوية', en: 'Active spirit', desc: { ar: '20 نشاط حركة ومشي', en: '20 movement goals done' }, ic: 'i-spark', c: '#5E7A3C', test: x => (x.cat.fitness || 0) >= 20 },
+  { id: 'fit50', category: 'wellness', target: 50, ar: 'رياضية ملهمة', en: 'Movement champion', desc: { ar: '50 نشاط رياضي أو مشي', en: '50 active movement goals' }, ic: 'i-crown', c: '#5E7A3C', test: x => (x.cat.fitness || 0) >= 50 },
+  { id: 'rev60', category: 'mind', target: 60, ar: 'رفيقة التأمل', en: 'Reflective soul', desc: { ar: 'قيّمتِ 60 يومًا بصدق', en: 'Reviewed 60 days' }, ic: 'i-heart', c: '#B8506C', test: x => x.tt.reviews >= 60 },
+  { id: 'rev100', category: 'mind', target: 100, ar: 'أرشيف الحكمة', en: 'Wisdom journal', desc: { ar: 'قيّمتِ 100 يوم', en: 'Reviewed 100 days' }, ic: 'i-book', c: '#7B3F52', test: x => x.tt.reviews >= 100 },
+  { id: 'study50', category: 'study', target: 50, ar: 'باحثة مجتهدة', en: 'Dedicated scholar', desc: { ar: '50 جلسة مذاكرة منجزة', en: '50 study goals done' }, ic: 'i-star', c: '#6E7FB5', test: x => (x.cat.study || 0) >= 50 },
+  { id: 'read50', category: 'study', target: 50, ar: 'صديقة الكتب', en: 'Library muse', desc: { ar: '50 جلسة قراءة منجزة', en: '50 reading sessions done' }, ic: 'i-crown', c: '#8F475C', test: x => (x.cat.read || 0) >= 50 },
+  { id: 'work30', category: 'study', target: 30, ar: 'قائدة إنجاز', en: 'Productivity lead', desc: { ar: '30 مهمة عمل مكتملة', en: '30 work goals completed' }, ic: 'i-spark', c: '#5E7A3C', test: x => (x.cat.work || 0) >= 30 },
+  { id: 'home50', category: 'home', target: 50, ar: 'بيت السكينة', en: 'Serene home', desc: { ar: '50 مهمة منزلية منجزة', en: '50 home tasks done' }, ic: 'i-castle', c: '#B76B58', test: x => (x.cat.home || 0) >= 50 },
+  { id: 'social20', category: 'home', target: 20, ar: 'جسر المودة', en: 'Kindness bridge', desc: { ar: '20 لحظة تواصل ولطف', en: '20 warm social moments' }, ic: 'i-heart', c: '#B8506C', test: x => (x.cat.social || 0) >= 20 },
+  { id: 'health30', category: 'home', target: 30, ar: 'توازن الجسد', en: 'Vibrant health', desc: { ar: '30 هدف صحة متوازن', en: '30 balanced health goals' }, ic: 'i-sprout', c: '#5E7A3C', test: x => (x.cat.health || 0) >= 30 },
+  { id: 'creat30', category: 'play', target: 30, ar: 'روح الإبداع', en: 'Creative soul', desc: { ar: '30 نشاطًا إبداعيًا وهواية', en: '30 creative hobby sessions' }, ic: 'i-spark', c: '#B8506C', test: x => (x.cat.creative || 0) >= 30 },
+  { id: 'gen30', category: 'kitchen', target: 30, ar: 'تنوع رائع', en: 'Life explorer', desc: { ar: '30 هدفًا متنوعًا منجزًا', en: '30 general goals completed' }, ic: 'i-bow', c: '#C98296', test: x => (x.cat.general || 0) >= 30 },
+  { id: 'money20', category: 'savings', target: 20, ar: 'وعي مالي', en: 'Smart planner', desc: { ar: '20 هدفًا ماليًا وادخاريًا', en: '20 financial goals done' }, ic: 'i-star', c: '#5E7A3C', test: x => (x.cat.money || 0) >= 20 },
+  { id: 'lv10', category: 'savings', target: 10, ar: 'نجمة العاشرة', en: 'Level ten luminary', desc: { ar: 'وصلتِ للمستوى العاشر', en: 'Reached level 10' }, ic: 'i-crown', c: '#9A6B2A', test: x => x.xp.level >= 10 },
+  { id: 'lv15', category: 'savings', target: 15, ar: 'تاج الإزهار', en: 'Crown of bloom', desc: { ar: 'وصلتِ للمستوى الخامس عشر', en: 'Reached level 15' }, ic: 'i-castle', c: '#7B3F52', test: x => x.xp.level >= 15 }
 ];
 
 export const LIB = {

@@ -2,8 +2,10 @@
 import { loadUnifiedMediaCatalog, resolveAnyPhotoAsset, getSectionPhotos, renderPhotoCardHtml } from './media-1100.js';
 import { createNavStack, pushHistoryGuard, saveSpaceViewState, consumeSpaceViewState, getUiMode, setUiMode } from './ui-nav-stack.js';
 import { openSelfCareCalmSheet, openPrivacyRemindersSheet } from './ui-privacy-reminders.js';
-import { renderHabitsCatalogSection, bindHabitsCatalog } from './ui-habits-catalog.js';
-import { searchAppKnowledge, validateBloomRoute, parseAiDeepLinks } from './ai-app-index.js';
+import { renderHabitsCatalogSection, bindHabitsCatalog, renderHabitComposerSection, bindHabitComposer } from './ui-habits-catalog.js';
+import { mountFaithV10, loadFaith100Hope } from './ui-faith-mushaf.js';
+import { PRINT_TEMPLATES_V10, renderPrintableTemplateA4 } from './ui-printable-templates.js';
+import { searchAppKnowledge, validateBloomRoute, parseAiDeepLinks, cleanAiDisplayText } from './ai-app-index.js';
 import { renderAchievementsPage } from './ui-achievements.js';
 import { renderTravelStudio, pickSpotlightTripCard } from './ui-space-travel.js';
 import { renderKitchenStudio, pickSpotlightRecipeCard } from './ui-space-kitchen.js';
@@ -38,7 +40,7 @@ import { buildLocalBm25Index, searchNotebookLocal } from './study-rag.js';
 import { bindNativeBackButton, onInstallAvailabilityChange, isNativeApp, isStandaloneApp, isIOS, canInstallPWA,
   promptInstallPWA, scheduleNativeReminders, urlBase64ToUint8Array, reconcileOnLifecycleEvent } from './native-bridge.js';
 import { defWellness, CYCLE_SYMPTOMS, CYCLE_FLOWS, getTodayCycleLog, logCycleSymptoms, getCycleStatus,
-  logPeriodStart, removePeriodStart, isPeriodDay, isPredictedPeriodDay, defReminders, checkDueReminders,
+  logPeriodStart, removePeriodStart, isPeriodDay, isPredictedPeriodDay, getMedicalCycleGuidance, defReminders, checkDueReminders,
   requestNotificationPermission, downloadICS, downloadAppointmentICS, calmBreathingHTML, mountCalmBreathing } from './wellness.js';
 import { defPrintable, syncPrintableFromState, applyPrintablePatch, renderPrintableA4HTML, triggerSinglePagePrint } from './printable.js';
 import { APP_VERSION, NATIVE_VERSION_CODE, savePreUpdateBackupVerified, notifyNativeAppReady, checkForAppUpdate, downloadAndStageNativeOta } from './ota-updater.js';
@@ -182,7 +184,7 @@ function defState() {
       theme: 'light', fontSize: 'md', reduceMotion: false, dataSaver: false,
       weekStart: 6, units: 'metric', ai: true, aiTone: 'gentle', aiLength: 'concise',
       voiceGender: 'female', voiceName: 'Kore', companionGender: 'female',
-      lockScreenPrivacy: true, faithEnabled: false, dailyPicks: true,
+      lockScreenPrivacy: true, faithEnabled: false, faithAiSupport: false, showReminderText: false, checkinNudges: false, dailyPicks: true,
       cardOrder: ['hero', 'ring', 'energy', 'pinned', 'sug', 'goals', 'msg', 'finish']
     },
     consent: defaultConsent(),
@@ -208,11 +210,8 @@ function defState() {
     voiceDialect: 'auto',
     pushSettings: { enabled: false, proactiveEnabled: false, quietStart: '23:00', quietEnd: '07:30', telegramChatId: '', endpoint: '' },
     pendingFeedback: [],
-    kitchenState: null,
-    ledgerState: null,
-    outfitState: null,
-    roadmapState: createRoadmapState(),
-    playState: null,
+    kitchenState: null, ledgerState: null, outfitState: null, roadmapState: createRoadmapState(), playState: null,
+    dietPlan: null, incomeEntries: [], savingsGoal: {}, mushafBookmark: null, faithFavorites: [], reframeFavorites: [],
     lastGreetKey: null
   };
 }
@@ -252,6 +251,15 @@ function migrate(o) {
   out.settings.companionGender = out.settings.companionGender === 'male' ? 'male' : 'female';
   out.settings.lockScreenPrivacy = o.settings?.lockScreenPrivacy !== false;
   out.settings.faithEnabled = o.settings?.faithEnabled === true;
+  out.settings.faithAiSupport = o.settings?.faithAiSupport === true;
+  out.settings.showReminderText = o.settings?.showReminderText === true;
+  out.settings.checkinNudges = o.settings?.checkinNudges === true;
+  out.dietPlan = o.dietPlan && typeof o.dietPlan === 'object' ? o.dietPlan : null;
+  out.incomeEntries = Array.isArray(o.incomeEntries) ? o.incomeEntries : [];
+  out.savingsGoal = o.savingsGoal && typeof o.savingsGoal === 'object' && !Array.isArray(o.savingsGoal) ? o.savingsGoal : {};
+  out.mushafBookmark = o.mushafBookmark && typeof o.mushafBookmark === 'object' ? o.mushafBookmark : null;
+  out.faithFavorites = Array.isArray(o.faithFavorites) ? o.faithFavorites : [];
+  out.reframeFavorites = Array.isArray(o.reframeFavorites) ? o.reframeFavorites : [];
   out.settings.voiceName = VOICE_PRESETS[out.settings.voiceGender].includes(out.settings.voiceName) ? out.settings.voiceName : VOICE_PRESETS[out.settings.voiceGender][0];
   out.settings.cardOrder = Array.isArray(out.settings.cardOrder) && out.settings.cardOrder.length ? out.settings.cardOrder : d.settings.cardOrder;
   out.consent = { ...defaultConsent(), ...(o.consent || {}) };
@@ -1968,7 +1976,7 @@ function openAiSheet(initialPrompt = '') {
         ${['aiQuick1', 'aiQuick2', 'aiQuick3', 'aiQuick4'].map(k => `<button type="button" class="ai-chip" data-ai-q="${esc(tr(k))}">${esc(tr(k))}</button>`).join('')} </div> <div class="ai-chat" id="aiChatBox">
         ${msgs.length ? msgs.map(m => { const isUser = m.role === 'user'; const isChecked = aiSelectedIds.has(m.id); const isRedacting = redactMsgId === m.id; const chunks = isRedacting ? splitRedactChunks(m.text) : []; const parsedDl = isUser ? { cleanText: m.text, links: [] } : parseAiDeepLinks(m.text); const dlMerged = [...parsedDl.links, ...((Array.isArray(m.deepLinks) ? m.deepLinks : []).filter(l => validateBloomRoute(l.route) && !parsedDl.links.some(x => x.route === l.route)))].slice(0, 5); return `
             <div class="ai-bubble-row ${isUser ? 'user' : 'assistant'}"> ${aiMultiMode ? `<input type="checkbox" class="ai-chk" data-ai-chk="${esc(m.id)}" ${isChecked ? 'checked' : ''} aria-label="${esc(tr('aiMultiSelect'))}">` : ''}
-              <div class="ai-bubble-wrap ${isUser ? 'user' : 'assistant'}"> <div class="ai-bubble ${isUser ? 'user' : 'assistant'} ${isChecked ? 'selected' : ''}"> ${esc(parsedDl.cleanText || m.text)} <div class="ai-bubble-tools">
+              <div class="ai-bubble-wrap ${isUser ? 'user' : 'assistant'}"> <div class="ai-bubble ${isUser ? 'user' : 'assistant'} ${isChecked ? 'selected' : ''}"> ${esc(cleanAiDisplayText(parsedDl.cleanText || m.text))} <div class="ai-bubble-tools">
                     <button type="button" class="ai-redact-btn" data-ai-redact="${esc(m.id)}" aria-label="${esc(tr('aiRedactBtn'))}" title="${esc(tr('aiRedactBtn'))}">${ico('s-scissors')}</button>
                     <button type="button" class="ai-del" data-ai-del="${esc(m.id)}" aria-label="${esc(tr('aiDelMsg'))}">×</button> </div>
                   ${!isUser ? `<button type="button" class="ai-speak" data-ai-speak-id="${esc(m.id)}" aria-label="${esc(tr('aiSpeak'))}">${ico('s-volume')}</button>` : ''} </div> ${isRedacting ? `
@@ -1980,6 +1988,7 @@ function openAiSheet(initialPrompt = '') {
                 ${!isUser && Array.isArray(m.appliedLabels) && m.appliedLabels.length ? ` <div class="ai-actions-bar"> <span>✓ ${esc(m.appliedLabels.join(' · '))}</span>
                     ${ui.undoSnapshots.has(m.id) ? `<button type="button" data-ai-undo="${esc(m.id)}">${esc(tr('aiActionUndo'))}</button>` : ''} </div>` : ''}
                 ${!isUser && dlMerged.length ? ` <div class="ai-deeplink-row">${dlMerged.map(l => `<button type="button" class="ai-deeplink-pill" data-bloom-route="${esc(l.route)}">${esc(l.label)}</button>`).join('')}</div>` : ''}
+                ${!isUser && m.comfortCard ? `<div class="module-card" style="margin-top:8px;padding:10px;display:grid;gap:6px;background:var(--cream);border-color:var(--primary)"><small class="tiny" style="font-weight:700;color:var(--primary-strong)">${esc(L() === 'ar' ? `📿 ${m.comfortCard.grade} · نص منقول حرفيًا (بدون تعديل AI)` : `📿 ${m.comfortCard.grade} · Verbatim source text (unmodified)`)}</small><p dir="rtl" style="font-family:'Amiri',serif;font-size:1.02rem;line-height:1.8;white-space:pre-line">${esc(m.comfortCard.hadithAr)}</p>${m.comfortCard.explanationAr ? `<p dir="rtl" class="tiny muted" style="white-space:pre-line">${esc(m.comfortCard.explanationAr)}</p>` : ''}<p dir="ltr" class="tiny" style="border-top:1px dashed var(--line);padding-top:6px;white-space:pre-line">${esc(m.comfortCard.hadithEn)}</p>${m.comfortCard.explanationEn ? `<p dir="ltr" class="tiny muted" style="white-space:pre-line">${esc(m.comfortCard.explanationEn)}</p>` : ''}</div>` : ''}
                 ${!isUser && Array.isArray(m.uiHints) && m.uiHints.includes('open_settings_cycle') ? ` <div class="ai-actions-bar">
                     <button type="button" class="tiny-link" data-act="wellnessOpen">${esc(L() === 'ar' ? 'فتح إعدادات متابعة الدورة ←' : 'Open Cycle Tracker Settings →')}</button> </div>` : ''} ${!isUser ? `
                   <div class="actionrow" style="margin-top:4px;justify-content:flex-end"> <button type="button" class="tiny-link" data-ai-report="${esc(m.id)}">${esc(L() === 'ar' ? 'الإبلاغ عن رد' : 'Report output')}</button>
@@ -2034,12 +2043,20 @@ function openAiSheet(initialPrompt = '') {
         if (exec.undoSnapshot) ui.undoSnapshots.set(msgId, exec.undoSnapshot);
         if (appliedLabels.length) toast(tr('aiActionApplied'),tr('undo'),() => undoAiAction(msgId));
       }
+      let comfortCard = null;
+      if (S.settings?.faithEnabled === true && S.settings?.faithAiSupport === true) {
+        const cm = /حزن|حزين|مضغوط|ضغط|قلق|تعبان|مخنوق|خايف|خوف|تفاؤل|أمل|امل|صبر|فرج|دعاء|توكل|sad|stress|anxious|worried|tired|hope|relief|patience|dua|prayer|comfort/.exec(prompt.toLowerCase());
+        if (cm) {
+          const data = await loadFaith100Hope();
+          const cat = /صبر|patience/.test(cm[0]) ? 'patience' : /دعاء|dua|prayer/.test(cm[0]) ? 'duas' : /توكل/.test(cm[0]) ? 'trust' : /أمل|امل|تفاؤل|hope/.test(cm[0]) ? 'hope' : 'relief';
+          const pool = (data?.items || []).filter(it => it.category === cat);
+          const pick = pool[Math.abs(prompt.length + (S.aiChat.length || 0)) % Math.max(1, pool.length)];
+          if (pick) comfortCard = { id: pick.id, grade: pick.grade, takhrij: pick.takhrij, hadithAr: pick.hadithAr, explanationAr: pick.explanationAr, hadithEn: pick.hadithEn, explanationEn: pick.explanationEn };
+        }
+      }
       S.aiChat.push({
-        id: msgId,
-        role: 'assistant',
-        text: res.text,
-        ts: Date.now(),
-        sessionId: activeSid,
+        id: msgId, role: 'assistant', text: res.text, ts: Date.now(), sessionId: activeSid,
+        ...(comfortCard ? { comfortCard } : {}),
         ...(appMatchesPayload.length ? { deepLinks: appMatchesPayload.map(m => ({ route: m.route, label: m.title })) } : {}),
         ...(appliedLabels.length ? { appliedLabels } : {}),
         ...(uiHints.length ? { uiHints } : {})
@@ -2780,7 +2797,7 @@ function openWellnessSheet() {
             : `<b style="font-size:1.15rem">${esc(tr('cycleDayBadge', { d: cy.day, p: cy.phaseLabel }))}</b>
                ${cy.nextPeriodKey && cy.daysUntilNext != null ? `<p class="tiny muted" style="margin-top:4px">${esc(tr('cycleNext', { date: fmtDateShort(cy.nextPeriodKey, L()), n: cy.daysUntilNext }))}</p>` : ''}
                <p style="margin-top:8px;font-size:.93rem">${esc(cy.tip)}</p>` ) : `<p class="muted">${esc(tr('cycleEmpty'))}</p>`} </div>
-      ${cy?.scheduleAdvice ? `<div class="period-schedule-box"><b>${esc(tr('periodScheduleLabel'))}:</b><br>${esc(cy.scheduleAdvice)}</div>` : ''} <h3 style="margin:12px 0 4px;font-size:.96rem">${esc(tr('periodFlowTitle'))}</h3>
+      ${cy?.scheduleAdvice ? `<div class="period-schedule-box"><b>${esc(tr('periodScheduleLabel'))}:</b><br>${esc(cy.scheduleAdvice)}</div>` : ''}${(() => { const pKey = /حيض|menstr/i.test(cy?.phaseLabel || '') ? 'menstrual' : /إباض|ovul/i.test(cy?.phaseLabel || '') ? 'ovulatory' : /أصفر|لوتي|lute/i.test(cy?.phaseLabel || '') ? 'luteal' : 'follicular'; const mg = getMedicalCycleGuidance(pKey, L()); return `<div class="module-card" id="medCycleGuide" style="margin:10px 0;display:grid;gap:6px"><b>${esc(mg.title)} (${esc(mg.days)})</b><p class="tiny"><b>${esc(L()==='ar'?'الهرمونات:':'Hormones:')}</b> ${esc(mg.hormones)}</p><p class="tiny muted">${esc(mg.body)}</p><ul style="margin:0;padding-inline-start:1.2rem;font-size:.82rem">${mg.tips.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><small class="tiny muted">${esc(mg.disclaimer)}</small></div>`; })()} <h3 style="margin:12px 0 4px;font-size:.96rem">${esc(tr('periodFlowTitle'))}</h3>
       <div class="flow-seg"> ${CYCLE_FLOWS.map(fl => `<button type="button" data-cy-flow="${esc(fl.id)}" aria-pressed="${todayLog.flow === fl.id}">${esc(fl[L()])}</button>`).join('')} </div>
       <h3 style="margin:10px 0 4px;font-size:.96rem">${esc(tr('periodSymptomsTitle'))}</h3> <div class="sym-grid">
         ${CYCLE_SYMPTOMS.map(sym => `<button type="button" class="sym-chip" data-cy-sym="${esc(sym.id)}" aria-pressed="${todayLog.symptoms.includes(sym.id)}"><span>${sym.icon}</span><span>${esc(sym[L()])}</span></button>`).join('')}
@@ -2853,7 +2870,7 @@ function openPrintableStudio() {
   const draw = () => {
     const p = S.printable;
     const ctx = buildPrintableContext();
-    const a4Html = renderPrintableA4HTML(p, ctx);
+    const v10TplId = ui.printTemplateV10 || ''; const activeGoals = [...(S.habitRules||[]).map(r=>r.title||r.t), ...((S.days[tKey()]?.goals)||[]).map(g=>g.t)].filter(Boolean); const a4Html = v10TplId ? renderPrintableTemplateA4({ templateId: v10TplId, lang: L(), title: p.title || '', goals: activeGoals, monthLabel: fmtDate(tKey(), L()), includeCycle: Boolean(p.includeCycle && S.wellness?.cycleEnabled) }) : renderPrintableA4HTML(p, ctx);
     const msgs = ui.printChat;
     const cycleOn = S.wellness?.cycleEnabled === true;
     setSheetBody(` <div class="ai-head-row"> ${ico('s-print')} <div style="min-width:0"><h2 style="margin:0">${esc(tr('printStudioTitle'))}</h2><p class="muted tiny">${esc(tr('printStudioSub'))}</p></div> </div>
@@ -2861,7 +2878,7 @@ function openPrintableStudio() {
       <div class="print-studio-grid"> <div class="a4-preview-frame" id="a4PreviewFrame">${a4Html}</div> <div class="print-controls"> <div>
             <div class="tiny muted" style="margin-bottom:4px;font-weight:700">${esc(L() === 'ar' ? 'الألوان' : 'Theme')}</div> <div class="print-pill-row">
               ${themes.map(([id, label]) => `<button type="button" class="tab" data-p-theme="${id}" aria-pressed="${p.theme === id}">${esc(label)}</button>`).join('')} </div> </div> <div>
-            <div class="tiny muted" style="margin-bottom:4px;font-weight:700">${esc(L() === 'ar' ? 'القالب' : 'Layout')}</div> <div class="print-pill-row">
+            <div class="tiny muted" style="margin-bottom:4px;font-weight:700">${esc(L() === 'ar' ? 'القالب' : 'Layout')}</div> <div class="print-pill-row" style="margin-bottom:6px"><button type="button" class="tab" data-pv10="" aria-pressed="${!ui.printTemplateV10}">${esc(L()==='ar'?'يومي كلاسيكي':'Classic Daily')}</button>${PRINT_TEMPLATES_V10.map(tp=>`<button type="button" class="tab" data-pv10="${tp.id}" aria-pressed="${ui.printTemplateV10===tp.id}">${tp.icon} ${esc(L()==='ar'?tp.ar:tp.en)}</button>`).join('')}</div><div class="print-pill-row">
               ${layouts.map(([id, label]) => `<button type="button" class="tab" data-p-layout="${id}" aria-pressed="${p.layout === id}">${esc(label)}</button>`).join('')} </div> </div> <div class="print-checks">
             <label><input type="checkbox" data-p-flag="includeWeather" ${p.includeWeather !== false ? 'checked' : ''}> ${esc(tr('printWeather'))}</label>
             <label><input type="checkbox" data-p-flag="includeWater" ${p.includeWater !== false ? 'checked' : ''}> ${esc(tr('printWater'))}</label>
@@ -2879,6 +2896,7 @@ function openPrintableStudio() {
               <button type="button" class="btn sm" id="printChatSend">${esc(tr('aiSend'))}</button> </div> </div> </div> </div> `);
     const pBox = $('#printChatBox');
     if (pBox) pBox.scrollTop = pBox.scrollHeight;
+    $$('[data-pv10]').forEach(b => { b.onclick = () => { ui.printTemplateV10 = b.dataset.pv10 || ''; draw(); }; });
     $$('[data-p-theme]').forEach(b => { b.onclick = () => { S.printable = applyPrintablePatch(S.printable, { theme: b.dataset.pTheme }); save(); draw(); }; });
     $$('[data-p-layout]').forEach(b => { b.onclick = () => { S.printable = applyPrintablePatch(S.printable, { layout: b.dataset.pLayout }); save(); draw(); }; });
     $$('[data-p-flag]').forEach(cb => {
@@ -2890,7 +2908,7 @@ function openPrintableStudio() {
       toast(L() === 'ar' ? 'تمت مزامنة أهداف ومواعيد اليوم ♡' : 'Synced today’s goals & appointments ♡');
     };
     $('#printExportBtn').onclick = () => {
-      const freshHtml = renderPrintableA4HTML(S.printable, buildPrintableContext());
+      const freshHtml = ui.printTemplateV10 ? renderPrintableTemplateA4({ templateId: ui.printTemplateV10, lang: L(), title: S.printable.title || '', goals: [...(S.habitRules||[]).map(r=>r.title||r.t), ...((S.days[tKey()]?.goals)||[]).map(g=>g.t)].filter(Boolean), monthLabel: fmtDate(tKey(), L()) }) : renderPrintableA4HTML(S.printable, buildPrintableContext());
       const ok = triggerSinglePagePrint(freshHtml, { lang: L(), dir: L() === 'ar' ? 'rtl' : 'ltr', title: S.printable.title || 'BloomDay Daily Planner' });
       if (!ok) toast(L() === 'ar' ? 'الطباعة غير مدعومة في هذا المتصفح' : 'Printing is unavailable in this browser');
     };
@@ -3625,17 +3643,7 @@ function renderHabits() {
           <button type="button" class="pill btn-pill" data-act="toggleLightDay" aria-pressed="${isLight}">${esc(isAr ? (isLight ? 'يوم خفيف ✓' : 'يوم خفيف') : (isLight ? 'Light Day ✓' : 'Light Day'))}</button>
           <button type="button" class="pill btn-pill" data-act="toggleRestDay" aria-pressed="${isRest}">${esc(isAr ? (isRest ? 'يوم راحة ✓' : 'يوم راحة') : (isRest ? 'Rest Day ✓' : 'Rest Day'))}</button> </div> </div>
       <p class="tiny muted">${esc(isRest ? (isAr ? 'اليوم محدّد كيوم راحة — مستثنى من حساب التقصير.' : 'Today is marked as a Rest Day — excluded from missed calculations.') : (isLight ? (isAr ? 'وضع اليوم الخفيف مفعّل: يتم عرض الأهداف المخففة بلطف.' : 'Light Day active: showing gentle alternative targets.') : (isAr ? 'تتبع عاداتكِ المتكررة بتعديلات مرنة بدون التأثير على الأيام السابقة.' : 'Track recurring habits with scoped edits that preserve past logs.')))}</p>
-    </section>  <section class="card"> <div class="card-h"><h3>${esc(isAr ? 'إضافة عادة متكررة' : 'Add Recurring Habit')}</h3></div> <div style="display:grid;gap:8px">
-        <input id="habAddTitle" class="inp" maxlength="80" placeholder="${esc(isAr ? 'مثال: قراءة 10 صفحات أو مشي 20 دقيقة' : 'e.g. Read 10 pages or walk 20 min')}">
-        <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"> <select id="habAddFreq" class="inp" aria-label="${esc(isAr ? 'التكرار' : 'Recurrence')}"> <option value="daily">${esc(tr('habitFreqDaily'))}</option>
-            <option value="every_n_days">${esc(tr('habitFreqEveryN', { n: 2 }))}</option> <option value="weekdays">${esc(tr('habitFreqWeekdays'))}</option>
-            <option value="weekly_quota">${esc(tr('habitFreqWeeklyQuota', { n: 3 }))}</option> <option value="monthly_quota">${esc(tr('habitFreqMonthlyQuota', { n: 8 }))}</option>
-            <option value="cycle_on_rest">${esc(isAr ? 'نشاط ثم راحة (2/1)' : 'Cycle on/rest (2/1)')}</option> </select>
-          <input id="habAddParam" class="inp num" type="number" min="1" max="30" value="3" aria-label="${esc(isAr ? 'قيمة التكرار' : 'Recurrence parameter')}"> </div>
-        <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <input id="habAddTarget" class="inp num" type="number" min="1" max="999" value="1" aria-label="${esc(tr('goalTarget'))}" placeholder="${esc(tr('goalTarget'))}">
-          <input id="habAddLightTarget" class="inp num" type="number" min="1" max="999" value="1" aria-label="${esc(tr('lightDayTargetLabel'))}" placeholder="${esc(tr('lightDayTargetLabel'))}"> </div>
-        <button type="button" class="btn sm" id="habAddBtn">${ico('s-plus')}<span>${esc(tr('add'))}</span></button> </div> </section>  <section class="card">
+    </section>  ${renderHabitComposerSection({ lang: L(), esc })} <section class="card">
       <div class="card-h"><h3>${esc(isAr ? 'عادات اليوم' : 'Today’s Habits')} (${occs.length})</h3></div> ${occs.length ? `<div class="goals">${occs.map(occ => { const lastEv = lastEventByOcc.get(occ.id);
         const lightInfo = getLightDayTarget({ target: occ.target, unit: occ.unit, kind: occ.kind, lightDayTarget: occ.lightTarget }); return `<article class="goal ${occ.done ? 'done' : ''}"> ${catIcon(occ.cat || 'general')}
           <div class="g-main" role="button" tabindex="0" data-hab-scope="${esc(occ.ruleId)}"> <div class="g-t">${esc(occ.title || occ.ruleId)}</div> <div class="g-sub">
@@ -3651,47 +3659,7 @@ function renderHabits() {
           <button type="button" class="btn soft sm" data-hab-scope="${esc(r.id)}">${esc(isAr ? 'نطاق التعديل' : 'Edit scope')}</button> </div> `).join('')}</div>` : `<p class="tiny muted">—</p>`} </section>  ${renderHabitsCatalogSection({ lang: L(), esc })} </div>`;
   void bindHabitsCatalog(page, { S, lang: L(), tk, ws, esc, uid, saveNow, toast, rerender: renderHabits, initialCategory: ui.habitCatalogCat });
   ui.habitCatalogCat = undefined;
-  const addBtn = $('#habAddBtn');
-  if (addBtn) {
-    addBtn.onclick = () => {
-      const rawTitle = ($('#habAddTitle')?.value || '').trim();
-      if (!rawTitle) return;
-      const freqType = $('#habAddFreq')?.value || 'daily';
-      const param = Math.max(1, parseInt($('#habAddParam')?.value || '2', 10) || 2);
-      const parsed = parseSmartTask(rawTitle, { lang: L() }) || parseGoal(rawTitle, L());
-      const target = Math.max(1, parseInt($('#habAddTarget')?.value || String(parsed?.target || 1), 10) || 1);
-      const lightVal = Math.max(1, parseInt($('#habAddLightTarget')?.value || '1', 10) || 1);
-      const recurrence = freqType === 'every_n_days'
-        ? { type: 'every_n_days', interval: param, anchorDate: tk }
-        : freqType === 'weekdays'
-          ? { type: 'weekdays', days: [1, 3, 5] }
-          : freqType === 'weekly_quota'
-            ? { type: 'weekly_quota', count: Math.min(7, param), flexible: true }
-            : freqType === 'monthly_quota'
-              ? { type: 'monthly_quota', count: Math.min(31, param), flexible: true }
-              : freqType === 'cycle_on_rest'
-                ? { type: 'cycle_on_rest', onDays: 2, restDays: 1, anchorDate: tk }
-                : { type: 'daily' };
-      const rule = {
-        id: `hr_${uid()}`,
-        title: parsed?.t || rawTitle,
-        t: parsed?.t || rawTitle,
-        cat: parsed?.cat || 'general',
-        kind: target > 1 ? (parsed?.kind === 'time' ? 'time' : 'count') : 'check',
-        target,
-        unit: parsed?.unit || '',
-        startDate: tk,
-        weekStart: ws,
-        rev: 1,
-        recurrence,
-        lightDayTarget: { target: lightVal, unit: parsed?.unit || '' }
-      };
-      S.habitRules = [...(S.habitRules || []), rule];
-      saveNow();
-      renderHabits();
-      toast(isAr ? 'تمت إضافة العادة ✓' : 'Habit series added ✓');
-    };
-  }
+  bindHabitComposer(page, { S, lang: L(), tk, ws, esc, uid, saveNow, toast, rerender: renderHabits, parseSmart: txt => parseSmartTask(txt, { lang: L() }) || parseGoal(txt, L()) });
   const applyOccAction = (occId, type, delta = 1) => {
     const occ = occs.find(o => o.id === occId);
     if (!occ) return;
@@ -4182,7 +4150,7 @@ function renderSpace() {
       <div class="toggle"><span id="optionalLabel">${tr(personal?'hubCycle':'hubFaith')}</span><button type="button" class="sw" id="optionalSwitch" role="switch" aria-labelledby="optionalLabel" aria-checked="${enabled}"></button></div>
       ${personal && enabled ? spaceButton(tr('wellnessMenu'),'data-act="wellnessOpen"') : ''}</section><div id="readerHost"></div>`;
     $('#optionalSwitch').onclick = () => { changeModule(setting,!enabled); saveNow(); renderSpace(); renderHero(); };
-    if (!personal && enabled) faithMounted = mountFaithReader($('#readerHost'),{apiBase:'/api/faith',initialLang:L()});
+    if (!personal && enabled) faithMounted = mountFaithV10($('#readerHost'),{lang:L(),state:S,saveNow,toast});
   } else if (sec === 'roadmap') {
     root.innerHTML = researchPanel() + roadmapPanel(isAr);
     $('#spResearch')?.addEventListener('submit',submitResearch);
