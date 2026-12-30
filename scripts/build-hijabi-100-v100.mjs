@@ -1,5 +1,6 @@
 // BloomDay v10.0 — 100 Modest Hijabi Full-Length Studio Outfits (H001..H100.webp, 600x840)
-// Generated via Cloudflare Workers AI (@cf/black-forest-labs/flux-1-schnell) with HF FLUX fallback.
+// Generated via FREE HuggingFace Space FLUX.1-schnell (0 Cloudflare Workers AI neurons!).
+// Cost guard: Cloudflare Workers AI bulk runs are intentionally disabled unless explicitly opted in.
 // Extracts 4 garment-band HEX swatches per look via sharp and writes public/data/outfits-v100.json
 // plus 4 labeled 5x5 contact sheets in tmp/v100/hijab-*.png for mandatory visual inspection.
 import crypto from 'node:crypto';
@@ -17,8 +18,8 @@ const OUT_IMG_DIR = path.join(ROOT, 'public/images/outfits');
 const OUT_JSON = path.join(ROOT, 'public/data/outfits-v100.json');
 const TMP = 'E:/AI-Workspace/BloomDay-Lab/run-20261227/tmp/v100';
 
-const CF_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || '';
-const CF_AI_TOKEN = process.env.CLOUDFLARE_AI_API_TOKEN || process.env.CLOUDFLARE_API_TOKEN || '';
+// Cloudflare Workers AI intentionally disabled here to protect the shared 10,000 neurons/day free tier.
+// Requires explicit BLOOM_ALLOW_CF_AI_BULK=1 if anyone ever re-enables a CF backend.
 const HF_TOKEN = process.env.HF_TOKEN || '';
 
 const SMOKE_ONLY = process.argv.includes('--smoke');

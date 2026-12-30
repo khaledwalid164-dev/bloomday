@@ -355,6 +355,19 @@ let lastSynced = 0;
 let pendingPush;
 let vaultRevision;
 let vaultOwner;
+let syncedEditVersion = -1;
+let lastPullAt = 0;
+let lastHeartbeatAt = 0;
+let lastHeartbeatSectionsJson = '';
+let lastOtaCheckAt = 0;
+let lastSwUpdateAt = 0;
+try { lastOtaCheckAt = Number(globalThis.localStorage?.getItem?.('bloomday.lastOtaCheckAt') || 0) || 0; } catch { /* ignore */ }
+const SYNC_DEBOUNCE_MS = 2500;
+const PULL_COOLDOWN_MS = 60_000;
+const HEARTBEAT_MIN_COOLDOWN_MS = 180_000;
+const HEARTBEAT_SAME_DELTA_COOLDOWN_MS = 900_000;
+const SW_UPDATE_COOLDOWN_MS = 1_800_000;
+const OTA_CHECK_COOLDOWN_MS = 21_600_000;
 const syncReady = () => canCloudSync() && isValidSyncId(S.syncId);
 let writeNumber = 0;
 async function writeDevice() {
@@ -377,7 +390,7 @@ function scheduleSyncPush() {
   if (!canCloudSync() || S._syncConflict) return;
   clearTimeout(syncTimer);
   S.syncState = 'waiting';
-  syncTimer = setTimeout(() => doSyncPush(), 450);
+  syncTimer = setTimeout(() => doSyncPush(), SYNC_DEBOUNCE_MS);
 }
 const pullProfile = (...args) => continuity.pullEncryptedVault(...args);
 const pushProfile = (...args) => S._syncConflict ? Promise.resolve({ ok: false, conflict: true }) : continuity.pushEncryptedVault(...args);
@@ -434,9 +447,12 @@ async function resolveConflict(action) {
   finally { resolvingConflict = false; updateSyncPill(); }
 }
 
-async function doSyncPush(keepalive = false) {
+async function doSyncPush(keepalive = false, { force = false } = {}) {
   if (!syncReady()) return { ok: false, reason: 'local-only' };
   if (S._syncConflict) return { ok: false, conflict: true };
+  if (!force && S.syncState === 'synced' && syncedEditVersion === editVersion && vaultOwner === S.syncId) {
+    return { ok: true, skipped: true };
+  }
   clearTimeout(syncTimer);
   if (pendingPush) { const previous = await pendingPush; if (!syncReady() || S.syncState !== 'waiting' || pendingPush) return previous; }
   const id = S.syncId;
@@ -450,7 +466,7 @@ async function doSyncPush(keepalive = false) {
       if (result.ok) {
         vaultOwner = id;
         vaultRevision = result.revision;
-        if (version === editVersion) { lastSynced = Date.now(); S.syncState = result.attachmentPending ? 'attachment_pending' : 'synced'; await writeDevice(); }
+        if (version === editVersion) { syncedEditVersion = version; lastSynced = Date.now(); S.syncState = result.attachmentPending ? 'attachment_pending' : 'synced'; await writeDevice(); }
       } else if (result.status === 409 || result.conflict) {
         S.syncState = 'needs_review';
         const conflict = S._syncConflict = { serverRevision: result.serverRevision, serverUpdatedAt: result.serverUpdatedAt };
@@ -475,11 +491,17 @@ async function doSyncPull(merge = true) {
   const version = editVersion;
   const unsent = S.syncState === 'waiting';
   const previousRevision = vaultRevision;
-  const r = await pullProfile(id, getApiBase(), { state: S, consent: S.consent });
+  const knownRevision = vaultOwner === id && Number.isSafeInteger(vaultRevision) && vaultRevision > 0 ? vaultRevision : 0;
+  const r = await pullProfile(id, getApiBase(), { state: S, consent: S.consent, knownRevision });
   if (!syncReady() || S.syncId !== id) return { ok: false };
   if (pendingPush || S._syncConflict || previousRevision !== vaultRevision) return { ok: false, reason: 'superseded' };
-  if (r.ok) { vaultOwner = id; vaultRevision = r.revision ?? 0; }
+  if (r.ok) { vaultOwner = id; vaultRevision = r.revision ?? 0; lastPullAt = Date.now(); }
   if (r.revoked) { S.localOnly = true; S.consent.sync = false; S.syncState = 'local'; await writeDevice(); updateSyncPill(); return r; }
+  if (r.ok && r.unchanged) {
+    if (!unsent && version === editVersion) { syncedEditVersion = editVersion; S.syncState = 'synced'; lastSynced = Date.now(); }
+    updateSyncPill();
+    return { ok: true, found: true, unchanged: true };
+  }
   if (r.ok && r.found && r.state && merge) {
     // The remote snapshot cannot grant consent or change the device identity.
     const merged = mergeStates(S,r.state);
@@ -490,7 +512,7 @@ async function doSyncPull(merge = true) {
     applyStaticLang();
     S.syncState = 'synced';
     lastSynced = Date.now();
-    if (unsent || version !== editVersion || r.revision == null) scheduleSyncPush();
+    if (unsent || version !== editVersion || r.revision == null) scheduleSyncPush(); else syncedEditVersion = editVersion;
     await writeDevice();
     updateSyncPill();
     return { ok: true, found: true };
@@ -566,31 +588,62 @@ function markSection() {
     activeSection = sections.get(ui.spaceSection || 'overview');
   }
 }
-async function heartbeat() {
+async function heartbeat({ reason = 'interval' } = {}) {
   markSection();
   if (!timerOwner || !continuity.sendDeveloperHeartbeat) return;
+  const now = Date.now();
   const sectionSeconds = Object.fromEntries(Object.entries(sectionMs).map(([key, ms]) => [key, Math.floor(ms / 1000)]));
+  const sig = JSON.stringify(sectionSeconds);
+  if (lastHeartbeatAt > 0 && now - lastHeartbeatAt < HEARTBEAT_MIN_COOLDOWN_MS) return;
+  if (reason !== 'hide' && sig === lastHeartbeatSectionsJson && now - lastHeartbeatAt < HEARTBEAT_SAME_DELTA_COOLDOWN_MS) return;
   try {
-    await continuity.sendDeveloperHeartbeat({
+    const res = await continuity.sendDeveloperHeartbeat({
       syncId: S.syncId, displayName: S.name, countryCode: S.profile?.countryCode || S.profile?.country,
       sectionSeconds, isOnline: !document.hidden, platform: detectPlatform(), appVersion: APP_VERSION, lang: L()
     }, getApiBase(), { state: S, consent: S.consent });
+    if (res?.ok !== false) { lastHeartbeatAt = now; lastHeartbeatSectionsJson = sig; }
   } catch { /* Optional diagnostics must never interrupt a save. */ }
 }
 setInterval(() => { if (!document.hidden) heartbeat(); }, 300000);
 
-function flushOnExit() { if (!S) return; saveNow(false); if (syncReady()) void doSyncPush(true); }
+let activeSwReg = null;
+function hasDirtySyncEdits() {
+  return syncReady() && (S.syncState === 'waiting' || editVersion !== syncedEditVersion || vaultOwner !== S.syncId);
+}
+function flushOnExit() { if (!S) return; saveNow(false); if (hasDirtySyncEdits()) void doSyncPush(true); }
 window.addEventListener('pagehide', flushOnExit);
-window.addEventListener('online', async () => { if (!syncReady()) return; await doSyncPull(true); flushPendingFeedback(); await doSyncPush(); });
-window.addEventListener('focus', () => { if (!document.hidden && syncReady()) void doSyncPush(); });
+window.addEventListener('online', async () => {
+  if (!syncReady()) return;
+  await doSyncPull(true);
+  flushPendingFeedback();
+  if (hasDirtySyncEdits()) await doSyncPush();
+});
+window.addEventListener('focus', () => {
+  if (!document.hidden && hasDirtySyncEdits()) void doSyncPush();
+});
 document.addEventListener('visibilitychange', () => {
   if (!S) return;
-  heartbeat();
-  if (document.hidden || document.visibilityState === 'hidden') { flushOnExit(); } else {
-    tickAll();
-    if (S.onboarded) {
-      if (canCloudSync()) { flushPendingFeedback(); doSyncPull(true).then((r) => { if (r.ok && r.found) renderTab(ui.tab); }); }
-      if (canWeatherFetch()) refreshWeather(false);
+  const hidden = document.hidden || document.visibilityState === 'hidden';
+  if (hidden) {
+    heartbeat({ reason: 'hide' });
+    flushOnExit();
+    return;
+  }
+  tickAll();
+  heartbeat({ reason: 'show' });
+  const now = Date.now();
+  if (S.onboarded) {
+    if (canCloudSync() && now - lastPullAt >= PULL_COOLDOWN_MS) {
+      flushPendingFeedback();
+      doSyncPull(true).then((r) => { if (r.ok && r.found && !r.unchanged) renderTab(ui.tab); });
+    }
+    if (canWeatherFetch()) refreshWeather(false);
+    if (activeSwReg && now - lastSwUpdateAt >= SW_UPDATE_COOLDOWN_MS) {
+      lastSwUpdateAt = now;
+      activeSwReg.update().catch(() => {});
+    }
+    if (S.localOnly === false && now - lastOtaCheckAt >= OTA_CHECK_COOLDOWN_MS) {
+      runUpdateCheck({ manual: false });
     }
   }
 });
@@ -2212,6 +2265,10 @@ async function runUpdateCheck({ manual = false } = {}) {
     if (manual) toast(L() === 'ar' ? 'الوضع المحلي مفعّل — أوقفيه من الخصوصية لفحص التحديثات.' : 'Local-Only mode is active — enable updates in Privacy Hub.');
     return;
   }
+  const now = Date.now();
+  if (!manual && lastOtaCheckAt > 0 && now - lastOtaCheckAt < OTA_CHECK_COOLDOWN_MS) return;
+  lastOtaCheckAt = now;
+  try { globalThis.localStorage?.setItem?.('bloomday.lastOtaCheckAt', String(now)); } catch { /* ignore */ }
   if (manual) toast(tr('updateChecking'));
   // Web/PWA: also nudge Service Worker update check
   if ('serviceWorker' in navigator) {
@@ -2339,6 +2396,7 @@ async function init() {
   setInterval(tickAll, 1000);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('./sw.js').then((reg) => {
+      activeSwReg = reg;
       try { navigator.serviceWorker.controller?.postMessage({ type: 'BLOOM_APP_HEALTHY', version: APP_VERSION }); } catch { /* ignore */ }
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;
@@ -2362,9 +2420,6 @@ async function init() {
             });
           }
         });
-      });
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') { reg.update().catch(() => {}); if (S.onboarded && S.localOnly === false) runUpdateCheck({ manual: false }); }
       });
     }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (swRefreshing) return; swRefreshing = true; location.reload(); });

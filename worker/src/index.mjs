@@ -48,6 +48,23 @@ import {
 } from './provider-registry.mjs';
 import { researchPublicPlanAZ } from './deep-research.mjs';
 import { createBridgeClient } from './bridge-contract.mjs';
+import {
+  ensureExtendedSchema,
+  checkIsolateRateLimit,
+  rateLimitExceededResponse,
+  withEdgeCache,
+  hashCacheKey,
+  getMemoizedOtaManifest,
+  consumeDailyAiQuota as consumeDailyAiQuotaCore,
+  isObviousBotProbe,
+} from './cf-quota-shield.mjs';
+import {
+  localTimeParts,
+  syncRemindersQueueForUser,
+  runDueNudges,
+} from './push-scheduler.mjs';
+import { canonicalizeValue, sha256Hex, mergeArrayById, mergeStatesNonDestructive, stripUnsafeKeys } from './sync-merge-core.mjs';
+export { ensureExtendedSchema, runDueNudges, mergeArrayById, mergeStatesNonDestructive, stripUnsafeKeys };
 
 const MAX_SYNC_BYTES = 512 * 1024;
 const MAX_VAULT_BYTES = 1_572_864;
@@ -65,283 +82,13 @@ const DEFAULT_PUSH_GRACE_WINDOW_MIN = 20;
 const DEFAULT_PUSH_PAGE_SIZE = 200;
 const DEFAULT_PUSH_MAX_SUBS_PER_TICK = 5000;
 const ALLOWED_FEEDBACK_SURFACES = new Set(['general', 'chat', 'study', 'print', 'weather', 'cycle', 'voice', 'timeline']);
-const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-const EXTENDED_SCHEMA_DBS = new WeakSet();
 const SHARED_AI_CIRCUIT_BREAKER = createCircuitBreaker();
-// Keep each runtime schema aligned with its own reversible migration.
-const V7_SCHEMA_DDL = [
-  `CREATE TABLE IF NOT EXISTS sync_vaults (
-  sync_id_hash TEXT PRIMARY KEY,
-  revision INTEGER NOT NULL DEFAULT 1,
-  schema_version INTEGER NOT NULL DEFAULT 7,
-  envelope_json TEXT NOT NULL,
-  payload_sha256 TEXT NOT NULL,
-  updated_at INTEGER NOT NULL
-)`,
-  `CREATE TABLE IF NOT EXISTS developer_telemetry (
-  sync_id_hash TEXT PRIMARY KEY,
-  short_id TEXT NOT NULL,
-  display_name TEXT NOT NULL DEFAULT '',
-  country_code TEXT NOT NULL DEFAULT '',
-  section_seconds_json TEXT NOT NULL DEFAULT '{}',
-  last_active_at INTEGER NOT NULL,
-  is_online INTEGER NOT NULL DEFAULT 0,
-  platform TEXT NOT NULL DEFAULT 'web',
-  app_version TEXT NOT NULL DEFAULT '10.0.1',
-  lang TEXT NOT NULL DEFAULT 'ar',
-  updated_at INTEGER NOT NULL
-)`,
-  `CREATE INDEX IF NOT EXISTS idx_dev_telemetry_active ON developer_telemetry(last_active_at DESC)`,
-];
-const EXTENDED_SCHEMA_DDL = [
-  `CREATE TABLE IF NOT EXISTS applied_ops (sync_id_hash TEXT NOT NULL, op_id TEXT NOT NULL, batch_id TEXT NOT NULL DEFAULT '', revision INTEGER NOT NULL, receipt_json TEXT NOT NULL, applied_at INTEGER NOT NULL, PRIMARY KEY (sync_id_hash, op_id))`,
-  `CREATE TABLE IF NOT EXISTS sync_changes (sync_id_hash TEXT NOT NULL, revision INTEGER NOT NULL, op_id TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'state', body_json TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (sync_id_hash, revision, op_id))`,
-  `CREATE INDEX IF NOT EXISTS idx_sync_changes_rev ON sync_changes(sync_id_hash, revision)`,
-  `CREATE TABLE IF NOT EXISTS sync_payload_hashes (sync_id_hash TEXT NOT NULL, payload_sha256 TEXT NOT NULL, revision INTEGER NOT NULL, updated_at INTEGER NOT NULL, response_json TEXT NOT NULL, PRIMARY KEY (sync_id_hash, payload_sha256))`,
-  `CREATE TABLE IF NOT EXISTS sync_revocations (sync_id_hash TEXT PRIMARY KEY, revocation_epoch INTEGER NOT NULL DEFAULT 1, proof_hash TEXT NOT NULL DEFAULT '', deleted_at INTEGER NOT NULL, receipt_id TEXT NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS delete_receipts (receipt_id TEXT PRIMARY KEY, sync_id_hash TEXT NOT NULL, revocation_epoch INTEGER NOT NULL, status TEXT NOT NULL, tables_purged_json TEXT NOT NULL, deleted_at INTEGER NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS sync_ownership (sync_id_hash TEXT PRIMARY KEY, ownership_proof_hash TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS ai_global_usage_daily (day_key TEXT PRIMARY KEY, req_count INTEGER NOT NULL DEFAULT 0, max_cost_usd REAL NOT NULL DEFAULT 0)`,
-  `CREATE TABLE IF NOT EXISTS push_dispatch_slots (due_slot_key TEXT PRIMARY KEY, subscription_id TEXT NOT NULL, sync_id_hash TEXT NOT NULL, nudge_key TEXT NOT NULL, scheduled_day TEXT NOT NULL, scheduled_min INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'reserved', reserved_at INTEGER NOT NULL, completed_at INTEGER)`,
-  `CREATE TABLE IF NOT EXISTS push_scheduler_cursor (cursor_id TEXT PRIMARY KEY, last_updated_at INTEGER NOT NULL DEFAULT 0, last_sub_id TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS push_reminders_queue (sub_id TEXT NOT NULL, sync_id_hash TEXT NOT NULL, reminder_id TEXT NOT NULL, reminder_json TEXT NOT NULL, time_hhmm TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL, PRIMARY KEY (sub_id, reminder_id))`,
-  `CREATE INDEX IF NOT EXISTS idx_push_updated_id ON push_subscriptions(updated_at, id)`
-];
-
-/**
- * Lazily ensure extended lab/worker tables exist without mutating legacy base migrations.
- * Uses prepare(...).bind().run() so it works identically on D1, dev-server, services.mjs, and scheduler.mjs.
- */
-export async function ensureExtendedSchema(db) {
-  if (!db || typeof db.prepare !== 'function' || EXTENDED_SCHEMA_DBS.has(db)) return;
-  for (const sql of [...EXTENDED_SCHEMA_DDL, ...V7_SCHEMA_DDL]) {
-    try {
-      await db.prepare(sql).bind().run();
-    } catch {
-      // Ignore if a mocked single-table DB intentionally omits push_subscriptions (e.g. partial index)
-    }
-  }
-  EXTENDED_SCHEMA_DBS.add(db);
-}
 
 function getAffectedRows(runResult) {
   if (!runResult || typeof runResult !== 'object') return 0;
   if (typeof runResult?.meta?.changes === 'number') return runResult.meta.changes;
   if (typeof runResult?.changes === 'number') return runResult.changes;
   return 0;
-}
-
-function canonicalizeValue(val, depth = 0) {
-  if (val === null || typeof val !== 'object') return val;
-  if (depth >= 12) return Array.isArray(val) ? [] : {};
-  if (Array.isArray(val)) return val.map(v => canonicalizeValue(v, depth + 1));
-  const out = {};
-  for (const k of Object.keys(val).sort()) {
-    if (UNSAFE_KEYS.has(k)) continue;
-    out[k] = canonicalizeValue(val[k], depth + 1);
-  }
-  return out;
-}
-
-async function sha256Hex(input) {
-  const bytes = new TextEncoder().encode(String(input || ''));
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-function isPlainObject(val) {
-  return Boolean(val) && typeof val === 'object' && !Array.isArray(val) && !(val instanceof Date);
-}
-
-function canonicalKey(val) {
-  return JSON.stringify(canonicalizeValue(val));
-}
-
-function mergePlainSymmetric(objA, objB, depth = 0) {
-  if (!isPlainObject(objA) || !isPlainObject(objB) || depth >= 12) {
-    return canonicalKey(objA) >= canonicalKey(objB) ? objA : objB;
-  }
-  const keys = [...new Set([...Object.keys(objA), ...Object.keys(objB)])].sort();
-  const out = {};
-  for (const k of keys) {
-    if (UNSAFE_KEYS.has(k)) continue;
-    const hasA = Object.prototype.hasOwnProperty.call(objA, k);
-    const hasB = Object.prototype.hasOwnProperty.call(objB, k);
-    if (!hasA) { out[k] = objB[k]; continue; }
-    if (!hasB) { out[k] = objA[k]; continue; }
-    const va = objA[k];
-    const vb = objB[k];
-    if (k === 'updatedAt' || k === 'editedAt' || k === 'ts') {
-      const na = Number(va);
-      const nb = Number(vb);
-      if (Number.isFinite(na) && Number.isFinite(nb)) {
-        out[k] = Math.max(na, nb);
-        continue;
-      }
-    }
-    if (k === 'created') {
-      const candidates = [va, vb].filter(Boolean).map(String).sort();
-      if (candidates.length) {
-        out[k] = candidates[0];
-        continue;
-      }
-    }
-    if (k === 'done' || k === 'completed' || k === 'redacted') {
-      out[k] = Boolean(va) || Boolean(vb);
-      continue;
-    }
-    if (k === 'conflictVariants') {
-      const mergedVariants = [
-        ...(Array.isArray(va) ? va : []),
-        ...(Array.isArray(vb) ? vb : [])
-      ].map(String);
-      out[k] = [...new Set(mergedVariants)].sort();
-      continue;
-    }
-    if (isPlainObject(va) && isPlainObject(vb)) {
-      if (typeof va.updatedAt === 'number' || typeof vb.updatedAt === 'number') {
-        const ta = Number(va.updatedAt || 0);
-        const tb = Number(vb.updatedAt || 0);
-        if (ta !== tb) {
-          out[k] = ta > tb ? va : vb;
-          continue;
-        }
-      }
-      out[k] = mergePlainSymmetric(va, vb, depth + 1);
-      continue;
-    }
-    out[k] = canonicalKey(va) >= canonicalKey(vb) ? va : vb;
-  }
-  return out;
-}
-
-function mergeItemsSymmetric(itemA, itemB, conflicts = [], pathLabel = '', id = '') {
-  const ca = canonicalKey(itemA);
-  const cb = canonicalKey(itemB);
-  const [first, second] = ca <= cb ? [itemA, itemB] : [itemB, itemA];
-  const tsA = Math.max(Number(first?.editedAt || 0), Number(first?.updatedAt || 0), Number(first?.at || 0), Number(first?.ts || 0));
-  const tsB = Math.max(Number(second?.editedAt || 0), Number(second?.updatedAt || 0), Number(second?.at || 0), Number(second?.ts || 0));
-
-  let merged;
-  if (tsA !== tsB) {
-    const winner = tsA > tsB ? first : second;
-    const loser = tsA > tsB ? second : first;
-    merged = { ...loser, ...winner };
-    if ('done' in first || 'done' in second) merged.done = Boolean(first?.done) || Boolean(second?.done);
-    if ('completed' in first || 'completed' in second) merged.completed = Boolean(first?.completed) || Boolean(second?.completed);
-    if ('redacted' in first || 'redacted' in second) merged.redacted = Boolean(first?.redacted) || Boolean(second?.redacted);
-  } else {
-    merged = mergePlainSymmetric(first, second);
-  }
-
-  const firstText = String(first?.t ?? first?.title ?? first?.text ?? '');
-  const secondText = String(second?.t ?? second?.title ?? second?.text ?? '');
-  if (firstText && secondText && firstText !== secondText) {
-    conflicts.push({ entity: pathLabel, id, existing: first, incoming: second });
-    const variants = [
-      ...(Array.isArray(first?.conflictVariants) ? first.conflictVariants : [firstText]),
-      ...(Array.isArray(second?.conflictVariants) ? second.conflictVariants : [secondText])
-    ].map(String);
-    merged.conflictVariants = [...new Set(variants)].sort();
-  }
-  return merged;
-}
-
-export function mergeArrayById(existingArr = [], incomingArr = [], conflicts = [], pathLabel = '', deletedIds = null) {
-  const deletedSet = deletedIds instanceof Set
-    ? deletedIds
-    : (Array.isArray(deletedIds) ? new Set(deletedIds.map(String)) : null);
-  const map = new Map();
-  const push = (item) => {
-    if (item == null) return;
-    if (typeof item !== 'object') {
-      const k = `prim:${String(item)}`;
-      if (!map.has(k)) map.set(k, item);
-      return;
-    }
-    const id = item.id != null ? String(item.id) : null;
-    if (!id) {
-      const k = `obj:${canonicalKey(item)}`;
-      if (!map.has(k)) map.set(k, item);
-      return;
-    }
-    if (deletedSet && deletedSet.has(id)) return;
-    const key = `id:${id}`;
-    if (!map.has(key)) {
-      map.set(key, item);
-    } else {
-      map.set(key, mergeItemsSymmetric(map.get(key), item, conflicts, pathLabel, id));
-    }
-  };
-  for (const x of (Array.isArray(existingArr) ? existingArr : [])) push(x);
-  for (const x of (Array.isArray(incomingArr) ? incomingArr : [])) push(x);
-  return [...map.keys()].sort().map(k => map.get(k));
-}
-
-const SYNC_TOMBSTONE_FIELDS = [
-  'deletedGoalIds',
-  'deletedChatIds',
-  'deletedMemoryIds',
-  'deletedApptIds',
-  'deletedNotebookIds',
-  'deletedReminderIds',
-  'forgottenTopics'
-];
-
-export function mergeStatesNonDestructive(existingState, incomingState) {
-  const base = existingState && typeof existingState === 'object' ? stripUnsafeKeys(existingState) : {};
-  const inc = incomingState && typeof incomingState === 'object' ? stripUnsafeKeys(incomingState) : {};
-  const conflicts = [];
-  const merged = mergePlainSymmetric(base, inc);
-
-  for (const setField of SYNC_TOMBSTONE_FIELDS) {
-    if (Array.isArray(base[setField]) || Array.isArray(inc[setField])) {
-      merged[setField] = [...new Set([
-        ...(Array.isArray(base[setField]) ? base[setField] : []),
-        ...(Array.isArray(inc[setField]) ? inc[setField] : [])
-      ].map(String))].sort();
-    }
-  }
-
-  const deletedGoalSet = new Set(Array.isArray(merged.deletedGoalIds) ? merged.deletedGoalIds : []);
-  const deletedApptSet = new Set(Array.isArray(merged.deletedApptIds) ? merged.deletedApptIds : []);
-  const deletedChatSet = new Set(Array.isArray(merged.deletedChatIds) ? merged.deletedChatIds : []);
-  const deletedMemorySet = new Set(Array.isArray(merged.deletedMemoryIds) ? merged.deletedMemoryIds : []);
-  const deletedNotebookSet = new Set(Array.isArray(merged.deletedNotebookIds) ? merged.deletedNotebookIds : []);
-  const deletedReminderSet = new Set(Array.isArray(merged.deletedReminderIds) ? merged.deletedReminderIds : []);
-
-  const baseDays = base.days && typeof base.days === 'object' ? base.days : {};
-  const incDays = inc.days && typeof inc.days === 'object' ? inc.days : {};
-  const allDayKeys = [...new Set([...Object.keys(baseDays), ...Object.keys(incDays)])].sort();
-  if (allDayKeys.length > 0) {
-    const daysOut = {};
-    for (const dk of allDayKeys) {
-      const bd = isPlainObject(baseDays[dk]) ? baseDays[dk] : null;
-      const id = isPlainObject(incDays[dk]) ? incDays[dk] : null;
-      if (!bd && !id) continue;
-      const dayMerged = bd && id ? mergePlainSymmetric(bd, id) : { ...(bd || id) };
-      dayMerged.goals = mergeArrayById(bd?.goals, id?.goals, conflicts, `days.${dk}.goals`, deletedGoalSet);
-      if (Array.isArray(bd?.appointments) || Array.isArray(id?.appointments)) {
-        dayMerged.appointments = mergeArrayById(bd?.appointments, id?.appointments, conflicts, `days.${dk}.appointments`, deletedApptSet);
-      }
-      daysOut[dk] = dayMerged;
-    }
-    merged.days = daysOut;
-  }
-
-  const arrayFieldTombstones = {
-    aiMemories: deletedMemorySet,
-    aiChat: deletedChatSet,
-    reminders: deletedReminderSet,
-    studyNotebooks: deletedNotebookSet,
-    notebooks: deletedNotebookSet
-  };
-  for (const [arrField, tombSet] of Object.entries(arrayFieldTombstones)) {
-    if (Array.isArray(base[arrField]) || Array.isArray(inc[arrField])) {
-      merged[arrField] = mergeArrayById(base[arrField], inc[arrField], conflicts, arrField, tombSet);
-    }
-  }
-  return { merged, conflicts };
 }
 
 async function getRevocationRecord(db, hash) {
@@ -367,42 +114,6 @@ async function getChangesSince(db, hash, sinceRev) {
   } catch {
     return [];
   }
-}
-
-async function syncRemindersQueueForUser(db, hash, reminders, nowMs) {
-  if (!Array.isArray(reminders)) return;
-  const subsRes = await db.prepare('SELECT id FROM push_subscriptions WHERE sync_id_hash = ?').bind(hash).all();
-  const subs = subsRes?.results || [];
-  for (const s of subs) {
-    await db.prepare('DELETE FROM push_reminders_queue WHERE sub_id = ?').bind(s.id).run();
-    for (let i = 0; i < reminders.length; i++) {
-      const rem = reminders[i];
-      if (!rem || typeof rem !== 'object') continue;
-      const rid = String(rem.id || `rem_${i}`).slice(0, 80);
-      await db.prepare(
-        `INSERT INTO push_reminders_queue (sub_id, sync_id_hash, reminder_id, reminder_json, time_hhmm, enabled, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(sub_id, reminder_id) DO UPDATE SET
-           reminder_json = excluded.reminder_json,
-           time_hhmm = excluded.time_hhmm,
-           enabled = excluded.enabled,
-           updated_at = excluded.updated_at`
-      ).bind(s.id, hash, rid, JSON.stringify(rem), String(rem.time || '').slice(0, 5), rem.enabled ? 1 : 0, nowMs).run();
-    }
-  }
-}
-
-export function stripUnsafeKeys(val, depth = 0) {
-  if (val === null || typeof val !== 'object') return val;
-  if (depth >= 12) return Array.isArray(val) ? [] : {};
-  if (Array.isArray(val)) return val.map(item => stripUnsafeKeys(item, depth + 1));
-  if (val instanceof Date) return Number.isFinite(val.getTime()) ? val.toISOString() : null;
-  const out = {};
-  for (const key of Object.keys(val)) {
-    if (UNSAFE_KEYS.has(key)) continue;
-    out[key] = stripUnsafeKeys(val[key], depth + 1);
-  }
-  return out;
 }
 
 function corsHeaders() {
@@ -467,7 +178,7 @@ function checkExternalMediaPolicy(env = {}) {
   return null;
 }
 
-async function handleWeather(url, env = {}) {
+async function handleWeather(url, env = {}, ctx = null) {
   const blockedRes = checkExternalMediaPolicy(env);
   if (blockedRes) return blockedRes;
 
@@ -484,6 +195,8 @@ async function handleWeather(url, env = {}) {
   const safeLat = roundCoord1(latNum);
   const safeLon = roundCoord1(lonNum);
   const reqTz = String(url.searchParams.get('tz') || 'auto').trim();
+  const edgeKey = `https://cache.bloomday.internal/weather?lat=${safeLat}&lon=${safeLon}&tz=${encodeURIComponent(reqTz || 'auto')}`;
+  return withEdgeCache(edgeKey, 600, async () => {
   const apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(safeLat)}&longitude=${encodeURIComponent(safeLon)}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`;
   try {
     const data = await fetchJsonWithTimeout(apiUrl, 9000);
@@ -527,9 +240,10 @@ async function handleWeather(url, env = {}) {
   } catch {
     return json({ ok: false, error: 'Weather upstream unavailable' }, 502);
   }
+  }, ctx);
 }
 
-async function handleGeocode(url, env = {}) {
+async function handleGeocode(url, env = {}, ctx = null) {
   const blockedRes = checkExternalMediaPolicy(env);
   if (blockedRes) return blockedRes;
 
@@ -539,6 +253,8 @@ async function handleGeocode(url, env = {}) {
   }
   const cc = String(url.searchParams.get('cc') || '').trim().toUpperCase().slice(0, 2);
   const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'ar';
+  const edgeKey = `https://cache.bloomday.internal/geocode?q=${encodeURIComponent(q.toLowerCase())}&cc=${encodeURIComponent(cc)}&lang=${lang}`;
+  return withEdgeCache(edgeKey, 3600, async () => {
   const apiUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=15&language=${lang}&format=json`;
   try {
     const data = await fetchJsonWithTimeout(apiUrl, 8000);
@@ -563,6 +279,7 @@ async function handleGeocode(url, env = {}) {
   } catch {
     return json({ ok: false, error: 'Geocoding upstream unavailable' }, 502);
   }
+  }, ctx);
 }
 
 function safeEqual(a, b) {
@@ -588,43 +305,6 @@ function extractAdminToken(request) {
 function parseJsonSafe(raw, fallback) {
   if (typeof raw !== 'string') return fallback;
   try { return JSON.parse(raw); } catch { return fallback; }
-}
-
-function localTimeParts(tz, nowDate = new Date()) {
-  let safeTz = 'UTC';
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC' }).format(nowDate);
-    safeTz = tz || 'UTC';
-  } catch { safeTz = 'UTC'; }
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: safeTz,
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hour12: false
-  }).formatToParts(nowDate);
-  const map = {};
-  for (const p of parts) map[p.type] = p.value;
-  const h = Number(map.hour) === 24 ? 0 : Number(map.hour || 0);
-  const mi = Number(map.minute || 0);
-  return {
-    dayKey: `${map.year}-${map.month}-${map.day}`,
-    h,
-    mi,
-    totalMin: h * 60 + mi
-  };
-}
-
-function parseHHMM(str, fallbackMin) {
-  const m = String(str || '').match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
-  if (!m) return fallbackMin;
-  return Number(m[1]) * 60 + Number(m[2]);
-}
-
-function isWithinQuietHours(nowMin, quietStartStr, quietEndStr) {
-  const qs = parseHHMM(quietStartStr, 23 * 60);
-  const qe = parseHHMM(quietEndStr, 7 * 60 + 30);
-  if (qs === qe) return false;
-  if (qs < qe) return nowMin >= qs && nowMin < qe;
-  return nowMin >= qs || nowMin < qe;
 }
 
 function formatUnderstanding(row, emotions = []) {
@@ -1324,9 +1004,11 @@ async function handleGetDeleteReceipt(receiptId, env) {
   });
 }
 
-async function handleResearchPublic(request, env) {
+async function handleResearchPublic(request, env, ctx = null) {
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
+  const hasLocalIndex = Array.isArray(body?.localIndex) && body.localIndex.length > 0;
+  const runResearch = async () => {
   const result = await researchPublicPlanAZ({
     topic: body?.topic || 'general',
     query: body?.query || '',
@@ -1345,7 +1027,20 @@ async function handleResearchPublic(request, env) {
   if (result.rejectedReason) {
     return json({ ok: false, ...result }, 400);
   }
-  return json(result, 200);
+  return json(result, 200, { 'Cache-Control': 'public, max-age=1800' });
+  };
+  if (hasLocalIndex || body?.context) return runResearch();
+  const keyHash = await hashCacheKey(JSON.stringify({
+    topic: body?.topic || 'general',
+    query: String(body?.query || '').trim().toLowerCase(),
+    barcode: body?.barcode || '',
+    countryCode: String(body?.countryCode || '').toUpperCase(),
+    year: body?.year ?? null,
+    lat: body?.lat != null ? roundCoord1(body.lat) : null,
+    lon: body?.lon != null ? roundCoord1(body.lon) : null,
+    lang: body?.lang === 'ar' ? 'ar' : 'en',
+  }));
+  return withEdgeCache(`https://cache.bloomday.internal/research/${keyHash}`, 1800, runResearch, ctx);
 }
 
 async function handleAi(request, env) {
@@ -1377,19 +1072,30 @@ async function handleAi(request, env) {
   let understanding = null;
   let recentEmotions = [];
 
-  if (env.DB && isValidSyncIdFormat(syncId)) {
+  if (env.DB) {
     const quota = await consumeDailyAiQuota(env, syncId);
     if (!quota.allowed) {
       return json({ ok: true, text: buildLocalAiFallback(context, prompt, lang), source: quota.reason || 'quota-fallback', actions: [] });
     }
-    hash = await hashSyncId(syncId);
-    understanding = await env.DB.prepare(
-      'SELECT * FROM user_understanding WHERE sync_id_hash = ?'
-    ).bind(hash).first();
-    const emoRes = await env.DB.prepare(
-      'SELECT day_key, emotion, intensity, energy, created_at FROM emotional_checkins WHERE sync_id_hash = ? ORDER BY created_at DESC LIMIT 7'
-    ).bind(hash).all();
-    recentEmotions = emoRes?.results || [];
+    if (isValidSyncIdFormat(syncId)) {
+      hash = await hashSyncId(syncId);
+      if (typeof env.DB.batch === 'function') {
+        const [uRes, emoRes] = await env.DB.batch([
+          env.DB.prepare('SELECT * FROM user_understanding WHERE sync_id_hash = ?').bind(hash),
+          env.DB.prepare('SELECT day_key, emotion, intensity, energy, created_at FROM emotional_checkins WHERE sync_id_hash = ? ORDER BY created_at DESC LIMIT 7').bind(hash),
+        ]);
+        understanding = uRes?.results?.[0] ?? null;
+        recentEmotions = emoRes?.results || [];
+      } else {
+        understanding = await env.DB.prepare(
+          'SELECT * FROM user_understanding WHERE sync_id_hash = ?'
+        ).bind(hash).first();
+        const emoRes = await env.DB.prepare(
+          'SELECT day_key, emotion, intensity, energy, created_at FROM emotional_checkins WHERE sync_id_hash = ? ORDER BY created_at DESC LIMIT 7'
+        ).bind(hash).all();
+        recentEmotions = emoRes?.results || [];
+      }
+    }
   }
 
   const dataClass = body?.dataClass ?? context?.dataClass ?? env?.BLOOM_DATA_CLASS;
@@ -1566,6 +1272,12 @@ async function handleTranscribe(request, env) {
   if (!env.GROQ_API_KEY && !env.GEMINI_API_KEY) {
     return json({ ok: false, error: 'Voice transcription not configured' }, 503);
   }
+  if (env.DB) {
+    const quota = await consumeDailyAiQuota(env, '');
+    if (!quota.allowed) {
+      return json({ ok: false, error: 'Daily AI limit reached', reason: quota.reason }, 429);
+    }
+  }
 
   const safeLang = lang === 'ar' || lang === 'en' ? lang : 'auto';
   const result = await transcribeAudioCascade({
@@ -1593,6 +1305,12 @@ async function handleTts(request, env) {
   if (!text) return json({ ok: false, error: 'Text required' }, 400);
   if (!env.GEMINI_API_KEY && !env.GROQ_API_KEY) {
     return json({ ok: false, error: 'provider_unavailable', fallback: true, useBrowserSpeech: true }, 503);
+  }
+  if (env.DB) {
+    const quota = await consumeDailyAiQuota(env, String(body?.syncId || '').trim());
+    if (!quota.allowed) {
+      return json({ ok: true, fallback: true, useBrowserSpeech: true, reason: quota.reason });
+    }
   }
   const gender = String(body?.gender || 'female').trim().toLowerCase() === 'male' ? 'male' : 'female';
   const voiceName = String(body?.voiceName || '').trim();
@@ -1699,39 +1417,13 @@ async function parseAndValidateStudyRequest(request) {
 }
 
 async function consumeDailyAiQuota(env, syncId) {
-  if (!env.DB) return { allowed: true };
-  await ensureExtendedSchema(env.DB);
-  const dayKey = new Date().toISOString().slice(0, 10);
-  const globalLimit = Math.max(1, Math.floor(parseStrictNumber(env?.BLOOM_GLOBAL_DAILY_AI_LIMIT, DEFAULT_GLOBAL_DAILY_AI_LIMIT)));
-  try {
-    // BD-39: Global per-day quota circuit ceiling (fail-closed) before per-user check.
-    const g = await env.DB.prepare(
-      'SELECT req_count FROM ai_global_usage_daily WHERE day_key = ?'
-    ).bind(dayKey).first();
-    if (Number(g?.req_count || 0) >= globalLimit) {
-      return { allowed: false, reason: 'global-quota-ceiling' };
-    }
-    if (isValidSyncIdFormat(syncId)) {
-      const hash = await hashSyncId(syncId);
-      const q = await env.DB.prepare(
-        'SELECT req_count FROM ai_usage_daily WHERE day_key = ? AND sync_id_hash = ?'
-      ).bind(dayKey, hash).first();
-      if (Number(q?.req_count || 0) >= DAILY_AI_LIMIT) {
-        return { allowed: false, reason: 'quota-fallback' };
-      }
-      await env.DB.prepare(
-        `INSERT INTO ai_usage_daily (day_key, sync_id_hash, req_count) VALUES (?, ?, 1)
-         ON CONFLICT(day_key, sync_id_hash) DO UPDATE SET req_count = req_count + 1`
-      ).bind(dayKey, hash).run();
-    }
-    await env.DB.prepare(
-      `INSERT INTO ai_global_usage_daily (day_key, req_count, max_cost_usd) VALUES (?, 1, 0)
-       ON CONFLICT(day_key) DO UPDATE SET req_count = req_count + 1`
-    ).bind(dayKey).run();
-    return { allowed: true };
-  } catch {
-    return { allowed: false, reason: 'quota-guard-fail-closed' };
-  }
+  return consumeDailyAiQuotaCore(env, syncId, {
+    dailyUserLimit: DAILY_AI_LIMIT,
+    defaultGlobalLimit: DEFAULT_GLOBAL_DAILY_AI_LIMIT,
+    isValidSyncIdFormat,
+    hashSyncId,
+    parseStrictNumber,
+  });
 }
 
 async function handleStudyAnalyze(request, env) {
@@ -2094,247 +1786,6 @@ async function handlePushTest(request, env) {
   return json({ ok: webpushOk > 0 || telegramOk > 0, webpushSent: webpushOk, telegramSent: telegramOk });
 }
 
-function shiftDayKey(dayKey, deltaDays) {
-  const m = String(dayKey || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m) return dayKey;
-  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + deltaDays));
-  return d.toISOString().slice(0, 10);
-}
-
-function composeNeutralLockScreenNudge(lang = 'ar') {
-  return lang === 'en'
-    ? { title: 'BloomDay', body: 'You have a gentle scheduled check-in waiting inside BloomDay.' }
-    : { title: 'BloomDay', body: 'لديكِ تذكير لطيف مجدول داخل تطبيق BloomDay.' };
-}
-
-/**
- * BD-24, BD-25, S1, S2: Fair cursor-paginated push scheduler with:
- * - Multi-page drain so ALL due subscriptions (250+, 2000+) get served fairly with zero starvation
- * - Atomic unique due_slot_key reservation BEFORE sending (eliminates S1 concurrent duplicate dispatch)
- * - Explicit late-delivery graceWindowMin (default 20 min, inclusive) + quiet-hours suppression (fixes S2)
- * - Neutral lock-screen push payloads (no sensitive habit/cycle/appointment text).
- */
-export async function runDueNudges(env, {
-  now = new Date(),
-  fetchImpl = fetch,
-  graceWindowMin = undefined,
-  pageSize = DEFAULT_PUSH_PAGE_SIZE,
-  maxSubsPerTick = DEFAULT_PUSH_MAX_SUBS_PER_TICK,
-  deliveryPolicy = 'single_device'
-} = {}) {
-  if (!env?.DB) return { checked: 0, sent: 0 };
-  await ensureExtendedSchema(env.DB);
-
-  const safeGrace = Math.max(0, Math.min(120, Math.floor(parseStrictNumber(graceWindowMin ?? env?.BLOOM_PUSH_GRACE_WINDOW_MIN, DEFAULT_PUSH_GRACE_WINDOW_MIN))));
-  const safePageSize = Math.max(1, Math.min(500, Math.floor(Number(pageSize) || DEFAULT_PUSH_PAGE_SIZE)));
-  const safeMaxSubs = Math.max(safePageSize, Math.floor(Number(maxSubsPerTick) || DEFAULT_PUSH_MAX_SUBS_PER_TICK));
-  const cursorId = 'default';
-
-  const savedCursor = await env.DB.prepare(
-    'SELECT last_updated_at, last_sub_id FROM push_scheduler_cursor WHERE cursor_id = ?'
-  ).bind(cursorId).first().catch(() => null);
-
-  let cursorUpdatedAt = Number(savedCursor?.last_updated_at || 0);
-  let cursorSubId = String(savedCursor?.last_sub_id || '');
-  let wrappedOnce = false;
-  let checked = 0;
-  let sent = 0;
-  const seenSubIds = new Set();
-
-  while (checked < safeMaxSubs) {
-    const remaining = Math.min(safePageSize, safeMaxSubs - checked);
-    let pageRes;
-    if (cursorUpdatedAt > 0 || cursorSubId) {
-      pageRes = await env.DB.prepare(
-        `SELECT * FROM push_subscriptions
-         WHERE updated_at > ? OR (updated_at = ? AND id > ?)
-         ORDER BY updated_at ASC, id ASC
-         LIMIT ?`
-      ).bind(cursorUpdatedAt, cursorUpdatedAt, cursorSubId, remaining).all();
-    } else {
-      pageRes = await env.DB.prepare(
-        'SELECT * FROM push_subscriptions ORDER BY updated_at ASC, id ASC LIMIT ?'
-      ).bind(remaining).all();
-    }
-
-    const page = pageRes?.results || [];
-    if (page.length === 0) {
-      if (!wrappedOnce && (cursorUpdatedAt > 0 || cursorSubId)) {
-        wrappedOnce = true;
-        cursorUpdatedAt = 0;
-        cursorSubId = '';
-        continue;
-      }
-      break;
-    }
-
-    for (const s of page) {
-      cursorUpdatedAt = Number(s.updated_at || 0);
-      cursorSubId = String(s.id || '');
-      if (seenSubIds.has(cursorSubId)) continue;
-      seenSubIds.add(cursorSubId);
-      checked++;
-
-      const { dayKey, totalMin } = localTimeParts(s.tz || 'UTC', now);
-      if (isWithinQuietHours(totalMin, s.quiet_start || '23:00', s.quiet_end || '07:30')) continue;
-
-      let reminders = [];
-      try {
-        const qRows = await env.DB.prepare(
-          'SELECT reminder_json FROM push_reminders_queue WHERE sub_id = ? ORDER BY reminder_id ASC'
-        ).bind(s.id).all();
-        if (Array.isArray(qRows?.results) && qRows.results.length > 0) {
-          reminders = qRows.results.map(r => parseJsonSafe(r.reminder_json, null)).filter(Boolean);
-        }
-      } catch { /* fallback to column */ }
-      if (!reminders.length) {
-        const parsed = parseJsonSafe(s.reminders_json, []);
-        reminders = Array.isArray(parsed) ? parsed : [];
-      }
-
-      const candidates = [];
-      for (const rem of reminders) {
-        if (!rem || !rem.enabled || !rem.time) continue;
-        const rMin = parseHHMM(rem.time, -999);
-        if (rMin < 0) continue;
-        let diff = totalMin - rMin;
-        let schedDay = dayKey;
-        if (diff < 0 && totalMin + 1440 - rMin <= safeGrace) {
-          diff = totalMin + 1440 - rMin;
-          schedDay = shiftDayKey(dayKey, -1);
-        }
-        // S2: Inclusive grace window delivers late cron ticks (+15 min) once instead of dropping.
-        if (diff >= 0 && diff <= safeGrace) {
-          candidates.push({ key: `rem:${rem.id}`, scheduledDay: schedDay, scheduledMin: rMin });
-        }
-      }
-
-      if (Number(s.proactive_enabled) === 1) {
-        const careMin = 15 * 60;
-        const careDiff = totalMin - careMin;
-        if (careDiff >= 0 && careDiff <= safeGrace) {
-          candidates.push({ key: 'proactive:care15', scheduledDay: dayKey, scheduledMin: careMin });
-        }
-      }
-
-      for (const c of candidates) {
-        const slotKey = deliveryPolicy === 'all_devices'
-          ? `${s.sync_id_hash}|${s.id}|${c.key}|${c.scheduledDay}`
-          : `${s.sync_id_hash}|${c.key}|${c.scheduledDay}`;
-        const nudgeId = crypto.randomUUID();
-
-        // S1: Atomic unique due-slot reservation BEFORE calling push sender.
-        const slotRes = await env.DB.prepare(
-          `INSERT OR IGNORE INTO push_dispatch_slots
-             (due_slot_key, subscription_id, sync_id_hash, nudge_key, scheduled_day, scheduled_min, status, reserved_at)
-           VALUES (?, ?, ?, ?, ?, ?, 'reserved', ?)`
-        ).bind(slotKey, s.id, s.sync_id_hash, c.key, c.scheduledDay, c.scheduledMin, now.getTime()).run();
-        if (getAffectedRows(slotRes) === 0) continue;
-
-        let nudgeReserved = true;
-        if (deliveryPolicy !== 'all_devices') {
-          const msg = composeNeutralLockScreenNudge(s.lang || 'ar');
-          const resv = await env.DB.prepare(
-            `INSERT OR IGNORE INTO proactive_nudges
-               (id, sync_id_hash, nudge_key, channel, title, body, scheduled_day, sent_at, status)
-             VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, 'reserved')`
-          ).bind(nudgeId, s.sync_id_hash, c.key, msg.title, msg.body, c.scheduledDay, now.getTime()).run();
-          if (getAffectedRows(resv) === 0) {
-            nudgeReserved = false;
-            await env.DB.prepare('UPDATE push_dispatch_slots SET status = ?, completed_at = ? WHERE due_slot_key = ?')
-              .bind('deduped', now.getTime(), slotKey).run();
-            continue;
-          }
-        }
-
-        // Neutral lock-screen push payload (no sensitive habit, appointment, or cycle details).
-        const msg = composeNeutralLockScreenNudge(s.lang || 'ar');
-        const payload = JSON.stringify({
-          title: msg.title,
-          body: msg.body,
-          tag: `bloomday-${c.key}`,
-          url: './?open=today'
-        });
-
-        let deliveredChannel = '';
-        if (s.endpoint && s.p256dh && s.auth && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) {
-          const r = await sendWebPushNotification(
-            { endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth },
-            payload,
-            {
-              vapidPublicKey: env.VAPID_PUBLIC_KEY,
-              vapidPrivateKeyJwk: env.VAPID_PRIVATE_KEY,
-              vapidSubject: env.VAPID_SUBJECT || 'mailto:khaledwalid164@gmail.com',
-              fetchImpl
-            }
-          );
-          if (r.ok) deliveredChannel = 'webpush';
-          if (r.gone) {
-            await env.DB.prepare('DELETE FROM push_subscriptions WHERE id = ?').bind(s.id).run();
-          }
-        }
-        if (s.telegram_chat_id && env.TELEGRAM_BOT_TOKEN) {
-          const r = await sendTelegramNotification({
-            botToken: env.TELEGRAM_BOT_TOKEN,
-            chatId: s.telegram_chat_id,
-            title: msg.title,
-            body: msg.body,
-            fetchImpl
-          });
-          if (r.ok) deliveredChannel = deliveredChannel ? 'both' : 'telegram';
-        }
-
-        if (deliveredChannel) {
-          await env.DB.prepare(
-            'UPDATE push_dispatch_slots SET status = ?, completed_at = ? WHERE due_slot_key = ?'
-          ).bind('sent', now.getTime(), slotKey).run();
-          if (nudgeReserved && deliveryPolicy !== 'all_devices') {
-            await env.DB.prepare(
-              `UPDATE proactive_nudges SET channel = ?, status = 'sent', sent_at = ? WHERE id = ?`
-            ).bind(deliveredChannel, now.getTime(), nudgeId).run();
-          } else {
-            await env.DB.prepare(
-              `INSERT OR IGNORE INTO proactive_nudges
-                 (id, sync_id_hash, nudge_key, channel, title, body, scheduled_day, sent_at, status)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'sent')`
-            ).bind(nudgeId, s.sync_id_hash, c.key, deliveredChannel, msg.title, msg.body, c.scheduledDay, now.getTime()).run();
-          }
-          sent++;
-        } else {
-          // Release failed slot so a later tick can retry cleanly.
-          await env.DB.prepare('DELETE FROM push_dispatch_slots WHERE due_slot_key = ?').bind(slotKey).run();
-          if (nudgeReserved && deliveryPolicy !== 'all_devices') {
-            await env.DB.prepare('DELETE FROM proactive_nudges WHERE id = ?').bind(nudgeId).run();
-          }
-        }
-      }
-    }
-
-    if (page.length < remaining && wrappedOnce) break;
-    if (page.length < remaining && !wrappedOnce) {
-      // Completed pass through tail; wrap only if we didn't start from the beginning.
-      if (savedCursor && (Number(savedCursor.last_updated_at || 0) > 0 || String(savedCursor.last_sub_id || ''))) {
-        wrappedOnce = true;
-        cursorUpdatedAt = 0;
-        cursorSubId = '';
-        continue;
-      }
-      break;
-    }
-  }
-
-  await env.DB.prepare(
-    `INSERT INTO push_scheduler_cursor (cursor_id, last_updated_at, last_sub_id, updated_at)
-     VALUES (?, ?, ?, ?)
-     ON CONFLICT(cursor_id) DO UPDATE SET
-       last_updated_at = excluded.last_updated_at,
-       last_sub_id = excluded.last_sub_id,
-       updated_at = excluded.updated_at`
-  ).bind(cursorId, cursorUpdatedAt, cursorSubId, now.getTime()).run().catch(() => {});
-
-  return { checked, sent };
-}
-
 async function handleFeedback(request, env) {
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
@@ -2517,21 +1968,8 @@ async function handleOtaManifest(request, env) {
       en: 'Safe automatic BloomDay update with full data preservation and instant sync.'
     }
   };
-  if (env.OTA_MANIFEST_JSON) {
-    const parsed = parseJsonSafe(env.OTA_MANIFEST_JSON, null);
-    if (parsed && typeof parsed === 'object') return json(parsed, 200, noStore);
-  }
-  if (env.ASSETS && typeof env.ASSETS.fetch === 'function') {
-    try {
-      const origin = new URL(request.url).origin;
-      const assetRes = await env.ASSETS.fetch(new Request(`${origin}/ota/manifest.json`, { method: 'GET' }));
-      if (assetRes && assetRes.ok) {
-        const parsed = await assetRes.json().catch(() => null);
-        if (parsed && typeof parsed === 'object') return json(parsed, 200, noStore);
-      }
-    } catch { /* fallback below */ }
-  }
-  return json(fallback, 200, noStore);
+  const manifest = await getMemoizedOtaManifest(request, env, fallback, parseJsonSafe);
+  return json(manifest, 200, noStore);
 }
 
 const ALLOWED_TELEMETRY_SECTIONS = new Set([
@@ -2615,12 +2053,35 @@ async function handleVaultRoute(request, url, env) {
   await ensureExtendedSchema(db);
   const gone = () => json({ ok: false, revoked: true }, 410);
   const revoked = () => db.prepare('SELECT 1 AS revoked FROM sync_revocations WHERE sync_id_hash = ?').bind(hash).first();
-  if (await revoked()) return gone();
   if (pull) {
-    const row = await db.prepare('SELECT revision, envelope_json FROM sync_vaults WHERE sync_id_hash = ?').bind(hash).first();
-    const legacy = await db.prepare('SELECT 1 AS present FROM user_states WHERE sync_id_hash = ?').bind(hash).first();
+    let isRevoked = null;
+    let row = null;
+    let legacy = null;
+    if (typeof db.batch === 'function') {
+      const [revRes, vaultRes, legRes] = await db.batch([
+        db.prepare('SELECT 1 AS revoked FROM sync_revocations WHERE sync_id_hash = ?').bind(hash),
+        db.prepare('SELECT revision, envelope_json FROM sync_vaults WHERE sync_id_hash = ?').bind(hash),
+        db.prepare('SELECT 1 AS present FROM user_states WHERE sync_id_hash = ?').bind(hash),
+      ]);
+      isRevoked = revRes?.results?.[0] ?? null;
+      row = vaultRes?.results?.[0] ?? null;
+      legacy = legRes?.results?.[0] ?? null;
+    } else {
+      isRevoked = await revoked();
+      if (!isRevoked) {
+        row = await db.prepare('SELECT revision, envelope_json FROM sync_vaults WHERE sync_id_hash = ?').bind(hash).first();
+        legacy = await db.prepare('SELECT 1 AS present FROM user_states WHERE sync_id_hash = ?').bind(hash).first();
+      }
+    }
+    if (isRevoked) return gone();
+    const rev = row?.revision ?? 0;
+    const etag = `"rev-${rev}"`;
+    const inm = (request.headers.get('if-none-match') || '').trim();
+    if (row && rev > 0 && (inm === etag || inm === `W/${etag}`)) {
+      return new Response(null, { status: 304, headers: { ...corsHeaders(), ...apiSecurityHeaders(), ETag: etag, 'Cache-Control': 'no-store' } });
+    }
     return json({ ok: true, vault: row ? JSON.parse(row.envelope_json) : null,
-      revision: row?.revision ?? 0, hasLegacyProfile: Boolean(legacy) }, 200, { 'Cache-Control': 'no-store' });
+      revision: rev, hasLegacyProfile: Boolean(legacy) }, 200, { 'Cache-Control': 'no-store', ETag: etag });
   }
   const now = Date.now();
   if (heartbeat) {
@@ -2669,13 +2130,16 @@ async function handleVaultRoute(request, url, env) {
     serverUpdatedAt: current?.updated_at ?? null }, 409);
 }
 
-async function handleFx(url, env) {
+async function handleFx(url, env, ctx = null) {
   const blocked = checkExternalMediaPolicy(env);
   if (blocked) return blocked;
   const base = (url.searchParams.get('base') || 'USD').toUpperCase();
   const symbols = [...new Set((url.searchParams.get('symbols') || 'EGP,EUR,SAR,INR').toUpperCase().split(','))];
+  const sortedSymbols = [...symbols].sort();
   const unavailable = () => json({ ok: false, available: false, rates: {} });
   if (symbols.length > 32 || ![base, ...symbols].every(code => /^[A-Z]{3}$/.test(code))) return unavailable();
+  const edgeKey = `https://cache.bloomday.internal/fx?base=${base}&symbols=${sortedSymbols.join(',')}`;
+  return withEdgeCache(edgeKey, 3600, async () => {
   try {
     const data = await fetchJsonWithTimeout('https://api.frankfurter.dev/v2/rates?base=' + base + '&quotes=' + symbols.join(','));
     if (!Array.isArray(data)) return unavailable();
@@ -2691,6 +2155,7 @@ async function handleFx(url, env) {
     const rates = Object.fromEntries(symbols.map(code => [code, map[code]]));
     return json({ ok: true, available: true, base, date, rates }, 200, { 'Cache-Control': 'public, max-age=3600' });
   } catch { return unavailable(); }
+  }, ctx);
 }
 
 export default {
@@ -2701,11 +2166,23 @@ export default {
     const url = new URL(request.url);
     const { pathname } = url;
 
+    const guard = (bucket, limit) => {
+      const rl = checkIsolateRateLimit(request, bucket, env, { limit });
+      return rl.allowed ? null : rateLimitExceededResponse(rl.retryAfterSec, corsHeaders());
+    };
     try {
-      if (request.method === 'GET' && pathname === '/api/fx') return await handleFx(url, env);
+      if (!pathname.startsWith('/api/') && isObviousBotProbe(pathname)) {
+        return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'public, max-age=300' } });
+      }
+      if (request.method === 'GET' && pathname === '/api/fx') {
+        const limited = guard('fx', 30); if (limited) return limited;
+        return await handleFx(url, env, ctx);
+      }
       if (request.method === 'GET' && pathname === '/api/admin/developer-overview') return await developerOverview(request, env);
       if ((request.method === 'GET' && pathname === '/api/vault/pull') ||
           (request.method === 'POST' && ['/api/vault/push', '/api/telemetry/heartbeat'].includes(pathname))) {
+        const limited = guard(pathname === '/api/telemetry/heartbeat' ? 'telemetry' : 'sync', pathname === '/api/telemetry/heartbeat' ? 12 : 40);
+        if (limited) return limited;
         return await handleVaultRoute(request, url, env);
       }
       if (request.method === 'GET' && pathname === '/api/health') {
@@ -2738,41 +2215,99 @@ export default {
           localOnlyDefault: policyFlags.BLOOM_LOCAL_ONLY,
           longContextTurns: 24,
           studyClassification: true,
+          quotaShield: true,
           aiProviders: listConfiguredAiProviders(env)
-        });
+        }, 200, { 'Cache-Control': 'public, max-age=60' });
       }
       if (request.method === 'GET' && pathname === '/api/ota/manifest') return await handleOtaManifest(request, env);
-      if (request.method === 'GET' && pathname === '/api/weather') return await handleWeather(url, env);
-      if (request.method === 'GET' && pathname === '/api/geocode') return await handleGeocode(url, env);
-      if (request.method === 'POST' && pathname === '/api/sync/push') return await handleSyncPush(request, env);
-      if (request.method === 'POST' && pathname === '/api/sync/ops') return await handleSyncOps(request, env);
-      if (request.method === 'POST' && pathname === '/api/sync/delete') return await handleSyncDelete(request, env);
+      if (request.method === 'GET' && pathname === '/api/weather') {
+        const limited = guard('weather', 30); if (limited) return limited;
+        return await handleWeather(url, env, ctx);
+      }
+      if (request.method === 'GET' && pathname === '/api/geocode') {
+        const limited = guard('geocode', 30); if (limited) return limited;
+        return await handleGeocode(url, env, ctx);
+      }
+      if (request.method === 'POST' && pathname === '/api/sync/push') {
+        const limited = guard('sync', 40); if (limited) return limited;
+        return await handleSyncPush(request, env);
+      }
+      if (request.method === 'POST' && pathname === '/api/sync/ops') {
+        const limited = guard('sync', 40); if (limited) return limited;
+        return await handleSyncOps(request, env);
+      }
+      if (request.method === 'POST' && pathname === '/api/sync/delete') {
+        const limited = guard('sync', 15); if (limited) return limited;
+        return await handleSyncDelete(request, env);
+      }
       if (request.method === 'GET' && /^\/api\/sync\/delete-receipt\/([A-Za-z0-9_-]{8,128})$/.test(pathname)) {
         const receiptId = pathname.slice('/api/sync/delete-receipt/'.length);
         return await handleGetDeleteReceipt(receiptId, env);
       }
-      if (request.method === 'GET' && pathname === '/api/sync/pull') return await handleSyncPull(url, env);
-      if (request.method === 'POST' && pathname === '/api/research/public') return await handleResearchPublic(request, env);
-      if (request.method === 'POST' && pathname === '/api/ai') return await handleAi(request, env);
-      if (request.method === 'POST' && pathname === '/api/transcribe') return await handleTranscribe(request, env);
-      if (request.method === 'POST' && pathname === '/api/tts') return await handleTts(request, env);
-      if (request.method === 'POST' && pathname === '/api/study/analyze') return await handleStudyAnalyze(request, env);
-      if (request.method === 'POST' && pathname === '/api/study/ask') return await handleStudyAsk(request, env);
-      if (request.method === 'GET' && pathname === '/api/profile/understanding') return await handleGetUnderstanding(url, env);
-      if (request.method === 'POST' && pathname === '/api/profile/understanding/forget') return await handleForgetUnderstanding(request, env);
-      if (request.method === 'POST' && pathname === '/api/checkins/emotion') return await handleEmotionCheckin(request, env);
+      if (request.method === 'GET' && pathname === '/api/sync/pull') {
+        const limited = guard('sync', 40); if (limited) return limited;
+        return await handleSyncPull(url, env);
+      }
+      if (request.method === 'POST' && pathname === '/api/research/public') {
+        const limited = guard('research', 15); if (limited) return limited;
+        return await handleResearchPublic(request, env, ctx);
+      }
+      if (request.method === 'POST' && pathname === '/api/ai') {
+        const limited = guard('ai', 20); if (limited) return limited;
+        return await handleAi(request, env);
+      }
+      if (request.method === 'POST' && pathname === '/api/transcribe') {
+        const limited = guard('ai', 20); if (limited) return limited;
+        return await handleTranscribe(request, env);
+      }
+      if (request.method === 'POST' && pathname === '/api/tts') {
+        const limited = guard('ai', 20); if (limited) return limited;
+        return await handleTts(request, env);
+      }
+      if (request.method === 'POST' && pathname === '/api/study/analyze') {
+        const limited = guard('ai', 20); if (limited) return limited;
+        return await handleStudyAnalyze(request, env);
+      }
+      if (request.method === 'POST' && pathname === '/api/study/ask') {
+        const limited = guard('ai', 20); if (limited) return limited;
+        return await handleStudyAsk(request, env);
+      }
+      if (request.method === 'GET' && pathname === '/api/profile/understanding') {
+        const limited = guard('sync', 30); if (limited) return limited;
+        return await handleGetUnderstanding(url, env);
+      }
+      if (request.method === 'POST' && pathname === '/api/profile/understanding/forget') {
+        const limited = guard('sync', 20); if (limited) return limited;
+        return await handleForgetUnderstanding(request, env);
+      }
+      if (request.method === 'POST' && pathname === '/api/checkins/emotion') {
+        const limited = guard('telemetry', 12); if (limited) return limited;
+        return await handleEmotionCheckin(request, env);
+      }
       if (request.method === 'GET' && pathname === '/api/push/vapid-public-key') {
         return json({
           ok: true,
           publicKey: env.VAPID_PUBLIC_KEY || '',
           configured: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
           telegramAvailable: Boolean(env.TELEGRAM_BOT_TOKEN)
-        });
+        }, 200, { 'Cache-Control': 'public, max-age=3600' });
       }
-      if (request.method === 'POST' && pathname === '/api/push/subscribe') return await handlePushSubscribe(request, env);
-      if (request.method === 'POST' && pathname === '/api/push/unsubscribe') return await handlePushUnsubscribe(request, env);
-      if (request.method === 'POST' && pathname === '/api/push/test') return await handlePushTest(request, env);
-      if (request.method === 'POST' && pathname === '/api/feedback') return await handleFeedback(request, env);
+      if (request.method === 'POST' && pathname === '/api/push/subscribe') {
+        const limited = guard('push', 15); if (limited) return limited;
+        return await handlePushSubscribe(request, env);
+      }
+      if (request.method === 'POST' && pathname === '/api/push/unsubscribe') {
+        const limited = guard('push', 15); if (limited) return limited;
+        return await handlePushUnsubscribe(request, env);
+      }
+      if (request.method === 'POST' && pathname === '/api/push/test') {
+        const limited = guard('push', 10); if (limited) return limited;
+        return await handlePushTest(request, env);
+      }
+      if (request.method === 'POST' && pathname === '/api/feedback') {
+        const limited = guard('telemetry', 12); if (limited) return limited;
+        return await handleFeedback(request, env);
+      }
       if (request.method === 'GET' && pathname === '/api/admin/feedback-summary') return await handleAdminFeedbackSummary(request, env);
       if (env.ASSETS && !pathname.startsWith('/api/')) {
         const assetRes = await env.ASSETS.fetch(request);
