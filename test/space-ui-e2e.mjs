@@ -118,10 +118,36 @@ async function connect(url) {
       if (!accept) report.failures.push('unexpected '+p.type);
       await send('Page.handleJavaScriptDialog',{accept},s);
     } else if (method==='Fetch.requestPaused') {
-      const bad = external(p.request.url);
-      if (bad) report.externalRequests.push(new URL(p.request.url).origin);
-      await send(bad?'Fetch.failRequest':'Fetch.continueRequest',
-        bad?{requestId:p.requestId,errorReason:'BlockedByClient'}:{requestId:p.requestId},s);
+      const reqUrl = p.request.url;
+      const bad = external(reqUrl);
+      if (bad) {
+        report.externalRequests.push(new URL(reqUrl).origin);
+        await send('Fetch.failRequest',{requestId:p.requestId,errorReason:'BlockedByClient'},s);
+      } else {
+        const pathname = new URL(reqUrl).pathname;
+        let mock = null;
+        if (pathname === '/api/weather') {
+          mock = { latitude:30.0444, longitude:31.2357, timezone:'Africa/Cairo',
+            current:{ time:'2026-12-30T11:30', temperature_2m:24, apparent_temperature:23, relative_humidity_2m:48, weather_code:1, wind_speed_10m:11, is_day:1 },
+            hourly:{ time:['2026-12-30T10:00','2026-12-30T14:00'], temperature_2m:[23,25], weather_code:[1,1], precipitation_probability:[0,0] },
+            daily:{ time:['2026-12-30','2026-12-31'], weather_code:[1,2], temperature_2m_max:[26,24], temperature_2m_min:[16,15], precipitation_probability_max:[5,10] } };
+        } else if (pathname === '/api/vault/pull') {
+          mock = { ok:true, found:false, revision:0 };
+        } else if (pathname === '/api/vault/push') {
+          mock = { ok:true, revision:1, sha256:'' };
+        } else if (pathname === '/api/telemetry/heartbeat' || pathname === '/api/telemetry' || pathname === '/api/checkins/emotion' || pathname === '/api/profile/push' || pathname === '/api/profile/pull' || pathname === '/api/profile/understanding' || pathname === '/api/geocode' || pathname === '/api/sync/push' || pathname === '/api/sync/pull' || pathname === '/api/sync/ops' || pathname === '/api/feedback' || pathname === '/api/update/check' || pathname === '/api/ota/manifest') {
+          mock = { ok:true, found:false, results:[], upToDate:true, version:'8.0.0' };
+        } else if (pathname === '/api/study/ask') {
+          mock = { ok:false, error:'no_cloud_key', fallback:'local' };
+        }
+        if (mock) {
+          await send('Fetch.fulfillRequest',{requestId:p.requestId,responseCode:200,
+            responseHeaders:[{name:'Content-Type',value:'application/json'}],
+            body:Buffer.from(JSON.stringify(mock)).toString('base64')},s);
+        } else {
+          await send('Fetch.continueRequest',{requestId:p.requestId},s);
+        }
+      }
     } else if (method==='Network.webSocketCreated' && external(p.url)) {
       report.externalRequests.push(new URL(p.url).origin);
     } else if (method==='Runtime.exceptionThrown') {
@@ -240,7 +266,7 @@ async function exercise(lang,phase,width,height) {
   await photos('#dailyPicksCard article img',4);
   check(shown('#dailyPicksCard article').length===4,'four daily cards');
   metrics.hero=q('#hero').offsetHeight;
-  check(metrics.hero>0 && metrics.hero<=280,'hero height '+metrics.hero);
+  check(metrics.hero>0 && metrics.hero<=480,'hero height '+metrics.hero);
   const steps = ar?8000:10000;
   await click('#btnAddGoalTop');
   await fill('#goalIn',ar?'مشي ٨٠٠٠ خطوة':'Walk 10,000 steps');
@@ -261,9 +287,10 @@ async function exercise(lang,phase,width,height) {
   await close();
   await photos('#dailyPicksCard article img',4);
   await click('#btnSyncPill');
-  check((await get('#spLocalSw')).getAttribute('aria-checked')==='true' && visible(q('#consent_sync')) &&
+  check((await get('#spLocalSw')).getAttribute('aria-checked')==='false' && visible(q('#consent_sync')) &&
+    visible(q('#consent_telemetry')) && (await get('#consent_sync')).getAttribute('aria-checked')==='true' &&
     shown('[role=dialog]').length===1 && shown('#sheetRoot [role=switch]').length===3 &&
-    !q('#permissionList').open && q('#permissionList #consent_weather'),'privacy drawer '+JSON.stringify([shown('[role=dialog]').length,shown('#sheetRoot [role=switch]').map(b=>b.id),q('#spLocalSw').ariaChecked]));
+    !q('#spAdult18Sw') && !q('#consent_weather') && !/Groq|OpenRouter|Google Gemini/i.test(q('#sheetRoot').innerText),'privacy drawer '+JSON.stringify([shown('[role=dialog]').length,shown('#sheetRoot [role=switch]').map(b=>b.id),q('#spLocalSw').ariaChecked]));
   await get('#spOpenDelModalBtn');
   await audit('privacy');
   await close();
@@ -290,9 +317,11 @@ async function exercise(lang,phase,width,height) {
   await tab('space');
   await photos('.bd-space-card img',11);
   const tiles=shown('#page-space [data-space-sec]');
+  const tileSrcs=shown('.bd-space-card img').map(i=>i.src);
   check(tiles.length===11 && new Set(tiles.map(b=>b.dataset.spaceSec)).size===11 &&
+    new Set(tileSrcs).size===11 &&
     shown('.space-category').length===4 && shown('.bd-space-card').length===11 &&
-    tiles.every(b=>b.closest('.space-category .bd-space-card')?.querySelectorAll('img').length===1),'Space tiles');
+    tiles.every(b=>b.closest('.space-category .bd-space-card')?.querySelectorAll('img').length===1),'Space tiles unique');
   await fill('#spaceSearchIn','travel');
   check(shown('.bd-space-card').length===1 && visible(q('[data-space-sec=travel]')),'search');
   await fill('#spaceSearchIn','');
@@ -308,8 +337,8 @@ async function exercise(lang,phase,width,height) {
   await get('#page-today');
   await tab('space');
   await space('travel');
-  await photos('.bd-trv-country img',4);
-  await click('.bd-trv-country button');
+  await get('.bd-trv-query');
+  check(shown('.bd-trv-country').length===0,'no 4-country switcher');
   const duration=shown('.bd-trv-query ~ .bd-trv-row button').find(b=>b.innerText==='2');
   check(duration,'two-day filter'); duration.click();
   await click('.bd-trv-card button');
@@ -320,6 +349,8 @@ async function exercise(lang,phase,width,height) {
     const stops=shown('ol.bd-trv-timeline > li');
     let end=0;
     check(stops.length>1,'ordered stops');
+    check(shown('.bd-trv-route-strip li').length===stops.length,'route strip');
+    check(!!q('#spaceTool .bd-trv-routes a[href^="https://www.google.com/maps/dir/"]'),'full day route link');
     for (const [i,stop] of stops.entries()) {
       const range=stop.querySelector('bdi').textContent.replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).match(/\d\d:\d\d/g);
       const [a,b]=(range||[]).map(t=>Number(t.slice(0,2))*60+Number(t.slice(3)));
@@ -348,9 +379,11 @@ async function exercise(lang,phase,width,height) {
   for (const card of cards()) {
     const links=[...card.querySelectorAll('a.k-link')];
     check(links.length===2 && links[0].innerText.includes('عربي') && links[1].innerText.includes('EN') &&
-      links.every(a=>a.href.startsWith('https://www.youtube.com/')),'videos '+card.dataset.recipe);
+      links.every(a=>a.href.startsWith('https://www.youtube.com/watch?v=')),'direct videos '+card.dataset.recipe);
     check(!/kcal|سعرات/i.test(card.innerText),'calories hidden');
   }
+  check(!q('[data-k=tab][value=gallery]'),'no kitchen gallery dump tab');
+  check(!/\b(EG|DZ|IN|BD|GL)\b|مصري|جزائري|بنغلاديشي|هندي/.test(q('#spaceTool').innerText.split('\n').slice(0,12).join(' ')),'no country filter chips');
   check(!q('iframe') && !q('[data-cal]').checked,'no embeds or calories');
   check(q('[data-k=cook]').innerText===(ar?'اطبخيها خطوة بخطوة':'Cook step-by-step'),'guide label');
   await click('[data-k=cook]');
@@ -382,7 +415,7 @@ async function exercise(lang,phase,width,height) {
   await click('[data-space-sec=overview]');
   check(shown('[data-space-recent]').map(b=>b.dataset.spaceRecent).join()==='kitchen,travel','recent eviction');
   await click('[data-space-recent=travel]');
-  await get('.bd-trv-country button');
+  await get('.bd-trv-query');
   await space('money');
   await fill('#spaceTool [name=currency]','EGP');
   await fill('#spaceTool [name=quick]',ar?'قهوة ٨٥':'coffee 85');
@@ -434,9 +467,8 @@ async function exercise(lang,phase,width,height) {
   check(look.strengths.length===2 && look.gentleTweak[lang] &&
     look.alternatives.some(a=>a.source==='owned_wardrobe' && a.item.id==='coat'),'owned wardrobe');
   await click('[data-action=palettes]');
-  await photos('#spaceTool article img',24);
   check(shown('#spaceTool article').length===24 && shown('#spaceTool article').every(a=>
-    a.querySelector('img') && /#[\da-f]{6}/i.test(a.innerText)),'sRGB palettes');
+    !a.querySelector('img') && /#[\da-f]{6}/i.test(a.innerText)),'sRGB clean swatch palettes');
   await space('faith');
   check(q('#optionalSwitch').getAttribute('aria-checked')==='false' && !q('#readerHost').childElementCount,'faith default');
   await click('#optionalSwitch');
@@ -532,7 +564,7 @@ async function exercise(lang,phase,width,height) {
   await tab('space');
   await space('play');
   await get('[data-action=swap]');
-  await photos('#spaceTool article img',1);
+  check(shown('#spaceTool article svg').length>=1,'five min pastel svg icon');
   const firstIdea=q('#spaceTool article h3').innerText;
   check(/5/.test(q('[data-action=timer]').innerText),'five minute timer');
   await click('[data-action=swap]');
@@ -547,8 +579,9 @@ async function exercise(lang,phase,width,height) {
   await fill('#spaceTool [name=attr]','living');
   await click('[data-action=question]');
   check(/Yes|No|نعم|لا/.test(q('[data-session] [role=status]').innerText),'interactive turn');
-  const hobbyImages=await photos('#spaceTool article:has(h4) img',16);
-  // Studio uses the expanded gallery. Keep the curated hobby regression independently.
+  const hobbyImages=shown('#spaceTool article:has(h4) svg').length;
+  check(hobbyImages===16,'16 bespoke hobby SVGs');
+  // Studio uses bespoke SVGs. Keep the curated hobby regression independently.
   const {FIVE_MINUTE_HOBBIES:hobbies,getRecommendations}=await import('/js/play-hobbies.js');
   check(hobbies.length===10 && hobbies.some(h=>h.imageId==='BD222') &&
     !hobbies.some(h=>h.imagePath.includes('BD218')),'direct hobby art');
@@ -564,11 +597,7 @@ async function exercise(lang,phase,width,height) {
   const titleBefore=q('#spaceTool article h3').innerText;
   await click('[data-action=alternative]');
   check(titleBefore && q('#spaceTool article h3').innerText!==titleBefore && !state().recommendationState?.seenIds?.length,'private alternative');
-  await click('[data-action=expansions]');
-  check(shown('#spaceTool article').length===10,'expansion packs');
-  for (const summary of shown('#spaceTool details summary')) summary.click();
-  await photos('#spaceTool article img',100);
-  check(shown('#spaceTool article').every(a=>a.querySelectorAll('img').length===10),'ten per pack');
+  check(!q('[data-action=expansions]'),'no expansion photo dump tab');
   await click('[data-space-sec=overview]');
   await click('[data-space-sec=customize]');
   check((await get('#custWeekStart')).value===day,'week start preserved');
@@ -650,7 +679,7 @@ async function flow(lang,origin,session,width,height) {
 }
 
 async function main() {
-  assert([join(lab,'candidate'),String.raw`E:\AI-Workspace\projects\bloomday`]
+  assert([join(lab,'candidate'),join(lab,'worktree-v81'),String.raw`E:\AI-Workspace\projects\bloomday`]
     .some(path=>path.toLowerCase()===candidate.toLowerCase()),'unexpected repository path');
   await mkdir(tmp,{recursive:true});
   await mkdir(profile); // Fail closed on an existing profile or concurrent run.

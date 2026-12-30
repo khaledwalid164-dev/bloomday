@@ -1,0 +1,10 @@
+title = "BloomDay Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Benign model name llama-3.3-70b-versatile falsely flagged next to GROQ_API_KEY env var name in historical commit 632d4af"
+commits = ["632d4af7ddc8807fb5ecf5622bf6a4a9d4951870"]
+paths = ['''^test/multi-provider-parallel-eval-v6\.mjs$''']
+regexes = ['''llama-3\.3-70b-versatile''']

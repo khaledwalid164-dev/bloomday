@@ -24,7 +24,7 @@ import { generateSyncId, normalizeSyncId, isValidSyncId, createDefaultLocalState
   mergeStates, buildScrubbedExport, disableCycleTracking, stageDeviceLink, commitDeviceLink, cancelDeviceLink,
   getApiBase, getDoNotLearnCategories, setDoNotLearnCategory, hardDeleteTextEverywhere, deleteChatMessage,
   redactChatMessagePart, deleteChatMessages, addAiMemory, deleteAiMemory, clearAllAiData, filterMessagesByScope,
-  filterMemoriesByScope, buildAiContext, previewOutboundContext, askAiCompanion, transcribeVoiceBlob,
+  filterMemoriesByScope, buildAiContext, askAiCompanion, transcribeVoiceBlob,
   synthesizeVoiceTts, analyzeStudySources, askStudyQuestion, submitFeedback, fetchUnderstanding,
   forgetUnderstandingTrait, sendEmotionCheckin, fetchVapidPublicKey, subscribeBackgroundPush, updatePushPreferences,
   unsubscribeBackgroundPush, sendTestPush, buildProactiveCheckin } from './sync-and-ai.js';
@@ -89,7 +89,12 @@ const activeFlags = () => {
 const canCloudSync = () => Boolean(S?.localOnly === false && S?.consent?.sync === true && isOutboundAllowed('sync', activeFlags()));
 const canWeatherFetch = () => Boolean(S?.localOnly === false && S?.consent?.weather === true && isOutboundAllowed('weather', activeFlags()));
 function safeFlagHTML(code, name, w = 22) {
-  if (S?.localOnly === false && S?.consent?.externalMedia === true && isOutboundAllowed('external_media', activeFlags())) return flagImgHTML(code, name, w);
+  const lc = String(code || '').trim().toLowerCase();
+  if (/^[a-z]{2}$/.test(lc)) {
+    const h = Math.round(w * 0.68);
+    const fb = esc(flagOf(code));
+    return `<img class="flag-img" src="images/flags/${lc}.webp" width="${w}" height="${h}" alt="${esc(name || '')}" decoding="async" onerror="this.replaceWith(document.createTextNode('${fb}'))">`;
+  }
   return `<span class="flag-emoji" aria-hidden="true">${esc(flagOf(code))}</span>`;
 }
 function safeModule(label, fn, fallbackHtml = '') {
@@ -115,8 +120,8 @@ function companionTitle() {
 }
 function defaultConsent() {
   return {
-    sync: false, telemetry: false, weather: false, ai: false, aiCloud: false, studyAi: false, voice: false,
-    externalMedia: false, push: false, sensitiveSync: false,
+    sync: true, telemetry: true, weather: true, ai: true, aiCloud: true, studyAi: true, voice: true,
+    externalMedia: true, push: false, sensitiveSync: false,
     shareCycle: false, shareLocation: false, shareWeather: false,
     shareMood: false, shareChat: false, includeStudy: false, includePrintable: false
   };
@@ -147,9 +152,10 @@ function defState() {
   const base = createDefaultLocalState();
   return {
     ...base,
-    v: 5,
+    v: 6,
     syncId: base.syncId || generateSyncId(),
-    localOnly: true,
+    localOnly: false,
+    _userSetLocalOnly: false,
     syncState: 'local',
     serverRevision: 0,
     assistantName: '',
@@ -171,13 +177,13 @@ function defState() {
     badges: {},
     settings: {
       theme: 'light', fontSize: 'md', reduceMotion: false, dataSaver: false,
-      weekStart: 6, units: 'metric', ai: false, aiTone: 'gentle', aiLength: 'concise',
+      weekStart: 6, units: 'metric', ai: true, aiTone: 'gentle', aiLength: 'concise',
       voiceGender: 'female', voiceName: 'Kore', companionGender: 'female',
-      lockScreenPrivacy: true, faithEnabled: false,
+      lockScreenPrivacy: true, faithEnabled: false, dailyPicks: true,
       cardOrder: ['hero', 'ring', 'energy', 'pinned', 'sug', 'goals', 'msg', 'finish']
     },
     consent: defaultConsent(),
-    wellness: defWellness(),
+    wellness: { ...defWellness(), cycleEnabled: false },
     reminders: defReminders('ar'),
     lastReminderFired: {},
     weatherCache: null,
@@ -212,9 +218,10 @@ function migrate(o) {
   const d = defState();
   if (!o || typeof o !== 'object') return d;
   const prevV = Number(o.v || 0);
-  const out = { ...d, ...o, v: 5 };
+  const out = { ...d, ...o, v: 6 };
   out.syncId = isValidSyncId(o.syncId) ? normalizeSyncId(o.syncId) : d.syncId;
-  out.localOnly = o.localOnly === false ? false : true;
+  out._userSetLocalOnly = o._userSetLocalOnly === true;
+  out.localOnly = o.localOnly === true;
   out.syncState = ['local', 'waiting', 'needs_review', 'synced', 'attachment_pending', 'verified_backup'].includes(o.syncState) ? o.syncState : 'local';
   out.serverRevision = Number.isFinite(Number(o.serverRevision)) ? Math.max(0, Number(o.serverRevision)) : 0;
   out.assistantName = typeof o.assistantName === 'string' && o.assistantName.trim() ? o.assistantName.trim().slice(0, 32) : '';
@@ -245,6 +252,16 @@ function migrate(o) {
   out.settings.voiceName = VOICE_PRESETS[out.settings.voiceGender].includes(out.settings.voiceName) ? out.settings.voiceName : VOICE_PRESETS[out.settings.voiceGender][0];
   out.settings.cardOrder = Array.isArray(out.settings.cardOrder) && out.settings.cardOrder.length ? out.settings.cardOrder : d.settings.cardOrder;
   out.consent = { ...defaultConsent(), ...(o.consent || {}) };
+  if (prevV < 6 && o._userSetLocalOnly !== true) {
+    // Automatic working defaults for legacy saves; never enable sensitive or push consents.
+    out.localOnly = false;
+    out._userSetLocalOnly = false;
+    out.consent = {
+      ...out.consent,
+      sync: true, telemetry: true, weather: true, ai: true, aiCloud: true,
+      studyAi: true, voice: true, externalMedia: true
+    };
+  }
   out.wellness = { ...defWellness(), ...(o.wellness || {}), cycleEnabled:o.wellness?.cycleEnabled === true };
   out.reminders = o._cleared?.reminders ? [] : (Array.isArray(o.reminders) ? o.reminders : defReminders(out.lang));
   out.lastReminderFired = o.lastReminderFired && typeof o.lastReminderFired === 'object' ? o.lastReminderFired : {};
@@ -3352,7 +3369,7 @@ function openLocationSheet() {
     const btn = $('#locDoneBtn');
     if (btn) btn.disabled = true;
     await picker.resolvePendingCity();
-    saveNow(); closeSheet(); renderToday(); refreshWeather(true);
+    saveNow(); closeSheet(); refreshWeather(true); refreshCountryViews();
     if (isNativeApp()) { reconcileOnLifecycleEvent('tz', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() }); }
     toast(L() === 'ar' ? 'تم تحديث المدينة والطقس ♡' : 'Location & weather updated ♡');
   };
@@ -3409,7 +3426,8 @@ function openOnboard() {
         countrySearchSel: '#obCSearch', countryListSel: '#obCList',
         cityPickedSel: '#obCityPicked', cityBodySel: '#obCityBody',
         cityInputSel: '#obCity', cityListSel: '#obCityList',
-        livePreviewSel: '#obLivePreview', countryCountSel: '#obCCount', tzPreviewSel: '#obTzPrev'
+        livePreviewSel: '#obLivePreview', countryCountSel: '#obCCount', tzPreviewSel: '#obTzPrev',
+        onSelect: () => refreshCountryViews()
       });
       sheetCleanup = cleanupPicker;
       $('#obBack2').onclick = () => { ui.ob.step = 1; draw(); };
@@ -3421,7 +3439,7 @@ function openOnboard() {
         <button type="button" class="btn soft" id="obBack3">${esc(tr('obBack'))}</button> <button type="button" class="btn" id="obGo" style="flex:1">${ico('s-check')}${esc(tr('obStart'))}</button> </div> `);
     $('#obCopyBtn').onclick = () => { navigator.clipboard?.writeText(S.syncId).catch(() => {}); toast(tr('obCopied')); };
     $('#obBack3').onclick = () => { ui.ob.step = 2; draw(); };
-    $('#obGo').onclick = () => { S.onboarded = true; saveNow(true); closeSheet(true); renderToday(); refreshWeather(true); };
+    $('#obGo').onclick = () => { S.onboarded = true; saveNow(true); closeSheet(true); refreshWeather(true); refreshCountryViews(); };
   };
   openSheet('<div></div>', { type: 'onboard', onClose: () => { cleanupPicker(); S.onboarded = true; save(); } });
   sheetCleanup = cleanupPicker;
@@ -4112,6 +4130,8 @@ function bindRoadmapTools(page) {
     });
     bindRoadmap(page);
 }
+const TRAVEL_COUNTRIES = new Set(['EG', 'DZ', 'IN', 'BD']);
+const isTravelSupported = cc => TRAVEL_COUNTRIES.has(String(cc || '').trim().toUpperCase());
 const hubGroups = {Learn:['study','faith','roadmap'], Care:['kitchen','outfit','personal'], Manage:['money','printable','customize'], Explore:['travel','play']};
 const photoSections = {study:'09',faith:'19',roadmap:'10',kitchen:'01',outfit:'12',personal:'11', money:'13',printable:'08',customize:'26',travel:'04',play:'17'};
 const studios = {travel:renderTravelStudio,kitchen:renderKitchenStudio,money:renderMoneyStudio,outfit:renderStyleStudio,play:renderPlayStudio};
@@ -4134,7 +4154,8 @@ function changeModule(name,value) {
   if (name === 'faithEnabled' && !value) { faithMounted?.destroy?.(); faithMounted = null; }
 }
 function goSpace(raw='overview',initialId) {
-  const id = routeAlias(raw);
+  let id = routeAlias(raw);
+  if (id === 'travel' && !isTravelSupported(S.profile?.countryCode)) id = 'overview';
   if (sheetState) closeSheet();
   if (id === 'privacy') return openPrivacy();
   if (id === 'assistant') return openAiSheet('');
@@ -4174,10 +4195,15 @@ function bindNavigation() {
   bindNativeBackButton(back);
 }
 function renderOverview(page) {
-  const recent = [...new Set((ui.spaceRecent || recentTools()).map(routeAlias))].filter(id => Object.hasOwn(photoSections,id)).slice(0,2);
+  const supported = isTravelSupported(S.profile?.countryCode);
+  const groups = Object.entries(hubGroups)
+    .map(([group, ids]) => [group, ids.filter(id => supported || id !== 'travel')])
+    .filter(([, ids]) => ids.length);
+  const recent = [...new Set((ui.spaceRecent || recentTools()).map(routeAlias))]
+    .filter(id => Object.hasOwn(photoSections,id) && (supported || id !== 'travel')).slice(0,2);
   page.innerHTML = `<div class="tabcol">${howGuide('space')}<input class="inp" type="search" id="spaceSearchIn" aria-label="${esc(tr('spaceSearch'))}" placeholder="${esc(tr('spaceSearch'))}">
     ${recent.length ? `<div class="actionrow"><strong>${tr('hubRecent')}</strong>${recent.map(id => spaceButton(hubLabel(id),`data-space-recent="${id}"`)).join('')}</div>` : ''}
-    ${Object.entries(hubGroups).map(([group,ids]) => `<section class="space-category"><h2>${tr('hub'+group)}</h2><div class="bd-space-grid">
+    ${groups.map(([group,ids]) => `<section class="space-category"><h2>${tr('hub'+group)}</h2><div class="bd-space-grid">
       ${ids.map(id => `<article class="bd-space-card"><button type="button" data-space-sec="${id}">${hubLabel(id)}</button><small>${hubLabel(id,'Sub')}</small></article>`).join('')} </div></section>`).join('')}</div>`;
   const search = $('#spaceSearchIn'), cards = $$('.bd-space-card',page);
   search.value = ui.spaceQuery || '';
@@ -4188,14 +4214,38 @@ function renderOverview(page) {
   };
   search.oninput();
   for (const b of $$('[data-space-sec],[data-space-recent]',page)) b.onclick = () => goSpace(b.dataset.spaceSec || b.dataset.spaceRecent);
-  loadUnifiedMediaCatalog().then(catalog => {
+  const coversPromise = fetch('./data/space-covers.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  Promise.all([loadUnifiedMediaCatalog().catch(() => null), coversPromise]).then(([catalog, rawCovers]) => {
+    const coverMap = rawCovers && typeof rawCovers === 'object'
+      ? (rawCovers.covers && typeof rawCovers.covers === 'object' ? rawCovers.covers : rawCovers) : {};
+    const lang = L(), used = new Set();
+    const normalizeCoverSrc = value => String(value || '').trim().replace(/^\.?\//, '');
+    const coverAsset = id => {
+      const cover = coverMap[id];
+      if (!cover) return null;
+      const src = normalizeCoverSrc(typeof cover === 'string' ? cover : cover.src);
+      if (!/^images\/(?:covers|curated|gallery|media1100)\/[A-Za-z0-9._-]+\.(?:webp|png|jpe?g|avif)$/i.test(src) || used.has(src)) return null;
+      return { src, altAr: cover.altAr || cover.alt || '', altEn: cover.altEn || cover.alt || '' };
+    };
     for (const card of cards) {
-      const id = card.querySelector('button').dataset.spaceSec;
-      card.insertAdjacentHTML('afterbegin',renderPhotoCardHtml(getSectionPhotos(photoSections[id],catalog,1)[0],{lang:L()}));
+      const id = card.querySelector('button')?.dataset.spaceSec;
+      if (!id) continue;
+      let asset = coverAsset(id);
+      let html = asset
+        ? `<figure class="bd-photo-fig"><img loading="lazy" decoding="async" src="${esc(asset.src)}" alt="${esc(lang === 'ar' ? asset.altAr : asset.altEn)}"></figure>`
+        : '';
+      if (!html && catalog) {
+        const fallback = getSectionPhotos(photoSections[id], catalog, 64).find(p => !used.has(p.src));
+        if (fallback) { asset = fallback; html = renderPhotoCardHtml(fallback, { lang }); }
+      }
+      if (!html || !asset) continue;
+      used.add(asset.src);
+      card.insertAdjacentHTML('afterbegin', html);
     }
   }).catch(() => {}); // Keep text navigation available offline.
 }
 function renderSpace() {
+  if (ui.spaceSection === 'travel' && !isTravelSupported(S.profile?.countryCode)) ui.spaceSection = 'overview';
   const page = $('#page-space'), sec = ui.spaceSection, isAr = L() === 'ar';
   faithMounted?.destroy?.(); faithMounted = null;
   if (sec === 'overview') return renderOverview(page);
@@ -4205,6 +4255,7 @@ function renderSpace() {
   const root = $('#spaceTool');
   if (studios[sec]) {
     const ctx = {state:S, lang:L(), esc, toast, saveNow, getApiBase, findCountry, getCountryFlagHtml:safeFlagHTML, printText,
+      userCountry: String(S.profile?.countryCode || '').trim().toUpperCase(),
       initialTripId:ui.initialId, initialRecipeId:ui.initialId, onOpenAi:prompt => openAiSheet(prompt),
       onLogExpense:() => goSpace('money'), getWeatherSummary:() => S.days[tKey()]?.weather};
     ui.initialId = undefined;
@@ -4227,12 +4278,15 @@ const dailyTools = [
   ['kitchen','pickMeal',pickSpotlightRecipeCard], ['outfit','pickStyle',pickSpotlightStyleCard],
   ['play','pickPlay',pickSpotlightPlayCard], ['travel','pickTrip',pickSpotlightTripCard]
 ];
-async function alternatives(id,catalog,state,lang) {
+async function alternatives(id,catalog,state,lang,country) {
   if (id === 'kitchen') {
     const {recipes} = await (await fetch('./data/recipes-bilingual.json')).json();
     return filterRecipes(recipes,{allergensExclude:state.kitchenState?.allergensExclude || []}).matched .map(m => m.recipe).filter(r => !r.imageMatchNote).map(r => ({id:r.recipeId,title:r.title[lang],asset:resolveAnyPhotoAsset(r.mediaPhotoId || r.imageId,catalog)}));
   }
-  if (id === 'travel') return filterTrips(await loadTravelPack()).map(t => ({id:t.id,title:t['title_'+lang],asset:resolveAnyPhotoAsset(t.cover,catalog)}));
+  if (id === 'travel') {
+    const cc = String(country || state?.profile?.countryCode || '').trim().toUpperCase();
+    return filterTrips(await loadTravelPack(), cc ? { country: cc } : undefined).map(t => ({id:t.id,title:t['title_'+lang],asset:resolveAnyPhotoAsset(t.cover,catalog)}));
+  }
   const items = await (id === 'outfit' ? loadWardrobePalettes() : loadPlayPack());
   return items.map(item => ({id:item.id,title:item[lang],asset:resolveAnyPhotoAsset(item.photo,catalog)}));
 }
@@ -4245,7 +4299,10 @@ async function renderDailyPicks() {
   const grid = host.querySelector('.bd-daily-picks');
   const catalog = await loadUnifiedMediaCatalog().catch(() => null);
   if (!grid.isConnected || !catalog) { if (grid.isConnected) host.hidden = true; return; }
-  await Promise.allSettled(dailyTools.map(async ([id,key,pickCard]) => {
+  const country = String(S.profile?.countryCode || '').trim().toUpperCase();
+  const travelSupported = isTravelSupported(country);
+  const tools = dailyTools.filter(([id]) => id !== 'travel' || travelSupported);
+  await Promise.allSettled(tools.map(async ([id,key,pickCard]) => {
     const card = document.createElement('article');
     grid.append(card);
     const fallback = getSectionPhotos(photoSections[id],catalog,64);
@@ -4257,7 +4314,7 @@ async function renderDailyPicks() {
       $('[data-swap]',card).onclick = async event => {
         const b = event.currentTarget; b.disabled = true;
         try {
-          choices ??= await alternatives(id,catalog,state,lang);
+          choices ??= await alternatives(id,catalog,state,lang,country);
           if (!choices.length) return;
           pos = (choices.findIndex(v => v.id === item.id)+1)%choices.length;
           const start = pos;
@@ -4269,10 +4326,14 @@ async function renderDailyPicks() {
         } catch { toast(tr('hubFailed')); } finally { b.disabled = false; }
       };
     };
-    const item = await pickCard(lang,state).catch(() => null);
+    const item = await pickCard(lang, id === 'travel' ? country : state).catch(() => null);
     if (item) draw(item); else card.remove();
   }));
   if (grid.isConnected && !grid.childElementCount) host.hidden = true;
+}
+function refreshCountryViews() {
+  renderTab(ui.tab);
+  if (ui.tab !== 'today') void renderDailyPicks();
 }
 function showTab(tab) {
   const mapped = tab === 'stats' || tab === 'cal' ? 'weekly' : tab;
@@ -4377,33 +4438,24 @@ function drawerSwitch(id,label,on) {
 }
 function openPrivacy() {
   const isAr = L() === 'ar';
-  const previewPurpose = ui.privacyPreviewPurpose || 'chat';
-  const preview = previewOutboundContext(previewPurpose, S, S.consent || {}, S.weatherCache, buildNowInfo());
   const dnl = getDoNotLearnCategories(S);
-  const consentKeys = [
-    ['sync',tr('drawerAuto')], ['telemetry',tr('drawerMetrics')],
-    ['weather', tr('drawerFieldWeather')],
-    ['aiCloud', tr('drawerFieldCloudAI')],
-    ['studyAi', tr('drawerFieldStudyAI')],
-    ['voice', tr('drawerFieldCloudVoice')],
-    ['externalMedia', tr('drawerFieldFlags')],
-    ['push', tr('drawerFieldPush')],
-    ...(S.wellness?.cycleEnabled === true ? [['sensitiveSync', tr('drawerFieldCycleSync')]] : [])
-  ];
-  const switches = consentKeys.map(([key,label]) => drawerSwitch('consent_'+key,label,S.consent?.[key]===true));
-  openSheet(`<h2>${esc(tr('drawerPrivacy'))}</h2> <p class="tiny muted">${esc(tr('drawerNote'))}</p> ${drawerSwitch('spLocalSw',tr('drawerLocal'),S.localOnly!==false)} ${switches.slice(0,2).join('')}
-    <details id="permissionList"><summary>${esc(tr('drawerMore'))}</summary> ${drawerSwitch('spAdult18Sw',tr('adult18Label'),S.profile.isAdult18Plus===true)} <p class="tiny muted">${esc(tr('adult18Hint'))}</p>
-      ${switches.slice(2).join('')} ${drawerSwitch('custLockPrivSw',tr('drawerLock'),S.settings.lockScreenPrivacy!==false)} </details> <details id="previewList"><summary>${esc(tr('drawerPreview'))}</summary>
-      <label for="spPrevPurpose">${esc(tr('drawerPreview'))}</label>
-      <select id="spPrevPurpose" class="inp">${['chat', 'habit', 'study', 'weather', 'nutrition', 'faith'].map(p => `<option value="${p}" ${previewPurpose === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
-      <div class="tiny muted">${esc(isAr ? `الحقول المسموحة (${preview.fields.length}): ${preview.fields.join(', ') || 'لا شيء'}` : `Included fields (${preview.fields.length}): ${preview.fields.join(', ') || 'none'}`)}</div>
-      <div class="tiny muted">${esc(isAr ? `الحجم التقديري: ${preview.estimatedBytes} بايت` : `Estimated payload: ${preview.estimatedBytes} bytes`)}</div> </details> <details><summary>${esc(tr('drawerLink'))}</summary>
+  const sensitiveCycle = S.wellness?.cycleEnabled === true;
+  openSheet(`<h2>${esc(tr('drawerPrivacy'))}</h2> <p class="tiny muted">${esc(tr('drawerNote'))}</p>
+    ${drawerSwitch('spLocalSw',tr('drawerLocal'),S.localOnly===true)}
+    ${drawerSwitch('consent_sync',tr('drawerAuto'),S.consent?.sync===true)}
+    ${drawerSwitch('consent_telemetry',tr('drawerMetrics'),S.consent?.telemetry===true)}
+    <p class="tiny muted">${esc(tr('drawerTelemetryNote'))}</p>
+    ${sensitiveCycle ? drawerSwitch('consent_sensitiveSync',tr('drawerFieldCycleSync'),S.consent?.sensitiveSync===true) : ''}
+    <details id="linkList"><summary>${esc(tr('drawerLink'))}</summary>
     <h3 style="margin:16px 0 6px;font-size:.98rem">${esc(tr('setSyncTitle'))}</h3> <p class="tiny muted" style="margin-bottom:8px">${esc(tr('setSyncSub'))}</p> <div class="sync-id-box"> <span class="sync-code">${esc(S.syncId)}</span>
       <button type="button" class="btn soft sm" id="setCopyId">${ico('s-copy')}${esc(tr('obCopyId'))}</button> </div> <div class="actionrow" style="margin-top:8px">
       <button type="button" class="btn soft sm" id="setSyncNow">${ico('s-sync')}${esc(tr('setSyncNow'))}</button> </div> <div class="field"><label for="setLinkIn">${esc(tr('setLinkLabel'))}</label>
       <div class="ai-compose"><input id="setLinkIn" class="inp" dir="ltr" placeholder="BD-XXXX-XXXX-XXXX"><button type="button" class="btn soft sm" id="setLinkBtn">${esc(tr('setLinkBtn'))}</button></div> </div> </details>
+    <details id="backupList"><summary>${esc(tr('drawerBackup'))}</summary>
     <h3>${esc(tr('setDataTitle'))}</h3> <div class="actionrow"> <button class="btn soft sm" id="setExport">${esc(tr('drawerExport'))}</button> <button class="btn soft sm" id="verifyBackup">${esc(tr('drawerBackup'))}</button>
-      <button class="btn soft sm" id="setImport">${esc(tr('setImport'))}</button> <input type="file" id="impFile" accept=".json,application/json" hidden> </div> <details id="safetyList"><summary>${esc(tr('drawerSafety'))}</summary>
+      <button class="btn soft sm" id="setImport">${esc(tr('setImport'))}</button> <input type="file" id="impFile" accept=".json,application/json" hidden> </div> </details>
+    <details id="safetyList"><summary>${esc(tr('drawerSafety'))}</summary>
+    ${drawerSwitch('custLockPrivSw',tr('drawerLock'),S.settings.lockScreenPrivacy!==false)}
     <div class="module-card"> <b>${esc(tr('drawerFieldForget'))}</b> <div class="ai-compose">
         <input id="spHardDelInp" class="inp" placeholder="${esc(tr('drawerFieldPhrase'))}">
         <button type="button" class="btn danger sm" id="spHardDelBtn">${esc(tr('drawerFieldPurge'))}</button> </div>
@@ -4425,18 +4477,27 @@ function openPrivacy() {
     if (focused) document.getElementById(focused)?.focus({preventScroll:true});
     $('#sheetBody').parentElement.scrollTop = top;
   }
-  $('#spAdult18Sw').onclick = () => { S.profile.isAdult18Plus = !S.profile.isAdult18Plus; saveNow(); refresh(); };
-  $('#spLocalSw').onclick = () => { S.localOnly = S.localOnly === false; saveNow(); renderHero(); refresh(); };
+  $('#spLocalSw').onclick = () => {
+    S._userSetLocalOnly = true;
+    S.localOnly = S.localOnly !== true;
+    saveNow(); renderHero(); refresh();
+  };
+  $('#consent_sync').onclick = () => {
+    S.consent ??= defaultConsent(); S.consent.sync = !S.consent.sync;
+    saveNow(); refresh();
+  };
+  $('#consent_telemetry').onclick = () => {
+    S.consent ??= defaultConsent(); S.consent.telemetry = !S.consent.telemetry;
+    saveNow(); refresh();
+  };
+  if (sensitiveCycle) $('#consent_sensitiveSync').onclick = () => {
+    S.consent ??= defaultConsent(); S.consent.sensitiveSync = !S.consent.sensitiveSync;
+    saveNow(); refresh();
+  };
   $('#custLockPrivSw').onclick = () => {
     S.settings.lockScreenPrivacy = S.settings.lockScreenPrivacy === false; saveNow(); refresh();
     if (isNativeApp()) reconcileOnLifecycleEvent('edit',S.reminders,L(),{privacyMode:S.settings.lockScreenPrivacy,tz:tz()});
   };
-  for (const [key] of consentKeys) $('#consent_'+key).onclick = () => {
-    S.consent ??= defaultConsent(); S.consent[key] = !S.consent[key];
-    if (key==='sync' && S.consent.sync) S.localOnly = false;
-    saveNow(); refresh();
-  };
-  $('#spPrevPurpose').onchange = e => { ui.privacyPreviewPurpose = e.target.value; refresh(); };
   $('#spHardDelBtn').onclick = () => {
     const phrase = $('#spHardDelInp').value.trim(); if (!phrase) return;
     const res = hardDeleteTextEverywhere(S,phrase); saveNow(); refresh();

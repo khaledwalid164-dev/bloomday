@@ -188,6 +188,9 @@ export function buildOtaBundle({ dryRun = false } = {}) {
   let files = walkFiles(PUBLIC_DIR).filter(({ rel, full }) =>
     !rel.startsWith('images/media1100/') &&
     !rel.startsWith('images/gallery/') &&
+    !rel.startsWith('images/dishes/') &&
+    !rel.startsWith('images/covers/') &&
+    !rel.startsWith('images/flags/') &&
     (rel !== 'data/gallery-catalog.json' || fs.statSync(full).size <= 200_000));
   let zipBuf = buildZipBuffer(files);
   if (zipBuf.length > 3_750_000 && files.some(({ rel }) => rel === 'data/media-1100.json')) {

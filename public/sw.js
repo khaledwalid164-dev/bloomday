@@ -242,12 +242,12 @@ self.addEventListener('fetch', (event) => {
       event.respondWith(galleryResponse(req, MEDIA_CACHE_NAME, 300));
       return;
     }
-    if (url.href.startsWith(root) && /^images\/gallery\/[\w-]+\.webp$/.test(relative)) {
+    if (url.href.startsWith(root) && /^images\/(?:gallery|dishes|covers|flags)\/[\w-]+\.webp$/.test(relative)) {
       event.respondWith(galleryResponse(req, GALLERY_CACHE_NAME, 200));
       return;
     }
   }
-  const publicPack = /^data\/(?:media-1100|gallery-catalog|image-catalog|recipes-bilingual|usda-index|ingredients-per-100g|menu-drafts|palettes|play-pack|travel-pack)\.json$/.test(relative);
+  const publicPack = /^data\/(?:media-1100|gallery-catalog|image-catalog|recipes-bilingual|usda-index|ingredients-per-100g|menu-drafts|palettes|play-pack|travel-pack|space-covers|faith-verbatim-starter)\.json$/.test(relative);
   const publicImage = /^images\/curated\/[A-Za-z0-9_-]+\.webp$/.test(relative);
   if (!url.href.startsWith(root) || url.search || hasAuthOrCookie(req) ||
       !(publicPack || publicImage || PRECACHE_URLS.includes('./' + relative))) return;

@@ -362,9 +362,11 @@ family('7. State continuity, bilingual status and verified backups', 3000, async
     a.equal(current.settings.theme,'light');
     const previous = {...old,v:4,settings:{theme:'light'}};
     const next = migrate(JSON.parse(JSON.stringify(previous)));
-    a.equal(next.v,5);
+    a.equal(next.v,6);
     a.equal(next.syncId,id);
-    a.equal(next.localOnly,true);
+    a.equal(next.localOnly,false);
+    const optedOut = migrate({...previous, localOnly:true, _userSetLocalOnly:true});
+    a.equal(optedOut.localOnly,true);
     a.equal(next.lang,old.lang);
     const envelope = await encryptVaultPayload(id,next);
     a.equal(await verifyBackupEnvelope(envelope),true);

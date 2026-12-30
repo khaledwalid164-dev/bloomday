@@ -1,0 +1,120 @@
+{
+  "schema": "bloomday.space-covers.v1",
+  "covers": {
+    "assistant": {
+      "src": "images/covers/assistant.webp",
+      "altAr": "ركن دافئ بجانب كوب شاي ومفكرة",
+      "altEn": "Cozy corner desk with tea mug and journal",
+      "credit": "BloomDay Editorial Illustration",
+      "license": "BloomDay Original",
+      "licenseUrl": "https://github.com/khaledwalid164-dev/bloomday",
+      "sourceUrl": "https://github.com/khaledwalid164-dev/bloomday"
+    },
+    "study": {
+      "src": "images/covers/study.webp",
+      "altAr": "مكتب مذاكرة مرتب بكتب ومصباح دافئ",
+      "altEn": "Neat study desk with books and warm lamp",
+      "credit": "BloomDay Editorial Illustration",
+      "license": "BloomDay Original",
+      "licenseUrl": "https://github.com/khaledwalid164-dev/bloomday",
+      "sourceUrl": "https://github.com/khaledwalid164-dev/bloomday"
+    },
+    "kitchen": {
+      "src": "images/covers/kitchen.webp",
+      "altAr": "مائدة صحية طازجة بالسلطات والأعشاب",
+      "altEn": "Fresh wholesome table with salads and herbs",
+      "sourceId": "BD-0041",
+      "credit": "Paul Lowry",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/?curid=167584425"
+    },
+    "money": {
+      "src": "images/covers/money.webp",
+      "altAr": "عملات معدنية مكدسة لتخطيط المصاريف",
+      "altEn": "Stacked coins for calm budget tracking",
+      "sourceId": "BD-0765",
+      "credit": "frankieleon",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/?curid=97408392"
+    },
+    "travel": {
+      "src": "images/covers/travel.webp",
+      "altAr": "بوصلة نحاسية لاستكشاف الرحلات",
+      "altEn": "Brass compass for exploring routes",
+      "sourceId": "BD-0609",
+      "credit": "Richard Nevell",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/?curid=27918517"
+    },
+    "outfit": {
+      "src": "images/covers/outfit.webp",
+      "altAr": "حقائب وأزياء منسقة بألوان هادئة",
+      "altEn": "Curated handbags and calm wardrobe styling",
+      "sourceId": "BD-0691",
+      "credit": "TonyTheTiger",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/?curid=66647508"
+    },
+    "play": {
+      "src": "images/covers/play.webp",
+      "altAr": "لوحة ألوان مائية ودفتر رسم وكوب شاي",
+      "altEn": "Pastel watercolor palette, sketchbook, and herbal tea",
+      "credit": "BloomDay Editorial Illustration",
+      "license": "BloomDay Original",
+      "licenseUrl": "https://github.com/khaledwalid164-dev/bloomday",
+      "sourceUrl": "https://github.com/khaledwalid164-dev/bloomday"
+    },
+    "printable": {
+      "src": "images/covers/printable.webp",
+      "altAr": "دفتر وقلم جاهزان للتخطيط الورقي",
+      "altEn": "Notebook and pen ready for printable planning",
+      "sourceId": "BD-0506",
+      "credit": "Dzaky Adinata",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/?curid=93698541"
+    },
+    "personal": {
+      "src": "images/covers/personal.webp",
+      "altAr": "طقم شاي مزهر بالوردي لطقوس العناية والهدوء",
+      "altEn": "Rose floral porcelain tea set for self-care",
+      "sourceId": "BD-0986",
+      "credit": "Jan Simek, Pickard Collectors Club",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/?curid=120882953"
+    },
+    "faith": {
+      "src": "images/covers/faith.webp",
+      "altAr": "حامل خشبي مضاء ومصباح وزهور ياسمين",
+      "altEn": "Sunlit wooden reading stand, lantern, and jasmine flowers",
+      "credit": "BloomDay Editorial Illustration",
+      "license": "BloomDay Original",
+      "licenseUrl": "https://github.com/khaledwalid164-dev/bloomday",
+      "sourceUrl": "https://github.com/khaledwalid164-dev/bloomday"
+    },
+    "roadmap": {
+      "src": "images/covers/roadmap.webp",
+      "altAr": "لوحة أفكار وتخطيط ببطاقات باستيل هادئة",
+      "altEn": "Creative planning desk with pastel index cards",
+      "credit": "BloomDay Editorial Illustration",
+      "license": "BloomDay Original",
+      "licenseUrl": "https://github.com/khaledwalid164-dev/bloomday",
+      "sourceUrl": "https://github.com/khaledwalid164-dev/bloomday"
+    },
+    "customize": {
+      "src": "images/covers/customize.webp",
+      "altAr": "رفوف زاوية مرتبة بأوانٍ لطيفة",
+      "altEn": "Tidy corner shelves with small ceramic accents",
+      "sourceId": "BD-1059",
+      "credit": "Enric",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/?curid=152974158"
+    }
+  }
+}

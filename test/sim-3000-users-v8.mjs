@@ -81,8 +81,9 @@ function persona(i) {
 function defaults(p) {
   const s = onboard();
   assert.equal(s.onboarded,false);
-  assert.equal(s.localOnly,true);
-  assert.equal(s.consent.telemetry,false);
+  assert.equal(s.localOnly,false);
+  assert.equal(s.consent.telemetry,true);
+  assert.equal(s.consent.sync,true);
   assert.equal(s.wellness.cycleEnabled,false);
   assert.equal(s.settings.periodTracker ?? s.wellness.cycleEnabled,false);
   assert.ok(s.assistantName === null || s.assistantName === '');
@@ -98,7 +99,7 @@ function defaults(p) {
   s.lang = p.lang;
   const age = classifyOutboundPayload({category:'ai',state:s});
   assert.equal(age.audienceAge,p.age<18?'minor_or_unknown':'adult_18_plus');
-  assert.equal(age.dataClass,'private');
+  assert.equal(age.dataClass,'public');
   const identity = p.name || (p.lang==='ar'?'المساعد':'Assistant');
   const checkin = buildProactiveCheckin(s,null,{hour:12});
   assert.ok(checkin.text.startsWith(p.lang==='ar'?'أهلًا ♡ أنا '+identity+'،':'Hi ♡ '+identity+' is right here'));
@@ -165,9 +166,9 @@ function trips(p) {
   }
   const places = ids.map(id=>({...travel.places[id],address:secret}));
   for (const place of places) {
-    const url = buildMapsSearchUrl(place);
+    const url = buildMapsSearchUrl(place, travel.hubs);
     assert.ok(place.en);
-    if (url) assert.equal(new URL(url).searchParams.get('query'),place.en);
+    if (url) assert.equal(new URL(url).searchParams.get('query'), place.mapsQuery || place.en);
   }
   const route = buildDayDirectionsUrl([home,...places,home,'Public Museum']);
   assert.ok(route && !decodeURIComponent(route).includes(secret));

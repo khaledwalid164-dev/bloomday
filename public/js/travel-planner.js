@@ -1,8 +1,8 @@
 // @ts-check
 /** @typedef {{ar?:string,en?:string,name?:string,label?:string,id?:string,kind?:string,type?:string,
- * hub?:string,photo?:string,private?:boolean,isPrivate?:boolean,isHome?:boolean,home?:boolean,privateHome?:boolean,isPrivateHome?:boolean,
+ * hub?:string,mapsQuery?:string,cityEn?:string,cityAr?:string,countryEn?:string,countryAr?:string,transitMode?:string,photo?:string,private?:boolean,isPrivate?:boolean,isHome?:boolean,home?:boolean,privateHome?:boolean,isPrivateHome?:boolean,
  * verifyAR?:string,verifyEN?:string,activity_ar?:string,activity_en?:string}} Place */
-/** @typedef {{stopId:string,timeRange:string,startMin:number,endMin:number,durationMin:number,transitNoteAr:string,transitNoteEn:string}} Stop */
+/** @typedef {{stopId:string,transitMode?:string,timeRange:string,startMin:number,endMin:number,durationMin:number,transitNoteAr:string,transitNoteEn:string}} Stop */
 /** @typedef {{ordinal:number,stopIds:string[],activityMinutesOnly:number,stopSchedule?:Stop[]}} Day */
 /** @typedef {{id:string,country:string,hub:string,days:number,title_ar?:string,title_en?:string,schedule:Day[]}} Trip */
 /** @typedef {{trips:Trip[],places:Record<string,Place>,hubs:Record<string,{ar:string,en:string,tz:string}>,countries:string[]}} TravelPack */
@@ -164,21 +164,56 @@ function publicName(place, lang = 'en') {
   return ((lang === 'ar' ? p.ar : p.en) || p.en || p.ar || p.name || p.label || '').trim();
 }
 
-/** @param {Place|string} place */
-export function buildMapsSearchUrl(place) {
+/** @typedef {Record<string,{en:string,countryEn?:string}>} Hubs */
+/** @type {Record<string,string>} */
+const countries = {EG:'Egypt', DZ:'Algeria', IN:'India', BD:'Bangladesh'};
+
+/** @param {Place|string} place @param {Hubs} [hubs] */
+function mapName(place, hubs) {
   const name = publicName(place);
+  if (!name || typeof place === 'string') return name;
+  const code = place.hub || '';
+  const hub = hubs?.[code];
+  const city = place.cityEn || hub?.en;
+  const country = place.countryEn || hub?.countryEn || countries[code.split('-')[0]];
+  const query = place.mapsQuery || (city && country ? [name,city,country].join(', ') : name);
+  return typeof query === 'string' && !query.includes('|') ? publicName(query) : '';
+}
+
+/** @param {Place|string} place @param {Hubs} [hubs] */
+export function buildMapsSearchUrl(place, hubs) {
+  // Legacy one-argument searches used the public label alone.
+  const name = hubs ? mapName(place,hubs) : publicName(place);
   return name ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(name) : null;
 }
 
-/** @param {(Place|string)[]} stops */
-export function buildDayDirectionsUrl(stops) {
-  const names = stops.map(stop => publicName(stop)).filter(Boolean);
-  if (names.length < 2) return null;
-  const encode = encodeURIComponent;
-  const waypoints = names.slice(1, -1).join('|');
-  return 'https://www.google.com/maps/dir/?api=1&origin=' + encode(names[0]) +
-    '&destination=' + encode(names[names.length - 1]) +
-    (waypoints ? '&waypoints=' + encode(waypoints) : '');
+/** @param {string[]} names @param {string} [mode] */
+function directions(names, mode = 'driving') {
+  const via = names.slice(1,-1).join('|');
+  return 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(names[0]) +
+    '&destination=' + encodeURIComponent(names[names.length-1]) +
+    (via ? '&waypoints=' + encodeURIComponent(via) : '') + '&travelmode=' + mode;
+}
+
+/** @param {(Place|string)[]} stops @param {Hubs} [hubs] */
+export function buildDayDirectionsUrls(stops, hubs) {
+  const names = stops.map(p=>mapName(p,hubs)).filter(Boolean);
+  const urls = [];
+  // Reuse the destination as the next origin, with at most ten stops per part.
+  for (let i=0; i<names.length-1; i+=9) urls.push(directions(names.slice(i,i+10)));
+  return urls;
+}
+
+/** @param {(Place|string)[]} stops @param {Hubs} [hubs] */
+export function buildDayDirectionsUrl(stops, hubs) {
+  return buildDayDirectionsUrls(stops,hubs)[0] ?? null;
+}
+
+/** @param {Place|string} fromStop @param {Place|string} toStop @param {Hubs} [hubs] */
+export function buildLegDirectionsUrl(fromStop, toStop, hubs) {
+  const from = mapName(fromStop,hubs), to = mapName(toStop,hubs);
+  const mode = typeof fromStop === 'object' && fromStop?.transitMode === 'walk' ? 'walking' : 'driving';
+  return from && to ? directions([from,to],mode) : null;
 }
 
 /** @param {{timeRange?:string,startMin?:number,endMin?:number}} entry @param {string} [lang] */
@@ -208,7 +243,12 @@ export function buildPrintableTripSummary(trip, placesById, lang = 'ar') {
       const place = placesById[id];
       const name = publicName(place, lang);
       const stop = day.stopSchedule?.find(s => s.stopId === id);
-      if (name) lines.push([stop && formatStopTimeWindow(stop, lang), name, ar ? place.activity_ar : place.activity_en,
+      if (!name) continue;
+      const transfer = ar ? stop?.transitNoteAr : stop?.transitNoteEn;
+      if (transfer) lines.push(transfer);
+      const location = [name, ar ? place.cityAr : place.cityEn, ar ? place.countryAr : place.countryEn]
+        .filter(Boolean).join(ar ? '، ' : ', ');
+      lines.push([stop && formatStopTimeWindow(stop, lang), location, ar ? place.activity_ar : place.activity_en,
         ar ? place.verifyAR : place.verifyEN].filter(Boolean).join(' — '));
     }
   }

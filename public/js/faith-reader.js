@@ -477,18 +477,65 @@ export function mountFaithReader(root, { apiBase = '/api/faith', initialLang = '
     }
   };
 
+  let starterCache = null;
+  async function loadStarterFallback() {
+    if (starterCache) return starterCache;
+    const res = await fetcher('data/faith-verbatim-starter.json', { method: 'GET', cache: 'force-cache', headers: { Accept: 'application/json' } });
+    if (!res.ok) return null;
+    starterCache = await res.json();
+    return starterCache;
+  }
+
   async function apiGet(subPath) {
     cancelPending();
     abortCtrl = new AbortController();
-    const res = await fetcher(`${apiBase}${subPath}`, {
-      method: 'GET',
-      cache: 'no-store',
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
-      signal: abortCtrl.signal
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.json();
+    try {
+      const res = await fetcher(`${apiBase}${subPath}`, {
+        method: 'GET',
+        cache: 'no-store',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+        signal: abortCtrl.signal
+      });
+      const ct = res.headers?.get?.('content-type') || '';
+      if (res.ok && ct.includes('application/json')) return res.json();
+      if (res.status !== 404 && ct.includes('application/json')) throw new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      if (err?.name === 'AbortError') throw err;
+    }
+    const starter = await loadStarterFallback();
+    if (!starter) throw new Error('Faith corpus unavailable');
+    const parsed = new URL(`https://local.invalid${subPath}`);
+    const p = parsed.pathname;
+    if (p === '/notices') return starter.notices;
+    if (p === '/support-match') return starter.supportMatch;
+    if (p === '/ayah') {
+      const key = `${parsed.searchParams.get('surah')}:${parsed.searchParams.get('ayah')}`;
+      const ed = parsed.searchParams.get('edition') || 'none';
+      const hit = starter.ayahs?.[key];
+      return hit ? (hit[ed] || hit.none) : { available: true, found: false, key: `Q:${key}`, reason: 'not_in_preview_starter' };
+    }
+    if (p === '/hadith') {
+      const id = String(parsed.searchParams.get('id') || '');
+      const hit = starter.hadiths?.[id];
+      return hit || { available: true, found: false, key: `H:${id}`, reason: 'not_in_preview_starter' };
+    }
+    if (p === '/search') {
+      const q = (parsed.searchParams.get('q') || '').trim().toLowerCase();
+      const sLang = parsed.searchParams.get('lang') === 'en' ? 'en' : 'ar';
+      const results = [];
+      for (const [k, obj] of Object.entries(starter.ayahs || {})) {
+        const card = obj.english_saheeh || obj.none;
+        const text = sLang === 'en' ? (card?.english?.translation || '') : (card?.arabic?.verbatim || '');
+        if (!q || text.toLowerCase().includes(q)) results.push({ key: `Q:${k}`, source: sLang === 'en' ? 'english_saheeh' : 'tanzil', verbatim: text });
+      }
+      for (const [id, h] of Object.entries(starter.hadiths || {})) {
+        const text = sLang === 'en' ? (h?.english?.matn || '') : (h?.arabic?.matn || '');
+        if (text && (!q || text.toLowerCase().includes(q))) results.push({ key: `H:${id}`, source: 'hadeethenc', verbatim: text });
+      }
+      return { available: true, results: results.slice(0, 20), previewStarter: true };
+    }
+    throw new Error('Faith endpoint unavailable');
   }
 
   function render() {

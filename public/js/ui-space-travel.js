@@ -1,10 +1,10 @@
 // @ts-check
 import {
-  loadTravelPack, filterTrips, buildMapsSearchUrl, buildDayDirectionsUrl,
+  loadTravelPack, filterTrips, buildMapsSearchUrl, buildDayDirectionsUrls, buildLegDirectionsUrl,
   buildPrintableTripSummary, formatStopTimeWindow,
 } from './travel-planner.js';
 import {
-  loadUnifiedMediaCatalog, resolveAnyPhotoAsset, getSectionPhotos, renderPhotoCardHtml,
+  loadUnifiedMediaCatalog, resolveAnyPhotoAsset, renderPhotoCardHtml,
 } from './media-1100.js';
 
 /** @typedef {import('./travel-planner.js').TravelPack} Pack
@@ -17,23 +17,10 @@ import {
  * findCountry:(code:string,lang:string)=>{name?:string}|null|undefined,
  * getCountryFlagHtml:(code:string,name:string,width:number)=>string,
  * printText:(text:string,title:string)=>unknown,onOpenAi:(prompt:string,trip:Trip)=>unknown,
- * onLogExpense?:(trip:Trip)=>unknown,initialCountry?:string,initialHub?:string,initialTripId?:string}} Context
+ * onLogExpense?:(trip:Trip)=>unknown,userCountry?:string,initialCountry?:string,initialHub?:string,initialTripId?:string}} Context
  */
 
-const destinations = [
-  { code:'EG', section:'04', landmark:'BD-0306', ar:'مصر', en:'Egypt', flag:'🇪🇬' },
-  { code:'DZ', section:'05', landmark:'BD-0379', ar:'الجزائر', en:'Algeria', flag:'🇩🇿' },
-  { code:'IN', section:'06', landmark:'BD-0408', ar:'الهند', en:'India', flag:'🇮🇳' },
-  { code:'BD', section:'07', landmark:'BD-0494', ar:'بنغلاديش', en:'Bangladesh', flag:'🇧🇩' },
-];
-
-/** @param {string} code @param {Catalog} catalog */
-function landmark(code, catalog) {
-  const country = destinations.find(c => c.code === code);
-  if (!country) return null;
-  const photos = getSectionPhotos(country.section, catalog, 50);
-  return photos.find(p => p.id === country.landmark) ?? photos[0] ?? null;
-}
+const supported = ['EG','DZ','IN','BD'];
 
 /** @param {Trip} trip @param {boolean} ar */
 function titleOf(trip, ar) {
@@ -51,17 +38,18 @@ function stats(trip, ar) {
 }
 
 /** Rotate by local calendar date so language changes keep the same pick.
- * @param {string} lang */
-export async function pickSpotlightTripCard(lang) {
+ * @param {string} lang @param {string} [userCountry] */
+export async function pickSpotlightTripCard(lang, userCountry) {
+  if (!userCountry || !supported.includes(userCountry)) return null;
   const [pack, catalog] = await Promise.all([loadTravelPack(), loadUnifiedMediaCatalog()]);
   const now = new Date();
   const day = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000;
-  const trips = filterTrips(pack);
-  if (!trips.length) throw new Error('No travel programs');
+  const trips = filterTrips(pack,{country:userCountry});
+  if (!trips.length) return null;
   /** @type {Trip} */
   const trip = trips[(day * 59) % trips.length];
   const ar = lang === 'ar';
-  const photo = resolveAnyPhotoAsset(trip.cover, catalog) ?? landmark(trip.country, catalog);
+  const photo = resolveAnyPhotoAsset(trip.cover, catalog);
   return {
     id:trip.id, country:trip.country, hub:trip.hub, title:titleOf(trip, ar),
     subtitle:stats(trip, ar).join(' · '), photoSrc:photo?.src ?? '',
@@ -77,13 +65,13 @@ function normalize(value) {
     .replace(/[^\p{L}\d]+/gu, ' ').trim();
 }
 
-/** @param {string} value @param {Pack} pack */
-function parseQuery(value, pack) {
+/** @param {string} value @param {Pack} pack @param {string} country */
+function parseQuery(value, pack, country) {
   const text = ' ' + normalize(value) + ' ';
   /** @param {string} word */
   const has = word => text.includes(' ' + normalize(word) + ' ');
-  const country = destinations.find(c => has(c.en) || has(c.ar) || has(c.ar.replace(/^ال/, '')));
   const hub = Object.keys(pack.hubs).find(code => {
+    if (!code.startsWith(country + '-')) return false;
     const {ar, en} = pack.hubs[code];
     return has(ar) || has(en) || has(ar.replace(/^ال/, '')) ||
       (code === 'EG-CAI' && ['Cairo','Giza','القاهرة','الجيزة','قاهرة','جيزة'].some(has)) ||
@@ -94,39 +82,39 @@ function parseQuery(value, pack) {
     'five خمسة خمس', 'six ستة ست', 'seven سبعة سبع'];
   const numberWord = words.findIndex(row => row.split(' ').some(has)) + 1;
   const days = digit ? Number(digit[1]) : numberWord || (has('يوم') || has('a day') ? 1 : 0);
-  return {country:hub?.split('-')[0] || country?.code, hub, days};
+  return {hub, days};
 }
 
 const styles = `
-.bd-trv-root{display:grid;gap:1rem;color:#382e28;background:#fffaf2;padding:clamp(12px,3vw,28px);border-radius:22px;line-height:1.55;overflow-wrap:anywhere}
+.bd-trv-root{display:grid;gap:1rem;color:var(--ink);background:var(--surface-2);padding:clamp(12px,3vw,28px);border-radius:22px;line-height:1.55;overflow-wrap:anywhere}
 .bd-trv-root :is(h2,h3,p,figure,ol){margin:0}
 .bd-trv-root :is(button,input,a){font:inherit;color:inherit}
-.bd-trv-root button,.bd-trv-link{cursor:pointer;border:1px solid #d8cabc;border-radius:24px;background:white;padding:.48rem .9rem;min-height:42px;width:auto;text-decoration:none}
-.bd-trv-root :is(.bd-trv-primary,[aria-pressed=true],.bd-trv-link){background:#21594f;color:white;border-color:#21594f}
-.bd-trv-root :focus-visible{outline:3px solid #b85520;outline-offset:3px}
-.bd-trv-root button:hover{box-shadow:0 0 0 2px #bf7448}
+.bd-trv-root button,.bd-trv-link{cursor:pointer;border:1px solid var(--line);border-radius:24px;background:var(--cream);padding:.48rem .9rem;min-height:42px;width:auto;text-decoration:none}
+.bd-trv-root :is(.bd-trv-primary,[aria-pressed=true],.bd-trv-link){background:var(--primary-strong);color:var(--cream);border-color:var(--primary-strong)}
+.bd-trv-root :focus-visible{outline:3px solid var(--primary-strong);outline-offset:3px}
+.bd-trv-root button:hover{box-shadow:0 0 0 2px var(--primary)}
 .bd-trv-row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
-.bd-trv-grid,.bd-trv-countries{display:grid;gap:.85rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+.bd-trv-grid{display:grid;gap:.85rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
 .bd-trv-stack{container-type:inline-size}
-.bd-trv-countries{grid-template-columns:repeat(2,minmax(0,1fr))}
-@container(min-width:600px){.bd-trv-countries{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.bd-trv-card,.bd-trv-stop,.bd-trv-country{display:flex;flex-direction:column;gap:.65rem;min-width:0;padding:.75rem;border-radius:18px;background:white;border:1px solid #ebdfd1}
-.bd-trv-country{position:relative;padding:.4rem;gap:.25rem}
-.bd-trv-country button{width:100%;padding-inline:.25rem}
-.bd-trv-country button:after{content:"";position:absolute;inset:0;border-radius:18px}
-.bd-trv-country a{position:relative;z-index:1}
-.bd-trv-country:has([aria-pressed=true]){box-shadow:0 0 0 2px #21594f}
+.bd-trv-card,.bd-trv-stop{display:flex;flex-direction:column;gap:.65rem;min-width:0;padding:.75rem;border-radius:18px;box-shadow:var(--shadow-sm);background:var(--cream);border:1px solid var(--line)}
 .bd-trv-card button{margin-block-start:auto}
 .bd-trv-photo img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:12px}
-.bd-trv-country .bd-trv-photo img{aspect-ratio:5/4}
-.bd-trv-photo figcaption,.bd-trv-muted{font-size:.78rem;color:#69574b;line-height:1.4}
+.bd-trv-photo figcaption,.bd-trv-muted{font-size:.78rem;color:var(--ink);line-height:1.4}
 .bd-trv-photo figcaption{margin-top:.3rem;font-size:.7rem}
-.bd-trv-badge,.bd-trv-note{background:#fae9d6;color:#793f21;border-radius:12px;padding:.28rem .65rem;font-size:.9rem}
+.bd-trv-badge,.bd-trv-note{background:var(--blush);color:var(--ink);border-radius:12px;padding:.28rem .65rem;font-size:.9rem}
 .bd-trv-note{padding:.75rem 1rem}
-.bd-trv-root input{width:100%;box-sizing:border-box;padding:.85rem 1rem;background:white;border:1px solid #c4ad99;border-radius:14px}
+.bd-trv-root input{width:100%;box-sizing:border-box;padding:.85rem 1rem;background:var(--cream);border:1px solid var(--line);border-radius:14px}
 .bd-trv-stack,.bd-trv-timeline{display:grid;gap:.85rem;min-width:0;padding:0;list-style:none}
 .bd-trv-stop{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));align-items:start}
-.bd-trv-transfer{border-inline-start:2px dashed #bd9779;padding:.8rem;margin-inline-start:1.5rem;color:#735136}
+.bd-trv-route-strip{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;list-style:none;padding:.9rem;background:var(--cream);border-radius:16px}
+.bd-trv-route-strip li{display:flex;align-items:center;gap:.45rem}
+.bd-trv-route-strip li+li:before{content:"→";color:var(--primary-strong)}
+.bd-trv-root[dir=rtl] .bd-trv-route-strip li+li:before{content:"←"}
+.bd-trv-route-strip b{background:var(--blush);border-radius:50%;min-width:1.8em;text-align:center}
+.bd-trv-routes{display:grid;gap:.5rem;text-align:center}
+.bd-trv-routes .bd-trv-link{display:grid;place-items:center;font-weight:700;box-shadow:var(--shadow-sm)}
+.bd-trv-transfer{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;border-inline-start:2px dashed var(--primary);padding:.8rem;margin-inline-start:1.5rem;color:var(--ink)}
+.bd-trv-root .bd-trv-transfer .bd-trv-link{background:transparent;border:none;color:var(--primary-strong);min-height:auto;text-decoration:underline}
 @media(prefers-reduced-motion:no-preference){.bd-trv-card,.bd-trv-stop{animation:bd-trv-in .2s ease-out}@keyframes bd-trv-in{from{opacity:.4;transform:translateY(4px)}}}
 `;
 
@@ -160,7 +148,7 @@ function maps(parent, url, label) {
 
 /** @param {HTMLElement} container @param {Context} ctx */
 export async function renderTravelStudio(container, ctx) {
-  const {lang, esc} = ctx;
+  const {lang} = ctx;
   const ar = lang === 'ar';
   /** @param {string} arabic @param {string} english */
   const t = (arabic, english) => ar ? arabic : english;
@@ -168,6 +156,11 @@ export async function renderTravelStudio(container, ctx) {
   root.dir = ar ? 'rtl' : 'ltr';
   root.lang = ar ? 'ar' : 'en';
   container.replaceChildren(root);
+  const country = ('userCountry' in ctx ? ctx.userCountry : ctx.initialCountry) || '';
+  if (!country || !supported.includes(country)) {
+    root.textContent = t('لا توجد برامج سفر لبلدك حاليًا.','No travel programs are available for your country yet.');
+    return;
+  }
   const loaded = await Promise.all([loadTravelPack(), loadUnifiedMediaCatalog()]).catch(() => null);
   if (root.parentNode !== container) return;
   if (!loaded) {
@@ -178,19 +171,18 @@ export async function renderTravelStudio(container, ctx) {
   }
   /** @type {[Pack, Catalog]} */
   const [pack, catalog] = loaded;
-  const initial = pack.trips.find(trip => trip.id === ctx.initialTripId);
-  const selected = initial ?? pack.trips.find(trip => trip.hub === ctx.initialHub);
-  let country = selected?.country || destinations.find(c => c.code === ctx.initialCountry)?.code || 'EG';
+  const localTrips = filterTrips(pack,{country});
+  const initial = localTrips.find(trip => trip.id === ctx.initialTripId);
+  const selected = initial ?? localTrips.find(trip => trip.hub === ctx.initialHub);
   let hub = selected?.hub || '';
   let days = 0;
   let limit = 8;
   const style = el('style','styles',styles);
   const browse = el('div','stack');
-  const countries = el('div','countries');
   const input = el('input','query');
   input.type = 'search';
-  input.placeholder = t('معايا ٣ أيام في القاهرة','3 days in Cairo');
-  input.setAttribute('aria-label',t('ابحثي بالمدينة أو البلد أو المدة','Search by city, country or duration'));
+  input.placeholder = t('اسم المدينة أو عدد الأيام','City or number of days');
+  input.setAttribute('aria-label',t('ابحثي بالمدينة أو المدة','Search by city or duration'));
   const cities = el('div','row');
   const durations = el('div','row');
   const count = el('p','muted');
@@ -201,39 +193,21 @@ export async function renderTravelStudio(container, ctx) {
     showResults();
     grid.querySelectorAll('button')[limit - 8]?.focus();
   });
-  browse.append(el('h2','title',t('استوديو السفر','Travel Studio')),countries,input,cities,durations,count,grid,more);
+  browse.append(el('h2','title',t('استوديو السفر','Travel Studio')),input,cities,durations,count,grid,more);
   root.replaceChildren(style,browse);
 
   /** The media renderer validates local paths, escapes captions and restricts links to HTTPS.
-   * @param {Photo} asset @param {Photo} [fallback] */
-  function photo(asset, fallback = null) {
+   * @param {Photo} asset */
+  function photo(asset) {
     const box = el('div','photo');
-    /** @param {Photo} item @param {boolean} illustrative */
-    function draw(item, illustrative) {
-      box.replaceChildren();
-      if (!item) return;
-      const template = document.createElement('template');
-      template.innerHTML = renderPhotoCardHtml(item,{lang});
-      box.append(template.content);
-      if (illustrative) box.append(el('small','muted',t('صورة توضيحية من البلد','Illustrative country photo')));
-      const image = box.querySelector('img');
-      if (image) image.onerror = () => draw(item === fallback ? null : fallback, true);
-    }
-    draw(asset ?? fallback, !asset);
+    if (!asset) return box;
+    const template = document.createElement('template');
+    template.innerHTML = renderPhotoCardHtml(asset,{lang});
+    box.append(template.content);
+    const image = box.querySelector('img');
+    if (image) image.onerror = () => box.replaceChildren();
     return box;
   }
-
-  const countryButtons = destinations.map(c => {
-    const card = el('div','country');
-    const name = ctx.findCountry(c.code,lang)?.name || t(c.ar,c.en);
-    const choose = button('', () => { country = c.code; hub = ''; refresh(); }, false);
-    // Accept only flag characters from host markup, never its tags or attributes.
-    const flag = ctx.getCountryFlagHtml(c.code, name, 22)?.match(/\p{Regional_Indicator}{2}/u)?.[0] || c.flag;
-    choose.innerHTML = flag + ' ' + esc(name);
-    card.append(photo(landmark(c.code,catalog)),choose);
-    countries.append(card);
-    return choose;
-  });
 
   /** @param {Trip} trip */
   function badges(trip) {
@@ -244,14 +218,13 @@ export async function renderTravelStudio(container, ctx) {
 
   function showResults() {
     const trips = filterTrips(pack,{country,hub:hub || undefined,days:days || undefined});
-    const fallback = landmark(country,catalog);
     count.textContent = t('عدد البرامج','Programs') + ' · ' + trips.length;
     grid.replaceChildren();
     for (const trip of trips.slice(0,limit)) {
       const card = el('article','card');
       const open = button(t('افتح البرنامج','Open program'), () => detail(trip,open));
       open.setAttribute('aria-label',open.textContent + ' · ' + titleOf(trip, ar));
-      card.append(photo(cover(trip),fallback),badges(trip),el('h3','title',titleOf(trip, ar)),open);
+      card.append(photo(cover(trip)),badges(trip),el('h3','title',titleOf(trip, ar)),open);
       grid.append(card);
     }
     more.hidden = trips.length <= limit;
@@ -269,7 +242,6 @@ export async function renderTravelStudio(container, ctx) {
   function refresh(fromQuery = false) {
     if (!fromQuery) input.value = '';
     limit = 8;
-    countryButtons.forEach((b,i) => b.setAttribute('aria-pressed',String(destinations[i].code === country)));
     const all = t('الكل','All');
     /** @param {string} code */
     function chooseCity(code) { hub = code; refresh(); focusSelected(cities); }
@@ -288,8 +260,7 @@ export async function renderTravelStudio(container, ctx) {
     showResults();
   }
   input.oninput = () => {
-    const parsed = parseQuery(input.value,pack);
-    country = parsed.country || country;
+    const parsed = parseQuery(input.value,pack,country);
     hub = parsed.hub || '';
     days = parsed.days;
     refresh(true);
@@ -323,14 +294,24 @@ export async function renderTravelStudio(container, ctx) {
       Array.from(tabs.children).forEach((tab,i) => tab.setAttribute('aria-pressed',String(index === i)));
       panel.replaceChildren();
       const places = day.stopIds.map(id => pack.places[id]).filter(Boolean);
-      const routes = el('div','row');
-      if (places.length === 1) maps(routes,buildMapsSearchUrl(places[0]),t('محطة اليوم على الخريطة ↗','Today’s stop on Google Maps ↗'));
-      else maps(routes,buildDayDirectionsUrl(places),t('مسار اليوم على خرائط Google ↗','Full day on Google Maps ↗'));
-      panel.append(routes);
+      const strip = el('ol','route-strip');
+      const number = new Intl.NumberFormat(ar ? 'ar-EG' : 'en');
+      places.forEach((place,i) => {
+        const point = el('li','point');
+        point.append(el('b','number',number.format(i+1)),el('span','name',(ar ? place.ar : place.en) || place.en));
+        strip.append(point);
+      });
+      const routes = el('div','routes');
+      if (places.length === 1) maps(routes,buildMapsSearchUrl(places[0],pack.hubs),t('محطة اليوم على الخريطة ↗','Today’s stop on Google Maps ↗'));
+      const urls = buildDayDirectionsUrls(places,pack.hubs);
+      urls.forEach((url,i) => {
+        const part = urls.length > 1 ? t(' · الجزء ',' · Part ') + number.format(i+1) : '';
+        maps(routes,url,t('افتح خط السير كاملًا على Google Maps','Full day route on Google Maps') + part + ' ↗');
+      });
+      panel.append(strip,routes);
       const weather = ar ? day.badWeather_ar || day.badWeather : day.badWeather_en || day.badWeather;
       if (weather) panel.append(el('aside','note',t('في حالة سوء الطقس · ','Bad weather · ') + weather));
       const timeline = el('ol','timeline');
-      const fallback = landmark(trip.country,catalog);
       day.stopIds.forEach((id,i) => {
         /** @type {Place} */
         const place = pack.places[id];
@@ -342,8 +323,15 @@ export async function renderTravelStudio(container, ctx) {
         const meta = el('div','row');
         if (stop) {
           const transit = ar ? stop.transitNoteAr : stop.transitNoteEn;
-          if (i && transit) item.append(el('p','transfer',transit));
-          const time = el('bdi','badge',formatStopTimeWindow(stop,lang));
+          if (i && transit) {
+            const connector = el('div','transfer');
+            connector.append(el('span','badge',transit));
+            const prev = pack.places[day.stopIds[i-1]];
+            if (prev) maps(connector,buildLegDirectionsUrl({...prev,transitMode:stop.transitMode},place,pack.hubs),
+              t('الاتجاهات ← ↗','Directions → ↗'));
+            item.append(connector);
+          }
+          const time = el('bdi','badge',formatStopTimeWindow(stop,'en'));
           time.dir = 'ltr';
           meta.append(time,el('span','badge',stop.durationMin + t(' دقيقة',' min')));
         }
@@ -358,9 +346,9 @@ export async function renderTravelStudio(container, ctx) {
         if (tip) body.append(el('p','note',t('نصيحة · ','Tip · ') + tip));
         if (verify) body.append(el('p','muted',verify));
         const links = el('div','row');
-        maps(links,buildMapsSearchUrl(place),'Google Maps ↗');
+        maps(links,buildMapsSearchUrl(place,pack.hubs),t('المكان على الخريطة ↗','Place on Google Maps ↗'));
         body.append(links);
-        card.append(photo(resolveAnyPhotoAsset(place.photo,catalog),fallback),body);
+        card.append(photo(resolveAnyPhotoAsset(place.photo,catalog)),body);
         item.append(card);
         timeline.append(item);
       });

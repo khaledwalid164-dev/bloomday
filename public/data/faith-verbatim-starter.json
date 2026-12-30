@@ -1,0 +1,2445 @@
+{
+  "schema": "bloomday.faith-verbatim-starter.v1",
+  "generatedFrom": "faith.sqlite + english.sqlite (read-only via server/faith-api.mjs)",
+  "aiModified": false,
+  "note": "Verbatim starter snapshot for static preview fallback when /api/faith is absent. Full corpus remains read-only in faith.sqlite/english.sqlite.",
+  "notices": {
+    "available": true,
+    "arabicAvailable": true,
+    "englishAvailable": true,
+    "arabicSources": [
+      {
+        "source": "arabic_mokhtasar",
+        "version": "V1.0.0",
+        "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+        "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+        "notice": "15/02/2017"
+      },
+      {
+        "source": "arabic_moyassar",
+        "version": "V1.0.1",
+        "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+        "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+        "notice": "09/11/2026"
+      },
+      {
+        "source": "arabic_seraj",
+        "version": "V1.0.1",
+        "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+        "url": "https://quranenc.com/ar/browse/arabic_seraj",
+        "notice": "19/12/2026"
+      },
+      {
+        "source": "hadith",
+        "version": "v1.9.0",
+        "credit": "HadeethEnc.com",
+        "url": "https://hadeethenc.com/ar/home",
+        "notice": "#---------------------------\r\n# Translated Prophetic Hadiths\r\n# Language: العربية\r\n# Source: https://hadeethenc.com/ar\r\n# Last update: 2026-12-23 00:00:55 (v1.9.0)\r\n# Check for updates: https://hadeethenc.com/en/check/ar/v1.9.0\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+      },
+      {
+        "source": "tanzil",
+        "version": "1.1",
+        "credit": "Tanzil Project",
+        "url": "https://tanzil.net/",
+        "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+      }
+    ],
+    "englishSources": [
+      {
+        "edition": "english_hilali_khan",
+        "notice": "Translation Info:\r\n#---------------------------\r\n# Translation of the meanings of the Noble Qur'an\r\n# Language: English\r\n# Translation ID: english_hilali_khan\r\n# Source: https://quranenc.com\r\n# URL: https://quranenc.com/en/browse/english_hilali_khan\r\n# Last update: 2026-11-04 11:01:42 (v1.1.3-csv.1)\r\n# Check for updates: https://quranenc.com/check/english_hilali_khan/v1.1.3-csv.1\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+      },
+      {
+        "edition": "english_saheeh",
+        "notice": "Translation Info:\r\n#---------------------------\r\n# Translation of the meanings of the Noble Qur'an\r\n# Language: English\r\n# Translation ID: english_saheeh\r\n# Source: https://quranenc.com\r\n# URL: https://quranenc.com/en/browse/english_saheeh\r\n# Last update: 2025-06-24 16:37:27 (v1.1.2-csv.1)\r\n# Check for updates: https://quranenc.com/check/english_saheeh/v1.1.2-csv.1\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+      },
+      {
+        "edition": "hadith-en",
+        "notice": "#---------------------------\r\n# Translated Prophetic Hadiths\r\n# Language: English\r\n# Source: https://hadeethenc.com/en\r\n# Last update: 2026-05-10 17:43:35 (v1.25.0)\r\n# Check for updates: https://hadeethenc.com/en/check/en/v1.25.0\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+      }
+    ],
+    "heldArabicHadithCount": 369,
+    "heldNotice": {
+      "ar": "محتجز ضمن التصفية الأولية المحافظة التي تقبل للمراجعة حقل «صحيح» المطابق تمامًا فقط. لا يصنّف BloomDay السجلات المحتجزة الأخرى بالضعف.",
+      "en": "Held under the conservative initial review filter that accepts only records whose grade matches exactly \"صحيح\". BloomDay does not label other held records as weak."
+    },
+    "blockedAutoPairingIds": [
+      5457,
+      65065
+    ],
+    "pairingBlockedNotice": {
+      "ar": "تم حجب الاقتران الآلي بين النص العربي والإنجليزي لأن ar_match=0؛ يُحتفظ بالأصلين منفصلين للمراجعة اليدوية من المالك فقط.",
+      "en": "Automatic Arabic-English pairing is blocked because ar_match=0; both source originals are retained separately for manual owner review only."
+    },
+    "externalTafsir": {
+      "name": "Tafsir Ibn Kathir (abridged, English)",
+      "provider": "Quran.com",
+      "availableOffline": false,
+      "urlPattern": "https://quran.com/{surah}:{ayah}/tafsirs/en-tafisr-ibn-kathir",
+      "externalLinkNotice": {
+        "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+        "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+      }
+    },
+    "policy": {
+      "defaultEnabled": false,
+      "proactiveNotifications": false,
+      "telemetryEnabled": false,
+      "inferReligionFromProfile": false,
+      "uploadReligiousQueries": false,
+      "aiGenerationAllowed": false,
+      "machineTranslationAllowed": false,
+      "offlineIbnKathirAvailable": false,
+      "externalIbnKathirOnly": true
+    }
+  },
+  "ayahs": {
+    "1:1": {
+      "none": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:1:1",
+        "surah": 1,
+        "ayah": 1,
+        "arabic": {
+          "verbatim": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+          "dir": "rtl",
+          "digest": "aec195d9445d73e6469d8e1ff15395398e62108eb239e7301b1e2518a3f6be37",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:1:1",
+          "surah": 1,
+          "ayah": 1,
+          "label": "1:1",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+        "copyReference": "1:1 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "أبتدئ قراءة القرآن باسم الله مستعينا به، (اللهِ) علم على الرب -تبارك وتعالى- المعبود بحق دون سواه، وهو أخص أسماء الله تعالى، ولا يسمى به غيره سبحانه. (الرَّحْمَنِ) ذي الرحمة العامة الذي وسعت رحمته جميع الخلق، (الرَّحِيمِ) بالمؤمنين، وهما اسمان من أسمائه تعالى، يتضمنان إثبات صفة الرحمة لله تعالى كما يليق بجلاله.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/1#ayah-1",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "باسم الله أبدأ قراءة القرآن، مستعينًا به تعالى متبركًا بذكر اسمه. وقد تضمنت البسملة ثلاثة من أسماء الله الحسنى، وهي: 1 - (الله)؛ أي: المعبود بحق، وهو أخص أسماء الله تعالى، ولا يسمى به غيره سبحانه. 2 - (الرَّحْمَن)؛ أي: ذو الرحمة الواسعة. فهو الرحمن بذاته. 3 - (الرَّحِيم)؛ أي: ذو الرحمة الواصلة. فهو يرحم برحمته من شاء من خلقه ومنهم المؤمنون من عباده.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/1#ayah-1",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "بِسْمِ اللهِ: أَيْ: أَبْتَدِئُ قِرَاءَتِي مُسْتَعِينًا بِاسْمِ اللهِ.\nالرَّحْمنِ: الَّذِي وَسِعَتْ رَحْمَتُهُ جَمِيعَ الْخَلْقِ.\nالرَّحِيمِ: الَّذِي يَرْحَمُ المُؤمِنِينَ.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/1#ayah-1",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "not_requested",
+        "english": null,
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/1:1/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "569e49e24ea3a2d92052a2ff89abe8f77a1a509df209e72f332a21c4c9f670ed"
+      },
+      "english_saheeh": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:1:1",
+        "surah": 1,
+        "ayah": 1,
+        "arabic": {
+          "verbatim": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+          "dir": "rtl",
+          "digest": "aec195d9445d73e6469d8e1ff15395398e62108eb239e7301b1e2518a3f6be37",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:1:1",
+          "surah": 1,
+          "ayah": 1,
+          "label": "1:1",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+        "copyReference": "1:1 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "أبتدئ قراءة القرآن باسم الله مستعينا به، (اللهِ) علم على الرب -تبارك وتعالى- المعبود بحق دون سواه، وهو أخص أسماء الله تعالى، ولا يسمى به غيره سبحانه. (الرَّحْمَنِ) ذي الرحمة العامة الذي وسعت رحمته جميع الخلق، (الرَّحِيمِ) بالمؤمنين، وهما اسمان من أسمائه تعالى، يتضمنان إثبات صفة الرحمة لله تعالى كما يليق بجلاله.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/1#ayah-1",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "باسم الله أبدأ قراءة القرآن، مستعينًا به تعالى متبركًا بذكر اسمه. وقد تضمنت البسملة ثلاثة من أسماء الله الحسنى، وهي: 1 - (الله)؛ أي: المعبود بحق، وهو أخص أسماء الله تعالى، ولا يسمى به غيره سبحانه. 2 - (الرَّحْمَن)؛ أي: ذو الرحمة الواسعة. فهو الرحمن بذاته. 3 - (الرَّحِيم)؛ أي: ذو الرحمة الواصلة. فهو يرحم برحمته من شاء من خلقه ومنهم المؤمنون من عباده.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/1#ayah-1",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "بِسْمِ اللهِ: أَيْ: أَبْتَدِئُ قِرَاءَتِي مُسْتَعِينًا بِاسْمِ اللهِ.\nالرَّحْمنِ: الَّذِي وَسِعَتْ رَحْمَتُهُ جَمِيعَ الْخَلْقِ.\nالرَّحِيمِ: الَّذِي يَرْحَمُ المُؤمِنِينَ.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/1#ayah-1",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "verified",
+        "english": {
+          "edition": "english_saheeh",
+          "translation": "In the name of Allāh,[2] the Entirely Merciful, the Especially Merciful.[3]",
+          "footnotes": "[2] Allāh is a proper name belonging only to the one Almighty God, Creator and Sustainer of the heavens and the earth and all that is within them, the Eternal and Absolute, to whom alone all worship is due.\n[3] Ar-Raḥmān and ar-Raḥeem are two names of Allāh derived from the word \"raḥmah\" (mercy) . In Arabic grammar both are intensive forms of \"merciful\" (i.e., extremely merciful) . A complimentary and comprehensive meaning is intended by using both together. Raḥmān is used only to describe Allāh, while raḥeem might be used to describe a person as well. The Prophet (ﷺ) was described in the Qur’ān as raḥeem. Raḥmān is above the human level (i.e., intensely merciful) . Since one usually understands intensity to be something of short duration, Allāh describes Himself also as raḥeem (i.e., continually merciful) . Raḥmān also carries a wider meaning - merciful to all creation. Justice is a part of this mercy. Raḥeem includes the concept of speciality - especially and specifically merciful to the believers. Forgiveness is a part of this mercy. In addition, Raḥmān is adjectival, referring to an attribute of Allāh and is part of His essence. Raḥeem is verbal, indicating what He does: i.e., bestowing and implementing mercy.",
+          "footnotesEmpty": false,
+          "sourceUrl": "https://quranenc.com/en/browse/english_saheeh/1#ayah-1",
+          "publisher": {
+            "edition": "english_saheeh",
+            "notice": "Translation Info:\r\n#---------------------------\r\n# Translation of the meanings of the Noble Qur'an\r\n# Language: English\r\n# Translation ID: english_saheeh\r\n# Source: https://quranenc.com\r\n# URL: https://quranenc.com/en/browse/english_saheeh\r\n# Last update: 2025-06-24 16:37:27 (v1.1.2-csv.1)\r\n# Check for updates: https://quranenc.com/check/english_saheeh/v1.1.2-csv.1\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+          }
+        },
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/1:1/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "a0541faf2dc0f2151771bf0673e2348181eb327cfb9fc2775275d0f97cbb8f90"
+      },
+      "english_hilali_khan": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:1:1",
+        "surah": 1,
+        "ayah": 1,
+        "arabic": {
+          "verbatim": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+          "dir": "rtl",
+          "digest": "aec195d9445d73e6469d8e1ff15395398e62108eb239e7301b1e2518a3f6be37",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:1:1",
+          "surah": 1,
+          "ayah": 1,
+          "label": "1:1",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+        "copyReference": "1:1 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "أبتدئ قراءة القرآن باسم الله مستعينا به، (اللهِ) علم على الرب -تبارك وتعالى- المعبود بحق دون سواه، وهو أخص أسماء الله تعالى، ولا يسمى به غيره سبحانه. (الرَّحْمَنِ) ذي الرحمة العامة الذي وسعت رحمته جميع الخلق، (الرَّحِيمِ) بالمؤمنين، وهما اسمان من أسمائه تعالى، يتضمنان إثبات صفة الرحمة لله تعالى كما يليق بجلاله.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/1#ayah-1",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "باسم الله أبدأ قراءة القرآن، مستعينًا به تعالى متبركًا بذكر اسمه. وقد تضمنت البسملة ثلاثة من أسماء الله الحسنى، وهي: 1 - (الله)؛ أي: المعبود بحق، وهو أخص أسماء الله تعالى، ولا يسمى به غيره سبحانه. 2 - (الرَّحْمَن)؛ أي: ذو الرحمة الواسعة. فهو الرحمن بذاته. 3 - (الرَّحِيم)؛ أي: ذو الرحمة الواصلة. فهو يرحم برحمته من شاء من خلقه ومنهم المؤمنون من عباده.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/1#ayah-1",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "بِسْمِ اللهِ: أَيْ: أَبْتَدِئُ قِرَاءَتِي مُسْتَعِينًا بِاسْمِ اللهِ.\nالرَّحْمنِ: الَّذِي وَسِعَتْ رَحْمَتُهُ جَمِيعَ الْخَلْقِ.\nالرَّحِيمِ: الَّذِي يَرْحَمُ المُؤمِنِينَ.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/1#ayah-1",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "verified",
+        "english": {
+          "edition": "english_hilali_khan",
+          "translation": "In the Name of Allâh, the Most Gracious, the Most Merciful",
+          "footnotes": "",
+          "footnotesEmpty": true,
+          "sourceUrl": "https://quranenc.com/en/browse/english_hilali_khan/1#ayah-1",
+          "publisher": {
+            "edition": "english_hilali_khan",
+            "notice": "Translation Info:\r\n#---------------------------\r\n# Translation of the meanings of the Noble Qur'an\r\n# Language: English\r\n# Translation ID: english_hilali_khan\r\n# Source: https://quranenc.com\r\n# URL: https://quranenc.com/en/browse/english_hilali_khan\r\n# Last update: 2026-11-04 11:01:42 (v1.1.3-csv.1)\r\n# Check for updates: https://quranenc.com/check/english_hilali_khan/v1.1.3-csv.1\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+          }
+        },
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/1:1/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "06f865db27a5ce6946fd133e4e847385d1f2d3b06d50e914673145cf7ca0cff2"
+      }
+    },
+    "2:255": {
+      "none": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:2:255",
+        "surah": 2,
+        "ayah": 255,
+        "arabic": {
+          "verbatim": "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يُحِيطُونَ بِشَىْءٍ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ",
+          "dir": "rtl",
+          "digest": "dd217e747534a2c2dfc802c41dd2a34aad4aebfc81b51e698b43ad9e631d15b5",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:2:255",
+          "surah": 2,
+          "ayah": 255,
+          "label": "2:255",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يُحِيطُونَ بِشَىْءٍ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ",
+        "copyReference": "2:255 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "الله الذي لا يستحق الألوهية والعبودية إلا هو، الحيُّ الذي له جميع معاني الحياة الكاملة كما يليق بجلاله، القائم على كل شيء، لا تأخذه سِنَة أي: نعاس، ولا نوم، كل ما في السموات وما في الأرض ملك له، ولا يتجاسر أحد أن يشفع عنده إلا بإذنه، محيط علمه بجميع الكائنات ماضيها وحاضرها ومستقبلها، يعلم ما بين أيدي الخلائق من الأمور المستقبلة، وما خلفهم من الأمور الماضية، ولا يَطَّلعُ أحد من الخلق على شيء من علمه إلا بما أعلمه الله وأطلعه عليه. وسع كرسيه السموات والأرض، والكرسي: هو موضع قدمي الرب -جل جلاله- ولا يعلم كيفيته إلا الله سبحانه، ولا يثقله سبحانه حفظهما، وهو العلي بذاته وصفاته على جميع مخلوقاته، الجامع لجميع صفات العظمة والكبرياء. وهذه الآية أعظم آية في القرآن، وتسمى: (آية الكرسي).",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/2#ayah-255",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "الله الذي لا إله يُعبد بحقٍّ إلا هو وحده دون سواه، الحي حياة كاملة لا موت فيها ولا نقص، القيوم الذي قام بنفسه فاستغنى عن جميع خلقه، وبه قامت جميع المخلوقات فلا تستغني عنه في كل أحوالها، لا يأخذه نعاس ولا نوم؛ لكمال حياته وقيوميته، له وحده ملك ما في السماوات وما في الأرض، لا يملك أحد أن يشفع عنده لأحد إلا بعد إذنه ورضاه، يعلم ما مضى من أمور خلقه مما وقع، وما يستقبلونه مما لم يقع، ولا يحيطون بشيء من علمه تعالى إلا بما شاء أن يطلعهم عليه، أحاط كرسيه - وهو: موضع قَدَمي الرب - بالسماوات والأرض على سَعَتِهما وعِظَمِهما، ولا يُثْقِلُه أو يشق عليه حفظهما، وهو العَليُّ بذاته وقَدْرِه وقَهْرِه، العظيم في ملكه وسلطانه.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/2#ayah-255",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "الْقَيُّومُ: القَائِمُ عَلَى كُلِّ شَيءٍ.\nسِنَةٌ: نُعَاسٌ.\nكُرْسِيُّهُ: مَوْضِعُ قَدَمَيِ الرَّبِّ سُبْحَانَهُ.\nيَؤُودُهُ: يُثْقِلُهُ.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/2#ayah-255",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "not_requested",
+        "english": null,
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/2:255/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "1ae29e75532de1f5be44b2bfecdb55bc1912ad72a9493d246161412aa1b3df9f"
+      },
+      "english_saheeh": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:2:255",
+        "surah": 2,
+        "ayah": 255,
+        "arabic": {
+          "verbatim": "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يُحِيطُونَ بِشَىْءٍ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ",
+          "dir": "rtl",
+          "digest": "dd217e747534a2c2dfc802c41dd2a34aad4aebfc81b51e698b43ad9e631d15b5",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:2:255",
+          "surah": 2,
+          "ayah": 255,
+          "label": "2:255",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يُحِيطُونَ بِشَىْءٍ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ",
+        "copyReference": "2:255 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "الله الذي لا يستحق الألوهية والعبودية إلا هو، الحيُّ الذي له جميع معاني الحياة الكاملة كما يليق بجلاله، القائم على كل شيء، لا تأخذه سِنَة أي: نعاس، ولا نوم، كل ما في السموات وما في الأرض ملك له، ولا يتجاسر أحد أن يشفع عنده إلا بإذنه، محيط علمه بجميع الكائنات ماضيها وحاضرها ومستقبلها، يعلم ما بين أيدي الخلائق من الأمور المستقبلة، وما خلفهم من الأمور الماضية، ولا يَطَّلعُ أحد من الخلق على شيء من علمه إلا بما أعلمه الله وأطلعه عليه. وسع كرسيه السموات والأرض، والكرسي: هو موضع قدمي الرب -جل جلاله- ولا يعلم كيفيته إلا الله سبحانه، ولا يثقله سبحانه حفظهما، وهو العلي بذاته وصفاته على جميع مخلوقاته، الجامع لجميع صفات العظمة والكبرياء. وهذه الآية أعظم آية في القرآن، وتسمى: (آية الكرسي).",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/2#ayah-255",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "الله الذي لا إله يُعبد بحقٍّ إلا هو وحده دون سواه، الحي حياة كاملة لا موت فيها ولا نقص، القيوم الذي قام بنفسه فاستغنى عن جميع خلقه، وبه قامت جميع المخلوقات فلا تستغني عنه في كل أحوالها، لا يأخذه نعاس ولا نوم؛ لكمال حياته وقيوميته، له وحده ملك ما في السماوات وما في الأرض، لا يملك أحد أن يشفع عنده لأحد إلا بعد إذنه ورضاه، يعلم ما مضى من أمور خلقه مما وقع، وما يستقبلونه مما لم يقع، ولا يحيطون بشيء من علمه تعالى إلا بما شاء أن يطلعهم عليه، أحاط كرسيه - وهو: موضع قَدَمي الرب - بالسماوات والأرض على سَعَتِهما وعِظَمِهما، ولا يُثْقِلُه أو يشق عليه حفظهما، وهو العَليُّ بذاته وقَدْرِه وقَهْرِه، العظيم في ملكه وسلطانه.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/2#ayah-255",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "الْقَيُّومُ: القَائِمُ عَلَى كُلِّ شَيءٍ.\nسِنَةٌ: نُعَاسٌ.\nكُرْسِيُّهُ: مَوْضِعُ قَدَمَيِ الرَّبِّ سُبْحَانَهُ.\nيَؤُودُهُ: يُثْقِلُهُ.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/2#ayah-255",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "verified",
+        "english": {
+          "edition": "english_saheeh",
+          "translation": "Allāh - there is no deity except Him, the Ever-Living,[98] the Self-Sustaining.[99] Neither drowsiness overtakes Him nor sleep. To Him belongs whatever is in the heavens and whatever is on the earth. Who is it that can intercede with Him except by His permission? He knows what is [presently] before them and what will be after them,[100] and they encompass not a thing of His knowledge except for what He wills. His Kursī[101] extends over the heavens and the earth, and their preservation tires Him not. And He is the Most High,[102] the Most Great.[103]",
+          "footnotes": "[98] Whose life is perfect, complete and eternal, without beginning or end, and through whom all created life originated and continues.\n[99] Dependent on none for His existence while being the sustainer and administrator of all created existence.\n[100] Allāh's knowledge encompasses every aspect of His creations in the past, present and future.\n[101] Chair or footstool. It is not to be confused with al-ʿArsh (the Throne) , which is infinitely higher and greater than al-Kursī.\n[102] Above all of His creations and superior to them in essence, rank and position.\n[103] Whose greatness is unlimited, beyond description or imagination.",
+          "footnotesEmpty": false,
+          "sourceUrl": "https://quranenc.com/en/browse/english_saheeh/2#ayah-255",
+          "publisher": {
+            "edition": "english_saheeh",
+            "notice": "Translation Info:\r\n#---------------------------\r\n# Translation of the meanings of the Noble Qur'an\r\n# Language: English\r\n# Translation ID: english_saheeh\r\n# Source: https://quranenc.com\r\n# URL: https://quranenc.com/en/browse/english_saheeh\r\n# Last update: 2025-06-24 16:37:27 (v1.1.2-csv.1)\r\n# Check for updates: https://quranenc.com/check/english_saheeh/v1.1.2-csv.1\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+          }
+        },
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/2:255/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "3881304cd7bc221197cd02f3d7de65dcc859231089cd4fbbfc4f019e67566b29"
+      },
+      "english_hilali_khan": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:2:255",
+        "surah": 2,
+        "ayah": 255,
+        "arabic": {
+          "verbatim": "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يُحِيطُونَ بِشَىْءٍ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ",
+          "dir": "rtl",
+          "digest": "dd217e747534a2c2dfc802c41dd2a34aad4aebfc81b51e698b43ad9e631d15b5",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:2:255",
+          "surah": 2,
+          "ayah": 255,
+          "label": "2:255",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يُحِيطُونَ بِشَىْءٍ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ",
+        "copyReference": "2:255 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "الله الذي لا يستحق الألوهية والعبودية إلا هو، الحيُّ الذي له جميع معاني الحياة الكاملة كما يليق بجلاله، القائم على كل شيء، لا تأخذه سِنَة أي: نعاس، ولا نوم، كل ما في السموات وما في الأرض ملك له، ولا يتجاسر أحد أن يشفع عنده إلا بإذنه، محيط علمه بجميع الكائنات ماضيها وحاضرها ومستقبلها، يعلم ما بين أيدي الخلائق من الأمور المستقبلة، وما خلفهم من الأمور الماضية، ولا يَطَّلعُ أحد من الخلق على شيء من علمه إلا بما أعلمه الله وأطلعه عليه. وسع كرسيه السموات والأرض، والكرسي: هو موضع قدمي الرب -جل جلاله- ولا يعلم كيفيته إلا الله سبحانه، ولا يثقله سبحانه حفظهما، وهو العلي بذاته وصفاته على جميع مخلوقاته، الجامع لجميع صفات العظمة والكبرياء. وهذه الآية أعظم آية في القرآن، وتسمى: (آية الكرسي).",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/2#ayah-255",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "الله الذي لا إله يُعبد بحقٍّ إلا هو وحده دون سواه، الحي حياة كاملة لا موت فيها ولا نقص، القيوم الذي قام بنفسه فاستغنى عن جميع خلقه، وبه قامت جميع المخلوقات فلا تستغني عنه في كل أحوالها، لا يأخذه نعاس ولا نوم؛ لكمال حياته وقيوميته، له وحده ملك ما في السماوات وما في الأرض، لا يملك أحد أن يشفع عنده لأحد إلا بعد إذنه ورضاه، يعلم ما مضى من أمور خلقه مما وقع، وما يستقبلونه مما لم يقع، ولا يحيطون بشيء من علمه تعالى إلا بما شاء أن يطلعهم عليه، أحاط كرسيه - وهو: موضع قَدَمي الرب - بالسماوات والأرض على سَعَتِهما وعِظَمِهما، ولا يُثْقِلُه أو يشق عليه حفظهما، وهو العَليُّ بذاته وقَدْرِه وقَهْرِه، العظيم في ملكه وسلطانه.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/2#ayah-255",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "الْقَيُّومُ: القَائِمُ عَلَى كُلِّ شَيءٍ.\nسِنَةٌ: نُعَاسٌ.\nكُرْسِيُّهُ: مَوْضِعُ قَدَمَيِ الرَّبِّ سُبْحَانَهُ.\nيَؤُودُهُ: يُثْقِلُهُ.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/2#ayah-255",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "verified",
+        "english": {
+          "edition": "english_hilali_khan",
+          "translation": "Allâh! Lâ ilâha illa Huwa (none has the right to be worshipped but He), Al-Hayyul-Qayyum (the Ever Living, the One Who sustains and protects all that exists). Neither slumber nor sleep overtakes Him. To Him belongs whatever is in the heavens and whatever is on the earth. Who is he that can intercede with Him except with His Permission? He knows what happens to them (His creatures) in this world, and what will happen to them in the Hereafter. And they will never compass anything of His Knowledge except that which He wills. His Kursî [69] extends over the heavens and the earth, and He feels no fatigue in guarding and preserving them. And He is the Most High, the Most Great. [This Verse 2:255 is called Ayat-ul-Kursî ]",
+          "footnotes": "[69] Kursî: literally a footstool or chair, and sometimes wrongly translated as Throne. The Kursî mentioned in this Verse should be distinguished from the ‘Arsh (Throne) mentioned in [7:54, 10]:3, 85:15 and elsewhere. Prophet Muhammad صلى الله عليه وسلم said: \"The Kursî compared to the ‘Arsh is nothing but like a ring thrown out upon open space of the desert.\" If the Kursî extends over the entire universe, then how much greater is the ‘Arsh Indeed Allâh, the Creator of both the Kursî and the ‘Arsh , is the Most Great. Ibn Taimiyah said:\na) To believe in the Kursî\nb) To believe in the ‘Arsh (Throne). It is narrated from Muhammad bin ‘Abdullâh and from other religious scholars that the Kursî is in front of the ‘Arsh (Throne) and it is at the level of the Feet. [Fatawa Ibn Taimiyah , Vol.5, Pages 54,55]\nNarrated Abu Hurairah رضي الله عنه: Allâh’s Messenger صلى الله عليه وسلم ordered me to guard the Zakât revenue of Ramadân. Then somebody came to me and started stealing of the foodstuff. I caught him and said, \"I will take you to Allâh’s Messenger صلى الله عليه وسلم!\" Then Abu Hurairah described the whole narration and said: That person said (to me), \"(Please don’t take me to Allâh’s Messenger صلى الله عليه وسلم and I will tell you a few words by which Allâh will benefit you). When you go to your bed, recite Ayat-ul-Kursî , [2:255] for then there will be a guard from Allâh who will protect you all night long, and Satan will not be able to come near you till dawn.\" (When the Prophet صلى الله عليه وسلم heard the story) he said (to me), \"He (who came to you at night) told you the truth although he is a liar; and it was Satan.\" (Sahih Al-Bukhâri, Vol. 6, Hadîth No.530).",
+          "footnotesEmpty": false,
+          "sourceUrl": "https://quranenc.com/en/browse/english_hilali_khan/2#ayah-255",
+          "publisher": {
+            "edition": "english_hilali_khan",
+            "notice": "Translation Info:\r\n#---------------------------\r\n# Translation of the meanings of the Noble Qur'an\r\n# Language: English\r\n# Translation ID: english_hilali_khan\r\n# Source: https://quranenc.com\r\n# URL: https://quranenc.com/en/browse/english_hilali_khan\r\n# Last update: 2026-11-04 11:01:42 (v1.1.3-csv.1)\r\n# Check for updates: https://quranenc.com/check/english_hilali_khan/v1.1.3-csv.1\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+          }
+        },
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/2:255/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "e57c2746a28531f3f52bb3167c41ab3f020e29b96c14ad7e62a7ec377684288f"
+      }
+    },
+    "2:286": {
+      "none": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:2:286",
+        "surah": 2,
+        "ayah": 286,
+        "arabic": {
+          "verbatim": "لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ",
+          "dir": "rtl",
+          "digest": "34c8e349ad6ab8e58167247b6da7db96ec8e8ebc1c8dd18a795a76d8682a16e3",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:2:286",
+          "surah": 2,
+          "ayah": 286,
+          "label": "2:286",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ",
+        "copyReference": "2:286 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "دين الله يسر لا مشقة فيه، فلا يطلب الله مِن عباده ما لا يطيقونه، فمن فعل خيراً نال خيراً، ومن فعل شرّاً نال شرّاً. ربنا لا تعاقبنا إن نسينا شيئاً مما افترضته علينا، أو أخطأنا في فِعْل شيء نهيتنا عن فعله، ربَّنا ولا تكلِّفنا من الأعمال الشاقة ما كلَّفته مَن قبلنا من العصاة عقوبة لهم، ربنا ولا تُحَمِّلْنا ما لا نستطيعه من التكاليف والمصائب، وامح ذنوبنا، واستر عيوبنا، وأحسن إلينا، أنت مالك أمرنا ومُدَبِّره، فانصرنا على مَن جحدوا دينك وأنكروا وحدانيتك، وكذَّبوا نبيَّك محمداً ﷺ، واجعل العاقبة لنا عليهم في الدنيا والآخرة.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/2#ayah-286",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "لا يكلف الله نفسًا إلا ما تطيق من الأعمال؛ لأن دين الله مبني على اليسر فلا مشقة فيه، فمن كسب خيرًا فله ثواب ما عمل لا يُنْقَصُ منه شيء، ومن كسب شرًّا فعليه جزاء ما اكتسب من ذنب لا يحمله عنه غيره. وقال الرسول والمؤمنون: ربنا لا تعاقبنا إن نسينا أو أخطأنا في فعل أو قول بلا قصد منا، ربنا ولا تكلِّفنا ما يشق علينا ولا نطيقه، كما كلَّفت من قبلنا ممن عاقبتهم على ظلمهم كاليهود، ولا تحمِّلنا ما يشق علينا ولا نطيقه من الأوامر والنواهي، وتجاوز عن ذنوبنا، واغفر لنا، وارحمنا بفضلك، أنت ولينا وناصرنا فانصرنا على القوم الكافرين.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/2#ayah-286",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "إِصْرًا: مَشَقَّةً وَثِقَلًا.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/2#ayah-286",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "not_requested",
+        "english": null,
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/2:286/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "ac10922c0ddd4f5e57a76c306e12f64972d35d542e98202ba59a4f22a2cdc74d"
+      },
+      "english_saheeh": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:2:286",
+        "surah": 2,
+        "ayah": 286,
+        "arabic": {
+          "verbatim": "لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ",
+          "dir": "rtl",
+          "digest": "34c8e349ad6ab8e58167247b6da7db96ec8e8ebc1c8dd18a795a76d8682a16e3",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:2:286",
+          "surah": 2,
+          "ayah": 286,
+          "label": "2:286",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ",
+        "copyReference": "2:286 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "دين الله يسر لا مشقة فيه، فلا يطلب الله مِن عباده ما لا يطيقونه، فمن فعل خيراً نال خيراً، ومن فعل شرّاً نال شرّاً. ربنا لا تعاقبنا إن نسينا شيئاً مما افترضته علينا، أو أخطأنا في فِعْل شيء نهيتنا عن فعله، ربَّنا ولا تكلِّفنا من الأعمال الشاقة ما كلَّفته مَن قبلنا من العصاة عقوبة لهم، ربنا ولا تُحَمِّلْنا ما لا نستطيعه من التكاليف والمصائب، وامح ذنوبنا، واستر عيوبنا، وأحسن إلينا، أنت مالك أمرنا ومُدَبِّره، فانصرنا على مَن جحدوا دينك وأنكروا وحدانيتك، وكذَّبوا نبيَّك محمداً ﷺ، واجعل العاقبة لنا عليهم في الدنيا والآخرة.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/2#ayah-286",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "لا يكلف الله نفسًا إلا ما تطيق من الأعمال؛ لأن دين الله مبني على اليسر فلا مشقة فيه، فمن كسب خيرًا فله ثواب ما عمل لا يُنْقَصُ منه شيء، ومن كسب شرًّا فعليه جزاء ما اكتسب من ذنب لا يحمله عنه غيره. وقال الرسول والمؤمنون: ربنا لا تعاقبنا إن نسينا أو أخطأنا في فعل أو قول بلا قصد منا، ربنا ولا تكلِّفنا ما يشق علينا ولا نطيقه، كما كلَّفت من قبلنا ممن عاقبتهم على ظلمهم كاليهود، ولا تحمِّلنا ما يشق علينا ولا نطيقه من الأوامر والنواهي، وتجاوز عن ذنوبنا، واغفر لنا، وارحمنا بفضلك، أنت ولينا وناصرنا فانصرنا على القوم الكافرين.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/2#ayah-286",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "إِصْرًا: مَشَقَّةً وَثِقَلًا.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/2#ayah-286",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "verified",
+        "english": {
+          "edition": "english_saheeh",
+          "translation": "Allāh does not charge a soul except [with that within] its capacity. It will have [the consequence of] what [good] it has gained, and it will bear [the consequence of] what [evil] it has earned. \"Our Lord, do not impose blame upon us if we have forgotten or erred. Our Lord, and lay not upon us a burden like that which You laid upon those before us. Our Lord, and burden us not with that which we have no ability to bear. And pardon us; and forgive us; and have mercy upon us. You are our protector, so give us victory over the disbelieving people.\"[111]",
+          "footnotes": "[111] Allāh (subḥānahu wa taʿālā) concludes this sūrah by directing His servants how to supplicate Him, just as He taught them in Sūrah al-Fātiḥah how to praise Him and ask for guidance.",
+          "footnotesEmpty": false,
+          "sourceUrl": "https://quranenc.com/en/browse/english_saheeh/2#ayah-286",
+          "publisher": {
+            "edition": "english_saheeh",
+            "notice": "Translation Info:\r\n#---------------------------\r\n# Translation of the meanings of the Noble Qur'an\r\n# Language: English\r\n# Translation ID: english_saheeh\r\n# Source: https://quranenc.com\r\n# URL: https://quranenc.com/en/browse/english_saheeh\r\n# Last update: 2025-06-24 16:37:27 (v1.1.2-csv.1)\r\n# Check for updates: https://quranenc.com/check/english_saheeh/v1.1.2-csv.1\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+          }
+        },
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/2:286/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "a98d35f49eb1fb88fc21dc0a3bb625cadb04bbc7e1c0e92124807a70ef1766ab"
+      },
+      "english_hilali_khan": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:2:286",
+        "surah": 2,
+        "ayah": 286,
+        "arabic": {
+          "verbatim": "لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ",
+          "dir": "rtl",
+          "digest": "34c8e349ad6ab8e58167247b6da7db96ec8e8ebc1c8dd18a795a76d8682a16e3",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:2:286",
+          "surah": 2,
+          "ayah": 286,
+          "label": "2:286",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ",
+        "copyReference": "2:286 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "دين الله يسر لا مشقة فيه، فلا يطلب الله مِن عباده ما لا يطيقونه، فمن فعل خيراً نال خيراً، ومن فعل شرّاً نال شرّاً. ربنا لا تعاقبنا إن نسينا شيئاً مما افترضته علينا، أو أخطأنا في فِعْل شيء نهيتنا عن فعله، ربَّنا ولا تكلِّفنا من الأعمال الشاقة ما كلَّفته مَن قبلنا من العصاة عقوبة لهم، ربنا ولا تُحَمِّلْنا ما لا نستطيعه من التكاليف والمصائب، وامح ذنوبنا، واستر عيوبنا، وأحسن إلينا، أنت مالك أمرنا ومُدَبِّره، فانصرنا على مَن جحدوا دينك وأنكروا وحدانيتك، وكذَّبوا نبيَّك محمداً ﷺ، واجعل العاقبة لنا عليهم في الدنيا والآخرة.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/2#ayah-286",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "لا يكلف الله نفسًا إلا ما تطيق من الأعمال؛ لأن دين الله مبني على اليسر فلا مشقة فيه، فمن كسب خيرًا فله ثواب ما عمل لا يُنْقَصُ منه شيء، ومن كسب شرًّا فعليه جزاء ما اكتسب من ذنب لا يحمله عنه غيره. وقال الرسول والمؤمنون: ربنا لا تعاقبنا إن نسينا أو أخطأنا في فعل أو قول بلا قصد منا، ربنا ولا تكلِّفنا ما يشق علينا ولا نطيقه، كما كلَّفت من قبلنا ممن عاقبتهم على ظلمهم كاليهود، ولا تحمِّلنا ما يشق علينا ولا نطيقه من الأوامر والنواهي، وتجاوز عن ذنوبنا، واغفر لنا، وارحمنا بفضلك، أنت ولينا وناصرنا فانصرنا على القوم الكافرين.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/2#ayah-286",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "إِصْرًا: مَشَقَّةً وَثِقَلًا.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/2#ayah-286",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "verified",
+        "english": {
+          "edition": "english_hilali_khan",
+          "translation": "Allâh burdens not a person beyond his scope. He gets reward for that (good) which he has earned, and he is punished for that (evil) which he has earned. \"Our Lord! Punish us not if we forget or fall into error, our Lord! Lay not on us a burden like that which You did lay on those before us (Jews and Christians); our Lord! Put not on us a burden greater than we have strength to bear. Pardon us and grant us Forgiveness. Have mercy on us. You are our Maulâ (Patron, Supporter and Protector, etc.) and give us victory over the disbelieving people.[80]\"",
+          "footnotes": "[80] Narrated Abu Mas‘ûd Al-Badri رضي الله عنه Allâh’s Messenger صلى الله عليه وسلم said, \"Whosoever recited the last two Verses of Sûrat Al-Baqarah at night, that will be sufficient for him.\" (Sahih Al-Bukhâri, Vol. 5, Hadîth No.345).",
+          "footnotesEmpty": false,
+          "sourceUrl": "https://quranenc.com/en/browse/english_hilali_khan/2#ayah-286",
+          "publisher": {
+            "edition": "english_hilali_khan",
+            "notice": "Translation Info:\r\n#---------------------------\r\n# Translation of the meanings of the Noble Qur'an\r\n# Language: English\r\n# Translation ID: english_hilali_khan\r\n# Source: https://quranenc.com\r\n# URL: https://quranenc.com/en/browse/english_hilali_khan\r\n# Last update: 2026-11-04 11:01:42 (v1.1.3-csv.1)\r\n# Check for updates: https://quranenc.com/check/english_hilali_khan/v1.1.3-csv.1\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+          }
+        },
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/2:286/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "5ff461782491fab4c129176e84cd6bea892ac0e1061ecb9a2bdfe9d860b03915"
+      }
+    },
+    "94:5": {
+      "none": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:94:5",
+        "surah": 94,
+        "ayah": 5,
+        "arabic": {
+          "verbatim": "فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+          "dir": "rtl",
+          "digest": "2c1511d6f68967ff4c5b297a11d9d75a1f3247b588e3a4b875b560bc9644e899",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:94:5",
+          "surah": 94,
+          "ayah": 5,
+          "label": "94:5",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+        "copyReference": "94:5 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "فلا يَثْنِكَ أذى أعدائك عن نشر الرسالة؛ فإن مع الضيق فرجاً، إن مع الضيق فرجاً.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/94#ayah-5",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "فإن مع الشدّة والضيق سهولة واتساعًا وفرجًا.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/94#ayah-5",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "",
+            "empty": true,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/94#ayah-5",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "not_requested",
+        "english": null,
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/94:5/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "877c421405589c5adb6fd227cde93445383312a7307470ed972b79acda7fd579"
+      },
+      "english_saheeh": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:94:5",
+        "surah": 94,
+        "ayah": 5,
+        "arabic": {
+          "verbatim": "فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+          "dir": "rtl",
+          "digest": "2c1511d6f68967ff4c5b297a11d9d75a1f3247b588e3a4b875b560bc9644e899",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:94:5",
+          "surah": 94,
+          "ayah": 5,
+          "label": "94:5",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+        "copyReference": "94:5 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "فلا يَثْنِكَ أذى أعدائك عن نشر الرسالة؛ فإن مع الضيق فرجاً، إن مع الضيق فرجاً.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/94#ayah-5",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "فإن مع الشدّة والضيق سهولة واتساعًا وفرجًا.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/94#ayah-5",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "",
+            "empty": true,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/94#ayah-5",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "verified",
+        "english": {
+          "edition": "english_saheeh",
+          "translation": "For indeed, with hardship [will be] ease [i.e., relief].",
+          "footnotes": "",
+          "footnotesEmpty": true,
+          "sourceUrl": "https://quranenc.com/en/browse/english_saheeh/94#ayah-5",
+          "publisher": {
+            "edition": "english_saheeh",
+            "notice": "Translation Info:\r\n#---------------------------\r\n# Translation of the meanings of the Noble Qur'an\r\n# Language: English\r\n# Translation ID: english_saheeh\r\n# Source: https://quranenc.com\r\n# URL: https://quranenc.com/en/browse/english_saheeh\r\n# Last update: 2025-06-24 16:37:27 (v1.1.2-csv.1)\r\n# Check for updates: https://quranenc.com/check/english_saheeh/v1.1.2-csv.1\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+          }
+        },
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/94:5/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "1aa3dad8a93a320abccce46c45617627785155f46360354dd00d2610bc5e79ec"
+      },
+      "english_hilali_khan": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:94:5",
+        "surah": 94,
+        "ayah": 5,
+        "arabic": {
+          "verbatim": "فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+          "dir": "rtl",
+          "digest": "2c1511d6f68967ff4c5b297a11d9d75a1f3247b588e3a4b875b560bc9644e899",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:94:5",
+          "surah": 94,
+          "ayah": 5,
+          "label": "94:5",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+        "copyReference": "94:5 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "فلا يَثْنِكَ أذى أعدائك عن نشر الرسالة؛ فإن مع الضيق فرجاً، إن مع الضيق فرجاً.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/94#ayah-5",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "فإن مع الشدّة والضيق سهولة واتساعًا وفرجًا.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/94#ayah-5",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "",
+            "empty": true,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/94#ayah-5",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "verified",
+        "english": {
+          "edition": "english_hilali_khan",
+          "translation": "Verily, along with every hardship is relief,",
+          "footnotes": "",
+          "footnotesEmpty": true,
+          "sourceUrl": "https://quranenc.com/en/browse/english_hilali_khan/94#ayah-5",
+          "publisher": {
+            "edition": "english_hilali_khan",
+            "notice": "Translation Info:\r\n#---------------------------\r\n# Translation of the meanings of the Noble Qur'an\r\n# Language: English\r\n# Translation ID: english_hilali_khan\r\n# Source: https://quranenc.com\r\n# URL: https://quranenc.com/en/browse/english_hilali_khan\r\n# Last update: 2026-11-04 11:01:42 (v1.1.3-csv.1)\r\n# Check for updates: https://quranenc.com/check/english_hilali_khan/v1.1.3-csv.1\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+          }
+        },
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/94:5/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "4e743a75273ce83a6145013dc0d5ccd84db9ad1dd2129f3e515bc674781f540a"
+      }
+    },
+    "94:6": {
+      "none": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:94:6",
+        "surah": 94,
+        "ayah": 6,
+        "arabic": {
+          "verbatim": "إِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+          "dir": "rtl",
+          "digest": "2558e3a9f7e528eb5d767517e02c77b8ffaaa913639691a7bbb1ec570b58984f",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:94:6",
+          "surah": 94,
+          "ayah": 6,
+          "label": "94:6",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "إِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+        "copyReference": "94:6 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "فلا يَثْنِكَ أذى أعدائك عن نشر الرسالة؛ فإن مع الضيق فرجاً، إن مع الضيق فرجاً.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/94#ayah-6",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "إن مع الشدة والضيق سهولة واتساعًا وفرجًا، إذا علمت ذلك فلا يهولنك أذى قومك، ولا يصدنك عن الدعوة إلى الله.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/94#ayah-6",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "",
+            "empty": true,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/94#ayah-6",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "not_requested",
+        "english": null,
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/94:6/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "c400d86ee151b7a5bb1a14379be7d9bca0cc656d546a747de62d07d5edbf4a6a"
+      },
+      "english_saheeh": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:94:6",
+        "surah": 94,
+        "ayah": 6,
+        "arabic": {
+          "verbatim": "إِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+          "dir": "rtl",
+          "digest": "2558e3a9f7e528eb5d767517e02c77b8ffaaa913639691a7bbb1ec570b58984f",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:94:6",
+          "surah": 94,
+          "ayah": 6,
+          "label": "94:6",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "إِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+        "copyReference": "94:6 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "فلا يَثْنِكَ أذى أعدائك عن نشر الرسالة؛ فإن مع الضيق فرجاً، إن مع الضيق فرجاً.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/94#ayah-6",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "إن مع الشدة والضيق سهولة واتساعًا وفرجًا، إذا علمت ذلك فلا يهولنك أذى قومك، ولا يصدنك عن الدعوة إلى الله.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/94#ayah-6",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "",
+            "empty": true,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/94#ayah-6",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "verified",
+        "english": {
+          "edition": "english_saheeh",
+          "translation": "Indeed, with hardship [will be] ease.",
+          "footnotes": "",
+          "footnotesEmpty": true,
+          "sourceUrl": "https://quranenc.com/en/browse/english_saheeh/94#ayah-6",
+          "publisher": {
+            "edition": "english_saheeh",
+            "notice": "Translation Info:\r\n#---------------------------\r\n# Translation of the meanings of the Noble Qur'an\r\n# Language: English\r\n# Translation ID: english_saheeh\r\n# Source: https://quranenc.com\r\n# URL: https://quranenc.com/en/browse/english_saheeh\r\n# Last update: 2025-06-24 16:37:27 (v1.1.2-csv.1)\r\n# Check for updates: https://quranenc.com/check/english_saheeh/v1.1.2-csv.1\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+          }
+        },
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/94:6/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "312a9ee1b7e497caaea3e15e9542ee042fbde4a3e99d82dbae18a4fedf97d636"
+      },
+      "english_hilali_khan": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:94:6",
+        "surah": 94,
+        "ayah": 6,
+        "arabic": {
+          "verbatim": "إِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+          "dir": "rtl",
+          "digest": "2558e3a9f7e528eb5d767517e02c77b8ffaaa913639691a7bbb1ec570b58984f",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:94:6",
+          "surah": 94,
+          "ayah": 6,
+          "label": "94:6",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "إِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+        "copyReference": "94:6 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "فلا يَثْنِكَ أذى أعدائك عن نشر الرسالة؛ فإن مع الضيق فرجاً، إن مع الضيق فرجاً.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/94#ayah-6",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "إن مع الشدة والضيق سهولة واتساعًا وفرجًا، إذا علمت ذلك فلا يهولنك أذى قومك، ولا يصدنك عن الدعوة إلى الله.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/94#ayah-6",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "",
+            "empty": true,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/94#ayah-6",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "verified",
+        "english": {
+          "edition": "english_hilali_khan",
+          "translation": "Verily, along with every hardship is relief (i.e. there is one hardship with two reliefs, so one hardship cannot overcome two reliefs).",
+          "footnotes": "",
+          "footnotesEmpty": true,
+          "sourceUrl": "https://quranenc.com/en/browse/english_hilali_khan/94#ayah-6",
+          "publisher": {
+            "edition": "english_hilali_khan",
+            "notice": "Translation Info:\r\n#---------------------------\r\n# Translation of the meanings of the Noble Qur'an\r\n# Language: English\r\n# Translation ID: english_hilali_khan\r\n# Source: https://quranenc.com\r\n# URL: https://quranenc.com/en/browse/english_hilali_khan\r\n# Last update: 2026-11-04 11:01:42 (v1.1.3-csv.1)\r\n# Check for updates: https://quranenc.com/check/english_hilali_khan/v1.1.3-csv.1\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+          }
+        },
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/94:6/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "fead2e42bb4f814c5951d3ed5b374797060f462e9d3778974370dc0c924d84ad"
+      }
+    },
+    "112:1": {
+      "none": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:112:1",
+        "surah": 112,
+        "ayah": 1,
+        "arabic": {
+          "verbatim": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ هُوَ ٱللَّهُ أَحَدٌ",
+          "dir": "rtl",
+          "digest": "3cb93c8178b330e6e1109ec64564af1de32f4e2c292fe41574a8fd586dd58eaf",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:112:1",
+          "surah": 112,
+          "ayah": 1,
+          "label": "112:1",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ هُوَ ٱللَّهُ أَحَدٌ",
+        "copyReference": "112:1 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "قل -أيها الرسول-: هو الله المتفرد بالألوهية والربوبية والأسماء والصفات، لا يشاركه أحد فيها.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/112#ayah-1",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "قل - أيها الرسول -: هو الله المنفرد بالألوهية، لا إله غيره.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/112#ayah-1",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "",
+            "empty": true,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/112#ayah-1",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "not_requested",
+        "english": null,
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/112:1/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "d506eae04162a01c321296a35a1726627ac0507e4e5693ac045efc3588566433"
+      },
+      "english_saheeh": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:112:1",
+        "surah": 112,
+        "ayah": 1,
+        "arabic": {
+          "verbatim": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ هُوَ ٱللَّهُ أَحَدٌ",
+          "dir": "rtl",
+          "digest": "3cb93c8178b330e6e1109ec64564af1de32f4e2c292fe41574a8fd586dd58eaf",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:112:1",
+          "surah": 112,
+          "ayah": 1,
+          "label": "112:1",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ هُوَ ٱللَّهُ أَحَدٌ",
+        "copyReference": "112:1 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "قل -أيها الرسول-: هو الله المتفرد بالألوهية والربوبية والأسماء والصفات، لا يشاركه أحد فيها.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/112#ayah-1",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "قل - أيها الرسول -: هو الله المنفرد بالألوهية، لا إله غيره.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/112#ayah-1",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "",
+            "empty": true,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/112#ayah-1",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "verified",
+        "english": {
+          "edition": "english_saheeh",
+          "translation": "Say, \"He is Allāh, [who is] One,[2011]",
+          "footnotes": "[2011] Alone, without another, indivisible with absolute and permanent unity and distinct from all else. The one and only true deity, unique in His essence, attributes and deeds.",
+          "footnotesEmpty": false,
+          "sourceUrl": "https://quranenc.com/en/browse/english_saheeh/112#ayah-1",
+          "publisher": {
+            "edition": "english_saheeh",
+            "notice": "Translation Info:\r\n#---------------------------\r\n# Translation of the meanings of the Noble Qur'an\r\n# Language: English\r\n# Translation ID: english_saheeh\r\n# Source: https://quranenc.com\r\n# URL: https://quranenc.com/en/browse/english_saheeh\r\n# Last update: 2025-06-24 16:37:27 (v1.1.2-csv.1)\r\n# Check for updates: https://quranenc.com/check/english_saheeh/v1.1.2-csv.1\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+          }
+        },
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/112:1/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "2c864716d217e5f9e58d96a314aae844a18bcf5fce1c7dbeb51a435645f402ab"
+      },
+      "english_hilali_khan": {
+        "available": true,
+        "found": true,
+        "type": "ayah",
+        "key": "Q:112:1",
+        "surah": 112,
+        "ayah": 1,
+        "arabic": {
+          "verbatim": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ هُوَ ٱللَّهُ أَحَدٌ",
+          "dir": "rtl",
+          "digest": "3cb93c8178b330e6e1109ec64564af1de32f4e2c292fe41574a8fd586dd58eaf",
+          "source": {
+            "source": "tanzil",
+            "version": "1.1",
+            "credit": "Tanzil Project",
+            "url": "https://tanzil.net/",
+            "notice": "# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK\n#====================================================================\n#\n#  Tanzil Quran Text (Uthmani, Version 1.1)\n#  Copyright (C) 2007-2026 Tanzil Project\n#  License: Creative Commons Attribution 3.0\n#\n#  This copy of the Quran text is carefully produced, highly \n#  verified and continuously monitored by a group of specialists \n#  at Tanzil Project.\n#\n#  TERMS OF USE:\n#\n#  - Permission is granted to copy and distribute verbatim copies \n#    of this text, but CHANGING IT IS NOT ALLOWED.\n#\n#  - This Quran text can be used in any website or application, \n#    provided that its source (Tanzil Project) is clearly indicated, \n#    and a link is made to tanzil.net to enable users to keep\n#    track of changes.\n#\n#  - This copyright notice shall be included in all verbatim copies \n#    of the text, and shall be reproduced appropriately in all files \n#    derived from or containing substantial portion of this text.\n#\n#  Please check updates at: http://tanzil.net/updates/\n#\n#====================================================================\n"
+          }
+        },
+        "reference": {
+          "key": "Q:112:1",
+          "surah": 112,
+          "ayah": 1,
+          "label": "112:1",
+          "sourceCredit": "Tanzil Project",
+          "version": "1.1",
+          "url": "https://tanzil.net/"
+        },
+        "copyText": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ قُلْ هُوَ ٱللَّهُ أَحَدٌ",
+        "copyReference": "112:1 — Tanzil Project v1.1 (https://tanzil.net/)",
+        "commentaries": [
+          {
+            "edition": "arabic_moyassar",
+            "content": "قل -أيها الرسول-: هو الله المتفرد بالألوهية والربوبية والأسماء والصفات، لا يشاركه أحد فيها.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_moyassar/112#ayah-1",
+            "publisher": {
+              "source": "arabic_moyassar",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - التفسير الميسر — صادر عن مجمع الملك فهد لطباعة المصحف الشريف بالمدينة المنورة. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_moyassar",
+              "notice": "09/11/2026"
+            }
+          },
+          {
+            "edition": "arabic_mokhtasar",
+            "content": "قل - أيها الرسول -: هو الله المنفرد بالألوهية، لا إله غيره.",
+            "empty": false,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_mokhtasar/112#ayah-1",
+            "publisher": {
+              "source": "arabic_mokhtasar",
+              "version": "V1.0.0",
+              "credit": "اللغة العربية - المختصر في تفسير القرآن الكريم — المختصر في تفسير القرآن الكريم باللغة العربية، صادرة عن مركز تفسير للدراسات القرآنية. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_mokhtasar",
+              "notice": "15/02/2017"
+            }
+          },
+          {
+            "edition": "arabic_seraj",
+            "content": "",
+            "empty": true,
+            "footnote": "",
+            "url": "https://quranenc.com/ar/browse/arabic_seraj/112#ayah-1",
+            "publisher": {
+              "source": "arabic_seraj",
+              "version": "V1.0.1",
+              "credit": "اللغة العربية - معاني الكلمات — من كتاب السراج في بيان غريب القرآن. QuranEnc.com",
+              "url": "https://quranenc.com/ar/browse/arabic_seraj",
+              "notice": "19/12/2026"
+            }
+          }
+        ],
+        "englishStatus": "verified",
+        "english": {
+          "edition": "english_hilali_khan",
+          "translation": "Say (O Muhammad صلى الله عليه وسلم): \"He is Allâh, (the) One.[1]",
+          "footnotes": "[1] See Tauhîd in the Glossary (Appendix).",
+          "footnotesEmpty": false,
+          "sourceUrl": "https://quranenc.com/en/browse/english_hilali_khan/112#ayah-1",
+          "publisher": {
+            "edition": "english_hilali_khan",
+            "notice": "Translation Info:\r\n#---------------------------\r\n# Translation of the meanings of the Noble Qur'an\r\n# Language: English\r\n# Translation ID: english_hilali_khan\r\n# Source: https://quranenc.com\r\n# URL: https://quranenc.com/en/browse/english_hilali_khan\r\n# Last update: 2026-11-04 11:01:42 (v1.1.3-csv.1)\r\n# Check for updates: https://quranenc.com/check/english_hilali_khan/v1.1.3-csv.1\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+          }
+        },
+        "externalTafsir": {
+          "name": "Tafsir Ibn Kathir (abridged, English)",
+          "provider": "Quran.com",
+          "availableOffline": false,
+          "url": "https://quran.com/112:1/tafsirs/en-tafisr-ibn-kathir",
+          "externalLinkNotice": {
+            "ar": "رابط خارجي فقط لتفسير ابن كثير المختصر بالإنجليزية على Quran.com. لا توجد نسخة محلية؛ الضغط يفتح الموقع الخارجي وينقل المرجع إليه.",
+            "en": "External link only to abridged Ibn Kathir tafsir (English) on Quran.com. No offline copy is stored; clicking opens the external site and sends the verse reference to it."
+          }
+        },
+        "selfCareHint": {
+          "decoupledFromReligiousText": true,
+          "attributedToText": false,
+          "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+          "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+        },
+        "cardOrder": [
+          "arabic",
+          "reference",
+          "arabic_moyassar",
+          "arabic_mokhtasar_and_seraj",
+          "english_meaning_and_own_footnotes",
+          "external_ibn_kathir_link",
+          "decoupled_self_care_hint"
+        ],
+        "aiModified": false,
+        "recordDigest": "831656805bc3e0080c3eec8389f772b6b15a945c1c38826e5931c2ed3e5602ae"
+      }
+    }
+  },
+  "hadiths": {
+    "1751": {
+      "available": true,
+      "found": true,
+      "type": "hadith",
+      "key": "H:1751",
+      "id": 1751,
+      "held": false,
+      "reviewEligible": true,
+      "supportEligible": false,
+      "heldNotice": null,
+      "pairingBlocked": false,
+      "pairingReason": null,
+      "pairingNotice": null,
+      "arabic": {
+        "title": "اغسلنها ثلاثا، أو خمسا أو أكثر من ذلك، إن رأيتن بماء وسدر، واجعلن في الآخرة كافورا أو شيئا من كافور، فإذا فرغتن فآذنني",
+        "verbatim": "عَنْ أُمِّ عَطِيَّةَ رَضيَ اللهُ عنها قَالَتْ: تُوُفِّيَتْ إِحْدَى بَنَاتِ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ، فَخَرَجَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ فَقَالَ: «اغْسِلْنَهَا ثَلاَثًا، أَوْ خَمْسًا أَوْ أَكْثَرَ مِنْ ذَلِكَ، إِنْ رَأَيْتُنَّ بِمَاءٍ وَسِدْرٍ، وَاجْعَلْنَ فِي الآخِرَةِ كَافُورًا -أَوْ شَيْئًا مِنْ كَافُورٍ-، فَإِذَا فَرَغْتُنَّ فَآذِنَّنِي»، قَالَتْ: فَلَمَّا فَرَغْنَا آذَنَّاهُ، فَأَلْقَى إِلَيْنَا حِقْوَهُ، فَقَالَ: «أَشْعِرْنَهَا إِيَّاهُ»، وَقَالَتْ: وَجَعَلْنَا رَأْسَهَا ثَلاَثَةَ قُرُونٍ.",
+        "dir": "rtl",
+        "grade": "صحيح",
+        "takhrij": "متفق عليه",
+        "url": "https://hadeethenc.com/ar/browse/hadith/1751",
+        "explanation": "توفيت زينب بنت النبي صلى الله عليه وسلم، فدخل صلى الله عليه وسلم على النسوة اللاتي سيغسلنها فقال لهن: اغسلنها بماء وسدر وترًا ثلاثًا، أو خمسًا أو أكثر من ذلك، إن كان هناك حاجة، واجعلن في الغسلة الآخرة شيئًا من كافور، فإذا فرغتنَّ فأخبرنني.\n\n فلما فرغن من تغسيلها آذناه، فأعطى إزاره المغسلات، وقال: ألففنها فيه واجعلْنه هو الثوب الذي يلي جسدها، ثم جُعل رأسها ثلاثة ظفائر.",
+        "wordMeanings": "....",
+        "benefits": "وجوب غسل الميت المسلم، وأنه فرض كفاية.\nالمرأة لا يغسلها إلا النساء، والرجل لا يغسله إلا الرجال، إلا ما استثنى من المرأة مع زوجها، والأمَة مع سيدها، فلكل منهما غسل صاحبه.\nيكون الغسل بثلاث غسلات، فإن لم يكفِ، فخمس، فإن لم يكفِ، زِيدَ على ذلك، بحسب المصلحة والحاجة، وبعد ذلك إن كان ثَمَّ شيء من النجاسات خرج من الجسد، سُدَّ المحل الذي يخرج منه الأذى.\nيقطع الغاسل غسلاته على وتر، ثلاثٍ، أو خمسٍ، أو سبعٍ.\nقال السندي: يدل الحديث على أنه لا تحديد في غسل الميت بل المطلوب التنظيف لكن لا بد من مراعاة الإيتار.\nيكون مع الماء سِدر؛ لأنه يُنَقي، ويُصلب جسد الميت.\nيُطَيَّبَ الميت مع آخر غسلاته، لئلا يذهب الماءُ، ويكون الطيب من كافور، لأنه -مع طيب رائحته- يشد الجسد، فلا يسرع إليه الفساد.\nالبداءة بغسل الأعضاء الشريفة، وهي: الميامن، وأعضاء الوضوء.\nاستحباب تسريح شعر الميتة وضفره ثلاث ضفائر، وجعله خلف الميتة.\nجواز التعاون في غسل الميت لكن لا يحضر إلا من يحتاج إليه.\nالتبرك بآثار النبي صلى الله عليه وسلم كملابسه، وهذا شيء خاصٌّ به، فلا يتعدَّاه إلى غيره من العلماء والصالحين؛ لأن هذه الأشياء توقيفية، والصحابة لم يعملوها مع غيره قط؛ ولأنه مع غيره وسيلة للشرك وفتنة لمن تُبرك به.\nجواز تفويض الشخص الأمين في العمل بما أؤتمن عليه إذا كان أهلًا للتفويض.",
+        "digest": "0ea4dc7a7e0a37c3189263ea2fc9b0304d2c671d8414be1a85c2db33affa1157",
+        "source": {
+          "source": "hadith",
+          "version": "v1.9.0",
+          "credit": "HadeethEnc.com",
+          "url": "https://hadeethenc.com/ar/home",
+          "notice": "#---------------------------\r\n# Translated Prophetic Hadiths\r\n# Language: العربية\r\n# Source: https://hadeethenc.com/ar\r\n# Last update: 2026-12-23 00:00:55 (v1.9.0)\r\n# Check for updates: https://hadeethenc.com/en/check/ar/v1.9.0\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+        }
+      },
+      "english": {
+        "verbatim": "’Umm ‘Atiyyah (may Allah be pleased with her) reported: One of the daughters of the Prophet (ﷺ) passed away, so the Prophet (ﷺ) went out and said: \"Wash her three times, or five times, or more if you find that necessary. Wash her with water and Sidr (ground lote leaves), add camphor—or a pinch of camphor—to water in the last time, and let me know when you finish.\" She said: When we finished, we told him, so he gave us his lower garment and said: \"Let it be the first thing you shroud her in.\" She said: We plaited her hair into three braids.",
+        "explanation": "Zaynab, the daughter of the Prophet (ﷺ), passed away. The Prophet (ﷺ) entered upon the women who were to wash her and said to them: Wash her with water and lote leaves an odd number of times—three, or five, or more if needed—and in the final wash, add some camphor. When you finish, inform me. When they finished washing her, they informed him. He then gave his lower garment to the women who washed her and said: Wrap her in it, and make it the garment closest to her body. Then her hair was braided into three plaits.",
+        "benefits": "The washing of a deceased Muslim is obligatory, and it is a communal duty.\r\nA woman is only to be washed by women, and a man only by men—except in the cases of a wife with her husband and a female slave with her master, for each of them may wash the other.\r\nThe washing should be done three times; if that is not sufficient, then five times; and if still not sufficient, more may be added as needed, according to what is beneficial and necessary. Afterward, if any impurities come out of the body, the place from which the filth exits should be sealed.\r\nThe one performing the washing should make the number of washings odd—three, five, or seven.\r\nAs-Sindi said: This Hadīth indicates that there is no fixed number of washings for the deceased; rather, what is required is cleanliness, but the odd number should be observed.\r\nLote leaves should be used with the water, because they cleanse and firm up the body of the deceased.\r\nThe deceased should be perfumed during the final washing, so that the scent is not washed away by water. The perfume should be camphor, because—in addition to its pleasant fragrance—it firms up the body and helps prevent it from decaying quickly.\r\nThe washing should begin with the honored parts of the body, namely, the right sides and the body parts required in ablution.\r\nIt is recommended to comb the hair of a deceased woman, braid it into three plaits, and place them behind her.\r\nIt is permissible to cooperate in washing the deceased, but none should be present except those who are needed.\r\nSeeking blessings through the belongings of the Prophet (ﷺ), such as his clothing, is permissible—but this is something unique to him and does not extend to other scholars or righteous people, because such matters are based on religious texts. The Companions never practiced this with anyone other than him, for doing so with others would lead to Shirk (polytheism) and be a source of trial for the one whom people seek blessing through.\r\nIt is permissible to delegate a trustworthy person to carry out a task he has been entrusted with, provided he is qualified for such delegation.",
+        "grade": "[Authentic]",
+        "takhrij": "[Agreed upon]",
+        "url": "https://hadeethenc.com/en/browse/hadith/1751",
+        "arMatch": 1,
+        "digest": "ccea5fc22b3a9fc687654c756fe43295b13e1bda49fcb4ebb5ddde4b74b2e8a4",
+        "source": {
+          "edition": "hadith-en",
+          "notice": "#---------------------------\r\n# Translated Prophetic Hadiths\r\n# Language: English\r\n# Source: https://hadeethenc.com/en\r\n# Last update: 2026-05-10 17:43:35 (v1.25.0)\r\n# Check for updates: https://hadeethenc.com/en/check/en/v1.25.0\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+        }
+      },
+      "copyText": "عَنْ أُمِّ عَطِيَّةَ رَضيَ اللهُ عنها قَالَتْ: تُوُفِّيَتْ إِحْدَى بَنَاتِ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ، فَخَرَجَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ فَقَالَ: «اغْسِلْنَهَا ثَلاَثًا، أَوْ خَمْسًا أَوْ أَكْثَرَ مِنْ ذَلِكَ، إِنْ رَأَيْتُنَّ بِمَاءٍ وَسِدْرٍ، وَاجْعَلْنَ فِي الآخِرَةِ كَافُورًا -أَوْ شَيْئًا مِنْ كَافُورٍ-، فَإِذَا فَرَغْتُنَّ فَآذِنَّنِي»، قَالَتْ: فَلَمَّا فَرَغْنَا آذَنَّاهُ، فَأَلْقَى إِلَيْنَا حِقْوَهُ، فَقَالَ: «أَشْعِرْنَهَا إِيَّاهُ»، وَقَالَتْ: وَجَعَلْنَا رَأْسَهَا ثَلاَثَةَ قُرُونٍ.",
+      "copyReference": "H:1751 — متفق عليه (صحيح) — HadeethEnc.com v1.9.0 (https://hadeethenc.com/ar/browse/hadith/1751)",
+      "selfCareHint": {
+        "decoupledFromReligiousText": true,
+        "attributedToText": false,
+        "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+        "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+      },
+      "cardOrder": [
+        "arabic_matn",
+        "grade_takhrij_url",
+        "explanation",
+        "word_meanings_and_benefits",
+        "english_if_ar_match_and_eligible",
+        "decoupled_self_care_hint"
+      ],
+      "aiModified": false,
+      "recordDigest": "3e913a54e6624a516289af842214af504fa735dc11141bae260f4523841cca09"
+    },
+    "3001": {
+      "available": true,
+      "found": true,
+      "type": "hadith",
+      "key": "H:3001",
+      "id": 3001,
+      "held": false,
+      "reviewEligible": true,
+      "supportEligible": false,
+      "heldNotice": null,
+      "pairingBlocked": false,
+      "pairingReason": null,
+      "pairingNotice": null,
+      "arabic": {
+        "title": "نَذَرَتْ أُخْتِي أَنْ تَمْشِيَ إلَى بَيْتِ الله الْحَرَامِ حَافِيَةً، فَأَمَرَتْنِي أَنْ أَسْتَفْتِيَ لَهَا رَسُولَ الله صلى الله عليه وسلم فَاسْتَفْتَيْتُهُ، فَقَالَ: لِتَمْشِ وَلْتَرْكَبْ",
+        "verbatim": "عن عُقْبَة بْن عَامِرٍ رضي الله عنه قال: «نَذَرَتْ أُخْتِي أَنْ تَمْشِيَ إلَى بَيْتِ الله الْحَرَامِ حَافِيَةً، فَأَمَرَتْنِي أَنْ أَسْتَفْتِيَ لَهَا رَسُولَ الله صلى الله عليه وسلم فَاسْتَفْتَيْتُهُ، فَقَالَ: لِتَمْشِ وَلْتَرْكَبْ».",
+        "dir": "rtl",
+        "grade": "صحيح",
+        "takhrij": "متفق عليه",
+        "url": "https://hadeethenc.com/ar/browse/hadith/3001",
+        "explanation": "مِنْ طَبِيعَةِ الإنسَان أنَّه يَنْدَفِعُ أحياناً فَيُوجِبُ على نفسه مَا يَشُقُّ عليه، وقد جاء شَرْعُنا بالاعتدَال، وعدمِ المشَقَّة عَلى النَّفس في العِبادة حتى تَسْتَمِر، وفي هذا الحدِيثِ طلبت أخت عقبة بن عامر منه، أن يسأل رسول الله صلى الله عليه وسلم أنها نذرت أن تذهب إلى البيت الحرام ماشية حافية، فرَأَى النَّبي صلى الله عليه وسلم أنَّ هذه المرأة تُطِيقُ شَيئاً مِن المشي، فَأمَرَها أَنْ تَمشِي مَا أَطَاقَت المشي، وأَنْ تَرْكَبَ إذا عَجَزَت عَن المشي.",
+        "wordMeanings": "حَافِيَةً : غير منتعلة، أو بدون حذاء.\nلِتَمْشِ : في وَقت قدرتها على المشي.\nوَلْتَرْكَبْ : إذا عَجَزَت عَن المشْي.",
+        "benefits": "في الحديث بيانٌ لِبَعْضِ العِلَلِ في كَرَاهِية الشَّارع للنَّذْرِ؛ وهو العَجْزُ عن القِيَامِ بالمنْذُورِ، فالظَّاهِر أَنْ هذه المرأة لما نَذَرَت المشي عَلِمَت مِنْ نَفْسِها عَدَمَ القُدْرَة؛ فاضطَّرَّت إلى الخرُوجِ مِنْ هَذَا المأزِق.\nأنَّ مَنْ نَذَرَ المَشْيَ إلى المسجد الحرَام، أو أحد المسجِدين مَاشِياً، لا يَجِب عَليه الوفاءُ به؛ لأن هَذَا لَيْسَ نَذْر عِبَادة مَقْصُودة، وإنما هو نَذْرٌ مُبَاح. ونَذْرُ المباح، إن لم يَفِ به فعليه الكفارة.\nأنَّه إذا اشْتَمَلَ النَّذْرُ عَلَى أَمْرٍ مُبَاحٍ وعِبَادَةٍ، فلِكُلٍ حُكْمُه، فَيُؤْمَرُ بالعِبَادة؛ لِأنَّها التِّي يَجِبُ الوَفَاءُ بِها، إِذْ قَدْ اشْتَمَلَ أَدَاؤُهَا عَلَى المصْلَحَةِ.\nأنَّه لا يُتَعَبَّد إلا بما شَرَعَه الله -تعالى- مِن الطَّاعات، فالأَصْلُ في العِبَادَات الحَظْر؛ فَلا يُشْرَعْ إلا ما شَرَعَه الله ورسوله.",
+        "digest": "e934f11de32df79b393422f5952884e102ed232ff5142e412086109f70d7f2ba",
+        "source": {
+          "source": "hadith",
+          "version": "v1.9.0",
+          "credit": "HadeethEnc.com",
+          "url": "https://hadeethenc.com/ar/home",
+          "notice": "#---------------------------\r\n# Translated Prophetic Hadiths\r\n# Language: العربية\r\n# Source: https://hadeethenc.com/ar\r\n# Last update: 2026-12-23 00:00:55 (v1.9.0)\r\n# Check for updates: https://hadeethenc.com/en/check/ar/v1.9.0\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+        }
+      },
+      "english": {
+        "verbatim": "My sister took a vow to walk to the Sacred Mosque barefoot. Then, she asked me to ask the Messenger of Allah (may Allah's peace and blessings be upon him) about it. I asked him, and he replied: \"Let her walk and ride.\"",
+        "explanation": "It is human nature to hasten sometimes and oblige oneself to do what is difficult. Islam has come with moderation and facilitation in the acts of worship so that one can continue performing them. In this Hadīth, ‘Uqbah ibn ‘Āmir's sister asked him to ask the Messenger of Allah (may Allah's peace and blessings be upon him) about her vow to walk to the Sacred Mosque barefoot. The Prophet (may Allah's peace and blessings be upon him) knew that she had the ability to walk some of the way. So, he ordered her to walk as long as she could and to ride when she could not.",
+        "benefits": "",
+        "grade": "[Authentic hadith]",
+        "takhrij": "[Narrated by Bukhari & Muslim]",
+        "url": "https://hadeethenc.com/en/browse/hadith/3001",
+        "arMatch": 1,
+        "digest": "2e47688df8e286a6ff67f4cc7a395496ecef5b7686ae810add0ecb907679993b",
+        "source": {
+          "edition": "hadith-en",
+          "notice": "#---------------------------\r\n# Translated Prophetic Hadiths\r\n# Language: English\r\n# Source: https://hadeethenc.com/en\r\n# Last update: 2026-05-10 17:43:35 (v1.25.0)\r\n# Check for updates: https://hadeethenc.com/en/check/en/v1.25.0\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+        }
+      },
+      "copyText": "عن عُقْبَة بْن عَامِرٍ رضي الله عنه قال: «نَذَرَتْ أُخْتِي أَنْ تَمْشِيَ إلَى بَيْتِ الله الْحَرَامِ حَافِيَةً، فَأَمَرَتْنِي أَنْ أَسْتَفْتِيَ لَهَا رَسُولَ الله صلى الله عليه وسلم فَاسْتَفْتَيْتُهُ، فَقَالَ: لِتَمْشِ وَلْتَرْكَبْ».",
+      "copyReference": "H:3001 — متفق عليه (صحيح) — HadeethEnc.com v1.9.0 (https://hadeethenc.com/ar/browse/hadith/3001)",
+      "selfCareHint": {
+        "decoupledFromReligiousText": true,
+        "attributedToText": false,
+        "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+        "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+      },
+      "cardOrder": [
+        "arabic_matn",
+        "grade_takhrij_url",
+        "explanation",
+        "word_meanings_and_benefits",
+        "english_if_ar_match_and_eligible",
+        "decoupled_self_care_hint"
+      ],
+      "aiModified": false,
+      "recordDigest": "802ceee4651869aecfc1ee0e52b36dcbc0a32ee45a8f2096a42460cb8d82c67e"
+    },
+    "3002": {
+      "available": true,
+      "found": true,
+      "type": "hadith",
+      "key": "H:3002",
+      "id": 3002,
+      "held": false,
+      "reviewEligible": true,
+      "supportEligible": false,
+      "heldNotice": null,
+      "pairingBlocked": false,
+      "pairingReason": null,
+      "pairingNotice": null,
+      "arabic": {
+        "title": "نَهَى رَسُولُ الله عَنْ لُبْسِ الْحَرِيرِ إلاَّ مَوْضِعَ أُصْبُعَيْنِ، أَوْ ثَلاثٍ، أَوْ أَرْبَعٍ",
+        "verbatim": "عن عمر بن الخطاب رضي الله عنه أَنَّ رَسُولَ الله صلى الله عليه وسلم «نهى عن لُبُوسِ الحَرِيرِ إلا هكذا، ورَفَعَ لنا رسول الله صلى الله عليه وسلم أُصْبُعَيْهِ: السَّبَّابَةَ، والوُسْطَى».\nولمسلم «نهى رسول الله صلى الله عليه وسلم عن لُبْس ِالحَرِيرِ إلا مَوْضِعَ أُصْبُعَيْنِ، أو ثلاثٍ، أو أربعٍ».",
+        "dir": "rtl",
+        "grade": "صحيح",
+        "takhrij": "متفق عليه",
+        "url": "https://hadeethenc.com/ar/browse/hadith/3002",
+        "explanation": "أن رسول الله صلى الله عليه وسلم نهى الذكور عن لبس الحرير إلا ما استثني، والمستثنى في الحديث المتفق عليه أصبعين، وفي رواية مسلم أو ثلاث أو أربع، فيؤخذ بالأكثر؛ فلا بأس من مقدار أربعة أصابع من الحرير في اللباس.",
+        "wordMeanings": "نَهَى عَنْ لُبُوسِ الْحَرِيرِ : نهى عن لبسه.",
+        "benefits": "يؤخذ من الحديث تحريم لبس الحرير على الذكور من أمة محمد -صلى الله عليه وسلم- إلا ما استثني.\nفيه استثناء قدر الإصبعين أو الثلاث أو الأربع، إذا كان تابعًا لغيره، أما المنفرد، فلا يحل منه، قليله ولا كثيره كخيط مسبحة، أو ساعة أو نحو ذلك.",
+        "digest": "509200be67fef81fc122b4d28b30fe8007d4943f3acaae5ae1f4d9921970ffe0",
+        "source": {
+          "source": "hadith",
+          "version": "v1.9.0",
+          "credit": "HadeethEnc.com",
+          "url": "https://hadeethenc.com/ar/home",
+          "notice": "#---------------------------\r\n# Translated Prophetic Hadiths\r\n# Language: العربية\r\n# Source: https://hadeethenc.com/ar\r\n# Last update: 2026-12-23 00:00:55 (v1.9.0)\r\n# Check for updates: https://hadeethenc.com/en/check/ar/v1.9.0\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+        }
+      },
+      "english": {
+        "verbatim": "‘Umar ibn Al-Khattāb (may Allah be pleased with him) reported: The Messenger of Allah (may Allah's peace and blessings be upon him) forbade wearing silk except for this much, and he raised his index and middle fingers to us.\nA narration by Muslim reads: \"The Messenger of Allah (may Allah's peace and blessings be upon him) forbade wearing silk except for the width of two, three, or four fingers.”",
+        "explanation": "The Messenger of Allah (may Allah's peace and blessings be upon him) forbade wearing silk for males, except for the amount he specified. According to the Hadīth agreed upon by Al-Bukhāri and Muslim, this amount is the width of two fingers. In the Hadīth of Muslim, it is the width of two, three, or four fingers. So, the biggest width (four fingers) is to be accepted. Thus, there is nothing wrong in wearing silk with the width of four fingers.",
+        "benefits": "",
+        "grade": "[Authentic hadith]",
+        "takhrij": "[Narrated by Bukhari & Muslim]",
+        "url": "https://hadeethenc.com/en/browse/hadith/3002",
+        "arMatch": 1,
+        "digest": "a20aca5400073f7b2412e802847d4413f94debd53756b8255602341d753167d7",
+        "source": {
+          "edition": "hadith-en",
+          "notice": "#---------------------------\r\n# Translated Prophetic Hadiths\r\n# Language: English\r\n# Source: https://hadeethenc.com/en\r\n# Last update: 2026-05-10 17:43:35 (v1.25.0)\r\n# Check for updates: https://hadeethenc.com/en/check/en/v1.25.0\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+        }
+      },
+      "copyText": "عن عمر بن الخطاب رضي الله عنه أَنَّ رَسُولَ الله صلى الله عليه وسلم «نهى عن لُبُوسِ الحَرِيرِ إلا هكذا، ورَفَعَ لنا رسول الله صلى الله عليه وسلم أُصْبُعَيْهِ: السَّبَّابَةَ، والوُسْطَى».\nولمسلم «نهى رسول الله صلى الله عليه وسلم عن لُبْس ِالحَرِيرِ إلا مَوْضِعَ أُصْبُعَيْنِ، أو ثلاثٍ، أو أربعٍ».",
+      "copyReference": "H:3002 — متفق عليه (صحيح) — HadeethEnc.com v1.9.0 (https://hadeethenc.com/ar/browse/hadith/3002)",
+      "selfCareHint": {
+        "decoupledFromReligiousText": true,
+        "attributedToText": false,
+        "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+        "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+      },
+      "cardOrder": [
+        "arabic_matn",
+        "grade_takhrij_url",
+        "explanation",
+        "word_meanings_and_benefits",
+        "english_if_ar_match_and_eligible",
+        "decoupled_self_care_hint"
+      ],
+      "aiModified": false,
+      "recordDigest": "7f8695503a076f1772fdd4e87c519b309e03eb894ff7997e279f34f42f4fb203"
+    },
+    "3005": {
+      "available": true,
+      "found": true,
+      "type": "hadith",
+      "key": "H:3005",
+      "id": 3005,
+      "held": false,
+      "reviewEligible": true,
+      "supportEligible": false,
+      "heldNotice": null,
+      "pairingBlocked": false,
+      "pairingReason": null,
+      "pairingNotice": null,
+      "arabic": {
+        "title": "ألا أُخْبِرُكُم عن النَّفَرِ الثلاثة: أما أحدهم فأَوَى إلى الله فآوَاهُ الله إليه، وأما الآخر فاسْتَحْيا فاسْتَحْيَا الله منه، وأما الآخر، فأعْرَضَ، فأعرضَ اللهُ عنه",
+        "verbatim": "عن أبي واقد الحارث بن عوف رضي الله عنه أنَّ رسول الله صلى الله عليه وسلم بينما هو جالس في المسجد، والناس معه، إذ أقبل ثلاثَةُ نَفَرٍ، فأقبل اثنان إلى رسول الله، صلى الله عليه وسلم وذهب واحد، فوقفا على رسول الله صلى الله عليه وسلم ، فأما أحدهما فرأى فُرْجَةً في الْحَلْقَةِ فجلس فيها، وأما الآخر فجلس خلفهم، وأما الثالث فأدْبَر ذاهبٍا، فلما فرغ رسول الله صلى الله عليه وسلم قال: «ألا أُخْبِرُكُم عن النَّفَرِ الثلاثة: أما أحدهم فأَوَى إلى الله فآوَاهُ الله إليه، وأما الآخر فاسْتَحْيا فاسْتَحْيَا الله منه، وأما الآخر، فأعْرَضَ، فأعرضَ اللهُ عنه».",
+        "dir": "rtl",
+        "grade": "صحيح",
+        "takhrij": "متفق عليه",
+        "url": "https://hadeethenc.com/ar/browse/hadith/3005",
+        "explanation": "في الحديث أنَّ رسول الله صلى الله عليه وسلم كان جالسا في المسجد، والناس معه، إذ أقبل ثلاثَةُ رجال، فأقبل اثنان إلى رسول الله صلى الله عليه وسلم وذهب واحد؛ فوقفا عند حلقة رسول الله صلى الله عليه وسلم ، فأما أحدهما فرأى مكاناً فارغاً في الْحَلْقَةِ فجلس فيها، والحلقة رجال جالسون على شكل دائرة أمام النبي صلى الله عليه وسلم وأما الآخر فجلس خلفهم، وأما الثالث فرجع وانصرف، فلما فرغ وانتهى رسول الله صلى الله عليه وسلم من حديثه الذي كان فيه، قال للصحابة ألا أُخْبِرُكُم عن الرجال الثلاثة: أما أحدهم فأَوَى إلى الله فآوَاهُ الله إليه أي جلس في المكان الفارغ يستمع ذكر الله فأكرمه الله بفضيلة ذلك المجلس المبارك، وأما الآخر فاسْتَحْيا فاسْتَحْيَا الله منه أي امتنع من المزاحمة؛ فجلس خلف الحلقة فلم يُمنع من بركة المجلس، وأما الآخر فأعْرَضَ، فأعرضَ اللهُ عنه أي ذهب بلا عذر فمُنع بركة المجلس.",
+        "wordMeanings": "ثلاثة نَفَر : ثلاثة رجال.\nفُرْجَة : مكاناً فارغاً.\nالْحَلْقَة : رجال جالسون على شكل دائرة أمام النبي -صلى الله عليه وسلم-، كالحلقة وهي كل مستدير خالي الوسط.\nفأدْبر : رجع وانصرف.\nأوى : جلس في المكان الفارغ يستمع ذكر الله فأكرمه الله بفضيلة ذلك المجلس المبارك.\nفاسْتَحْيَا : امتنع من المزاحمة فجلس خلف الحلقة.\nفاستحيا الله منه : صفة الحياء ثابتة لله تليق به -سبحانه- ولكن ليست كحياء المخلوقين، بل معناها هنا هو ترك ما ليس يتناسب مع سعة رحمته وكمال جوده وكرمه وعظيم عفوه وحلمه.\nفأعرض : ذهب بلا عذر.",
+        "benefits": "استحباب الجلوس في مجالس العلم.\nاستحباب الجلوس في المكان الفارغ لسد الخلل.\nاستحباب التحلق في مجالس العلم.\nبيان فضيلة الحياء وعدم مضايقة الناس إذا لم يجد مكانًا فارغًا.\nإثبات صفة الحياء لله -تعالى- بما يليق به سبحانه وليست كحياء المخلوقين.\nالإعراض عن مجالس العلم بغير عذر سبب في إعراض الله عن العبد.\nيستحب لطالب العلم أن يجلس حيث ينتهي به المجلس إذا لم يجد فراغاً.\nجواز الإخبار عن أهل المعاصي وأحوالهم للزجر عنها، وأن ذلك لا يعد من الغيبة.",
+        "digest": "c737246fa0dbd9d515abe9d252877d6515865462ba8d490639d8753971cc6697",
+        "source": {
+          "source": "hadith",
+          "version": "v1.9.0",
+          "credit": "HadeethEnc.com",
+          "url": "https://hadeethenc.com/ar/home",
+          "notice": "#---------------------------\r\n# Translated Prophetic Hadiths\r\n# Language: العربية\r\n# Source: https://hadeethenc.com/ar\r\n# Last update: 2026-12-23 00:00:55 (v1.9.0)\r\n# Check for updates: https://hadeethenc.com/en/check/ar/v1.9.0\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+        }
+      },
+      "english": {
+        "verbatim": "Abu Wāqid al-Hārith ibn ‘Awf (may Allah be pleased with him) reported that the Messenger of Allah (may Allah's peace and blessings be upon him) was sitting in the mosque with some people when three men came over. Two of them stepped toward the Messenger of Allah (may Allah's peace and blessings be upon him), and one left. The two stood nearby the Messenger of Allah (may Allah's peace and blessings be upon him). One of them saw an empty place in the circle, and he sat in it. The other one sat behind them. The third one, however, left. When the Messenger (may Allah's peace and blessings be upon him) finished, he said: \"Shall I not inform you about these three persons? One of them sought refuge with Allah, so Allah gave him refuge. The second one felt shy, so Allah was shy towards him. And the last one turned away, so Allah turned away from him.\"",
+        "explanation": "The Messenger of Allah (may Allah's peace and blessings be upon him) was sitting in the mosque with his Companions when three men arrived. Two of them came in and the third left. One saw an empty space in the circle and sat in it. The other one sat behind the circle. When the Prophet (may Allah's peace and blessings be upon him) had finished his talk, he told his Companions about the three men. One of them sought refuge with Allah, and Allah gave him refuge, which means that he sat in the empty space that he found to listen to the mention of Allah. So, Allah blessed him with the virtue of sitting in that gathering. The second one felt shy, and Allah was shy towards him, which means that he did not jostle for the place and sat behind the circle. So, he was not denied the blessings of that gathering. The last one turned away, and so Allah turned away from him. This man left without any excuse. That is why he was denied the blessing of that gathering.",
+        "benefits": "",
+        "grade": "[Authentic hadith]",
+        "takhrij": "[Narrated by Bukhari & Muslim]",
+        "url": "https://hadeethenc.com/en/browse/hadith/3005",
+        "arMatch": 1,
+        "digest": "35652567d8ba3759e090ce1ec102ef69ba472172be8d357f0189dfe1ffc080b8",
+        "source": {
+          "edition": "hadith-en",
+          "notice": "#---------------------------\r\n# Translated Prophetic Hadiths\r\n# Language: English\r\n# Source: https://hadeethenc.com/en\r\n# Last update: 2026-05-10 17:43:35 (v1.25.0)\r\n# Check for updates: https://hadeethenc.com/en/check/en/v1.25.0\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+        }
+      },
+      "copyText": "عن أبي واقد الحارث بن عوف رضي الله عنه أنَّ رسول الله صلى الله عليه وسلم بينما هو جالس في المسجد، والناس معه، إذ أقبل ثلاثَةُ نَفَرٍ، فأقبل اثنان إلى رسول الله، صلى الله عليه وسلم وذهب واحد، فوقفا على رسول الله صلى الله عليه وسلم ، فأما أحدهما فرأى فُرْجَةً في الْحَلْقَةِ فجلس فيها، وأما الآخر فجلس خلفهم، وأما الثالث فأدْبَر ذاهبٍا، فلما فرغ رسول الله صلى الله عليه وسلم قال: «ألا أُخْبِرُكُم عن النَّفَرِ الثلاثة: أما أحدهم فأَوَى إلى الله فآوَاهُ الله إليه، وأما الآخر فاسْتَحْيا فاسْتَحْيَا الله منه، وأما الآخر، فأعْرَضَ، فأعرضَ اللهُ عنه».",
+      "copyReference": "H:3005 — متفق عليه (صحيح) — HadeethEnc.com v1.9.0 (https://hadeethenc.com/ar/browse/hadith/3005)",
+      "selfCareHint": {
+        "decoupledFromReligiousText": true,
+        "attributedToText": false,
+        "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+        "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+      },
+      "cardOrder": [
+        "arabic_matn",
+        "grade_takhrij_url",
+        "explanation",
+        "word_meanings_and_benefits",
+        "english_if_ar_match_and_eligible",
+        "decoupled_self_care_hint"
+      ],
+      "aiModified": false,
+      "recordDigest": "ecce5e989294cad86fde938752fdbe7af8904b772c2ae92ee409509f42f5a5f4"
+    },
+    "3010": {
+      "available": true,
+      "found": true,
+      "type": "hadith",
+      "key": "H:3010",
+      "id": 3010,
+      "held": false,
+      "reviewEligible": true,
+      "supportEligible": false,
+      "heldNotice": null,
+      "pairingBlocked": false,
+      "pairingReason": null,
+      "pairingNotice": null,
+      "arabic": {
+        "title": "إنهما ليعذبان، وما يعذبان في كبير، أما أحدهما فكان لا يستتر من البول، وأما الآخر فكان يمشي بالنميمة",
+        "verbatim": "عَنِ ابْنِ عَبَّاسٍ رضي الله عنهما قَالَ: مَرَّ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ بِقَبْرَيْنِ، فَقَالَ: «إِنَّهُمَا لَيُعَذَّبَانِ، وَمَا يُعَذَّبَانِ فِي كَبِيرٍ، أَمَّا أَحَدُهُمَا فَكَانَ لاَ يَسْتَتِرُ مِنَ البَوْلِ، وَأَمَّا الآخَرُ فَكَانَ يَمْشِي بِالنَّمِيمَةِ» ثُمَّ أَخَذَ جَرِيدَةً رَطْبَةً، فَشَقَّهَا نِصْفَيْنِ، فَغَرَزَ فِي كُلِّ قَبْرٍ وَاحِدَةً، قَالُوا: يَا رَسُولَ اللَّهِ، لِمَ فَعَلْتَ هَذَا؟ قَالَ: «لَعَلَّهُ يُخَفِّفُ عَنْهُمَا مَا لَمْ يَيْبَسَا».",
+        "dir": "rtl",
+        "grade": "صحيح",
+        "takhrij": "متفق عليه",
+        "url": "https://hadeethenc.com/ar/browse/hadith/3010",
+        "explanation": "مَرَّ النبيُّ صلى الله عليه وسلم بقبرين فقال: \nإنَّ صاحبَي هذين القبرين لَيُعذّبان؛ وما يعذبان في أمر كبير في نظركم، وإن كان كبيرًا عند الله، \nأمّا أحدُهما فكان لا يَهتَمُّ بحفظ جَسَدِه وثيابِه مِن البول حين يَقْضي حاجتَه، \nوالآخَرُ كان يمشي بالنميمة بين الناس، فيَنْقُلُ كلامَ غيرِه بقصد الإضرار وإيقاع الخلاف والوقيعة بين الناس.",
+        "wordMeanings": "...",
+        "benefits": "النميمةُ وتركُ التنزُّهِ مِن البول مِن كبائر الذنوب ومِن أسباب عذاب القبر.\nكَشف الله سبحانه بعض المغيبات -كعذاب القبر- إظهارًا لعلامة نبوتِهِ صلى الله عليه وسلم.\nهذا الفعلُ مِن شَقِّ الجريدتين ووضعِها على القبر خاصٌّ بالنبي صلى الله عليه وسلم؛ لأن الله أطْلَعَه على حالِ صاحبَي القبر، فلا يقاس غيره به لأنه لا أحد يعلم أحوال أصحاب القبور.",
+        "digest": "bfd256520e4e0b6bdbe4f02a6a1e6d972318b13974db2dcce2e28981c5a89f12",
+        "source": {
+          "source": "hadith",
+          "version": "v1.9.0",
+          "credit": "HadeethEnc.com",
+          "url": "https://hadeethenc.com/ar/home",
+          "notice": "#---------------------------\r\n# Translated Prophetic Hadiths\r\n# Language: العربية\r\n# Source: https://hadeethenc.com/ar\r\n# Last update: 2026-12-23 00:00:55 (v1.9.0)\r\n# Check for updates: https://hadeethenc.com/en/check/ar/v1.9.0\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+        }
+      },
+      "english": {
+        "verbatim": "Ibn ‘Abbās (may Allah be pleased with him and his father) reported: The Prophet (may Allah's peace and blessings be upon him) passed by two graves and said: \"They are being tormented, but they are not tormented for a major sin. One of them would not save himself from being soiled with his urine, while the other used to walk about spreading malicious gossip.\" He then took a green leaf of a date palm, split it into two, and planted one on each grave. They said: O Messenger of Allah, why did you do that? He replied: \"Their torment might be alleviated until they become dry.\"",
+        "explanation": "The Prophet (may Allah's peace and blessings be upon him) passed by two graves and said: The two buried in these graves are being tormented but not for something that you would consider significant, although it is significant in the sight of Allah. One of them used to be heedless of keeping his body and clothes clean from the traces of urine when relieving himself, while the other used to spread slander among people, transferring others' talk with the intention of causing harm, dissension, and enmity among them.",
+        "benefits": "Talebearing and heedlessness in shielding oneself from urine are major sins and a cause for punishment in the grave.\r\nAllah Almighty revealed part of the unseen, such as the torment of the grave, as a sign of his prophethood.\r\nThe act of splitting the two date palm leaves and putting them on the grave is unique to the Prophet (may Allah's peace and blessings be upon him) because Allah informed him of the condition of the two buried in that grave. Therefore, none should be compared to him (may Allah's peace and blessings be upon him) because none is aware of the conditions of the dead.",
+        "grade": "[Authentic]",
+        "takhrij": "[Agreed upon]",
+        "url": "https://hadeethenc.com/en/browse/hadith/3010",
+        "arMatch": 1,
+        "digest": "b0d20eb89ce5f25bf3f93f16d616cd430139189cfce2a53ff85f67ecb9f9400a",
+        "source": {
+          "edition": "hadith-en",
+          "notice": "#---------------------------\r\n# Translated Prophetic Hadiths\r\n# Language: English\r\n# Source: https://hadeethenc.com/en\r\n# Last update: 2026-05-10 17:43:35 (v1.25.0)\r\n# Check for updates: https://hadeethenc.com/en/check/en/v1.25.0\r\n# PLEASE DON'T REMOVE THIS IMPORTANT INFORMATION!\r\n#---------------------------"
+        }
+      },
+      "copyText": "عَنِ ابْنِ عَبَّاسٍ رضي الله عنهما قَالَ: مَرَّ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ بِقَبْرَيْنِ، فَقَالَ: «إِنَّهُمَا لَيُعَذَّبَانِ، وَمَا يُعَذَّبَانِ فِي كَبِيرٍ، أَمَّا أَحَدُهُمَا فَكَانَ لاَ يَسْتَتِرُ مِنَ البَوْلِ، وَأَمَّا الآخَرُ فَكَانَ يَمْشِي بِالنَّمِيمَةِ» ثُمَّ أَخَذَ جَرِيدَةً رَطْبَةً، فَشَقَّهَا نِصْفَيْنِ، فَغَرَزَ فِي كُلِّ قَبْرٍ وَاحِدَةً، قَالُوا: يَا رَسُولَ اللَّهِ، لِمَ فَعَلْتَ هَذَا؟ قَالَ: «لَعَلَّهُ يُخَفِّفُ عَنْهُمَا مَا لَمْ يَيْبَسَا».",
+      "copyReference": "H:3010 — متفق عليه (صحيح) — HadeethEnc.com v1.9.0 (https://hadeethenc.com/ar/browse/hadith/3010)",
+      "selfCareHint": {
+        "decoupledFromReligiousText": true,
+        "attributedToText": false,
+        "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+        "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+      },
+      "cardOrder": [
+        "arabic_matn",
+        "grade_takhrij_url",
+        "explanation",
+        "word_meanings_and_benefits",
+        "english_if_ar_match_and_eligible",
+        "decoupled_self_care_hint"
+      ],
+      "aiModified": false,
+      "recordDigest": "feae757455a7af627740dbdea3c2acee92b2c7eae697f41f3626349317d63d07"
+    }
+  },
+  "supportMatch": {
+    "supportMatchingEnabled": false,
+    "reason": "approval_required_hold",
+    "matches": [],
+    "manualSearchAllowed": true,
+    "notice": {
+      "ar": "مطابقة الدعم العاطفي بالنصوص الدينية موقوفة (HOLD) لعدم توفر قائمة اعتماد خارجية موقعة من جهة شرعية ومختص سلامة نفسية. القراءة والبحث المباشر متاحان اختياريًا.",
+      "en": "Emotional-support matching with religious texts is on HOLD: no externally signed scholar + clinical approval manifest is present. Direct manual reading and local search remain optionally available."
+    },
+    "selfCareHint": {
+      "decoupledFromReligiousText": true,
+      "attributedToText": false,
+      "ar": "فعل مساندة عام اختياري ومستقل تمامًا عن النص أعلاه: يمكنك أخذ نفس هادئ، أو فتح مساحة كتابة خاصة، أو التواصل مع شخص موثوق.",
+      "en": "Optional general self-care action (completely independent of the religious text above): take a calm breath, open a private journal note, or reach out to a trusted person."
+    }
+  }
+}

@@ -305,7 +305,8 @@ export async function searchCities(query, countryCode = '', lang = 'ar', apiBase
   const cc = String(countryCode || '').trim().toUpperCase();
   const base = normalizeBase(apiBase);
 
-  if (base) {
+  const useProxy = Boolean(base) || (typeof window !== 'undefined' && /^https?:$/.test(window.location?.protocol || ''));
+  if (useProxy) {
     try {
       const proxyUrl = `${base}/api/geocode?q=${encodeURIComponent(q)}&cc=${encodeURIComponent(cc)}&lang=${L}`;
       const res = await fetch(proxyUrl, { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
@@ -384,7 +385,8 @@ export async function fetchWeather(lat, lon, tz = 'auto', apiBase = '', options 
   }
 
   const base = normalizeBase(apiBase);
-  if (base) {
+  const useProxy = Boolean(base) || (typeof window !== 'undefined' && /^https?:$/.test(window.location?.protocol || ''));
+  if (useProxy) {
     try {
       const proxyUrl = `${base}/api/weather?lat=${encodeURIComponent(cityLat)}&lon=${encodeURIComponent(cityLon)}&tz=${encodeURIComponent(tz || 'auto')}`;
       const res = await fetch(proxyUrl, { signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined });
