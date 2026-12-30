@@ -9,7 +9,7 @@ import { normalizeWeekStart, snoozeOccurrence, editHabitSeries, projectDayOccurr
 import { parseSmartTask } from './quantity-parser.js';
 
 export function createHabitsAndModalsController(_bdCtx) {
-  const { esc, ico, uid, L, tr, tz, tKey, honestPct, catIcon, ui, defState, migrate, save, saveNow, dayStats, allKeys, applyStaticLang, toast, armBtn, openSheet, setSheetBody, closeSheet, openOnboard, weatherMoodInsight, cellStyle, howGuide, showTab, renderTab, applyTheme } = _bdCtx;
+  const { $, $$, esc, ico, uid, L, tr, tz, tKey, honestPct, catIcon, ui, defState, migrate, save, saveNow, dayStats, allKeys, applyStaticLang, toast, armBtn, openSheet, setSheetBody, closeSheet, openOnboard, weatherMoodInsight, cellStyle, howGuide, showTab, renderTab, applyTheme } = _bdCtx;
 
 function openStagedLinkModal(candidateId, remoteState, { onDone, revision } = {}) {
   const staged = stageDeviceLink(candidateId, remoteState, _bdCtx.S);

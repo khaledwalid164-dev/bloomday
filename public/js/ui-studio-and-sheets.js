@@ -12,7 +12,7 @@ import { CYCLE_SYMPTOMS, CYCLE_FLOWS, getTodayCycleLog, logCycleSymptoms, getCyc
 import { defPrintable, syncPrintableFromState, applyPrintablePatch, renderPrintableA4HTML, triggerSinglePagePrint } from './printable.js';
 
 export function createStudioAndSheetsController(_bdCtx) {
-  const { esc, ico, clamp, round, hash, L, tr, tz, tKey, pc, catIcon, ui, pullProfile, safeFlagHTML, companionAvatarSrc, companionTitle, csvSafeCell, downloadBlobFile, writeDevice, save, saveNow, getDay, dayStats, refreshWeather, buildNowInfo, weatherImgTag, renderWeatherCard, applyStaticLang, ringSVG, getAppointments, goalListHTML, localizeDefaultCity, renderHero, renderSuggestions, renderMsg, toast, openSheet, setSheetBody, closeSheet, addGoalTo, afterChange, executeAiActions, openAiSheet, openStagedLinkModal, renderWeekly, changeModule, goSpace, refreshCountryViews, openPrivacy } = _bdCtx;
+  const { $, $$, esc, ico, clamp, round, hash, L, tr, tz, tKey, pc, catIcon, ui, pullProfile, safeFlagHTML, companionAvatarSrc, companionTitle, csvSafeCell, downloadBlobFile, defaultConsent, writeDevice, save, saveNow, getDay, dayStats, refreshWeather, buildNowInfo, weatherImgTag, renderWeatherCard, applyStaticLang, ringSVG, getAppointments, goalListHTML, localizeDefaultCity, renderHero, renderSuggestions, renderMsg, toast, openSheet, setSheetBody, closeSheet, addGoalTo, afterChange, executeAiActions, openAiSheet, openStagedLinkModal, renderWeekly, changeModule, goSpace, refreshCountryViews, openPrivacy } = _bdCtx;
 
 function openCalmSheet() {
   openSelfCareCalmSheet({
@@ -24,6 +24,8 @@ function openCalmSheet() {
 }
 
 async function enableBackgroundPushFlow() {
+  _bdCtx.S.consent ??= defaultConsent();
+  _bdCtx.S.consent.push = true;
   if (isNativeApp()) {
     const ok = await reconcileOnLifecycleEvent('add', _bdCtx.S.reminders, L(), { privacyMode: _bdCtx.S.settings?.lockScreenPrivacy !== false, tz: tz() });
     if (ok) { _bdCtx.S.pushSettings.enabled = true; saveNow(); toast(tr('pushSubOk')); return true; }

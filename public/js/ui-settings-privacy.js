@@ -10,7 +10,7 @@ import { APP_VERSION } from './ota-updater.js';
 import { normalizeWeekStart } from './habits-engine.js';
 
 export function createSettingsPrivacyController(_bdCtx) {
-  const { esc, ico, uid, L, tr, tz, tKey, VOICE_PRESETS, ui, pullProfile, safeFlagHTML, syncCompanionAvatar, ensureVoicePreset, defaultConsent, downloadBlobFile, migrate, save, saveNow, doSyncPush, verifyUpdateBackup, switchLanguage, applyStaticLang, renderHero, renderMsg, toast, openSheet, setSheetBody, closeSheet, stopActiveAudio, speakText, openCalmSheet, enableBackgroundPushFlow, openOwnerInsightsSheet, openLocationSheet, openStagedLinkModal, openDeleteChoiceModal, renderTab, applyTheme, runUpdateCheck } = _bdCtx;
+  const { $, $$, esc, ico, uid, L, tr, tz, tKey, VOICE_PRESETS, ui, pullProfile, safeFlagHTML, syncCompanionAvatar, ensureVoicePreset, defaultConsent, downloadBlobFile, migrate, save, saveNow, doSyncPush, verifyUpdateBackup, switchLanguage, applyStaticLang, renderHero, renderMsg, toast, openSheet, setSheetBody, closeSheet, stopActiveAudio, speakText, openCalmSheet, enableBackgroundPushFlow, openOwnerInsightsSheet, openLocationSheet, openStagedLinkModal, openDeleteChoiceModal, renderTab, applyTheme, runUpdateCheck } = _bdCtx;
 
 function openSettings() {
   const th = _bdCtx.S.settings?.theme || 'light';

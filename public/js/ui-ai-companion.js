@@ -7,7 +7,7 @@ import { getApiBase, deleteChatMessage, redactChatMessagePart, deleteChatMessage
 import { isNativeApp, scheduleNativeReminders } from './native-bridge.js';
 
 export function createAiCompanionController(_bdCtx) {
-  const { esc, ico, uid, pick, L, tr, ui, companionAvatarSrc, ensureVoicePreset, companionTitle, save, saveNow, buildNowInfo, renderMsg, toast, armBtn, openSheet, setSheetBody, executeAiActions, undoAiAction, navigateBloomRoute } = _bdCtx;
+  const { $, $$, esc, ico, uid, pick, L, tr, ui, companionAvatarSrc, ensureVoicePreset, companionTitle, save, saveNow, buildNowInfo, renderMsg, toast, armBtn, openSheet, setSheetBody, executeAiActions, undoAiAction, navigateBloomRoute } = _bdCtx;
 
 let activeAudio = null;
 let activeAudioUrl = '';

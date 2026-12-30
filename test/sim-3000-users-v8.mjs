@@ -32,7 +32,7 @@ const factory = name => {
 };
 const onboard = runInNewContext(['defaultConsent','defaultSessions','defState'].map(factory).join('\n') + '\ndefState',
   {createDefaultLocalState, generateSyncId, defWellness, defReminders, defPrintable, createRoadmapState});
-assert.match(app,/esc\(S\.assistantName \|\| ''\)/);
+assert.match(read('js/ui-settings-privacy.js'),/esc\((?:_bdCtx\.)?S\.assistantName \|\| ''\)/);
 assert.match(read('js/ui-style-evaluator.js'),/if\s*\(blurTopFaceRegionCanvas\(canvas,\s*0\.28\)\s*!==\s*true\)\s*throw/);
 
 const variants = [

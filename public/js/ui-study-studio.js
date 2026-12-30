@@ -6,7 +6,7 @@ import { buildLocalBm25Index, searchNotebookLocal } from './study-rag.js';
 import { defPrintable, applyPrintablePatch } from './printable.js';
 
 export function createStudyStudioController(_bdCtx) {
-  const { esc, ico, round, L, tr, ui, ensureVoicePreset, downloadBlobFile, save, saveNow, buildNowInfo, toast, openSheet, setSheetBody, executeAiActions, stopActiveAudio, speakText, openPrintableStudio } = _bdCtx;
+  const { $, $$, esc, ico, round, L, tr, ui, ensureVoicePreset, downloadBlobFile, save, saveNow, buildNowInfo, toast, openSheet, setSheetBody, executeAiActions, stopActiveAudio, speakText, openPrintableStudio } = _bdCtx;
 
 function buildActiveNotebookObject(rawAnalysis, meta = {}) {
   const raw = rawAnalysis && typeof rawAnalysis === 'object' ? rawAnalysis : {};

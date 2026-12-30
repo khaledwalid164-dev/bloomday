@@ -44,7 +44,7 @@ const styles = `<style>
 let looksCache = null;
 function loadLooks() {
   looksCache ??= fetch('./data/outfits-v100.json')
-    .then(r => (r.ok ? r.json() : fetch('./data/outfits-v90.json').then(x => (x.ok ? x.json() : null))))
+    .then(r => (r.ok ? r.json() : null))
     .then(j => (Array.isArray(j?.looks) ? j.looks : []))
     .catch(() => []);
   return looksCache;

@@ -176,7 +176,7 @@ export async function searchAppKnowledge(prompt, { lang = 'ar', countryCode = ''
   }
 
   if (wantsOutfit) {
-    const data = await readJson('./data/outfits-v100.json') || await readJson('./data/outfits-v90.json');
+    const data = await readJson('./data/outfits-v100.json');
     const looks = data?.looks || [];
     const pickOcc = /عمل|work|office/.test(q) ? 'work' : /محتشم|حجاب|modest/.test(q) ? 'modest' : /جامعة|campus/.test(q) ? 'campus' : /مساء|سهر|evening/.test(q) ? 'evening' : /خريف|autumn/.test(q) ? 'autumn' : '';
     const matched = looks.filter(l => !pickOcc || l.occasion === pickOcc).slice(0, 2);

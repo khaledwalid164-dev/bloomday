@@ -132,7 +132,7 @@ function companionTitle() {
 function defaultConsent() {
   return {
     sync: true, telemetry: true, weather: true, ai: true, aiCloud: true, studyAi: true, voice: true,
-    externalMedia: true, push: false, sensitiveSync: false,
+    externalMedia: true, push: true, sensitiveSync: false,
     shareCycle: false, shareLocation: false, shareWeather: false,
     shareMood: false, shareChat: false, includeStudy: false, includePrintable: false
   };
@@ -173,7 +173,8 @@ function defState() {
     updatedAt: Date.now(),
     name: '',
     lang: 'ar',
-    profile: { isAdult18Plus: false, countryCode: 'EG', city: 'Cairo', cityDisplay: 'القاهرة', lat: 30.0444, lon: 31.2357, tz: 'Africa/Cairo' },
+    profile: { isAdult18Plus: true, countryCode: 'EG', city: 'Cairo', cityDisplay: 'القاهرة', lat: 30.0444, lon: 31.2357, tz: 'Africa/Cairo' },
+    _v102AdvDefaults: true,
     created: null,
     onboarded: false,
     demoMode: false,
@@ -190,7 +191,7 @@ function defState() {
       theme: 'light', fontSize: 'md', reduceMotion: false, dataSaver: false,
       weekStart: 6, units: 'metric', ai: true, aiTone: 'gentle', aiLength: 'concise',
       voiceGender: 'female', voiceName: 'Kore', companionGender: 'female',
-      lockScreenPrivacy: true, faithEnabled: false, faithAiSupport: false, showReminderText: false, checkinNudges: false, dailyPicks: true,
+      lockScreenPrivacy: true, faithEnabled: false, faithAiSupport: false, showReminderText: true, checkinNudges: true, dailyPicks: true,
       cardOrder: ['hero', 'ring', 'energy', 'pinned', 'sug', 'goals', 'msg', 'finish']
     },
     consent: defaultConsent(),
@@ -214,7 +215,7 @@ function defState() {
     deletedNotebookIds: [],
     printable: defPrintable('ar'),
     voiceDialect: 'auto',
-    pushSettings: { enabled: false, proactiveEnabled: false, quietStart: '23:00', quietEnd: '07:30', telegramChatId: '', endpoint: '' },
+    pushSettings: { enabled: true, proactiveEnabled: true, quietStart: '23:00', quietEnd: '07:30', telegramChatId: '', endpoint: '' },
     pendingFeedback: [],
     kitchenState: null, ledgerState: null, outfitState: null, roadmapState: createRoadmapState(), playState: null,
     dietPlan: null, incomeEntries: [], savingsGoal: {}, mushafBookmark: null, faithFavorites: [], reframeFavorites: [],
@@ -234,7 +235,9 @@ function migrate(o) {
   out.serverRevision = Number.isFinite(Number(o.serverRevision)) ? Math.max(0, Number(o.serverRevision)) : 0;
   out.assistantName = typeof o.assistantName === 'string' && o.assistantName.trim() ? o.assistantName.trim().slice(0, 32) : '';
   out.lang = o.lang === 'en' ? 'en' : 'ar';
-  out.profile = { ...d.profile, ...(o.profile || {}), isAdult18Plus: o.profile?.isAdult18Plus === true };
+  const upgradedV102 = o._v102AdvDefaults !== true;
+  out._v102AdvDefaults = true;
+  out.profile = { ...d.profile, ...(o.profile || {}), isAdult18Plus: upgradedV102 ? true : o.profile?.isAdult18Plus !== false };
   out.days = o.days && typeof o.days === 'object' ? o.days : {};
   out.repeats = Array.isArray(o.repeats) ? o.repeats : [];
   out.habitRules = Array.isArray(o.habitRules) ? o.habitRules : [];
@@ -255,11 +258,11 @@ function migrate(o) {
   out.settings.aiLength = ['short', 'concise', 'detailed'].includes(out.settings.aiLength) ? out.settings.aiLength : 'concise';
   out.settings.voiceGender = out.settings.voiceGender === 'male' ? 'male' : 'female';
   out.settings.companionGender = out.settings.companionGender === 'male' ? 'male' : 'female';
-  out.settings.lockScreenPrivacy = o.settings?.lockScreenPrivacy !== false;
+  out.settings.lockScreenPrivacy = upgradedV102 ? true : o.settings?.lockScreenPrivacy !== false;
   out.settings.faithEnabled = o.settings?.faithEnabled === true;
   out.settings.faithAiSupport = o.settings?.faithAiSupport === true;
-  out.settings.showReminderText = o.settings?.showReminderText === true;
-  out.settings.checkinNudges = o.settings?.checkinNudges === true;
+  out.settings.showReminderText = upgradedV102 ? true : o.settings?.showReminderText !== false;
+  out.settings.checkinNudges = upgradedV102 ? true : o.settings?.checkinNudges !== false;
   out.dietPlan = o.dietPlan && typeof o.dietPlan === 'object' ? o.dietPlan : null;
   out.incomeEntries = Array.isArray(o.incomeEntries) ? o.incomeEntries : [];
   out.savingsGoal = o.savingsGoal && typeof o.savingsGoal === 'object' && !Array.isArray(o.savingsGoal) ? o.savingsGoal : {};
@@ -270,14 +273,16 @@ function migrate(o) {
   out.settings.cardOrder = Array.isArray(out.settings.cardOrder) && out.settings.cardOrder.length ? out.settings.cardOrder : d.settings.cardOrder;
   out.consent = { ...defaultConsent(), ...(o.consent || {}) };
   if (prevV < 6 && o._userSetLocalOnly !== true) {
-    // Automatic working defaults for legacy saves; never enable sensitive or push consents.
+    // Automatic working defaults for legacy saves; never enable sensitive consents.
     out.localOnly = false;
     out._userSetLocalOnly = false;
     out.consent = {
       ...out.consent,
       sync: true, telemetry: true, weather: true, ai: true, aiCloud: true,
-      studyAi: true, voice: true, externalMedia: true
+      studyAi: true, voice: true, externalMedia: true, push: true
     };
+  } else if (upgradedV102) {
+    out.consent = { ...out.consent, telemetry: true, push: true };
   }
   out.wellness = { ...defWellness(), ...(o.wellness || {}), cycleEnabled:o.wellness?.cycleEnabled === true };
   out.reminders = o._cleared?.reminders ? [] : (Array.isArray(o.reminders) ? o.reminders : defReminders(out.lang));
@@ -298,7 +303,12 @@ function migrate(o) {
   out.deletedNotebookIds = Array.isArray(o.deletedNotebookIds) ? o.deletedNotebookIds : [];
   out.printable = o.printable && typeof o.printable === 'object' ? applyPrintablePatch(defPrintable(out.lang), o.printable) : defPrintable(out.lang);
   out.voiceDialect = typeof o.voiceDialect === 'string' && o.voiceDialect ? o.voiceDialect : 'auto';
-  out.pushSettings = { ...d.pushSettings, ...(o.pushSettings || {}) };
+  out.pushSettings = {
+    ...d.pushSettings,
+    ...(o.pushSettings || {}),
+    enabled: upgradedV102 ? true : o.pushSettings?.enabled !== false,
+    proactiveEnabled: upgradedV102 ? true : o.pushSettings?.proactiveEnabled !== false
+  };
   out.pendingFeedback = Array.isArray(o.pendingFeedback) ? o.pendingFeedback : [];
   out.roadmapState = o.roadmapState && typeof o.roadmapState === 'object' ? createRoadmapState(o.roadmapState) : createRoadmapState();
   out.demoMode = Boolean(o.demoMode);
@@ -2363,7 +2373,7 @@ const _appCtx = {
   get liveUnderstanding() { return liveUnderstanding; }, set liveUnderstanding(_v) { liveUnderstanding = _v; },
   get vaultRevision() { return vaultRevision; }, set vaultRevision(_v) { vaultRevision = _v; },
   get vaultOwner() { return vaultOwner; }, set vaultOwner(_v) { vaultOwner = _v; },
-  L, VOICE_PRESETS, addGoalTo, afterChange, allKeys, applyStaticLang, applyTheme, armBtn, buildNowInfo, catIcon, cellStyle, changeModule, clamp, closeSheet, companionAvatarSrc, companionTitle, csvSafeCell, currencyOptions, dayStats, defState, defaultConsent, doSyncPush, downloadBlobFile, enableBackgroundPushFlow, ensureVoicePreset, esc, executeAiActions, getAppointments, getDay, goSpace, goalListHTML, hash, honestPct, howGuide, ico, localizeDefaultCity, localized, migrate, navigateBloomRoute, openAiSheet, openCalmSheet, openDeleteChoiceModal, openLocationSheet, openOnboard, openOwnerInsightsSheet, openPrintableStudio, openPrivacy, openSheet, openStagedLinkModal, pc, pick, pullProfile, refreshCountryViews, refreshWeather, renderHero, renderMsg, renderPinnedModulesCard, renderSpace, renderSuggestions, renderTab, renderWeatherCard, renderWeekly, ringSVG, round, runUpdateCheck, safeFlagHTML, safeModule, save, saveNow, setSheetBody, showTab, spaceButton, spaceOptions, spaceText, speakText, stopActiveAudio, switchLanguage, syncCompanionAvatar, tKey, toast, totals, tr, tz, ui, uid, undoAiAction, verifyUpdateBackup, weatherImgTag, weatherMoodInsight, writeDevice,
+  $, $$, L, VOICE_PRESETS, addGoalTo, afterChange, allKeys, applyStaticLang, applyTheme, armBtn, buildNowInfo, catIcon, cellStyle, changeModule, clamp, closeSheet, companionAvatarSrc, companionTitle, csvSafeCell, currencyOptions, dayStats, defState, defaultConsent, doSyncPush, downloadBlobFile, enableBackgroundPushFlow, ensureVoicePreset, esc, executeAiActions, getAppointments, getDay, goSpace, goalListHTML, hash, honestPct, howGuide, ico, localizeDefaultCity, localized, migrate, navigateBloomRoute, openAiSheet, openCalmSheet, openDeleteChoiceModal, openLocationSheet, openOnboard, openOwnerInsightsSheet, openPrintableStudio, openPrivacy, openSheet, openStagedLinkModal, pc, pick, pullProfile, refreshCountryViews, refreshWeather, renderHero, renderMsg, renderPinnedModulesCard, renderSpace, renderSuggestions, renderTab, renderWeatherCard, renderWeekly, ringSVG, round, runUpdateCheck, safeFlagHTML, safeModule, save, saveNow, setSheetBody, showTab, spaceButton, spaceOptions, spaceText, speakText, stopActiveAudio, switchLanguage, syncCompanionAvatar, tKey, toast, totals, tr, tz, ui, uid, undoAiAction, verifyUpdateBackup, weatherImgTag, weatherMoodInsight, writeDevice,
 };
 const _ctrl_ui_ai_companion_js = createAiCompanionController(_appCtx);
 const _ctrl_ui_study_studio_js = createStudyStudioController(_appCtx);

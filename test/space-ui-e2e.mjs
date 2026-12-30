@@ -304,6 +304,12 @@ async function exerciseStep(lang, phase, width, height) {
     await get('#advPrivacyList');
     check(!q('#advPrivacyList').open,'advanced privacy collapsed by default');
     check(shown('#sheetRoot [role=switch]').length===2 + all('#remList [role=switch]').length,'only 2 main sync switches outside reminders');
+    q('#advPrivacyList').open = true;
+    for (const swId of ['consent_telemetry','custLockPrivSw','v10ShowRemTextSw','v10CheckinNudgeSw','v10Adult18Sw','pushBgSw','pushProSw']) {
+      check(q('#'+swId)?.getAttribute('aria-checked')==='true', swId+' default ON');
+    }
+    check(state().consent?.telemetry===true && state().consent?.push===true && state().settings?.showReminderText===true && state().settings?.checkinNudges===true && state().profile?.isAdult18Plus===true && state().pushSettings?.enabled===true && state().pushSettings?.proactiveEnabled===true, 'all 7 defaults true in state');
+    q('#advPrivacyList').open = false;
     const images = await audit('privacy-reminders');
     return {images};
   }

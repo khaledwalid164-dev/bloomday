@@ -49,7 +49,7 @@ jobs:
           [[ "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" == "$VER" ]]
           [[ "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" == "$VCODE" ]]
           zip="BloomDay-v${VER}-ios-simulator.zip"
-          ditto -c -k --keepParent "$app" "$zip"
+          (cd "$DERIVED_DATA_PATH/Build/Products/Release-iphonesimulator" && zip -r -9 -y "$GITHUB_WORKSPACE/$zip" App.app)
           shasum -a 256 "$zip" > "$zip.sha256"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

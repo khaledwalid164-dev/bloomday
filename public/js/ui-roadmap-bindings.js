@@ -7,7 +7,7 @@ import { toMinorUnits } from './spending-ledger.js';
 import { ROADMAP_MODULE_CATALOG, createRoadmapState, isModuleEnabled, setModuleKillSwitch, pinModuleToToday, runRoadmapModule, createExamPlan, createTrip, createEncryptedCapsuleAsync, openEncryptedCapsuleAsync, CAPSULE_CLOCK_DISCLAIMER, buildYearReview, createWallet, addSavingsEntry, getSavingsSummary, STARTER_ROUTINE_TEMPLATES, importRoutineTemplate } from './roadmap-modules.js';
 
 export function createRoadmapBindingsController(_bdCtx) {
-  const { esc, uid, round, L, tr, tz, tKey, ui, spaceText, localized, spaceOptions, spaceButton, currencyOptions, safeModule, save, saveNow, totals, renderPinnedModulesCard, toast, renderSpace } = _bdCtx;
+  const { $, $$, esc, uid, round, L, tr, tz, tKey, ui, spaceText, localized, spaceOptions, spaceButton, currencyOptions, safeModule, save, saveNow, totals, renderPinnedModulesCard, toast, renderSpace } = _bdCtx;
 
 function roadmapForm(id) {
   const t = spaceText, today = tKey();

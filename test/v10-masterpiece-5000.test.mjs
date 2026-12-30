@@ -528,3 +528,29 @@ test('Domain 7: Worker Streaming Body Limit (413) & Atomic DB.batch Sync Ops', a
   const writeRuns = m3.runCalls.filter(sql => /INSERT|UPDATE|DELETE/i.test(sql) && /user_states|applied_ops|sync_changes/i.test(sql));
   eq(writeRuns.length, 0, `must not fall back to sequential .run() writes when DB.batch exists: ${writeRuns.join('; ')}`);
 });
+
+test('Domain 8: v10.0.2 Front-Facing 100 Outfits, Zero Dead LOOK/Orphan Travel & 7 Default-ON Toggles', () => {
+  // 1. Zero legacy LOOK*.webp files & outfits-v90.json removed
+  const outfitFiles = fs.readdirSync(path.join(PUB, 'images/outfits'));
+  eq(outfitFiles.filter(f => /^LOOK/i.test(f)).length, 0, 'legacy LOOK*.webp must be removed');
+  eq(outfitFiles.filter(f => /^H\d{3}\.webp$/.test(f)).length, 100, 'exactly 100 H001..H100.webp');
+  eq(fs.existsSync(path.join(PUB, 'data/outfits-v90.json')), false, 'outfits-v90.json must be removed');
+
+  // 2. Active travel photos only (zero unreferenced orphan WebPs)
+  const travelRefText = ['travel-EG.json', 'travel-DZ.json', 'travel-IN.json', 'travel-BD.json', 'travel-pack.json']
+    .map(f => fs.readFileSync(path.join(PUB, 'data', f), 'utf8')).join('\n');
+  const travelFiles = fs.readdirSync(path.join(PUB, 'images/travel')).filter(f => f.endsWith('.webp'));
+  const orphans = travelFiles.filter(f => !travelRefText.includes(f));
+  eq(orphans.length, 0, `orphan travel photos remain: ${orphans.slice(0, 5).join(', ')}`);
+
+  // 3. Static default-ON verification in app.js & ui-privacy-reminders.js (plus sensitive switches kept OFF)
+  const appSrc = fs.readFileSync(path.join(PUB, 'js/app.js'), 'utf8');
+  ok(appSrc.includes('push: true, sensitiveSync: false'), 'defaultConsent push must be true and sensitiveSync false');
+  ok(appSrc.includes('profile: { isAdult18Plus: true'), 'isAdult18Plus default must be true');
+  ok(appSrc.includes('lockScreenPrivacy: true, faithEnabled: false, faithAiSupport: false, showReminderText: true, checkinNudges: true'), 'showReminderText & checkinNudges default true while faith stays false');
+  ok(appSrc.includes('pushSettings: { enabled: true, proactiveEnabled: true'), 'pushSettings default enabled & proactiveEnabled true');
+  ok(appSrc.includes('upgradedV102') && appSrc.includes('_v102AdvDefaults'), 'one-time migration upgrade must respect later user opt-out');
+  const uiSrc = fs.readFileSync(path.join(PUB, 'js/ui-privacy-reminders.js'), 'utf8');
+  ok(uiSrc.includes("id=\"pushBgSw\" aria-checked=\"${ps.enabled !== false}\""), 'pushBgSw reflects default ON');
+  ok(uiSrc.includes('id="pushPermArmBtn"'), 'manual browser notification permission button present');
+});

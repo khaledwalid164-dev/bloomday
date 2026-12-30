@@ -99,11 +99,18 @@ export function buildZipBuffer(entries) {
 
   for (const { full, rel } of sorted) {
     const nameBuf = Buffer.from(rel, 'utf8');
-    const raw = rel.endsWith('.css')
-      ? Buffer.from(compactCss(fs.readFileSync(full, 'utf8')))
-      : fs.readFileSync(full);
+    const rawFile = fs.readFileSync(full);
+    let raw = rawFile;
+    if (rel.endsWith('.css')) {
+      raw = Buffer.from(compactCss(rawFile.toString('utf8')));
+    } else if (rel.endsWith('.json')) {
+      try {
+        const min = Buffer.from(JSON.stringify(JSON.parse(rawFile.toString('utf8'))));
+        if (min.length < rawFile.length) raw = min;
+      } catch { raw = rawFile; }
+    }
     const crc = crc32(raw);
-    const deflated = zlib.deflateRawSync(raw, { level: 9 });
+    const deflated = zlib.deflateRawSync(raw, { level: 9, memLevel: 9 });
     const useDeflate = deflated.length < raw.length;
     const method = useDeflate ? 8 : 0;
     const body = useDeflate ? deflated : raw;
@@ -198,7 +205,6 @@ export function buildOtaBundle({ dryRun = false } = {}) {
     !rel.startsWith('data/mushaf/') &&
     rel !== 'data/entertainment-v90.json' &&
     rel !== 'data/entertainment-v100.json' &&
-    rel !== 'data/outfits-v90.json' &&
     rel !== 'data/outfits-v100.json' &&
     rel !== 'data/usda-ar-catalog.json' &&
     rel !== 'data/faith-100-hope.json' &&

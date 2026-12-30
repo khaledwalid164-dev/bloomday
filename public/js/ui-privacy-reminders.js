@@ -75,7 +75,7 @@ export function openPrivacyRemindersSheet(ctx) {
   const openAdvanced = new Set();
 
   const draw = (restoreScroll = 0) => {
-    const ps = S.pushSettings || { enabled: false, proactiveEnabled: true, quietStart: '23:00', quietEnd: '07:30', telegramChatId: '' };
+    const ps = S.pushSettings || { enabled: true, proactiveEnabled: true, quietStart: '23:00', quietEnd: '07:30', telegramChatId: '' };
     const perm = typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
     const dnl = getDoNotLearnCategories(S);
     const sensitiveCycle = S.wellness?.cycleEnabled === true;
@@ -133,15 +133,15 @@ export function openPrivacyRemindersSheet(ctx) {
         <p class="tiny muted">${esc(tr('drawerTelemetryNote'))}</p>
         ${sensitiveCycle ? renderSwitchRow('consent_sensitiveSync', esc(tr('drawerFieldCycleSync')), S.consent?.sensitiveSync === true) : ''}
         ${renderSwitchRow('custLockPrivSw', esc(tr('drawerLock')), S.settings?.lockScreenPrivacy !== false)}
-        ${renderSwitchRow('v10ShowRemTextSw', esc(ar ? 'إظهار نص التذكير داخل الإشعار المحلي' : 'Show reminder message in local notifications'), S.settings?.showReminderText === true)}
-        ${renderSwitchRow('v10CheckinNudgeSw', esc(ar ? 'رسائل اطمئنان ودعم يومية لطيفة' : 'Daily gentle supportive check-ins'), S.settings?.checkinNudges === true)}
-        ${renderSwitchRow('v10Adult18Sw', esc(ar ? 'عمري 18 سنة أو أكثر (تفعيل نماذج Gemini المتقدمة للذكاء والمذاكرة)' : 'I am 18+ (enable advanced Gemini AI & multimodal Study models)'), S.profile?.isAdult18Plus === true)}
+        ${renderSwitchRow('v10ShowRemTextSw', esc(ar ? 'إظهار نص التذكير داخل الإشعار المحلي' : 'Show reminder message in local notifications'), S.settings?.showReminderText !== false)}
+        ${renderSwitchRow('v10CheckinNudgeSw', esc(ar ? 'رسائل اطمئنان ودعم يومية لطيفة' : 'Daily gentle supportive check-ins'), S.settings?.checkinNudges !== false)}
+        ${renderSwitchRow('v10Adult18Sw', esc(ar ? 'عمري 18 سنة أو أكثر (تفعيل نماذج Gemini المتقدمة للذكاء والمذاكرة)' : 'I am 18+ (enable advanced Gemini AI & multimodal Study models)'), S.profile?.isAdult18Plus !== false)}
         ${S.settings?.faithEnabled === true ? renderSwitchRow('v10FaithAiSw', esc(ar ? 'السماح للمساعد باختيار حديث/دعاء موثّق (نسخ حرفي) عند الحاجة' : 'Allow assistant to share verbatim verified Hadith/Dua cards when comforting'), S.settings?.faithAiSupport === true) : ''}
 
         <div class="push-box">
           <div class="toggle" style="margin:0">
             <div><b id="pushBgSwLbl">${esc(tr('pushBgTitle'))}</b><div class="tiny muted">${esc(tr('pushBgSub'))}</div></div>
-            <button type="button" class="sw" role="switch" aria-labelledby="pushBgSwLbl" id="pushBgSw" aria-checked="${Boolean(ps.enabled)}"></button>
+            <button type="button" class="sw" role="switch" aria-labelledby="pushBgSwLbl" id="pushBgSw" aria-checked="${ps.enabled !== false}"></button>
           </div>
           <div class="toggle" style="margin:0">
             <div><b id="pushProSwLbl" style="font-size:.88rem">${esc(tr('pushProactiveTitle'))}</b><div class="tiny muted">${esc(tr('pushProactiveSub'))}</div></div>
@@ -163,6 +163,7 @@ export function openPrivacyRemindersSheet(ctx) {
             </div>
           </details>
           <div class="tiny muted">${esc(perm === 'granted' ? tr('remBrowserOn') : perm === 'denied' ? tr('remBrowserOff') : '')}</div>
+          ${!isNativeApp() && ps.enabled !== false && perm === 'default' ? `<button type="button" class="btn soft sm" id="pushPermArmBtn">${esc(ar ? 'تفعيل إذن إشعارات المتصفح' : 'Allow browser notifications')}</button>` : ''}
         </div>
 
         <div class="actionrow">
@@ -252,13 +253,13 @@ export function openPrivacyRemindersSheet(ctx) {
       if (isNativeApp()) reconcileOnLifecycleEvent('edit', S.reminders, L(), { privacyMode: S.settings.lockScreenPrivacy, tz: tz() });
     });
     sheetBody?.querySelector('#v10ShowRemTextSw')?.addEventListener('click', () => {
-      S.settings ??= {}; S.settings.showReminderText = S.settings.showReminderText !== true; saveNow(); refresh();
+      S.settings ??= {}; S.settings.showReminderText = S.settings.showReminderText === false; saveNow(); refresh();
     });
     sheetBody?.querySelector('#v10CheckinNudgeSw')?.addEventListener('click', () => {
-      S.settings ??= {}; S.settings.checkinNudges = S.settings.checkinNudges !== true; saveNow(); refresh();
+      S.settings ??= {}; S.settings.checkinNudges = S.settings.checkinNudges === false; saveNow(); refresh();
     });
     sheetBody?.querySelector('#v10Adult18Sw')?.addEventListener('click', () => {
-      S.profile ??= {}; S.profile.isAdult18Plus = S.profile.isAdult18Plus !== true; saveNow(); refresh();
+      S.profile ??= {}; S.profile.isAdult18Plus = S.profile.isAdult18Plus === false; saveNow(); refresh();
     });
     sheetBody?.querySelector('#v10FaithAiSw')?.addEventListener('click', () => {
       S.settings ??= {}; S.settings.faithAiSupport = S.settings.faithAiSupport !== true; saveNow(); refresh();
@@ -314,12 +315,20 @@ export function openPrivacyRemindersSheet(ctx) {
 
     // Push bindings
     sheetBody?.querySelector('#pushBgSw')?.addEventListener('click', async () => {
-      if (ps.enabled) {
-        ps.enabled = false; saveNow();
-        await unsubscribeBackgroundPush({ syncId: S.syncId, endpoint: ps.endpoint || '' }, getApiBase(), { state: S, consent: S.consent || {} });
+      S.pushSettings ??= ps;
+      if (S.pushSettings.enabled !== false) {
+        S.pushSettings.enabled = false;
+        S.consent ??= defaultConsent(); S.consent.push = false; saveNow();
+        await unsubscribeBackgroundPush({ syncId: S.syncId, endpoint: S.pushSettings.endpoint || '' }, getApiBase(), { state: S, consent: S.consent || {} });
       } else {
+        S.consent ??= defaultConsent(); S.consent.push = true;
         await enableBackgroundPushFlow();
       }
+      refresh();
+    });
+    sheetBody?.querySelector('#pushPermArmBtn')?.addEventListener('click', async () => {
+      S.consent ??= defaultConsent(); S.consent.push = true;
+      await enableBackgroundPushFlow();
       refresh();
     });
     sheetBody?.querySelector('#pushProSw')?.addEventListener('click', () => {
