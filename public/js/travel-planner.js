@@ -102,18 +102,13 @@ function attribution(url, text) {
 
 /** @param {(NonNullable<ReturnType<typeof resolvePhotoAsset>> & {labelAr?:string,labelEn?:string})|null} asset
  * @param {{lang?:string,labelAr?:string,labelEn?:string}} [options] */
-export function renderPhotoFigureHtml(asset, { lang = 'ar', labelAr = '', labelEn = '' } = {}) {
+export function renderPhotoFigureHtml(asset, { lang = 'ar' } = {}) {
   if (!asset || !/^images\/(?:(?:gallery|curated)\/(?:BD|X)\d{3}|media1100\/BD-\d{4})\.webp$/.test(asset.src)
     || /\/BD(?:130|199)\.webp$/.test(asset.src)) return '';
-  const { width, height, src, credit, license, licenseUrl, sourceUrl } = asset;
+  const { width, height, src } = asset;
   const dimensions = Number.isInteger(width) && width > 0 && Number.isInteger(height) && height > 0
     ? ` width="${width}" height="${height}"` : '';
-  const caption = [
-    escapeHtml(lang === 'ar' ? labelAr || asset.labelAr || '' : labelEn || asset.labelEn || ''), escapeHtml(credit),
-    license && attribution(licenseUrl, license),
-    httpsLink(sourceUrl) && attribution(sourceUrl, 'Wikimedia Commons'),
-  ].filter(Boolean).join(' · ');
-  return `<figure class="bd-photo-fig"><img loading="lazy" decoding="async"${dimensions} src="${escapeHtml(src)}" alt="${escapeHtml(lang === 'ar' ? asset.altAr : asset.altEn)}"><figcaption>${caption}</figcaption></figure>`;
+  return `<figure class="bd-photo-fig"><img loading="lazy" decoding="async"${dimensions} src="${escapeHtml(src)}" alt="${escapeHtml(lang === 'ar' ? asset.altAr : asset.altEn)}"></figure>`;
 }
 
 /** @param {string} [url] @param {typeof fetch} [fetchImpl] */

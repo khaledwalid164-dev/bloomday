@@ -31,10 +31,12 @@ async function recipes() {
 }
 
 const meals = {
-  breakfast: { ar:'إفطار', en:'Breakfast' },
+  breakfast: { ar:'فطار', en:'Breakfast' },
+  lunch: { ar:'غداء', en:'Lunch' },
+  dinner: { ar:'عشاء', en:'Dinner' },
   mains: { ar:'غداء وعشاء', en:'Lunch & dinner' },
   salads_soups: { ar:'سلطات وشوربات', en:'Salads & soups' },
-  snacks_sweets: { ar:'سناكس وحلويات', en:'Snacks & sweets' },
+  snacks_sweets: { ar:'تحلية وسناكس', en:'Sweets & snacks' },
   drinks: { ar:'مشروبات', en:'Drinks' },
 };
 
@@ -127,10 +129,10 @@ export async function renderKitchenStudio(container, ctx) {
   ks.allergensExclude ??= [];
   ks.showCalories = ks.showCalories === true;
   ks.query ??= '';
-  const tabs = [['recipes',t('وصفات (60)','Recipes (60)')],['plans',t('خطط أسبوعية (3)','Weekly Plans (3)')],
+  const tabs = [['recipes',t('وصفات (90)','Recipes (90)')],['plans',t('خطط أسبوعية (3)','Weekly Plans (3)')],
     ['usda',t('حاسبة USDA (7,793)','USDA Lookup (7,793)')]];
-  const categories = [['all',t('الكل','All')],['breakfast',meals.breakfast[lang]],['mains',meals.mains[lang]],
-    ['quick',t('سريع (15 د)','Quick ≤ 15 min')],['salads_soups',meals.salads_soups[lang]],
+  const categories = [['all',t('الكل','All')],['breakfast',meals.breakfast[lang]],['lunch',meals.lunch[lang]],
+    ['dinner',meals.dinner[lang]],['quick',t('سريع (15 د)','Quick (15 min)')],['salads_soups',meals.salads_soups[lang]],
     ['snacks_sweets',meals.snacks_sweets[lang]],['drinks',meals.drinks[lang]],['veg',t('نباتي','Vegetarian')]];
   if (!categories.some(([key]) => key === ks.category)) ks.category = 'all';
   const allergens = [['milk','حليب'],['egg','بيض'],['wheat','قمح'],['sesame','سمسم'],['fish','سمك'],
@@ -182,25 +184,25 @@ export async function renderKitchenStudio(container, ctx) {
     const id = r.recipeId, n = servings(r);
     const scaled = scaleRecipe(r,n,{showCalories:ks.showCalories});
     const {photoSrc,photoAlt,badge} = photo(r,lang);
-    const credit = r.imageAttribution;
-    const caption = credit && /^https:\/\//.test(credit.sourceUrl) && /^https:\/\//.test(credit.licenseUrl)
-      ? `<figcaption dir="auto"><a href="${esc(credit.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(credit.credit)}</a> ·
-          <a href="${esc(credit.licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(credit.license)}</a> · ${t('مقصوصة','Cropped')}</figcaption>` : '';
     const videos = [r.videoAr,r.videoEn].map((v,i) => {
       const url = youtube(v);
-      return url ? `<a class="k-link" dir="${i?'ltr':'rtl'}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${i?'▶ EN Video':'▶ فيديو عربي'}</a>` : '';
+      const dur = v?.durationLabel ? ` (${esc(v.durationLabel)})` : '';
+      return url ? `<a class="k-link" dir="${i?'ltr':'rtl'}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${i?'▶ EN':'▶ عربي'}${dur}</a>` : '';
     }).join('');
     const verified = [r.videoAr,r.videoEn].filter(youtube);
     const notes = [...new Set(verified.map(v => lang==='ar'?v.diffNoteAr:v.diffNoteEn).filter(Boolean))];
     const note = notes.join(' ');
+    const stepsHtml = Array.isArray(r.steps?.[lang]) && r.steps[lang].length
+      ? `<details class="k-steps"${picked===id?' open':''}><summary>${t('طريقة التحضير السريعة','Preparation steps')} (${r.steps[lang].length})</summary><ol class="k-steps-list">${r.steps[lang].map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>` : '';
     return `<article tabindex="-1" data-recipe="${esc(id)}" class="${picked===id?'k-picked':''}">
-      ${photoSrc?`<figure><img src="${esc(photoSrc)}" alt="${esc(photoAlt)}" width="800" height="500" loading="lazy" decoding="async">${caption}</figure>`:''}
+      ${photoSrc?`<figure><img src="${esc(photoSrc)}" alt="${esc(photoAlt)}" width="800" height="500" loading="lazy" decoding="async"></figure>`:''}
       <div class="k-row k-meta"><span class="k-tag">${esc(badge)}</span><b>${Number(r.minutesEstimated)} ${t('د','min')}</b></div>
       <h3>${esc(r.title[lang])}</h3>
       <div class="k-row">${button('minus','−',id,`aria-label="${t('تقليل الحصص','Fewer servings')}" ${n===1?'disabled':''}`)}
         <b>${n} ${t('حصص','servings')}</b>${button('plus','+',id,`aria-label="${t('زيادة الحصص','More servings')}" ${n===50?'disabled':''}`)}
         <small dir="ltr">${Math.round(scaled.ingredients.reduce((/** @type {number} */ sum,/** @type {{grams:number}} */ i) => sum+i.grams,0)*10)/10} g</small></div>
       <details data-weights="${esc(id)}"><summary>${t('المقادير بالجرام','Ingredient weights')}</summary>${weights(scaled.ingredients)}</details>
+      ${stepsHtml}
       ${ks.showCalories?`<small>USDA · ${t('الإجمالي','Total')} · ${nutrition(scaled.total)}</small>`:''}
       ${videos?`<div class="k-row">${videos}</div>`:''}
       ${videos && note?`<details><summary>${t('ما الفرق عن الفيديو؟','How the video may differ')}</summary>${esc(note)}</details>`:''}

@@ -1,5 +1,5 @@
 {
-  "schema": "bloomday.space-covers.v1",
+  "schema": "bloomday.space-covers.v2",
   "covers": {
     "assistant": {
       "src": "images/covers/assistant.webp",
@@ -21,43 +21,43 @@
     },
     "kitchen": {
       "src": "images/covers/kitchen.webp",
-      "altAr": "مائدة صحية طازجة بالسلطات والأعشاب",
-      "altEn": "Fresh wholesome table with salads and herbs",
-      "sourceId": "BD-0041",
-      "credit": "Paul Lowry",
-      "license": "CC BY 2.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-      "sourceUrl": "https://commons.wikimedia.org/?curid=167584425"
+      "altAr": "مائدة منزلية طازجة ومرتبة بالخضروات والأعشاب",
+      "altEn": "Bright home-cooked mezze table spread with fresh herbs",
+      "credit": "Wikimedia Commons via Wikipedia",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Meze",
+      "sha256": "28cd0be2c6eb13b94f4fad3496a8a0a50c2d6deac119a60a71975f265d0b4aeb"
     },
     "money": {
       "src": "images/covers/money.webp",
-      "altAr": "عملات معدنية مكدسة لتخطيط المصاريف",
-      "altEn": "Stacked coins for calm budget tracking",
-      "sourceId": "BD-0765",
-      "credit": "frankieleon",
-      "license": "CC BY 2.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-      "sourceUrl": "https://commons.wikimedia.org/?curid=97408392"
+      "altAr": "حصالة ادخار وردية لتنظيم المصروفات والميزانية بسهولة",
+      "altEn": "Cute piggy bank for calm personal savings and budgeting",
+      "credit": "GreenZeb",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/?curid=42641939",
+      "sha256": "be3356c7f5742af1989042471d63011275448287f84a5a3cfbffe4d98d1e255d"
     },
     "travel": {
       "src": "images/covers/travel.webp",
-      "altAr": "بوصلة نحاسية لاستكشاف الرحلات",
-      "altEn": "Brass compass for exploring routes",
-      "sourceId": "BD-0609",
-      "credit": "Richard Nevell",
-      "license": "CC BY-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-      "sourceUrl": "https://commons.wikimedia.org/?curid=27918517"
+      "altAr": "إطلالة ساحلية مشرقة على البحر الأحمر للاستكشاف والسفر",
+      "altEn": "Bright sunny Red Sea coastal vista in Dahab for travel planning",
+      "credit": "Wikimedia Commons via Wikipedia",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Dahab",
+      "sha256": "510a7b7315062120a33e3180739f0e4199fcef8d7fd50f9d71a11aa8b00d3b1c"
     },
     "outfit": {
       "src": "images/covers/outfit.webp",
-      "altAr": "حقائب وأزياء منسقة بألوان هادئة",
-      "altEn": "Curated handbags and calm wardrobe styling",
-      "sourceId": "BD-0691",
-      "credit": "TonyTheTiger",
+      "altAr": "تشكيلة ملابس أنيقة معلقة ومنسقة في متجر هادئ",
+      "altEn": "Coordinated pastel outfits hanging neatly in a boutique",
+      "credit": "Wikimedia Commons via Wikipedia",
       "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "sourceUrl": "https://commons.wikimedia.org/?curid=66647508"
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Capsule_wardrobe",
+      "sha256": "9e1ac66f22aca2edc55dc26b1b97bff3cb900fc00df3b02c0eb5a2415c5cd938"
     },
     "play": {
       "src": "images/covers/play.webp",
@@ -70,23 +70,23 @@
     },
     "printable": {
       "src": "images/covers/printable.webp",
-      "altAr": "دفتر وقلم جاهزان للتخطيط الورقي",
-      "altEn": "Notebook and pen ready for printable planning",
-      "sourceId": "BD-0506",
-      "credit": "Dzaky Adinata",
+      "altAr": "مفكرة تخطيط ورقية منظمة مع أقلام ورسومات باستيل",
+      "altEn": "Organized bullet journal planner spread with pens",
+      "credit": "Wikimedia Commons via Wikipedia",
       "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "sourceUrl": "https://commons.wikimedia.org/?curid=93698541"
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Bullet_journal",
+      "sha256": "2d1a9f3092bb9f779b590b55f13e4158c116e1bbc0d164cc907b6affbcd6761d"
     },
     "personal": {
       "src": "images/covers/personal.webp",
-      "altAr": "طقم شاي مزهر بالوردي لطقوس العناية والهدوء",
-      "altEn": "Rose floral porcelain tea set for self-care",
-      "sourceId": "BD-0986",
-      "credit": "Jan Simek, Pickard Collectors Club",
+      "altAr": "شموع هادئة وزيوت عطرية للعناية الشخصية والاسترخاء",
+      "altEn": "Calm spa candles and essential oils for self-care and rest",
+      "credit": "Wikimedia Commons via Wikipedia",
       "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "sourceUrl": "https://commons.wikimedia.org/?curid=120882953"
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Aromatherapy",
+      "sha256": "287e9dfef24348aa2161553a5805e7fe4516f82fa01dbfed5a921077413eddf5"
     },
     "faith": {
       "src": "images/covers/faith.webp",

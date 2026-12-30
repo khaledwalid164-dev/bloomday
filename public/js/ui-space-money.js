@@ -1,18 +1,49 @@
 // @ts-check
+// BloomDay v9.0 — Ultra-simple Money Studio:
+// Quick-add (amount + category pills + optional note), monthly total with hide-eye,
+// recent list + undo, and Currency Converter (FX) cleanly separated in a collapsible bottom box.
 import {
-  createLedgerState, parseFreeTextExpense, parseDelimitedTable, createReceiptDraft,
+  createLedgerState, parseDelimitedTable, createReceiptDraft,
   detectDuplicateReceipts, approveDraftEntries, undoLastApproval, summarizeMonthSpending,
-  compareSpendingMonths, formatMinorUnits, toMinorUnits
+  formatMinorUnits, toMinorUnits
 } from './spending-ledger.js';
 import { CURRENCY_DECIMALS, convertCurrencyExact, fetchReferenceRates } from './fx-converter.js';
 
-const common = ['EGP','DZD','INR','BDT','SAR','AED','USD','EUR'];
+const common = ['EGP', 'DZD', 'INR', 'BDT', 'SAR', 'AED', 'USD', 'EUR'];
 const other = Object.keys(CURRENCY_DECIMALS).filter(c => !common.includes(c)).sort();
+
+const QUICK_CATS = [
+  { id: 'food', icon: '🍲', ar: 'أكل', en: 'Food' },
+  { id: 'transport', icon: '🚗', ar: 'مواصلات', en: 'Transport' },
+  { id: 'shopping', icon: '🛍️', ar: 'تسوق', en: 'Shopping' },
+  { id: 'bills', icon: '🧾', ar: 'فواتير', en: 'Bills' },
+  { id: 'study', icon: '📚', ar: 'دراسة', en: 'Study' },
+  { id: 'health', icon: '💚', ar: 'صحة', en: 'Health' },
+  { id: 'selfcare', icon: '🧴', ar: 'عناية', en: 'Care' },
+  { id: 'other', icon: '✨', ar: 'أخرى', en: 'Other' }
+];
+
+const styles = `<style>
+.bd-money-v9{display:grid;gap:14px;color:var(--ink)}
+.bd-money-v9 .m-hero{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px;border-radius:20px;background:linear-gradient(135deg,var(--cream),var(--blush));border:1px solid var(--line)}
+.bd-money-v9 .m-total{font-size:1.5rem;font-weight:800;color:var(--primary-strong);font-variant-numeric:tabular-nums}
+.bd-money-v9 .m-cats{display:flex;flex-wrap:wrap;gap:6px}
+.bd-money-v9 .m-cat{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:.86rem;cursor:pointer;min-height:40px}
+.bd-money-v9 .m-cat[aria-pressed="true"]{background:var(--primary-strong);color:#fff;border-color:var(--primary-strong)}
+.bd-money-v9 .m-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bd-money-v9 .m-inp{border:1px solid var(--line);border-radius:14px;background:var(--surface-2);color:var(--ink);padding:10px 12px;font:inherit;min-height:44px}
+.bd-money-v9 .m-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.bd-money-v9 .m-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
+.bd-money-v9 .money-fx-box{border:1px solid var(--line);border-radius:18px;background:var(--surface-2);padding:12px 14px}
+.bd-money-v9 .money-fx-box summary{cursor:pointer;font-weight:700;color:var(--primary-strong);list-style:none;display:flex;justify-content:space-between;align-items:center}
+.bd-money-v9 .money-fx-box[open] summary{margin-bottom:10px}
+.bd-money-v9 .m-fx-out{display:block;padding:10px 12px;border-radius:12px;background:var(--blush);font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:8px}
+</style>`;
 
 /** @param {File} file */
 async function receiptCanvas(file) {
   if (!file.size || file.size > 10 * 1024 * 1024) throw Error();
-  const bytes = new Uint8Array(await file.slice(0,12).arrayBuffer());
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
   const head = String.fromCharCode(...bytes);
   const type = head.startsWith('\xff\xd8\xff') ? 'image/jpeg'
     : head.startsWith('\x89PNG\r\n\x1a\n') ? 'image/png'
@@ -21,7 +52,7 @@ async function receiptCanvas(file) {
   const bitmap = await createImageBitmap(file);
   try {
     const canvas = document.createElement('canvas');
-    const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     canvas.style.maxWidth = '100%';
@@ -33,290 +64,217 @@ async function receiptCanvas(file) {
 }
 
 /** @typedef {{lang:string,esc:(s:string)=>string,toast:(s:string)=>void,
- * state:{ledgerState?:ReturnType<typeof createLedgerState>|null,settings?:{hideAmounts?:boolean}},
- * saveNow:()=>unknown,getApiBase:()=>string,onOpenAi?:Function}} MoneyContext */
+ * state:{ledgerState?:ReturnType<typeof createLedgerState>|null,settings?:{hideAmounts?:boolean},profile?:{countryCode?:string}},
+ * saveNow:()=>unknown,getApiBase:()=>string,initialTab?:string,openFx?:boolean}} MoneyContext */
 /** @param {HTMLElement} container @param {MoneyContext} ctx */
 export function renderMoneyStudio(container, ctx) {
-  const {state, esc, toast} = ctx;
+  const { state, esc, toast } = ctx;
   const settings = state.settings ??= {};
   const ledger = () => state.ledgerState ??= createLedgerState();
   /** @param {string} ar @param {string} en */
-  const t = (ar,en) => ctx.lang === 'ar' ? ar : en;
+  const t = (ar, en) => ctx.lang === 'ar' ? ar : en;
   const now = new Date();
-  const today = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,10);
-  let month = today.slice(0,7), currency = 'EGP', filter = '';
-  const invalid = t('راجعي البيانات والمبالغ','Check the fields and amounts');
-  /** @param {string} id @param {string} label */
-  const button = (id,label) => `<button type="button" class="btn soft sm" data-do="${id}">${esc(label)}</button>`;
-  /** @param {string} name @param {string} label @param {string} code */
-  function currencies(name,label,code) {
-    /** @param {string} c */
-    const option = c => `<option${c===code?' selected':''}>${c}</option>`;
-    return `<label>${esc(label)} <select name="${name}"><optgroup label="★">${common.map(option).join('')}</optgroup>
-      <optgroup label="ISO 4217">${other.map(option).join('')}</optgroup></select></label>`;
-  }
+  const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const cc = String(state.profile?.countryCode || '').toUpperCase();
+  const defaultCur = { EG: 'EGP', DZ: 'DZD', IN: 'INR', BD: 'BDT', SA: 'SAR', AE: 'AED' }[cc] || 'EGP';
+
+  let month = today.slice(0, 7);
+  let currency = defaultCur;
+  let selectedCat = 'food';
+  let fxOpen = Boolean(ctx.openFx || ctx.initialTab === 'fx');
+  let fxLive = /** @type {Awaited<ReturnType<typeof fetchReferenceRates>>|null} */ (null);
+  let fxFailed = false;
+  let fxFrom = 'USD';
+  let fxTo = defaultCur;
+  let fxAmount = '100';
+  let fxManual = '';
+
   const root = document.createElement('section');
-  root.className = 'space-panel space-stack';
+  root.className = 'bd-money-v9';
+  root.dir = t('rtl', 'ltr');
   container.replaceChildren(root);
-  const tabs = [['ledger',t('المصاريف','Ledger')],['receipt',t('إيصال','Receipt')],['fx',t('تحويل عملة','Currency FX')]];
-  root.innerHTML = `<nav class="btn-row-wrap">${tabs.map(([id,label])=>button(id,label)).join('')}</nav><div class="space-stack"></div>`;
-  const panel = /** @type {HTMLElement} */ (root.lastElementChild);
-  /** @param {string} id */
-  const btn = id => /** @type {HTMLButtonElement} */ (root.querySelector(`[data-do="${id}"]`));
-  /** @param {string} name */
-  const field = name => /** @type {HTMLInputElement} */ (panel.querySelector(`[name="${name}"]`));
-  /** @param {string} name */
-  const value = name => field(name).value.trim();
-  let dispose = () => {};
-  /** @param {string} tab */
-  function show(tab) {
-    dispose();
-    dispose = () => {};
-    for (const [id] of tabs) {
-      btn(id).setAttribute('aria-pressed',String(id===tab));
-      btn(id).className = id===tab ? 'btn sm' : 'btn soft sm';
-      btn(id).onclick = () => { if (id !== tab) show(id); };
-    }
-    if (tab==='ledger') overview();
-    else if (tab==='receipt') receipt();
-    else fx();
+
+  /** @param {string} name @param {string} code */
+  function currencySelect(name, code) {
+    const opt = (/** @type {string} */ c) => `<option${c === code ? ' selected' : ''}>${c}</option>`;
+    return `<select class="m-inp" name="${name}" aria-label="${esc(t('العملة', 'Currency'))}"><optgroup label="★">${common.map(opt).join('')}</optgroup><optgroup label="ISO 4217">${other.map(opt).join('')}</optgroup></select>`;
   }
 
-  /** @param {ReturnType<typeof createReceiptDraft>} draft @param {boolean} [check] */
-  function post(draft, check=false) {
-    const current = ledger();
-    if (check && detectDuplicateReceipts({...draft,total:draft.reconciliation.total},current.entries).hasDuplicates &&
-      !window.confirm(t('إيصال مشابه مسجل. هل هذه عملية أخرى؟','Similar receipt found. Is this a separate purchase?'))) return;
-    const result = approveDraftEntries(current,draft,{approved:true});
-    if (!result.saved) return toast(t('مسجل بالفعل','Already recorded'));
-    state.ledgerState = result.ledger;
-    month = draft.date.slice(0,7);
-    currency = draft.currency;
-    filter = '';
-    show('ledger');
-    ctx.saveNow();
-  }
-
-  function overview() {
-    const {entries,undoStack} = ledger();
-    const hidden = settings.hideAmounts;
-    const summary = summarizeMonthSpending(entries,month);
-    const comparison = compareSpendingMonths(entries,month,{asOfDay:month===today.slice(0,7)?now.getDate():31});
-    /** @param {number} amount @param {string} c */
-    const money = (amount,c) => hidden ? '••••' : esc(formatMinorUnits(amount,c)+' '+c);
-    const empty = t('لا توجد مصاريف هنا بعد','No spending here yet');
-    /** @type {string[]} */
-    const categories = [];
-    const breakdown = Object.values(summary.byCurrency).map(b => {
-      const rows = Object.entries(b.byCategory).map(([cat,n])=>{
-        const index = categories.push(cat)-1;
-        const ratio = b.netExpenseMinor>0 ? Math.max(0,Math.min(1,n/b.netExpenseMinor)) : 0;
-        return `<tr><th scope="row"><button class="btn soft sm" type="button" data-cat="${index}" aria-pressed="${filter===cat}">${esc(cat)}
-          ${hidden?'':`<meter aria-hidden="true" value="${ratio}" max="1"></meter>`}</button></th><td>${money(n,b.currency)}</td></tr>`;
-      }).join('');
-      const delta = comparison.deltas[b.currency]?.deltaMinor ?? 0;
-      return `<article><h3>${money(b.netExpenseMinor,b.currency)}</h3>
-        <p>${t('التغير عن الشهر السابق حتى يوم','Change vs previous month through day')} ${comparison.comparedDayRange.currentThroughDay} · ${money(delta,b.currency)}</p>
-        <table><caption>${t('المصاريف حسب الفئة','Spending by category')} · ${esc(b.currency)}</caption><tbody>${rows}</tbody></table></article>`;
-    }).join('');
-    const list = entries.filter(e=>String(e.date).startsWith(month+'-') && (!filter || (e.category||'unclassified')===filter));
-    panel.innerHTML = `<div class="btn-row-wrap"><label>${t('الشهر','Month')} <input name="month" type="month" value="${esc(month)}"></label>
-      ${button('hide',hidden?t('إظهار المبالغ','Show amounts'):t('إخفاء المبالغ','Hide amounts'))}</div>
-      ${breakdown || `<p>${empty}</p>`}
-      <form class="btn-row-wrap">${currencies('currency',t('العملة','Currency'),currency)}
-      <label>${t('مصروف اليوم','Today’s expense')} <input name="quick" required maxlength="160" placeholder="${t('مواصلات 45','coffee 85')}"></label>
-      <button class="btn sm">${t('إضافة','Add')}</button></form>
-      <details><summary>${t('استيراد','Import')} CSV / TSV</summary>
-      <label>${t('الصنف، المبلغ','Item, amount')}<textarea name="paste" placeholder="coffee,85"></textarea></label>
-      ${button('import',t('مراجعة الاستيراد','Review import'))}</details>
-      <div class="btn-row-wrap">${button('undo',t('تراجع عن آخر اعتماد','Undo last approval'))}
-      ${filter?button('clear',t('مسح المرشح','Clear filter')):''}</div>
-      <ul>${list.reverse().map(e=>`<li>${esc(e.date)} · ${hidden?'':esc(e.merchant)} · ${money(e.ledgerImpactMinor ?? e.total ?? e.amountMinor,e.currency)}</li>`).join('')}</ul>
-      ${!list.length && breakdown?empty:''}`;
-    field('month').onchange = () => { if (/^\d{4}-\d\d$/.test(value('month'))) {month=value('month'); filter=''; overview();} };
-    field('currency').onchange = () => { currency=value('currency'); };
-    btn('hide').onclick = () => { settings.hideAmounts=!hidden; overview(); ctx.saveNow(); };
-    panel.querySelectorAll('button[data-cat]').forEach((el,i)=>el.addEventListener('click',()=>{filter=categories[i]; overview();}));
-    if (filter) btn('clear').onclick = () => {filter=''; overview();};
-    btn('undo').disabled = !undoStack.length;
-    btn('undo').onclick = () => {state.ledgerState=undoLastApproval(ledger()).ledger; filter=''; overview(); ctx.saveNow();};
-    panel.querySelector('form')?.addEventListener('submit',event=>{
-      event.preventDefault();
-      try {
-        // The free-text parser can otherwise interpret "-85" as 85 or "1,200" as 1.
-        const raw=value('quick').replace(/٫/g,'.');
-        const numbers=raw.match(/[\d٠-٩۰-۹]+(?:[.,٬][\d٠-٩۰-۹]+)*/g) || [];
-        if (numbers.length!==1 || /[-−–(.,]\s*[\d٠-٩۰-۹]/.test(raw.replace(numbers[0], '0')) ||
-          /[,٬]/.test(numbers[0])) throw Error();
-        const iso=raw.toUpperCase().split(/\s+/).find(word=>Object.hasOwn(CURRENCY_DECIMALS,word));
-        const parsed = parseFreeTextExpense(raw,{defaultCurrency:iso||currency,defaultDate:today});
-        if (parsed.netMinor!==toMinorUnits(numbers[0],parsed.currency||currency)) throw Error();
-        if (!parsed.expenseCandidate || parsed.state!=='confirm' || !parsed.netMinor || parsed.recordType!=='expense') throw Error();
-        const label = parsed.rawRedacted.replace(/[\d٠-٩۰-۹.,٫]+/g,'').trim() || t('مصروف','Expense');
-        post(createReceiptDraft({merchant:label,date:today,currency:parsed.currency||currency,total:parsed.netMinor,
-          lines:[{amount:parsed.netMinor,category:safeCategory(label)}]}));
-      } catch {toast(invalid);}
-    });
-    btn('import').onclick = () => {
-      try {
-        const lines = parseDelimitedTable(value('paste'),{currency}).lines.filter(l=>l.kind==='item');
-        if (!lines.length || lines.some(l=>!l.confidence || l.lineAmountMinor<0)) throw Error();
-        const total = lines.reduce((sum,l)=>sum+l.lineAmountMinor,0);
-        const draft = createReceiptDraft({merchant:'CSV / TSV',date:today,currency,total,
-          lines:lines.map(l=>({...l,category:safeCategory(l.category)}))});
-        if (total<=0) throw Error();
-        if (window.confirm(t('اعتماد كعملية واحدة؟','Approve as one transaction?')+'\n'+lines.length+' · '+money(total,currency))) post(draft,true);
-      } catch {toast(invalid);}
-    };
-  }
   /** @param {string} label */
-  function safeCategory(label) {
-    return Object.hasOwn(Object.prototype,label) ? 'unclassified' : label;
-  }
+  const safeCat = label => (Object.hasOwn(Object.prototype, label) ? 'other' : label);
 
-  function receipt() {
-    /** @param {string} name @param {string} label @param {string} [initial] */
-    const amount = (name,label,initial='0') => `<label>${esc(label)} <input name="${name}" inputmode="decimal" size="9" value="${initial}"></label>`;
-    panel.innerHTML = `<label>${t('تصوير إيصال أو اختيار صورة','Take a receipt photo or choose an image')}
-      <input name="photo" type="file" accept="image/*" capture="environment"></label>
-      <p>${t('لا يوجد قارئ تلقائي. التدقيق اليدوي السريع متاح محليًا بدون رفع الصورة','No OCR bundled. Review manually on this device without uploading the photo.')}</p>
-      <div data-preview role="status"></div>
-      <div class="btn-row-wrap"><label>${t('المتجر','Merchant')} <input name="merchant" maxlength="120"></label>
-      <label>${t('التاريخ','Date')} <input name="date" type="date" value="${today}"></label>
-      ${currencies('currency',t('العملة','Currency'),currency)}</div>
-      <div data-lines class="space-stack"></div>${button('line',t('إضافة صنف','Add item'))}
-      <div class="btn-row-wrap">${amount('discount',t('خصم','Discount'))}${amount('tax',t('ضريبة','Tax'))}
-      ${amount('fee',t('خدمة','Service'))}${amount('total',t('الإجمالي المكتوب','Stated total'),'')}</div>
-      <output aria-live="polite"></output>
-      <label><input name="only" type="checkbox"> ${t('تسجيل الإجمالي فقط','Record stated total only')}</label>
-      <div class="btn-row-wrap">${button('approve',t('اعتماد','Approve'))}${button('cancel',t('إلغاء','Cancel'))}</div>`;
-    const preview = /** @type {HTMLElement} */ (panel.querySelector('[data-preview]'));
-    const rows = /** @type {HTMLElement} */ (panel.querySelector('[data-lines]'));
-    const output = /** @type {HTMLOutputElement} */ (panel.querySelector('output'));
-    const photo = field('photo');
-    let generation = 0;
-    function clear() {
-      generation++;
-      photo.value = '';
-      const canvas = preview.querySelector('canvas');
-      if (canvas) canvas.width = 0;
-      preview.replaceChildren();
-    }
-    photo.onchange = async () => {
-      const file = photo.files?.[0];
-      clear();
-      const token = generation;
-      if (!file) return;
-      try {
-        const canvas = await receiptCanvas(file);
-        if (token !== generation || !root.contains(preview)) {canvas.width=0; return;}
-        preview.append(canvas);
-      } catch {
-        if (token===generation) preview.textContent=t('اختاري صورة صالحة حتى ١٠ ميجابايت','Choose a valid image up to 10 MB')+' · JPEG, PNG, WebP';
-      }
-    };
-    function addLine() {
-      const row = document.createElement('div');
-      row.className='btn-row-wrap';
-      row.innerHTML=`<label>${t('الصنف','Item')} <input name="item" size="12" maxlength="80"></label>
-        ${amount('qty',t('الكمية','Qty'),'1')} × ${amount('unitPrice',t('سعر الوحدة','Unit price'),'')}
-        ${button('remove',t('حذف','Remove'))}`;
-      row.querySelector('button')?.addEventListener('click',()=>{row.remove(); reset();});
-      rows.append(row);
-      reset();
-    }
-    function review() {
-      btn('approve').disabled=true;
-      output.textContent=invalid;
-      try {
-        const c=value('currency'), merchant=value('merchant'), date=value('date');
-        const total=toMinorUnits(value('total'),c);
-        if (total<=0) throw Error();
-        const only=field('only').checked;
-        const category=t('إيصال','Receipt');
-        let parts;
-        try {
-          const lines=Array.from(rows.children,row=>{
-            const [item,q,p]=row.querySelectorAll('input');
-            const qty=Number(q.value), unitPriceMinor=toMinorUnits(p.value,c);
-            const lineAmountMinor=qty*unitPriceMinor;
-            if (!Number.isSafeInteger(qty) || qty<=0 || unitPriceMinor<0 || !Number.isSafeInteger(lineAmountMinor)) throw Error();
-            return {description:item.value,qty,unitPriceMinor,lineAmountMinor,category};
-          });
-          const [discount,tax,fee]=['discount','tax','fee'].map(key=>toMinorUnits(value(key)||0,c));
-          const sum=lines.reduce((n,l)=>n+l.lineAmountMinor,0);
-          const calculated=sum-discount+tax+fee;
-          if (!lines.length || Math.min(discount,tax,fee)<0 || !Number.isSafeInteger(sum) || !Number.isSafeInteger(calculated)) throw Error();
-          const diff=Math.abs(calculated-total);
-          output.innerHTML=esc(t('المحسوب','Calculated')+' '+formatMinorUnits(calculated,c)+' '+c)+' · '+
-            (diff?`<mark>${esc(t('الفرق','Difference')+' '+formatMinorUnits(diff,c))}</mark>`:esc(t('متطابق','Balanced')));
-          if (!diff && discount<=sum) parts={lines,discount,tax,fee};
-        } catch { output.textContent=t('راجعي الأصناف أو اختاري الإجمالي فقط','Check items or select total only'); }
-        if (only) parts={lines:[{amount:total,category}]};
-        if (!parts || !merchant || !date) return;
-        const draft=createReceiptDraft({merchant,date,currency:c,total,...parts});
-        btn('approve').disabled=false;
-        return draft;
-      } catch { return; }
-    }
-    function reset() { field('only').checked=false; review(); }
-    const edit = /** @param {Event} e */ e => {
-      if (e.target===field('only')) review();
-      else if (e.target!==photo) reset();
-    };
-    panel.addEventListener('input',edit);
-    dispose=()=>{clear(); panel.removeEventListener('input',edit);};
-    btn('line').onclick=addLine;
-    btn('cancel').onclick=()=>show('ledger');
-    btn('approve').onclick=()=>{const draft=review(); if (draft) post(draft,true);};
-    addLine();
-  }
+  function render() {
+    const { entries, undoStack } = ledger();
+    const hidden = Boolean(settings.hideAmounts);
+    const summary = summarizeMonthSpending(entries, month);
+    const money = (/** @type {number} */ amt, /** @type {string} */ c) => hidden ? '••••' : esc(formatMinorUnits(amt, c) + ' ' + c);
+    const totals = Object.values(summary.byCurrency);
+    const primaryTotal = totals.length
+      ? totals.map(b => money(b.netExpenseMinor, b.currency)).join(' · ')
+      : money(0, currency);
+    const monthEntries = entries.filter(e => String(e.date).startsWith(month + '-')).slice().reverse();
 
-  function fx() {
-    panel.innerHTML=`<div class="btn-row-wrap"><label>${t('المبلغ','Amount')} <input name="amount" inputmode="decimal" value="1"></label>
-      ${currencies('from',t('من','From'),'USD')}${button('swap',t('تبديل','Swap'))}${currencies('to',t('إلى','To'),'EGP')}</div>
-      <div class="btn-row-wrap"><label>${t('سعر يدوي لكل وحدة','Manual rate per unit')} <input name="rate" inputmode="decimal"></label>
-      ${button('live',t('سعر مباشر','Live rate'))}</div><output aria-live="polite"></output><small role="status"></small>`;
-    const output=/** @type {HTMLOutputElement} */(panel.querySelector('output'));
-    const badge=/** @type {HTMLElement} */(panel.querySelector('small'));
-    /** @type {Awaited<ReturnType<typeof fetchReferenceRates>>} */
-    let live=null;
-    let failed=false;
-    function update() {
-      const manualRate=value('rate')||null, from=value('from'), to=value('to');
-      const result=convertCurrencyExact({amount:value('amount'),from,to,manualRate,rates:live?.rates,
-        baseCurrency:live?.base||'USD',fetchedAt:live?.date||live?.fetchedAt});
-      output.textContent=result.convertedMinor==null?t('أدخلي مبلغًا وسعرًا صالحين','Enter a valid amount and rate'):
-        formatMinorUnits(result.convertedMinor,to)+' '+to+' · 1 '+from+' = '+result.rate+' '+to;
-      const date=new Date(live?.date||live?.fetchedAt);
-      badge.textContent=from===to?t('نفس العملة','Same currency'):manualRate?t('سعر يدوي','Manual rate'):
-        (failed?t('تعذر التحديث · ','Refresh failed · '):'')+(live?
-          [live.source||live.provider||'Frankfurter',Number.isFinite(+date)?date.toLocaleString(ctx.lang):'—',
-            result.stale||live.stale||!Number.isFinite(+date)?t('قديم أو غير مؤرخ','Stale or undated'):t('حديث','Recent')].join(' · '):
-          t('لم يتم تحميل سعر','No reference rate loaded'));
-    }
-    for(const key of ['amount','rate']) field(key).oninput=update;
-    const change=()=>{field('rate').value=''; update();};
-    for(const key of ['from','to']) field(key).onchange=change;
-    btn('swap').onclick=()=>{[field('from').value,field('to').value]=[value('to'),value('from')]; change();};
-    const liveButton=btn('live');
-    liveButton.onclick=async()=>{
-      liveButton.disabled=true;
-      const prior=value('rate');
+    root.innerHTML = `${styles}
+      <div class="m-hero">
+        <div>
+          <div class="tiny muted">${esc(t('إجمالي مصاريف الشهر', 'Monthly Total'))} · <input class="m-inp" type="month" id="mMonthIn" value="${esc(month)}" style="min-height:32px;padding:3px 8px;font-size:.82rem"></div>
+          <div class="m-total">${primaryTotal}</div>
+        </div>
+        <button type="button" class="btn soft sm" id="mHideBtn" aria-label="${esc(hidden ? t('إظهار', 'Show') : t('إخفاء', 'Hide'))}">${hidden ? '👁️ ' + t('إظهار', 'Show') : '🙈 ' + t('إخفاء', 'Hide')}</button>
+      </div>
+
+      <section class="card" style="display:grid;gap:10px">
+        <h3>${esc(t('إضافة مصروف سريع', 'Quick Add Expense'))}</h3>
+        <div class="m-row">
+          <input id="mAmountIn" class="m-inp" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="${esc(t('المبلغ', 'Amount'))}" style="flex:1 1 110px">
+          ${currencySelect('mCur', currency)}
+        </div>
+        <div class="m-cats" role="group" aria-label="${esc(t('الفئة', 'Category'))}">
+          ${QUICK_CATS.map(c => `<button type="button" class="m-cat" data-m-cat="${c.id}" aria-pressed="${selectedCat === c.id}">${c.icon} ${esc(c[ctx.lang === 'ar' ? 'ar' : 'en'])}</button>`).join('')}
+        </div>
+        <div class="m-row">
+          <input id="mNoteIn" class="m-inp" maxlength="100" placeholder="${esc(t('ملاحظة اختيارية (مثال: غداء، أوبر)', 'Optional note (e.g. lunch, taxi)'))}" style="flex:1 1 160px">
+          <button type="button" class="btn sm" id="mAddBtn">${esc(t('حفظ', 'Add'))}</button>
+        </div>
+      </section>
+
+      <section class="card" style="display:grid;gap:8px">
+        <div class="card-h">
+          <h3>${esc(t('آخر المصاريف', 'Recent Expenses'))} (${monthEntries.length})</h3>
+          <button type="button" class="btn ghost sm" id="mUndoBtn" ${undoStack.length ? '' : 'disabled'}>${esc(t('تراجع', 'Undo'))}</button>
+        </div>
+        ${monthEntries.length
+          ? `<ul class="m-list">${monthEntries.slice(0, 25).map(e => {
+              const catObj = QUICK_CATS.find(c => c.id === e.category || c.ar === e.category || c.en.toLowerCase() === String(e.category || '').toLowerCase());
+              return `<li class="m-item"><span>${catObj ? catObj.icon + ' ' : ''}${hidden ? esc(t('مصروف', 'Expense')) : esc(e.merchant || e.category || t('مصروف', 'Expense'))}<br><small class="tiny muted">${esc(e.date)}</small></span><b>${money(e.ledgerImpactMinor ?? e.total ?? e.amountMinor, e.currency)}</b></li>`;
+            }).join('')}</ul>`
+          : `<p class="tiny muted">${esc(t('لا توجد مصاريف مسجلة في هذا الشهر بعد.', 'No expenses recorded this month yet.'))}</p>`}
+      </section>
+
+      <details class="money-fx-box" id="moneyFxBox" ${fxOpen ? 'open' : ''}>
+        <summary><span>💱 ${esc(t('محول العملات (منفصل)', 'Currency Converter (FX)'))}</span><span class="tiny muted">${esc(t('اختياري', 'Optional'))}</span></summary>
+        <div class="m-row">
+          <input id="fxAmountIn" class="m-inp" inputmode="decimal" value="${esc(fxAmount)}" style="flex:1 1 90px" aria-label="${esc(t('المبلغ', 'Amount'))}">
+          ${currencySelect('fxFrom', fxFrom)}
+          <button type="button" class="btn soft sm" id="fxSwapBtn" aria-label="${esc(t('تبديل', 'Swap'))}">⇄</button>
+          ${currencySelect('fxTo', fxTo)}
+        </div>
+        <div class="m-row" style="margin-top:8px">
+          <input id="fxManualIn" class="m-inp" inputmode="decimal" value="${esc(fxManual)}" placeholder="${esc(t('سعر يدوي (اختياري)', 'Manual rate (optional)'))}" style="flex:1 1 130px">
+          <button type="button" class="btn soft sm" id="fxLiveBtn">${esc(t('تحديث السعر المباشر', 'Live rate'))}</button>
+        </div>
+        <output class="m-fx-out" id="fxOutput" aria-live="polite"></output>
+        <small class="tiny muted" id="fxMeta"></small>
+      </details>
+
+      <details class="money-fx-box" id="moneyMoreBox">
+        <summary><span>📎 ${esc(t('خيارات متقدمة (CSV / صورة إيصال)', 'Advanced (CSV / Receipt photo)'))}</span></summary>
+        <div style="display:grid;gap:10px">
+          <label class="tiny muted">${esc(t('استيراد نص CSV (صنف، مبلغ)', 'Import CSV lines (item, amount)'))}
+            <textarea id="mCsvIn" class="m-inp" style="width:100%;margin-top:4px" placeholder="coffee,45"></textarea>
+          </label>
+          <button type="button" class="btn soft sm" id="mCsvBtn">${esc(t('استيراد', 'Import'))}</button>
+          <label class="tiny muted">${esc(t('حفظ معاينة إيصال محليًا (بدون رفع)', 'Local receipt preview (never uploaded)'))}
+            <input id="mPhotoIn" type="file" accept="image/*" capture="environment" style="display:block;margin-top:4px">
+          </label>
+          <div id="mPhotoPreview"></div>
+        </div>
+      </details>`;
+
+    const updateFx = () => {
+      const out = root.querySelector('#fxOutput');
+      const meta = root.querySelector('#fxMeta');
+      if (!out || !meta) return;
+      const result = convertCurrencyExact({
+        amount: fxAmount, from: fxFrom, to: fxTo,
+        manualRate: fxManual || null,
+        rates: fxLive?.rates, baseCurrency: fxLive?.base || 'USD', fetchedAt: fxLive?.date || fxLive?.fetchedAt
+      });
+      out.textContent = result.convertedMinor == null
+        ? t('أدخلي مبلغًا وسعرًا صالحين', 'Enter a valid amount and rate')
+        : `${formatMinorUnits(result.convertedMinor, fxTo)} ${fxTo} · 1 ${fxFrom} = ${result.rate} ${fxTo}`;
+      meta.textContent = fxFrom === fxTo ? t('نفس العملة', 'Same currency')
+        : fxManual ? t('سعر يدوي', 'Manual rate')
+        : (fxFailed ? t('تعذر التحديث · ', 'Refresh failed · ') : '') + (fxLive ? `${fxLive.source || 'Frankfurter'} · ${fxLive.date || ''}` : t('اضغطي تحديث السعر المباشر أو أدخلي سعرًا يدويًا', 'Tap Live rate or enter a manual rate'));
+    };
+    updateFx();
+
+    root.querySelector('#mMonthIn')?.addEventListener('change', e => {
+      const v = /** @type {HTMLInputElement} */ (e.target).value;
+      if (/^\d{4}-\d\d$/.test(v)) { month = v; render(); }
+    });
+    root.querySelector('[name="mCur"]')?.addEventListener('change', e => {
+      currency = /** @type {HTMLSelectElement} */ (e.target).value;
+    });
+    root.querySelector('#mHideBtn')?.addEventListener('click', () => {
+      settings.hideAmounts = !hidden; render(); ctx.saveNow();
+    });
+    root.querySelectorAll('[data-m-cat]').forEach(b => {
+      b.addEventListener('click', () => {
+        selectedCat = /** @type {HTMLElement} */ (b).dataset.mCat || 'other';
+        root.querySelectorAll('[data-m-cat]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      });
+    });
+    root.querySelector('#mAddBtn')?.addEventListener('click', () => {
       try {
-        const apiBase=ctx.getApiBase();
+        const amtRaw = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mAmountIn'))?.value || '').trim();
+        const minor = toMinorUnits(amtRaw, currency);
+        if (!Number.isSafeInteger(minor) || minor <= 0) throw Error();
+        const note = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mNoteIn'))?.value || '').trim();
+        const catObj = QUICK_CATS.find(c => c.id === selectedCat) || QUICK_CATS[QUICK_CATS.length - 1];
+        const merchant = note || catObj[ctx.lang === 'ar' ? 'ar' : 'en'];
+        const draft = createReceiptDraft({ merchant, date: today, currency, total: minor, lines: [{ amount: minor, category: safeCat(selectedCat) }] });
+        const result = approveDraftEntries(ledger(), draft, { approved: true });
+        if (result.saved) { state.ledgerState = result.ledger; month = today.slice(0, 7); ctx.saveNow(); toast(t('تم تسجيل المصروف ♡', 'Expense added ♡')); render(); }
+      } catch { toast(t('أدخلي مبلغًا صحيحًا أكبر من صفر.', 'Enter a valid amount greater than zero.')); }
+    });
+    root.querySelector('#mUndoBtn')?.addEventListener('click', () => {
+      state.ledgerState = undoLastApproval(ledger()).ledger; ctx.saveNow(); render();
+    });
+
+    // FX bindings
+    const fxBox = /** @type {HTMLDetailsElement|null} */ (root.querySelector('#moneyFxBox'));
+    if (fxBox) fxBox.ontoggle = () => { fxOpen = fxBox.open; };
+    root.querySelector('#fxAmountIn')?.addEventListener('input', e => { fxAmount = /** @type {HTMLInputElement} */ (e.target).value; updateFx(); });
+    root.querySelector('#fxManualIn')?.addEventListener('input', e => { fxManual = /** @type {HTMLInputElement} */ (e.target).value.trim(); updateFx(); });
+    root.querySelector('[name="fxFrom"]')?.addEventListener('change', e => { fxFrom = /** @type {HTMLSelectElement} */ (e.target).value; fxManual = ''; updateFx(); });
+    root.querySelector('[name="fxTo"]')?.addEventListener('change', e => { fxTo = /** @type {HTMLSelectElement} */ (e.target).value; fxManual = ''; updateFx(); });
+    root.querySelector('#fxSwapBtn')?.addEventListener('click', () => { [fxFrom, fxTo] = [fxTo, fxFrom]; render(); });
+    root.querySelector('#fxLiveBtn')?.addEventListener('click', async e => {
+      const btn = /** @type {HTMLButtonElement} */ (e.currentTarget); btn.disabled = true;
+      try {
+        const apiBase = ctx.getApiBase();
         if (apiBase && !/^https:\/\//i.test(apiBase)) throw Error();
-        const response=await fetchReferenceRates({optedIn:true,apiBase,symbols:[...new Set([value('from'),value('to')])].filter(c=>c!=='USD')});
-        if (!root.contains(liveButton)) return;
-        if (response.unavailable || !Object.keys(response.rates).length) throw Error();
-        live=response;
-        failed=false;
-        if (value('rate')===prior) field('rate').value='';
-      } catch {failed=true;}
-      finally {liveButton.disabled=false; if(root.contains(liveButton)) update();}
-    };
-    update();
-  }
-  show('ledger');
-}
+        const response = await fetchReferenceRates({ optedIn: true, apiBase, symbols: [...new Set([fxFrom, fxTo])].filter(c => c !== 'USD') });
+        if (response.unavailable || !Object.keys(response.rates || {}).length) throw Error();
+        fxLive = response; fxFailed = false;
+      } catch { fxFailed = true; }
+      finally { btn.disabled = false; updateFx(); }
+    });
 
+    // CSV & local photo preview
+    root.querySelector('#mCsvBtn')?.addEventListener('click', () => {
+      try {
+        const raw = /** @type {HTMLTextAreaElement|null} */ (root.querySelector('#mCsvIn'))?.value || '';
+        const lines = parseDelimitedTable(raw, { currency }).lines.filter(l => l.kind === 'item');
+        if (!lines.length) throw Error();
+        const total = lines.reduce((sum, l) => sum + l.lineAmountMinor, 0);
+        if (total <= 0) throw Error();
+        const draft = createReceiptDraft({ merchant: 'CSV', date: today, currency, total, lines: lines.map(l => ({ ...l, category: safeCat(l.category) })) });
+        if (detectDuplicateReceipts({ ...draft, total }, ledger().entries).hasDuplicates && !window.confirm(t('إيصال مشابه مسجل. المتابعة؟', 'Similar entry exists. Continue?'))) return;
+        const result = approveDraftEntries(ledger(), draft, { approved: true });
+        if (result.saved) { state.ledgerState = result.ledger; ctx.saveNow(); render(); }
+      } catch { toast(t('تعذّر قراءة نص CSV.', 'Could not parse CSV lines.')); }
+    });
+    root.querySelector('#mPhotoIn')?.addEventListener('change', async e => {
+      const file = /** @type {HTMLInputElement} */ (e.target).files?.[0];
+      const box = root.querySelector('#mPhotoPreview');
+      if (!file || !box) return;
+      box.replaceChildren();
+      try { box.append(await receiptCanvas(file)); }
+      catch { box.textContent = t('اختاري صورة صالحة حتى 10 ميجابايت.', 'Choose a valid image up to 10 MB.'); }
+    });
+  }
+
+  render();
+}

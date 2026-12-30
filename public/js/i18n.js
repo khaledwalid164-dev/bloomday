@@ -1260,22 +1260,54 @@ export const LEVELS = [
 ];
 
 export const BADGES = [
-  { id: 'first', ar: 'أول خطوة', en: 'First step', desc: { ar: 'أنجزتِ أول هدف لكِ', en: 'Completed your first goal' }, ic: 'i-sprout', c: '#5E7A3C', test: x => x.tt.done >= 1 },
-  { id: 'd10', ar: 'عشرة إنجازات', en: 'Ten done', desc: { ar: 'أنجزتِ 10 أهداف', en: 'Completed 10 goals' }, ic: 'i-flower', c: '#B8506C', test: x => x.tt.done >= 10 },
-  { id: 'd50', ar: 'خمسون إنجازًا', en: 'Fifty done', desc: { ar: 'أنجزتِ 50 هدفًا', en: 'Completed 50 goals' }, ic: 'i-tulip', c: '#B0607A', test: x => x.tt.done >= 50 },
-  { id: 'd100', ar: 'المئة الأولى', en: 'First hundred', desc: { ar: 'أنجزتِ 100 هدف', en: 'Completed 100 goals' }, ic: 'i-star', c: '#9A6B2A', test: x => x.tt.done >= 100 },
-  { id: 'full1', ar: 'يوم كامل', en: 'A full day', desc: { ar: 'أنهيتِ كل أهداف يوم واحد', en: 'Finished every goal in a day' }, ic: 'i-sun', c: '#9A6B2A', test: x => x.tt.full >= 1 },
-  { id: 'full5', ar: 'خمسة أيام كاملة', en: 'Five full days', desc: { ar: 'أيام أنجزتِ فيها كل شيء', en: 'Completed all goals 5 times' }, ic: 'i-crown', c: '#9A6B2A', test: x => x.tt.full >= 5 },
-  { id: 's3', ar: 'ثلاثة متتالية', en: 'Three in a row', desc: { ar: 'ثلاثة أيام نشطة متتابعة', en: '3 consecutive active days' }, ic: 'i-spark', c: '#B8506C', test: x => x.best >= 3 },
-  { id: 's7', ar: 'أسبوع من الثبات', en: 'A week steady', desc: { ar: 'سبعة أيام نشطة متتابعة', en: '7 consecutive active days' }, ic: 'i-moon', c: '#6F5C9A', test: x => x.best >= 7 },
-  { id: 's30', ar: 'شهر من الجمال', en: 'A month of bloom', desc: { ar: 'ثلاثون يومًا نشطة متتابعة', en: '30 consecutive active days' }, ic: 'i-castle', c: '#6F5C9A', test: x => x.best >= 30 },
-  { id: 'rev1', ar: 'صوت صادق', en: 'Honest voice', desc: { ar: 'قيّمتِ يومك لأول مرة', en: 'Reviewed your day once' }, ic: 'i-envelope', c: '#B0607A', test: x => x.tt.reviews >= 1 },
-  { id: 'rev7', ar: 'كاتبة يومياتها', en: 'Journal keeper', desc: { ar: 'قيّمتِ 7 أيام', en: 'Reviewed 7 days' }, ic: 'i-heart', c: '#B8506C', test: x => x.tt.reviews >= 7 },
-  { id: 'back', ar: 'عودة أجمل', en: 'Lovely comeback', desc: { ar: 'رجعتِ بعد أيام هادئة وأكملتِ', en: 'Returned after quiet days' }, ic: 'i-bow', c: '#B76B58', test: x => x.comeback },
-  { id: 'early', ar: 'طائر الصباح', en: 'Early bird', desc: { ar: '5 أهداف أنجزتِها باكرًا', en: '5 early-morning wins' }, ic: 'i-sun', c: '#9A6B2A', test: x => x.tt.early >= 5 },
-  { id: 'self', ar: 'وقت لنفسي', en: 'Self-care bloom', desc: { ar: '5 أهداف عناية بالنفس', en: '5 self-care goals done' }, ic: 'i-flower', c: '#B0506A', test: x => (x.cat.selfcare || 0) >= 5 },
-  { id: 'water', ar: 'واحة الماء', en: 'Water oasis', desc: { ar: '7 أهداف ماء منجزة', en: '7 water goals done' }, ic: 'i-cloud', c: '#6E7FB5', test: x => (x.cat.water || 0) >= 7 },
-  { id: 'lv5', ar: 'أميرة', en: 'Princess', desc: { ar: 'وصلتِ للمستوى الخامس', en: 'Reached level 5' }, ic: 'i-crown', c: '#9A6B2A', test: x => x.xp.level >= 5 }
+  // Habits & Consistency (8)
+  { id: 'first', category: 'habits', target: 1, ar: 'أول خطوة', en: 'First step', desc: { ar: 'أنجزتِ أول هدف لكِ', en: 'Completed your first goal' }, ic: 'i-sprout', c: '#5E7A3C', test: x => x.tt.done >= 1 },
+  { id: 'd10', category: 'habits', target: 10, ar: 'عشرة إنجازات', en: 'Ten done', desc: { ar: 'أنجزتِ 10 أهداف', en: 'Completed 10 goals' }, ic: 'i-flower', c: '#B8506C', test: x => x.tt.done >= 10 },
+  { id: 'd25', category: 'habits', target: 25, ar: 'ربع المئة', en: 'Quarter century', desc: { ar: 'أنجزتِ 25 هدفًا', en: 'Completed 25 goals' }, ic: 'i-flower', c: '#C98296', test: x => x.tt.done >= 25 },
+  { id: 'd50', category: 'habits', target: 50, ar: 'خمسون إنجازًا', en: 'Fifty done', desc: { ar: 'أنجزتِ 50 هدفًا', en: 'Completed 50 goals' }, ic: 'i-tulip', c: '#B0607A', test: x => x.tt.done >= 50 },
+  { id: 'd100', category: 'habits', target: 100, ar: 'المئة الأولى', en: 'First hundred', desc: { ar: 'أنجزتِ 100 هدف', en: 'Completed 100 goals' }, ic: 'i-star', c: '#9A6B2A', test: x => x.tt.done >= 100 },
+  { id: 'd250', category: 'habits', target: 250, ar: 'ملهمة الاستمرار', en: 'Steady force', desc: { ar: 'أنجزتِ 250 هدفًا', en: 'Completed 250 goals' }, ic: 'i-crown', c: '#9A6B2A', test: x => x.tt.done >= 250 },
+  { id: 'full1', category: 'habits', target: 1, ar: 'يوم كامل', en: 'A full day', desc: { ar: 'أنهيتِ كل أهداف يوم واحد', en: 'Finished every goal in a day' }, ic: 'i-sun', c: '#9A6B2A', test: x => x.tt.full >= 1 },
+  { id: 'full5', category: 'habits', target: 5, ar: 'خمسة أيام كاملة', en: 'Five full days', desc: { ar: 'أيام أنجزتِ فيها كل شيء', en: 'Completed all goals 5 times' }, ic: 'i-crown', c: '#9A6B2A', test: x => x.tt.full >= 5 },
+  // Streaks & Resilience (6)
+  { id: 's3', category: 'streaks', target: 3, ar: 'ثلاثة متتالية', en: 'Three in a row', desc: { ar: 'ثلاثة أيام نشطة متتابعة', en: '3 consecutive active days' }, ic: 'i-spark', c: '#B8506C', test: x => x.best >= 3 },
+  { id: 's7', category: 'streaks', target: 7, ar: 'أسبوع من الثبات', en: 'A week steady', desc: { ar: 'سبعة أيام نشطة متتابعة', en: '7 consecutive active days' }, ic: 'i-moon', c: '#6F5C9A', test: x => x.best >= 7 },
+  { id: 's14', category: 'streaks', target: 14, ar: 'أسبوعان متألقان', en: 'Two bright weeks', desc: { ar: '14 يومًا نشطة متتابعة', en: '14 consecutive active days' }, ic: 'i-star', c: '#6F5C9A', test: x => x.best >= 14 },
+  { id: 's30', category: 'streaks', target: 30, ar: 'شهر من الجمال', en: 'A month of bloom', desc: { ar: 'ثلاثون يومًا نشطة متتابعة', en: '30 consecutive active days' }, ic: 'i-castle', c: '#6F5C9A', test: x => x.best >= 30 },
+  { id: 'back', category: 'streaks', target: 1, ar: 'عودة أجمل', en: 'Lovely comeback', desc: { ar: 'رجعتِ بعد أيام هادئة وأكملتِ', en: 'Returned after quiet days' }, ic: 'i-bow', c: '#B76B58', test: x => x.comeback },
+  { id: 'early', category: 'streaks', target: 5, ar: 'طائر الصباح', en: 'Early bird', desc: { ar: '5 أهداف أنجزتِها باكرًا', en: '5 early-morning wins' }, ic: 'i-sun', c: '#9A6B2A', test: x => x.tt.early >= 5 },
+  // Self-Care & Wellness (6)
+  { id: 'self', category: 'wellness', target: 5, ar: 'وقت لنفسي', en: 'Self-care bloom', desc: { ar: '5 أهداف عناية بالنفس', en: '5 self-care goals done' }, ic: 'i-flower', c: '#B0506A', test: x => (x.cat.selfcare || 0) >= 5 },
+  { id: 'self20', category: 'wellness', target: 20, ar: 'ملكة الهدوء', en: 'Calm queen', desc: { ar: '20 هدف عناية بالنفس', en: '20 self-care goals done' }, ic: 'i-crown', c: '#B0506A', test: x => (x.cat.selfcare || 0) >= 20 },
+  { id: 'water', category: 'wellness', target: 7, ar: 'واحة الماء', en: 'Water oasis', desc: { ar: '7 أهداف ماء منجزة', en: '7 water goals done' }, ic: 'i-cloud', c: '#6E7FB5', test: x => (x.cat.water || 0) >= 7 },
+  { id: 'water30', category: 'wellness', target: 30, ar: 'نبع النشاط', en: 'Pure hydration', desc: { ar: '30 هدف ماء منجز', en: '30 water goals done' }, ic: 'i-cloud', c: '#5B72B0', test: x => (x.cat.water || 0) >= 30 },
+  { id: 'sleep5', category: 'wellness', target: 5, ar: 'نوم هانئ', en: 'Restful nights', desc: { ar: '5 أهداف نوم مريحة', en: '5 restful sleep wins' }, ic: 'i-moon', c: '#6F5C9A', test: x => (x.cat.sleep || 0) >= 5 },
+  { id: 'fit5', category: 'wellness', target: 5, ar: 'طاقة متجددة', en: 'Gentle mover', desc: { ar: '5 أنشطة حركة ومشي', en: '5 movement goals done' }, ic: 'i-spark', c: '#5E7A3C', test: x => (x.cat.fitness || 0) >= 5 },
+  // Reflection & Mindfulness (4)
+  { id: 'rev1', category: 'mind', target: 1, ar: 'صوت صادق', en: 'Honest voice', desc: { ar: 'قيّمتِ يومك لأول مرة', en: 'Reviewed your day once' }, ic: 'i-envelope', c: '#B0607A', test: x => x.tt.reviews >= 1 },
+  { id: 'rev7', category: 'mind', target: 7, ar: 'كاتبة يومياتها', en: 'Journal keeper', desc: { ar: 'قيّمتِ 7 أيام', en: 'Reviewed 7 days' }, ic: 'i-heart', c: '#B8506C', test: x => x.tt.reviews >= 7 },
+  { id: 'rev30', category: 'mind', target: 30, ar: 'حافظة الذكريات', en: 'Memory weaver', desc: { ar: 'قيّمتِ 30 يومًا', en: 'Reviewed 30 days' }, ic: 'i-book', c: '#8F475C', test: x => x.tt.reviews >= 30 },
+  { id: 'full15', category: 'mind', target: 15, ar: 'توازن ذهبي', en: 'Golden balance', desc: { ar: '15 يومًا مكتمل الأهداف', en: '15 full days completed' }, ic: 'i-sun', c: '#9A6B2A', test: x => x.tt.full >= 15 },
+  // Study & Growth (5)
+  { id: 'study5', category: 'study', target: 5, ar: 'خطوات علم', en: 'Curious mind', desc: { ar: '5 مهام مذاكرة منجزة', en: '5 study goals done' }, ic: 'i-spark', c: '#6E7FB5', test: x => (x.cat.study || 0) >= 5 },
+  { id: 'study20', category: 'study', target: 20, ar: 'نجمة الدراسة', en: 'Study star', desc: { ar: '20 مهمة مذاكرة منجزة', en: '20 study goals done' }, ic: 'i-star', c: '#6F5C9A', test: x => (x.cat.study || 0) >= 20 },
+  { id: 'read5', category: 'study', target: 5, ar: 'قارئة شغوفة', en: 'Book lover', desc: { ar: '5 جلسات قراءة منجزة', en: '5 reading goals done' }, ic: 'i-flower', c: '#B0607A', test: x => (x.cat.read || 0) >= 5 },
+  { id: 'read20', category: 'study', target: 20, ar: 'مكتبة حية', en: 'Avid reader', desc: { ar: '20 جلسة قراءة منجزة', en: '20 reading goals done' }, ic: 'i-crown', c: '#8F475C', test: x => (x.cat.read || 0) >= 20 },
+  { id: 'work10', category: 'study', target: 10, ar: 'إنجاز متقن', en: 'Focused pro', desc: { ar: '10 مهام عمل وإنتاجية', en: '10 work goals done' }, ic: 'i-star', c: '#5E7A3C', test: x => (x.cat.work || 0) >= 10 },
+  // Home & Life (4)
+  { id: 'home5', category: 'home', target: 5, ar: 'بيت دافئ', en: 'Cozy home', desc: { ar: '5 مهام ترتيب ومنزل', en: '5 home tasks done' }, ic: 'i-tulip', c: '#B76B58', test: x => (x.cat.home || 0) >= 5 },
+  { id: 'home20', category: 'home', target: 20, ar: 'مملكة مرتبة', en: 'Tidy sanctuary', desc: { ar: '20 مهمة ترتيب ومنزل', en: '20 home tasks done' }, ic: 'i-castle', c: '#B0607A', test: x => (x.cat.home || 0) >= 20 },
+  { id: 'social5', category: 'home', target: 5, ar: 'قلب ودود', en: 'Warm heart', desc: { ar: '5 لحظات تواصل ولطف', en: '5 social kindness goals' }, ic: 'i-heart', c: '#B8506C', test: x => (x.cat.social || 0) >= 5 },
+  { id: 'health10', category: 'home', target: 10, ar: 'عافية مشرقة', en: 'Bright health', desc: { ar: '10 أهداف صحة متوازنة', en: '10 health goals done' }, ic: 'i-sprout', c: '#5E7A3C', test: x => (x.cat.health || 0) >= 10 },
+  // Creative & Kitchen/Play (4)
+  { id: 'creat5', category: 'play', target: 5, ar: 'ريشة مبدعة', en: 'Creative spark', desc: { ar: '5 أهداف إبداع وهوايات', en: '5 creative goals done' }, ic: 'i-spark', c: '#B8506C', test: x => (x.cat.creative || 0) >= 5 },
+  { id: 'creat15', category: 'play', target: 15, ar: 'فنانة اليوم', en: 'Daily artist', desc: { ar: '15 هدف إبداع وهوايات', en: '15 creative goals done' }, ic: 'i-star', c: '#9A6B2A', test: x => (x.cat.creative || 0) >= 15 },
+  { id: 'gen10', category: 'kitchen', target: 10, ar: 'خطوات متنوعة', en: 'All-rounder', desc: { ar: '10 أهداف يومية متنوعة', en: '10 general daily goals' }, ic: 'i-bow', c: '#C98296', test: x => (x.cat.general || 0) >= 10 },
+  { id: 'lv3', category: 'travel', target: 3, ar: 'نجمة صاعدة', en: 'Rising star', desc: { ar: 'وصلتِ للمستوى الثالث', en: 'Reached level 3' }, ic: 'i-star', c: '#6E7FB5', test: x => x.xp.level >= 3 },
+  // Savings & Milestones (3)
+  { id: 'money5', category: 'savings', target: 5, ar: 'خطوة ادخار', en: 'Mindful saver', desc: { ar: '5 أهداف مالية منجزة', en: '5 mindful money goals' }, ic: 'i-sprout', c: '#5E7A3C', test: x => (x.cat.money || 0) >= 5 },
+  { id: 'lv5', category: 'savings', target: 5, ar: 'أميرة', en: 'Princess', desc: { ar: 'وصلتِ للمستوى الخامس', en: 'Reached level 5' }, ic: 'i-crown', c: '#9A6B2A', test: x => x.xp.level >= 5 },
+  { id: 'lv8', category: 'savings', target: 8, ar: 'ملكة القصر', en: 'Royal bloom', desc: { ar: 'وصلتِ للمستوى الثامن', en: 'Reached level 8' }, ic: 'i-castle', c: '#6F5C9A', test: x => x.xp.level >= 8 }
 ];
 
 export const LIB = {

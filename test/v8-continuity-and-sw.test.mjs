@@ -8,7 +8,7 @@ import { snoozeOccurrence, occurrenceId, projectDayOccurrences } from '../public
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url));
 const origin = 'https://bloom.example';
-const shell = 'bloomday-shell-v8.0.0';
+const shell = 'bloomday-shell-v9.0.0';
 function worker() {
   const handlers = {}, stores = new Map(), notifications = [], windows = [];
   const caches = {
@@ -66,16 +66,16 @@ test('failed install preserves same-version and previous good shells, health gat
   await fire('install');
   await fire('activate');
   assert.ok(old.every(k => stores.has(k)));
-  await fire('message',{data:{type:'BLOOM_APP_HEALTHY',version:'8.0.0'}});
+  await fire('message',{data:{type:'BLOOM_APP_HEALTHY',version:'9.0.0'}});
   assert.ok(old.every(k => !stores.has(k)));
   assert.ok(stores.has(shell) && stores.has('other'));
 });
 
 test('media and gallery exclude unsafe responses and serialize FIFO eviction', async () => {
   const {fire,env,stores} = worker();
-  for (const [folder,cap] of [['media1100',300],['gallery',200]]) {
+  for (const [folder,cap] of [['media1100',300],['gallery',360]]) {
     const get = (i,headers) => fire('fetch',{request:new Request(origin+'/images/'+folder+'/'+i+'.webp',{headers})});
-    const cache = 'bloomday-'+(cap===300?'media':'gallery')+'-v8.0.0';
+    const cache = 'bloomday-'+(cap===300?'media':'gallery')+'-v9.0.0';
     for (const overrides of [{status:206},{redirected:true},...['Set-Cookie','Vary','Cache-Control','Cache-Control'].map((k,i)=>({headers:new Headers({[k]:['a=b','*','private','no-store'][i]})})) ,{}]) {
       env.fetch = async () => ({status:200,type:'basic',headers:new Headers(),clone:()=>1,...overrides});
       await get('bad',Object.keys(overrides).length ? {} : {Authorization:'test'});

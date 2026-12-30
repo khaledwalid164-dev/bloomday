@@ -1,6 +1,9 @@
 // BloomDay v8 · local-first bilingual shell
 import { loadUnifiedMediaCatalog, resolveAnyPhotoAsset, getSectionPhotos, renderPhotoCardHtml } from './media-1100.js';
 import { createNavStack, pushHistoryGuard, saveSpaceViewState, consumeSpaceViewState, getUiMode, setUiMode } from './ui-nav-stack.js';
+import { openSelfCareCalmSheet, openPrivacyRemindersSheet } from './ui-privacy-reminders.js';
+import { renderHabitsCatalogSection, bindHabitsCatalog } from './ui-habits-catalog.js';
+import { searchAppKnowledge, validateBloomRoute, parseAiDeepLinks } from './ai-app-index.js';
 import { renderAchievementsPage } from './ui-achievements.js';
 import { renderTravelStudio, pickSpotlightTripCard } from './ui-space-travel.js';
 import { renderKitchenStudio, pickSpotlightRecipeCard } from './ui-space-kitchen.js';
@@ -1963,9 +1966,9 @@ function openAiSheet(initialPrompt = '') {
             <button type="button" class="btn danger sm" id="aiDelSelBtn" ${activeSelIds.length ? '' : 'disabled'}>${ico('s-trash')}${esc(tr('aiDeleteSelected', { n: activeSelIds.length }))}</button>
             <button type="button" class="btn soft sm" id="aiSelCancelBtn">${esc(tr('cancel'))}</button> </div> </div>` : ''} <div class="ai-chips">
         ${['aiQuick1', 'aiQuick2', 'aiQuick3', 'aiQuick4'].map(k => `<button type="button" class="ai-chip" data-ai-q="${esc(tr(k))}">${esc(tr(k))}</button>`).join('')} </div> <div class="ai-chat" id="aiChatBox">
-        ${msgs.length ? msgs.map(m => { const isUser = m.role === 'user'; const isChecked = aiSelectedIds.has(m.id); const isRedacting = redactMsgId === m.id; const chunks = isRedacting ? splitRedactChunks(m.text) : []; return `
+        ${msgs.length ? msgs.map(m => { const isUser = m.role === 'user'; const isChecked = aiSelectedIds.has(m.id); const isRedacting = redactMsgId === m.id; const chunks = isRedacting ? splitRedactChunks(m.text) : []; const parsedDl = isUser ? { cleanText: m.text, links: [] } : parseAiDeepLinks(m.text); const dlMerged = [...parsedDl.links, ...((Array.isArray(m.deepLinks) ? m.deepLinks : []).filter(l => validateBloomRoute(l.route) && !parsedDl.links.some(x => x.route === l.route)))].slice(0, 5); return `
             <div class="ai-bubble-row ${isUser ? 'user' : 'assistant'}"> ${aiMultiMode ? `<input type="checkbox" class="ai-chk" data-ai-chk="${esc(m.id)}" ${isChecked ? 'checked' : ''} aria-label="${esc(tr('aiMultiSelect'))}">` : ''}
-              <div class="ai-bubble-wrap ${isUser ? 'user' : 'assistant'}"> <div class="ai-bubble ${isUser ? 'user' : 'assistant'} ${isChecked ? 'selected' : ''}"> ${esc(m.text)} <div class="ai-bubble-tools">
+              <div class="ai-bubble-wrap ${isUser ? 'user' : 'assistant'}"> <div class="ai-bubble ${isUser ? 'user' : 'assistant'} ${isChecked ? 'selected' : ''}"> ${esc(parsedDl.cleanText || m.text)} <div class="ai-bubble-tools">
                     <button type="button" class="ai-redact-btn" data-ai-redact="${esc(m.id)}" aria-label="${esc(tr('aiRedactBtn'))}" title="${esc(tr('aiRedactBtn'))}">${ico('s-scissors')}</button>
                     <button type="button" class="ai-del" data-ai-del="${esc(m.id)}" aria-label="${esc(tr('aiDelMsg'))}">×</button> </div>
                   ${!isUser ? `<button type="button" class="ai-speak" data-ai-speak-id="${esc(m.id)}" aria-label="${esc(tr('aiSpeak'))}">${ico('s-volume')}</button>` : ''} </div> ${isRedacting ? `
@@ -1976,6 +1979,7 @@ function openAiSheet(initialPrompt = '') {
                       <button type="button" class="btn sm" id="redactApplyBtn">${esc(tr('aiRedactApply'))}</button> <button type="button" class="btn soft sm" id="redactCancelBtn">${esc(tr('cancel'))}</button> </div> </div>` : ''}
                 ${!isUser && Array.isArray(m.appliedLabels) && m.appliedLabels.length ? ` <div class="ai-actions-bar"> <span>✓ ${esc(m.appliedLabels.join(' · '))}</span>
                     ${ui.undoSnapshots.has(m.id) ? `<button type="button" data-ai-undo="${esc(m.id)}">${esc(tr('aiActionUndo'))}</button>` : ''} </div>` : ''}
+                ${!isUser && dlMerged.length ? ` <div class="ai-deeplink-row">${dlMerged.map(l => `<button type="button" class="ai-deeplink-pill" data-bloom-route="${esc(l.route)}">${esc(l.label)}</button>`).join('')}</div>` : ''}
                 ${!isUser && Array.isArray(m.uiHints) && m.uiHints.includes('open_settings_cycle') ? ` <div class="ai-actions-bar">
                     <button type="button" class="tiny-link" data-act="wellnessOpen">${esc(L() === 'ar' ? 'فتح إعدادات متابعة الدورة ←' : 'Open Cycle Tracker Settings →')}</button> </div>` : ''} ${!isUser ? `
                   <div class="actionrow" style="margin-top:4px;justify-content:flex-end"> <button type="button" class="tiny-link" data-ai-report="${esc(m.id)}">${esc(L() === 'ar' ? 'الإبلاغ عن رد' : 'Report output')}</button>
@@ -2011,7 +2015,9 @@ function openAiSheet(initialPrompt = '') {
       draw();
       const sendBtn = $('#aiSendBtn');
       if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = tr('aiThinking'); }
-      const res = await askAiCompanion(prompt, S, S.weatherCache, nowWithScope, getApiBase(), { mode: 'chat', state: S, consent: S.consent || {} });
+      const appMatchesRaw = await searchAppKnowledge(prompt, { lang: L(), countryCode: S.profile?.countryCode }).catch(() => []);
+      const appMatchesPayload = appMatchesRaw.map(m => ({ route: m.route, title: L() === 'ar' ? m.labelAr : m.labelEn }));
+      const res = await askAiCompanion(prompt, S, S.weatherCache, { ...nowWithScope, appMatches: appMatchesPayload }, getApiBase(), { mode: 'chat', state: S, consent: S.consent || {} });
       lastAiSource = res.source || '';
       if (res.learnedMemory) {
         const lowerForgotten = new Set((S.forgottenTopics || []).map(x => String(x).toLowerCase()));
@@ -2034,6 +2040,7 @@ function openAiSheet(initialPrompt = '') {
         text: res.text,
         ts: Date.now(),
         sessionId: activeSid,
+        ...(appMatchesPayload.length ? { deepLinks: appMatchesPayload.map(m => ({ route: m.route, label: m.title })) } : {}),
         ...(appliedLabels.length ? { appliedLabels } : {}),
         ...(uiHints.length ? { uiHints } : {})
       });
@@ -2174,6 +2181,7 @@ function openAiSheet(initialPrompt = '') {
         draw();
       };
     }
+    $$('[data-bloom-route]').forEach(b => { b.onclick = () => navigateBloomRoute(b.dataset.bloomRoute); });
     $$('[data-ai-del]').forEach(b => {
       b.onclick = () => {
         deleteChatMessage(S, b.dataset.aiDel);
@@ -2702,9 +2710,12 @@ function openStudyStudio() {
 
 /* ============ Calm, Reminders & Discreet Cycle Sheets ============ */
 function openCalmSheet() {
-  const art = `<div class="art-banner sm"><img src="./images/calm-sanctuary.webp" alt="Calm Sanctuary" width="480" height="300" decoding="async"><span class="art-banner-badge">🫧 ${esc(tr('calmLabel'))}</span></div>`;
-  openSheet(art + calmBreathingHTML(L()), { type: 'calm' });
-  sheetCleanup = mountCalmBreathing($('#sheetBody'), L());
+  openSelfCareCalmSheet({
+    S, L, esc, tr, ico, toast, saveNow, openSheet, closeSheet,
+    setSheetCleanup: fn => { sheetCleanup = fn; },
+    calmBreathingHTML, mountCalmBreathing, changeModule, renderHero,
+    openWellnessSheet: typeof openWellnessSheet === 'function' ? openWellnessSheet : () => {}
+  });
 }
 
 async function enableBackgroundPushFlow() {
@@ -2742,120 +2753,7 @@ async function enableBackgroundPushFlow() {
 }
 
 function openRemindersSheet() {
-  const perm = typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
-  const ps = S.pushSettings || { enabled: false, proactiveEnabled: true, quietStart: '23:00', quietEnd: '07:30', telegramChatId: '' };
-  const draw = () => {
-    setSheetBody(` <h2>${ico('s-bell')} ${esc(tr('remTitle'))}</h2> <p class="muted tiny" style="margin-bottom:10px">${esc(tr('remSub'))}</p> <div class="push-box"> <div class="toggle" style="margin:0">
-          <div><b id="pushBgSwLbl">${esc(tr('pushBgTitle'))}</b><div class="tiny muted">${esc(tr('pushBgSub'))}</div></div>
-          <button type="button" class="sw" role="switch" aria-labelledby="pushBgSwLbl" id="pushBgSw" aria-checked="${Boolean(ps.enabled)}"></button> </div> <div class="toggle" style="margin:0">
-          <div><b id="pushProSwLbl" style="font-size:.88rem">${esc(tr('pushProactiveTitle'))}</b><div class="tiny muted">${esc(tr('pushProactiveSub'))}</div></div>
-          <button type="button" class="sw" role="switch" aria-labelledby="pushProSwLbl" id="pushProSw" aria-checked="${ps.proactiveEnabled !== false}"></button> </div> <div class="quiet-row">
-          <span class="tiny muted">${esc(tr('pushQuietLabel'))}</span> <input type="time" class="rem-time" id="quietStartIn" value="${esc(ps.quietStart || '23:00')}"> <span>–</span>
-          <input type="time" class="rem-time" id="quietEndIn" value="${esc(ps.quietEnd || '07:30')}"> <button type="button" class="btn soft sm" id="pushTestBtn" style="margin-inline-start:auto">${esc(tr('pushTestBtn'))}</button> </div>
-        <details class="tg-details"> <summary>${esc(tr('tgTitle'))}</summary> <p class="tiny muted" style="margin:4px 0 6px">${esc(tr('tgHint'))}</p> <div class="ai-compose">
-            <input id="tgChatIn" class="inp" dir="ltr" placeholder="e.g. 123456789" value="${esc(ps.telegramChatId || '')}" style="min-height:38px;font-size:.88rem">
-            <button type="button" class="btn soft sm" id="tgSaveBtn">${esc(tr('tgSave'))}</button> </div> </details>
-        <div class="tiny muted">${esc(perm === 'granted' ? tr('remBrowserOn') : perm === 'denied' ? tr('remBrowserOff') : '')}</div> </div> <div id="remList"> ${(S.reminders || []).map((r, i) => ` <div class="rem-row">
-            <div class="rem-main"> <b>${esc(r.label?.[L()] || r.title)}</b> <div class="rem-controls"> <input type="time" class="rem-time" data-rem-time="${i}" value="${esc(r.time || '09:00')}">
-                <button type="button" class="tiny-link" data-rem-ics="${i}">${esc(tr('remIcs'))}</button>
-                ${!['morning', 'water', 'evening'].includes(r.id) ? `<button type="button" class="tiny-link" data-rem-del="${i}">×</button>` : ''} </div> </div>
-            <button type="button" class="sw" role="switch" aria-label="${esc(r.label?.[L()] || r.title)}" aria-checked="${Boolean(r.enabled)}" data-rem-sw="${i}"></button> </div> `).join('')} </div>
-      <div class="ai-compose" style="margin-top:12px"> <input id="remNewTitle" class="inp" maxlength="60" placeholder="${esc(tr('remNamePh'))}"> <input id="remNewTime" class="rem-time" type="time" value="16:00" style="min-height:46px">
-        <button type="button" class="btn sm" id="remAddBtn">${esc(tr('remAdd'))}</button> </div> <div style="margin-top:14px"><button type="button" class="btn soft" style="width:100%" data-act="close">${esc(tr('done'))}</button></div>
-    `);
-    const syncPushPrefsIfActive = () => {
-      if (ps.enabled || ps.telegramChatId) {
-        updatePushPreferences({
-          syncId: S.syncId,
-          tz: tz(),
-          lang: L(),
-          city: S.profile.cityDisplay || S.profile.city || '',
-          reminders: S.reminders,
-          proactiveEnabled: ps.proactiveEnabled !== false,
-          quietStart: ps.quietStart || '23:00',
-          quietEnd: ps.quietEnd || '07:30'
-        }, getApiBase(), { state: S, consent: S.consent || {} });
-      }
-    };
-    $('#pushBgSw').onclick = async () => {
-      if (ps.enabled) {
-        ps.enabled = false;
-        saveNow();
-        await unsubscribeBackgroundPush({ syncId: S.syncId, endpoint: ps.endpoint || '' }, getApiBase(), { state: S, consent: S.consent || {} });
-        draw();
-      } else { await enableBackgroundPushFlow(); draw(); }
-    };
-    $('#pushProSw').onclick = () => { ps.proactiveEnabled = ps.proactiveEnabled === false; saveNow(); syncPushPrefsIfActive(); draw(); };
-    $('#quietStartIn').onchange = e => { ps.quietStart = e.target.value || '23:00'; saveNow(); syncPushPrefsIfActive(); };
-    $('#quietEndIn').onchange = e => { ps.quietEnd = e.target.value || '07:30'; saveNow(); syncPushPrefsIfActive(); };
-    $('#pushTestBtn').onclick = async () => {
-      const r = await sendTestPush(S.syncId, L(), getApiBase(), { state: S, consent: S.consent || {} });
-      toast(r.ok ? tr('pushTestOk') : tr('pushTestFail'));
-    };
-    $('#tgSaveBtn').onclick = async () => {
-      const cid = $('#tgChatIn').value.trim();
-      ps.telegramChatId = cid;
-      saveNow();
-      if (!cid) {
-        await unsubscribeBackgroundPush({ syncId: S.syncId, clearTelegram: true }, getApiBase(), { state: S, consent: S.consent || {} });
-        toast(tr('save'));
-        return;
-      }
-      const r = await subscribeBackgroundPush({
-        syncId: S.syncId, telegramChatId: cid, tz: tz(), lang: L(),
-        city: S.profile.cityDisplay || S.profile.city || '',
-        reminders: S.reminders, proactiveEnabled: ps.proactiveEnabled !== false,
-        quietStart: ps.quietStart || '23:00', quietEnd: ps.quietEnd || '07:30'
-      }, getApiBase(), { state: S, consent: S.consent || {} });
-      toast(r.ok ? tr('pushSubOk') : tr('pushSubFail'));
-    };
-    $$('[data-rem-sw]').forEach(sw => {
-      sw.onclick = () => {
-        const r = S.reminders[+sw.dataset.remSw]; if (!r) return;
-        r.enabled = !r.enabled; sw.setAttribute('aria-checked', r.enabled);
-        save(); syncPushPrefsIfActive();
-        if (isNativeApp()) reconcileOnLifecycleEvent('edit', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() });
-      };
-    });
-    $$('[data-rem-time]').forEach(inp => {
-      inp.onchange = () => {
-        const r = S.reminders[+inp.dataset.remTime];
-        if (r) {
-          r.time = inp.value;
-          save(); syncPushPrefsIfActive();
-          if (isNativeApp()) reconcileOnLifecycleEvent('edit', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() });
-        }
-      };
-    });
-    $$('[data-rem-ics]').forEach(btn => {
-      btn.onclick = () => {
-        const r = S.reminders[+btn.dataset.remIcs];
-        if (r && downloadICS(r, L())) toast(L() === 'ar' ? 'تم تحميل ملف التذكير .ics ♡' : 'Downloaded .ics reminder ♡');
-      };
-    });
-    $$('[data-rem-del]').forEach(btn => {
-      btn.onclick = () => {
-        const rem = S.reminders[+btn.dataset.remDel];
-        if (rem) { deleteReminder(S, rem.id); }
-        save(); syncPushPrefsIfActive();
-        if (isNativeApp()) reconcileOnLifecycleEvent('delete', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() });
-        draw();
-      };
-    });
-    $('#remAddBtn').onclick = () => {
-      const title = $('#remNewTitle').value.trim();
-      const time = $('#remNewTime').value || '16:00';
-      if (!title) return;
-      const newRem = { id: `rem_${uid()}`, time, enabled: true, label: { ar: title, en: title }, title };
-      S.reminders.push(newRem);
-      save();
-      syncPushPrefsIfActive();
-      if (isNativeApp()) reconcileOnLifecycleEvent('add', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() });
-      draw();
-    };
-  };
-  openSheet('<div></div>', { type: 'reminders' });
-  draw();
+  openPrivacy();
 }
 
 function openInstallSheet() {
@@ -3552,8 +3450,10 @@ function renderAch() {
     groups.get(label).push(mood);
   }
   page.classList.add('bd-ach-root');
-  renderAchievementsPage(page, {lang:L(), state:S, esc, stats:{...totals(), activeStreak:streakInfo(), bestStreak:bestStreak()},
-    getBadgeList:() => BADGES.map(b => ({category:'habits', ...b})),
+  const tStats = totals(); const bBest = bestStreak(); const bXp = xpInfo();
+  const badgeCur = b => { if (b.id === 'first' || /^d\d+$/.test(b.id)) return tStats.done; if (b.id.startsWith('full')) return tStats.full; if (/^s\d+$/.test(b.id)) return bBest; if (b.id.startsWith('rev')) return tStats.reviews; if (b.id === 'early') return tStats.early; if (b.id === 'back') return S.badges?.back ? 1 : 0; if (/^lv\d+$/.test(b.id)) return bXp.level; const m = {self:'selfcare',self20:'selfcare',water:'water',water30:'water',sleep5:'sleep',fit5:'fitness',study5:'study',study20:'study',read5:'read',read20:'read',work10:'work',home5:'home',home20:'home',social5:'social',health10:'health',creat5:'creative',creat15:'creative',gen10:'general',money5:'money'}[b.id]; return m ? (tStats.cat?.[m] || 0) : 0; };
+  renderAchievementsPage(page, {lang:L(), state:S, esc, stats:{...tStats, activeStreak:streakInfo(), bestStreak:bBest},
+    getBadgeList:() => BADGES.map(b => ({category:'habits', ...b, current: badgeCur(b)})),
     getMoodWeatherSummary:() => ({rows:Array.from(groups, ([weather,v]) => ({weather,count:v.length,avgMood:avg(v)}))}),
     getYearSummary:() => ({year,months}), onNavigateTab:showTab, onOpenAi:() => openAiSheet(''),
     onPrintYearSummary:summary => printText(summary.months.map(m => MONTHS[L()][m.month-1]+' · '+m.done).join('\n'), String(summary.year))});
@@ -3748,9 +3648,9 @@ function renderHabits() {
     </section>  <section class="card"> <div class="card-h"><h3>${esc(isAr ? 'كل سلاسل العادات' : 'All Habit Series')} (${rules.length})</h3></div> ${rules.length ? `<div style="display:grid;gap:8px">${rules.map(r => `
         <div class="subtle-row"> <div style="min-width:0"> <b>${esc(r.title || r.t)}</b>
             <div class="tiny muted">${esc(recurrenceLabel(r, isAr))}${r.stoppedFrom ? ` · ${esc(isAr ? `متوقفة من ${r.stoppedFrom}` : `Stopped from ${r.stoppedFrom}`)}` : ''}</div> </div>
-          <button type="button" class="btn soft sm" data-hab-scope="${esc(r.id)}">${esc(isAr ? 'نطاق التعديل' : 'Edit scope')}</button> </div> `).join('')}</div>` : `<p class="tiny muted">—</p>`} </section>  <section class="card">
-      <div class="card-h"><h3>${esc(isAr ? 'روتينات سريعة' : 'Quick Rituals')}</h3></div>
-      <div class="ritual-row">${(RITUALS[L()] || []).map(r => `<button type="button" class="ritual-chip" data-act="ritual" data-id="${r.id}">${esc(r.name)}</button>`).join('')}</div> </section> </div>`;
+          <button type="button" class="btn soft sm" data-hab-scope="${esc(r.id)}">${esc(isAr ? 'نطاق التعديل' : 'Edit scope')}</button> </div> `).join('')}</div>` : `<p class="tiny muted">—</p>`} </section>  ${renderHabitsCatalogSection({ lang: L(), esc })} </div>`;
+  void bindHabitsCatalog(page, { S, lang: L(), tk, ws, esc, uid, saveNow, toast, rerender: renderHabits, initialCategory: ui.habitCatalogCat });
+  ui.habitCatalogCat = undefined;
   const addBtn = $('#habAddBtn');
   if (addBtn) {
     addBtn.onclick = () => {
@@ -4132,8 +4032,8 @@ function bindRoadmapTools(page) {
 }
 const TRAVEL_COUNTRIES = new Set(['EG', 'DZ', 'IN', 'BD']);
 const isTravelSupported = cc => TRAVEL_COUNTRIES.has(String(cc || '').trim().toUpperCase());
-const hubGroups = {Learn:['study','faith','roadmap'], Care:['kitchen','outfit','personal'], Manage:['money','printable','customize'], Explore:['travel','play']};
-const photoSections = {study:'09',faith:'19',roadmap:'10',kitchen:'01',outfit:'12',personal:'11', money:'13',printable:'08',customize:'26',travel:'04',play:'17'};
+const hubGroups = {Learn:['study','faith'], Care:['kitchen','outfit'], Manage:['money','printable'], Explore:['travel','play']};
+const photoSections = {study:'09',faith:'19',kitchen:'01',outfit:'12',money:'13',printable:'08',travel:'04',play:'17'};
 const studios = {travel:renderTravelStudio,kitchen:renderKitchenStudio,money:renderMoneyStudio,outfit:renderStyleStudio,play:renderPlayStudio};
 const hubLabel = (id,suffix='') => tr('hub'+id[0].toUpperCase()+id.slice(1)+suffix);
 const routeAlias = id => ({spending:'money',fx:'money',palettes:'outfit',ideas:'play'})[id] || id;
@@ -4153,12 +4053,27 @@ function changeModule(name,value) {
   }
   if (name === 'faithEnabled' && !value) { faithMounted?.destroy?.(); faithMounted = null; }
 }
+function navigateBloomRoute(rawRoute) {
+  const v = validateBloomRoute(rawRoute); if (!v) return false;
+  if (sheetState) closeSheet();
+  const { section, id } = v;
+  if (section === 'habits') { ui.habitCatalogCat = id || 'all'; showTab('habits'); return true; }
+  if (section === 'achievements') { showTab('ach'); return true; }
+  if (section === 'calm') { openCalmSheet(); return true; }
+  if (section === 'privacy') { openPrivacy(); return true; }
+  if (section === 'study') { openStudyStudio(); return true; }
+  if (section === 'printable') { openPrintableStudio(); return true; }
+  if (section === 'travel' && !isTravelSupported(S.profile?.countryCode)) { toast(L() === 'ar' ? 'السفر غير متاح لهذه الدولة حاليًا.' : 'Travel is not available for this country yet.'); return false; }
+  goSpace(section, id || undefined); return true;
+}
 function goSpace(raw='overview',initialId) {
   let id = routeAlias(raw);
   if (id === 'travel' && !isTravelSupported(S.profile?.countryCode)) id = 'overview';
   if (sheetState) closeSheet();
-  if (id === 'privacy') return openPrivacy();
+  if (id === 'privacy' || id === 'reminders') return openPrivacy();
+  if (id === 'personal' || id === 'calm') return openCalmSheet();
   if (id === 'assistant') return openAiSheet('');
+  if (id === 'customize') return openSettings();
   if (!Object.hasOwn(photoSections,id)) return restoreSpace(consumeSpaceViewState());
   ui.spaceRecent = [id,...(ui.spaceRecent || recentTools()).map(routeAlias).filter(k => k !== id && Object.hasOwn(photoSections,k))].slice(0,2);
   try { localStorage.setItem('bloomday.space.recent',JSON.stringify(ui.spaceRecent.filter(k => !['faith','money','personal'].includes(k)))); } catch {}
@@ -4256,7 +4171,7 @@ function renderSpace() {
   if (studios[sec]) {
     const ctx = {state:S, lang:L(), esc, toast, saveNow, getApiBase, findCountry, getCountryFlagHtml:safeFlagHTML, printText,
       userCountry: String(S.profile?.countryCode || '').trim().toUpperCase(),
-      initialTripId:ui.initialId, initialRecipeId:ui.initialId, onOpenAi:prompt => openAiSheet(prompt),
+      initialTripId:ui.initialId, initialRecipeId:ui.initialId, initialId:ui.initialId, openFx:sec==='money'&&ui.initialId==='fx', onOpenAi:prompt => openAiSheet(prompt),
       onLogExpense:() => goSpace('money'), getWeatherSummary:() => S.days[tKey()]?.weather};
     ui.initialId = undefined;
     Promise.resolve().then(() => studios[sec](root,ctx)).catch(() => { root.textContent = tr('hubFailed'); });
@@ -4291,45 +4206,9 @@ async function alternatives(id,catalog,state,lang,country) {
   return items.map(item => ({id:item.id,title:item[lang],asset:resolveAnyPhotoAsset(item.photo,catalog)}));
 }
 async function renderDailyPicks() {
-  const host = $('#dailyPicksCard'), lang = L(), state = S;
-  host.hidden = S.settings.dailyPicks === false || getUiMode(S.settings) === 'classic';
-  if (host.hidden) { host.replaceChildren(); return; }
-  const expanded = host.querySelector('details')?.open ?? true;
-  host.innerHTML = `<details ${expanded?'open':''}><summary>${tr('pickHeading')}</summary><div class="bd-daily-picks"></div></details>`;
-  const grid = host.querySelector('.bd-daily-picks');
-  const catalog = await loadUnifiedMediaCatalog().catch(() => null);
-  if (!grid.isConnected || !catalog) { if (grid.isConnected) host.hidden = true; return; }
-  const country = String(S.profile?.countryCode || '').trim().toUpperCase();
-  const travelSupported = isTravelSupported(country);
-  const tools = dailyTools.filter(([id]) => id !== 'travel' || travelSupported);
-  await Promise.allSettled(tools.map(async ([id,key,pickCard]) => {
-    const card = document.createElement('article');
-    grid.append(card);
-    const fallback = getSectionPhotos(photoSections[id],catalog,64);
-    let choices, pos = 0;
-    const draw = item => {
-      const asset = item.asset || resolveAnyPhotoAsset(item.photoSrc?.split('/').pop()?.split('.')[0],catalog) || fallback[pos%fallback.length];
-      card.innerHTML = `${renderPhotoCardHtml(asset,{lang})}<strong>${tr(key)}</strong><small>${esc(item.title)}</small><div>${spaceButton(tr('pickSwap'),'data-swap')}${spaceButton(tr('pickOpen'),'data-open')}</div>`;
-      $('[data-open]',card).onclick = () => goSpace(id,item.id);
-      $('[data-swap]',card).onclick = async event => {
-        const b = event.currentTarget; b.disabled = true;
-        try {
-          choices ??= await alternatives(id,catalog,state,lang,country);
-          if (!choices.length) return;
-          pos = (choices.findIndex(v => v.id === item.id)+1)%choices.length;
-          const start = pos;
-          while (choices[pos].title === item.title) {
-            pos = (pos+1)%choices.length;
-            if (pos === start) break;
-          }
-          draw(choices[pos]);
-        } catch { toast(tr('hubFailed')); } finally { b.disabled = false; }
-      };
-    };
-    const item = await pickCard(lang, id === 'travel' ? country : state).catch(() => null);
-    if (item) draw(item); else card.remove();
-  }));
-  if (grid.isConnected && !grid.childElementCount) host.hidden = true;
+  // Removed in BloomDay v9.0 to keep Today calm and focused.
+  const host = $('#dailyPicksCard');
+  if (host) { host.hidden = true; host.replaceChildren(); }
 }
 function refreshCountryViews() {
   renderTab(ui.tab);
@@ -4369,13 +4248,13 @@ function openSettings() {
   const cObj = findCountry(S.profile.countryCode, L());
   const locHtml = `${cObj ? safeFlagHTML(cObj.code, cObj.name) : ''} <span>${esc(S.profile.cityDisplay || S.profile.city)}${cObj ? ', ' + esc(cObj.name) : ''}</span>`;
   const ws = normalizeWeekStart(S.settings.weekStart ?? 6);
-  const shortcuts = [['drawerPrivacy',openPrivacy],['calmLabel',openCalmSheet],['drawerCare',()=>goSpace('personal')],
-    ['studyBtn',openStudyStudio],['remindersLabel',openRemindersSheet],['printBtn',openPrintableStudio]];
-  if (!isStandaloneApp() && !isNativeApp()) shortcuts.push(['installShort',openInstallSheet]);
-  openSheet(` <h2>${esc(tr('setTitle'))}</h2> <div class="actionrow" id="menuShortcuts">${shortcuts.map(([label]) => `<button class="btn soft sm" type="button">${esc(tr(label))}</button>`).join('')}</div>
-    <div class="field"><label for="uiMode">${esc(tr('drawerMode'))}</label>
-      <select class="inp" id="uiMode">${['classic','studio'].map(mode => `<option value="${mode}" ${getUiMode(S.settings)===mode?'selected':''}>${esc(tr(mode==='classic'?'drawerClassic':'drawerStudio'))}</option>`).join('')}</select></div>
-    ${drawerSwitch('setPicks',tr('drawerPicks'),S.settings.dailyPicks !== false)} <div class="field"><label>${esc(tr('setLang'))}</label>
+  const isAr = L() === 'ar';
+  const shortcuts = [
+    [isAr ? '🫧 العناية والهدوء' : '🫧 Self-Care & Calm', openCalmSheet],
+    [isAr ? '🔔 الخصوصية والتذكيرات' : '🔔 Privacy & Reminders', openPrivacy]
+  ];
+  openSheet(` <h2>${esc(tr('setTitle'))}</h2> <div class="actionrow v9-set-top" id="menuShortcuts">${shortcuts.map(([label]) => `<button class="btn soft sm" type="button">${esc(label)}</button>`).join('')}</div>
+    <div class="field"><label>${esc(tr('setLang'))}</label>
       <div class="seg" id="setLangSeg">${[['ar', 'العربية'], ['en', 'English']].map(([v, n]) => `<button type="button" data-lg="${v}" aria-selected="${L() === v}">${n}</button>`).join('')}</div> </div>
     <div class="field"><label for="setName">${esc(tr('setName'))}</label><input id="setName" class="inp" maxlength="24" value="${esc(S.name)}"></div> <div class="field">
       <label for="setAssistantName">${esc(tr('drawerFieldAssistant'))}</label> <div class="ai-compose">
@@ -4399,8 +4278,6 @@ function openSettings() {
     <div class="subtle-row" style="margin-top:12px"> <div style="min-width:0"> <b style="font-size:.9rem">${esc(tr('updateVersionLbl'))}</b> <div class="tiny muted" dir="ltr">v${esc(APP_VERSION)}</div> </div>
       <button type="button" class="btn soft sm" id="setCheckUpdateBtn">${ico('s-sync')}${esc(tr('updateCheckBtn'))}</button> </div> <button type="button" class="btn" data-act="close">${esc(tr('done'))}</button> `, { type: 'settings' });
   $$('#menuShortcuts button').forEach((b,i) => { b.onclick = () => { closeSheet(); shortcuts[i][1](); }; });
-  $('#uiMode').onchange = e => { document.body.dataset.uiMode = setUiMode(S.settings,e.target.value); saveNow(); renderTab(ui.tab); };
-  $('#setPicks').onclick = e => { S.settings.dailyPicks = S.settings.dailyPicks === false; e.currentTarget.setAttribute('aria-checked',S.settings.dailyPicks); saveNow(); renderTab(ui.tab); };
   $('#custTone').onchange = e => { S.settings.aiTone = e.target.value; saveNow(); };
   $('#custWeekStart').onchange = e => { S.settings.weekStart = normalizeWeekStart(e.target.value); saveNow(); renderTab(ui.tab); };
   $('#setLangSeg').onclick = e => {
@@ -4438,115 +4315,66 @@ function drawerSwitch(id,label,on) {
 }
 function openPrivacy() {
   const isAr = L() === 'ar';
-  const dnl = getDoNotLearnCategories(S);
-  const sensitiveCycle = S.wellness?.cycleEnabled === true;
-  openSheet(`<h2>${esc(tr('drawerPrivacy'))}</h2> <p class="tiny muted">${esc(tr('drawerNote'))}</p>
-    ${drawerSwitch('spLocalSw',tr('drawerLocal'),S.localOnly===true)}
-    ${drawerSwitch('consent_sync',tr('drawerAuto'),S.consent?.sync===true)}
-    ${drawerSwitch('consent_telemetry',tr('drawerMetrics'),S.consent?.telemetry===true)}
-    <p class="tiny muted">${esc(tr('drawerTelemetryNote'))}</p>
-    ${sensitiveCycle ? drawerSwitch('consent_sensitiveSync',tr('drawerFieldCycleSync'),S.consent?.sensitiveSync===true) : ''}
-    <details id="linkList"><summary>${esc(tr('drawerLink'))}</summary>
-    <h3 style="margin:16px 0 6px;font-size:.98rem">${esc(tr('setSyncTitle'))}</h3> <p class="tiny muted" style="margin-bottom:8px">${esc(tr('setSyncSub'))}</p> <div class="sync-id-box"> <span class="sync-code">${esc(S.syncId)}</span>
-      <button type="button" class="btn soft sm" id="setCopyId">${ico('s-copy')}${esc(tr('obCopyId'))}</button> </div> <div class="actionrow" style="margin-top:8px">
-      <button type="button" class="btn soft sm" id="setSyncNow">${ico('s-sync')}${esc(tr('setSyncNow'))}</button> </div> <div class="field"><label for="setLinkIn">${esc(tr('setLinkLabel'))}</label>
-      <div class="ai-compose"><input id="setLinkIn" class="inp" dir="ltr" placeholder="BD-XXXX-XXXX-XXXX"><button type="button" class="btn soft sm" id="setLinkBtn">${esc(tr('setLinkBtn'))}</button></div> </div> </details>
-    <details id="backupList"><summary>${esc(tr('drawerBackup'))}</summary>
-    <h3>${esc(tr('setDataTitle'))}</h3> <div class="actionrow"> <button class="btn soft sm" id="setExport">${esc(tr('drawerExport'))}</button> <button class="btn soft sm" id="verifyBackup">${esc(tr('drawerBackup'))}</button>
-      <button class="btn soft sm" id="setImport">${esc(tr('setImport'))}</button> <input type="file" id="impFile" accept=".json,application/json" hidden> </div> </details>
-    <details id="safetyList"><summary>${esc(tr('drawerSafety'))}</summary>
-    ${drawerSwitch('custLockPrivSw',tr('drawerLock'),S.settings.lockScreenPrivacy!==false)}
-    <div class="module-card"> <b>${esc(tr('drawerFieldForget'))}</b> <div class="ai-compose">
-        <input id="spHardDelInp" class="inp" placeholder="${esc(tr('drawerFieldPhrase'))}">
-        <button type="button" class="btn danger sm" id="spHardDelBtn">${esc(tr('drawerFieldPurge'))}</button> </div>
-      <div class="tiny muted">${esc(isAr ? `فئات ممنوعة من التعلّم: ${dnl.join(', ') || 'لا يوجد'}` : `Do-not-learn categories: ${dnl.join(', ') || 'none'}`)}</div>
-      <div class="btn-row-wrap">${['wellness', 'finance', 'faith', 'private_chat'].map(cat => `<button type="button" class="tab" data-dnl-cat="${cat}" aria-pressed="${dnl.includes(cat)}">${esc(cat)}</button>`).join('')}</div> </div>
-    <div class="module-card"> <b>${esc(tr('drawerFieldReporting'))}</b>
-      <span class="tiny muted">${esc(isAr ? `البلاغات المسجّلة: ${(S.reportedAiOutputs || []).length}` : `Reported outputs logged: ${(S.reportedAiOutputs || []).length}`)}</span> <div class="ai-compose">
-        <input id="spReportAiInp" class="inp" maxlength="200" placeholder="${esc(tr('drawerFieldDescribe'))}">
-        <button type="button" class="btn soft sm" id="spReportAiBtn">${esc(tr('drawerFieldReport'))}</button> </div> </div> </details> <div style="margin-top:10px;text-align:center">
-      <a class="tiny-link" href="./privacy.html" target="_blank" rel="noopener noreferrer">${esc(tr('drawerFieldPolicy'))}</a> </div>
-    <button class="btn danger sm" id="spOpenDelModalBtn">${esc(tr('drawerErase'))}</button> `, { type:'privacy' });
-  const page = $('#sheetBody');
-  function refresh() {
-    const expanded = $$('details[open]',page).map(d=>d.id).filter(Boolean);
-    const focused = document.activeElement?.id;
-    const top = page.parentElement.scrollTop;
-    openPrivacy();
-    for (const id of expanded) document.getElementById(id).open = true;
-    if (focused) document.getElementById(focused)?.focus({preventScroll:true});
-    $('#sheetBody').parentElement.scrollTop = top;
-  }
-  $('#spLocalSw').onclick = () => {
-    S._userSetLocalOnly = true;
-    S.localOnly = S.localOnly !== true;
-    saveNow(); renderHero(); refresh();
-  };
-  $('#consent_sync').onclick = () => {
-    S.consent ??= defaultConsent(); S.consent.sync = !S.consent.sync;
-    saveNow(); refresh();
-  };
-  $('#consent_telemetry').onclick = () => {
-    S.consent ??= defaultConsent(); S.consent.telemetry = !S.consent.telemetry;
-    saveNow(); refresh();
-  };
-  if (sensitiveCycle) $('#consent_sensitiveSync').onclick = () => {
-    S.consent ??= defaultConsent(); S.consent.sensitiveSync = !S.consent.sensitiveSync;
-    saveNow(); refresh();
-  };
-  $('#custLockPrivSw').onclick = () => {
-    S.settings.lockScreenPrivacy = S.settings.lockScreenPrivacy === false; saveNow(); refresh();
-    if (isNativeApp()) reconcileOnLifecycleEvent('edit',S.reminders,L(),{privacyMode:S.settings.lockScreenPrivacy,tz:tz()});
-  };
-  $('#spHardDelBtn').onclick = () => {
-    const phrase = $('#spHardDelInp').value.trim(); if (!phrase) return;
-    const res = hardDeleteTextEverywhere(S,phrase); saveNow(); refresh();
-    toast(isAr ? `تم الحذف النهائي (${res.removedCount})` : `Purged everywhere (${res.removedCount})`);
-  };
-  for (const b of $$('[data-dnl-cat]',page)) b.onclick = () => { const cat = b.dataset.dnlCat; setDoNotLearnCategory(S,cat,!dnl.includes(cat)); saveNow(); refresh(); };
-  $('#spReportAiBtn').onclick = () => {
-    const reason = $('#spReportAiInp').value.trim(); if (!reason) return;
-    S.reportedAiOutputs = [...(S.reportedAiOutputs || []), { id: `rep_${uid()}`, snippet: reason, reason:'privacy_hub_report', at:Date.now() }].slice(-50);
-    saveNow(); refresh(); toast(tr('drawerFieldReported'));
-  };
-  $('#spOpenDelModalBtn').onclick = openDeleteChoiceModal;
-  $('#setCopyId').onclick = async () => {
-    try { await navigator.clipboard.writeText(S.syncId); toast(tr('obCopied')); } catch { toast(tr('drawerFieldCopyError')); }
-  };
-  $('#setSyncNow').onclick = async () => {
-    if (S._syncConflict) { closeSheet(); return; }
-    const p = await doSyncPush();
-    toast(p.ok ? tr('setSyncOk') : tr('setSyncFail'));
-    renderTab(ui.tab);
-  };
-  $('#setLinkBtn').onclick = async () => {
-    const nid = normalizeSyncId($('#setLinkIn').value);
-    if (!isValidSyncId(nid)) { toast(tr('setBadId')); return; }
-    const btn = $('#setLinkBtn');
-    if (btn) btn.disabled = true;
-    const r = await pullProfile(nid, getApiBase(), { state: { ...S, localOnly: false }, consent: { ...S.consent, sync: true } });
-    if (btn) btn.disabled = false;
-    if (r.ok && r.found && r.state) { openStagedLinkModal(nid, r.state, { revision: r.revision }); } else { toast(r.revoked ? (tr('drawerFieldRevoked')) : tr('setSyncFail')); }
-  };
-  $('#verifyBackup').onclick = async () => {
-    const result = await verifyUpdateBackup(S,APP_VERSION);
-    if (result.verified) saveNow(false);
-    toast(tr(result.verified?'drawerVerified':'drawerFailed'));
-  };
-  $('#setExport').onclick = () => downloadBlobFile(`bloomday-backup-${tKey()}.json`,JSON.stringify(buildScrubbedExport(S),null,2),'application/json');
-  $('#setImport').onclick = () => $('#impFile').click();
-  $('#impFile').onchange = async e => {
-    const file = e.target.files?.[0]; if (!file) return;
-    try {
-      const raw = JSON.parse(await file.text()), data = raw?.scrubbed ? raw.data : raw;
-      if (!data?.days || typeof data.days !== 'object' || Array.isArray(data.days)) throw new Error('invalid');
-      const merged = mergeStates(S,data);
-      S = migrate({...merged, syncId:S.syncId, deviceId:S.deviceId, consent:S.consent, localOnly:S.localOnly,
-        wellness:S.wellness, settings:{...merged.settings,faithEnabled:S.settings.faithEnabled}});
-      await saveNow(); applyTheme(); applyStaticLang(); closeSheet(); renderTab(ui.tab);
-      toast(storageOK ? tr('setSyncOk') : tr('storage_full'));
-    } catch { toast(tr('drawerFieldInvalidFile')); }
-  };
+  openPrivacyRemindersSheet({
+    S, L, esc, tr, ico, tz, uid, toast, save, saveNow, openSheet, setSheetBody,
+    getApiBase, defaultConsent, isNativeApp, reconcileOnLifecycleEvent, downloadICS,
+    deleteReminder, enableBackgroundPushFlow, unsubscribeBackgroundPush,
+    updatePushPreferences, sendTestPush, subscribeBackgroundPush,
+    getDoNotLearnCategories, renderHero,
+    bindAdvancedPrivacyHandlers(refresh) {
+      const page = $('#sheetBody');
+      const dnl = getDoNotLearnCategories(S);
+      $('#spHardDelBtn')?.addEventListener('click', () => {
+        const phrase = $('#spHardDelInp')?.value.trim(); if (!phrase) return;
+        const res = hardDeleteTextEverywhere(S, phrase); saveNow(); refresh();
+        toast(isAr ? `تم الحذف النهائي (${res.removedCount})` : `Purged everywhere (${res.removedCount})`);
+      });
+      for (const b of $$('[data-dnl-cat]', page)) b.onclick = () => { const cat = b.dataset.dnlCat; setDoNotLearnCategory(S, cat, !dnl.includes(cat)); saveNow(); refresh(); };
+      $('#spReportAiBtn')?.addEventListener('click', () => {
+        const reason = $('#spReportAiInp')?.value.trim(); if (!reason) return;
+        S.reportedAiOutputs = [...(S.reportedAiOutputs || []), { id: `rep_${uid()}`, snippet: reason, reason: 'privacy_hub_report', at: Date.now() }].slice(-50);
+        saveNow(); refresh(); toast(tr('drawerFieldReported'));
+      });
+      $('#spOpenDelModalBtn')?.addEventListener('click', openDeleteChoiceModal);
+      $('#setCopyId')?.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(S.syncId); toast(tr('obCopied')); } catch { toast(tr('drawerFieldCopyError')); }
+      });
+      $('#setSyncNow')?.addEventListener('click', async () => {
+        if (S._syncConflict) { closeSheet(); return; }
+        const p = await doSyncPush();
+        toast(p.ok ? tr('setSyncOk') : tr('setSyncFail'));
+        renderTab(ui.tab);
+      });
+      $('#setLinkBtn')?.addEventListener('click', async () => {
+        const nid = normalizeSyncId($('#setLinkIn')?.value);
+        if (!isValidSyncId(nid)) { toast(tr('setBadId')); return; }
+        const btn = $('#setLinkBtn');
+        if (btn) btn.disabled = true;
+        const r = await pullProfile(nid, getApiBase(), { state: { ...S, localOnly: false }, consent: { ...S.consent, sync: true } });
+        if (btn) btn.disabled = false;
+        if (r.ok && r.found && r.state) { openStagedLinkModal(nid, r.state, { revision: r.revision }); } else { toast(r.revoked ? tr('drawerFieldRevoked') : tr('setSyncFail')); }
+      });
+      $('#verifyBackup')?.addEventListener('click', async () => {
+        const result = await verifyUpdateBackup(S, APP_VERSION);
+        if (result.verified) saveNow(false);
+        toast(tr(result.verified ? 'drawerVerified' : 'drawerFailed'));
+      });
+      $('#setExport')?.addEventListener('click', () => downloadBlobFile(`bloomday-backup-${tKey()}.json`, JSON.stringify(buildScrubbedExport(S), null, 2), 'application/json'));
+      $('#setImport')?.addEventListener('click', () => $('#impFile')?.click());
+      $('#impFile')?.addEventListener('change', async e => {
+        const file = e.target.files?.[0]; if (!file) return;
+        try {
+          const raw = JSON.parse(await file.text()), data = raw?.scrubbed ? raw.data : raw;
+          if (!data?.days || typeof data.days !== 'object' || Array.isArray(data.days)) throw new Error('invalid');
+          const merged = mergeStates(S, data);
+          S = migrate({ ...merged, syncId: S.syncId, deviceId: S.deviceId, consent: S.consent, localOnly: S.localOnly,
+            wellness: S.wellness, settings: { ...merged.settings, faithEnabled: S.settings.faithEnabled } });
+          await saveNow(); applyTheme(); applyStaticLang(); closeSheet(); renderTab(ui.tab);
+          toast(storageOK ? tr('setSyncOk') : tr('storage_full'));
+        } catch { toast(tr('drawerFieldInvalidFile')); }
+      });
+    }
+  });
 }
 
 /* ============ Action Dispatcher ============ */
@@ -4757,6 +4585,7 @@ async function init() {
   lastKey = tKey();
   $$('#nav button').forEach(b => b.onclick = () => b.dataset.tab === 'space' ? restoreSpace(consumeSpaceViewState()) : showTab(b.dataset.tab));
   $('#btnSettings').addEventListener('click', openSettings);
+  $('#btnCalmCare')?.addEventListener('click', openCalmSheet);
   $('#btnAi').addEventListener('click', () => openAiSheet(''));
   $('#btnLangTop').onclick = () => switchLanguage(L() === 'ar' ? 'en' : 'ar');
   bindNavigation();

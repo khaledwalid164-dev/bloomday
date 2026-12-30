@@ -578,11 +578,9 @@ export function mountFaithReader(root, { apiBase = '/api/faith', initialLang = '
 
     const tabs = el('nav', { class: 'chips faith-tabs', role: 'tablist' });
     for (const [key, label] of [
-      ['ayah', t.ayahTab],
-      ['hadith', t.hadithTab],
-      ['search', t.searchTab],
-      ['notices', t.noticesTab],
-      ['support', t.supportTab]
+      ['ayah', lang === 'ar' ? 'القرآن الكريم' : 'Quran'],
+      ['hadith', lang === 'ar' ? 'أحاديث صحيحة' : 'Sahih Hadith'],
+      ['search', lang === 'ar' ? 'بحث' : 'Search']
     ]) {
       const btn = el('button', {
         type: 'button',
@@ -609,9 +607,44 @@ export function mountFaithReader(root, { apiBase = '/api/faith', initialLang = '
       output.replaceChildren(el('p', { class: 'faith-alert', role: 'status' }, `${recordId} — ${t.quarantinedMsg}`));
     };
 
+    const SURAH_LIST = [
+      [1, 'الفاتحة', 'Al-Fatihah'], [2, 'البقرة', 'Al-Baqarah'], [3, 'آل عمران', 'Ali Imran'],
+      [18, 'الكهف', 'Al-Kahf'], [36, 'يس', 'Ya-Sin'], [55, 'الرحمن', 'Ar-Rahman'],
+      [67, 'الملك', 'Al-Mulk'], [93, 'الضحى', 'Ad-Duha'], [94, 'الشرح', 'Ash-Sharh'],
+      [97, 'القدر', 'Al-Qadr'], [103, 'العصر', 'Al-Asr'], [108, 'الكوثر', 'Al-Kawthar'],
+      [112, 'الإخلاص', 'Al-Ikhlas'], [113, 'الفلق', 'Al-Falaq'], [114, 'الناس', 'An-Nas']
+    ];
+    const QUICK_READS = [
+      [1, 1, 'الفاتحة', 'Al-Fatihah'],
+      [2, 255, 'آية الكرسي', 'Ayat Al-Kursi'],
+      [2, 286, 'خواتيم البقرة', 'Al-Baqarah 2:286'],
+      [94, 5, 'إن مع العسر يسرا', 'Ash-Sharh 94:5'],
+      [112, 1, 'الإخلاص', 'Al-Ikhlas'],
+      [113, 1, 'الفلق', 'Al-Falaq'],
+      [114, 1, 'الناس', 'An-Nas']
+    ];
+    const QUICK_HADITHS = [1751, 2950, 2960, 2970, 2980, 3001, 3002, 3005, 3010, 3020];
+
     if (activeTab === 'ayah') {
+      const quickBar = el('div', { class: 'chips faith-quick-chips', style: 'margin:8px 0' });
+      const loadAyah = async (s, a, edVal) => {
+        output.replaceChildren(el('p', { class: 'muted tiny' }, t.loading));
+        try {
+          const edParam = edVal && edVal !== 'none' ? `&edition=${encodeURIComponent(edVal)}` : '';
+          const data = await apiGet(`/ayah?surah=${encodeURIComponent(s)}&ayah=${encodeURIComponent(a)}${edParam}`);
+          output.replaceChildren(renderAyahCard(data, { lang, onQuarantine: handleQuarantine }));
+        } catch (err) {
+          if (err?.name !== 'AbortError') output.replaceChildren(el('p', { class: 'muted' }, t.unavailable));
+        }
+      };
+
       const form = el('form', { class: 'faith-form' });
-      const surahIn = el('input', { type: 'number', min: 1, max: 114, value: '2', 'aria-label': t.surahLabel });
+      const surahSel = el('select', { 'aria-label': t.surahLabel });
+      for (const [num, sAr, sEn] of SURAH_LIST) {
+        const opt = el('option', { value: String(num) }, `${num}. ${lang === 'ar' ? sAr : sEn}`);
+        if (num === 2) opt.selected = true;
+        surahSel.append(opt);
+      }
       const ayahIn = el('input', { type: 'number', min: 1, max: 286, value: '255', 'aria-label': t.ayahLabel });
       const edSel = el('select', { 'aria-label': t.editionLabel });
       for (const [val, lbl] of [
@@ -625,35 +658,47 @@ export function mountFaithReader(root, { apiBase = '/api/faith', initialLang = '
       }
       edSel.addEventListener('change', () => persistEdition(edSel.value));
       const submit = el('button', { type: 'submit', class: 'btn' }, t.loadBtn);
-      form.append(surahIn, ayahIn, edSel, submit);
+      form.append(surahSel, ayahIn, edSel, submit);
       form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
-        output.replaceChildren(el('p', { class: 'muted tiny' }, t.loading));
-        try {
-          const edParam = edSel.value !== 'none' ? `&edition=${encodeURIComponent(edSel.value)}` : '';
-          const data = await apiGet(`/ayah?surah=${encodeURIComponent(surahIn.value)}&ayah=${encodeURIComponent(ayahIn.value)}${edParam}`);
-          output.replaceChildren(renderAyahCard(data, { lang, onQuarantine: handleQuarantine }));
-        } catch (err) {
-          if (err?.name !== 'AbortError') output.replaceChildren(el('p', { class: 'muted' }, t.unavailable));
-        }
+        await loadAyah(surahSel.value, ayahIn.value, edSel.value);
       });
-      shell.append(form, output);
+
+      for (const [s, a, qAr, qEn] of QUICK_READS) {
+        const chip = el('button', { type: 'button', class: 'pill faith-quick-btn' }, lang === 'ar' ? qAr : qEn);
+        chip.addEventListener('click', () => {
+          surahSel.value = String(s);
+          ayahIn.value = String(a);
+          void loadAyah(s, a, edSel.value);
+        });
+        quickBar.append(chip);
+      }
+      shell.append(quickBar, form, output);
     } else if (activeTab === 'hadith') {
+      const quickH = el('div', { class: 'chips faith-quick-chips', style: 'margin:8px 0' });
       const form = el('form', { class: 'faith-form' });
       const idIn = el('input', { type: 'number', min: 1, value: '1751', 'aria-label': t.hadithIdLabel });
       const submit = el('button', { type: 'submit', class: 'btn' }, t.loadBtn);
-      form.append(idIn, submit);
-      form.addEventListener('submit', async (ev) => {
-        ev.preventDefault();
+      const loadHadith = async (idVal) => {
         output.replaceChildren(el('p', { class: 'muted tiny' }, t.loading));
         try {
-          const data = await apiGet(`/hadith?id=${encodeURIComponent(idIn.value)}`);
+          const data = await apiGet(`/hadith?id=${encodeURIComponent(idVal)}`);
           output.replaceChildren(renderHadithCard(data, { lang, onQuarantine: handleQuarantine }));
         } catch (err) {
           if (err?.name !== 'AbortError') output.replaceChildren(el('p', { class: 'muted' }, t.unavailable));
         }
+      };
+      QUICK_HADITHS.forEach((hid, idx) => {
+        const chip = el('button', { type: 'button', class: 'pill faith-quick-btn' }, lang === 'ar' ? `حديث #${idx + 1}` : `Hadith #${idx + 1}`);
+        chip.addEventListener('click', () => { idIn.value = String(hid); void loadHadith(hid); });
+        quickH.append(chip);
       });
-      shell.append(form, output);
+      form.append(idIn, submit);
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        await loadHadith(idIn.value);
+      });
+      shell.append(quickH, form, output);
     } else if (activeTab === 'search') {
       const form = el('form', { class: 'faith-form' });
       const qIn = el('input', { type: 'search', maxlength: 200, placeholder: t.searchPlaceholder, 'aria-label': t.searchPlaceholder });
@@ -689,54 +734,28 @@ export function mountFaithReader(root, { apiBase = '/api/faith', initialLang = '
         }
       });
       shell.append(form, output);
-    } else if (activeTab === 'notices') {
-      output.replaceChildren(el('p', { class: 'muted tiny' }, t.loading));
-      apiGet('/notices')
-        .then((data) => {
-          const box = el('div', { class: 'faith-notices-list' });
-          for (const src of data.arabicSources || []) {
-            const art = el('article', { class: 'card' });
-            art.append(
-              el('h4', {}, `${src.credit} — ${src.version}`),
-              makeSafeExternalLink(src.url, src.url),
-              el('pre', { class: 'faith-notice-pre', dir: 'ltr' }, src.notice || '')
-            );
-            box.append(art);
-          }
-          for (const src of data.englishSources || []) {
-            const art = el('article', { class: 'card' });
-            art.append(
-              el('h4', {}, src.edition),
-              el('pre', { class: 'faith-notice-pre', dir: 'ltr' }, src.notice || '')
-            );
-            box.append(art);
-          }
-          output.replaceChildren(box);
-        })
-        .catch(() => output.replaceChildren(el('p', { class: 'muted' }, t.unavailable)));
-      shell.append(output);
-    } else if (activeTab === 'support') {
-      const consentCheck = el('input', { type: 'checkbox', class: 'faith-support-consent' });
-      consentCheck.checked = false;
-      const consentLabel = el('label', { class: 'faith-consent-toggle' });
-      consentLabel.append(consentCheck, el('span', {}, t.supportConsentLabel));
-      const btn = el('button', { type: 'button', class: 'btn' }, t.supportBtn);
-      btn.addEventListener('click', async () => {
-        try {
-          const consentFlag = consentCheck.checked ? '1' : '0';
-          const data = await apiGet(`/support-match?emotion=stress&consent=${consentFlag}`);
-          const box = el('article', { class: 'card', 'data-support-enabled': String(!!data.supportMatchingEnabled) });
-          box.append(
-            el('h4', {}, `${t.supportTitle}: ${data.reason}`),
-            el('p', {}, data.notice ? (lang === 'en' ? data.notice.en : data.notice.ar) : String(data.reason))
-          );
-          output.replaceChildren(box);
-        } catch {
-          output.replaceChildren(el('p', { class: 'muted' }, t.unavailable));
-        }
-      });
-      shell.append(consentLabel, btn, output);
     }
+
+    // Collapsed Sources & R03 HOLD Notice (keeps main tabs uncluttered while preserving full transparency)
+    const metaDetails = el('details', { class: 'faith-meta-details', style: 'margin-top:12px' });
+    metaDetails.append(el('summary', {}, lang === 'ar' ? 'المصادر الموثقة وحالة المطابقة العاطفية (R03)' : 'Verified Sources & Emotional-Match Gate (R03)'));
+    const metaBody = el('div', { style: 'margin-top:8px;display:grid;gap:8px' });
+    metaBody.append(el('p', { class: 'tiny muted' }, lang === 'ar'
+      ? 'جميع النصوص تُعرض حرفيًا من قواعد موثقة مع بصمة SHA-256 بدون أي توليد ذكاء اصطناعي. ميزة المطابقة العاطفية التلقائية (R03) متوقفة حاليًا على approval_required_hold بانتظار اعتماد بشري مختص.'
+      : 'All texts render verbatim from verified corpora with SHA-256 integrity checks and zero AI rewriting. Emotional-support auto-matching (R03) remains on approval_required_hold pending human review.'));
+    metaDetails.append(metaBody);
+    metaDetails.addEventListener('toggle', () => {
+      if (!metaDetails.open || metaBody.dataset.loaded) return;
+      metaBody.dataset.loaded = '1';
+      apiGet('/notices').then(data => {
+        for (const src of (data.arabicSources || [])) {
+          const art = el('article', { class: 'card' });
+          art.append(el('h4', {}, `${src.credit} — ${src.version}`), makeSafeExternalLink(src.url, src.url));
+          metaBody.append(art);
+        }
+      }).catch(() => {});
+    });
+    shell.append(metaDetails);
 
     root.append(shell);
   }

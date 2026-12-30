@@ -1,0 +1,5116 @@
+{
+  "schema": "bloomday.travel-country.v9",
+  "country": "BD",
+  "cityCount": 20,
+  "placeCount": 25,
+  "tripCount": 35,
+  "multiCityCount": 15,
+  "hubs": {
+    "BD-DAC": {
+      "ar": "دكا",
+      "en": "Dhaka",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 23.8103,
+      "lon": 90.4125
+    },
+    "BD-CXB": {
+      "ar": "كوكس بازار",
+      "en": "Cox’s Bazar",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 21.4272,
+      "lon": 92.0058
+    },
+    "BD-STM": {
+      "ar": "جزيرة سانت مارتن",
+      "en": "Saint Martin’s Island",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 20.6279,
+      "lon": 92.3231
+    },
+    "BD-CGP": {
+      "ar": "شيتاغونغ",
+      "en": "Chattogram",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 22.3569,
+      "lon": 91.7832
+    },
+    "BD-SYL": {
+      "ar": "سيلهيت",
+      "en": "Sylhet",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 24.8949,
+      "lon": 91.8687
+    },
+    "BD-SMG": {
+      "ar": "سريمانغال",
+      "en": "Sreemangal",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 24.3065,
+      "lon": 91.7296
+    },
+    "BD-RNG": {
+      "ar": "رانغاماتي",
+      "en": "Rangamati",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 22.6533,
+      "lon": 92.1789
+    },
+    "BD-BND": {
+      "ar": "باندربان",
+      "en": "Bandarban",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 22.1953,
+      "lon": 92.2184
+    },
+    "BD-SND": {
+      "ar": "سونداربانس",
+      "en": "Sundarbans",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 21.9497,
+      "lon": 89.1833
+    },
+    "BD-KHL": {
+      "ar": "خولنا",
+      "en": "Khulna",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 22.8456,
+      "lon": 89.5403
+    },
+    "BD-RJH": {
+      "ar": "راجشاهي",
+      "en": "Rajshahi",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 24.3745,
+      "lon": 88.6042
+    },
+    "BD-BGD": {
+      "ar": "بوغرا",
+      "en": "Bogura",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 24.8465,
+      "lon": 89.3777
+    },
+    "BD-NOG": {
+      "ar": "ناوغان",
+      "en": "Naogaon",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 24.7936,
+      "lon": 88.9318
+    },
+    "BD-KAK": {
+      "ar": "كواكاتا",
+      "en": "Kuakata",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 21.8167,
+      "lon": 90.1194
+    },
+    "BD-BRS": {
+      "ar": "باريسال",
+      "en": "Barishal",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 22.701,
+      "lon": 90.3535
+    },
+    "BD-CMG": {
+      "ar": "كوميلا",
+      "en": "Cumilla",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 23.4607,
+      "lon": 91.1809
+    },
+    "BD-SNM": {
+      "ar": "سونامغانج",
+      "en": "Sunamganj",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 25.0658,
+      "lon": 91.395
+    },
+    "BD-DNJ": {
+      "ar": "ديناجبور",
+      "en": "Dinajpur",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 25.6279,
+      "lon": 88.6332
+    },
+    "BD-TKL": {
+      "ar": "تانغايل",
+      "en": "Tangail",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 24.2513,
+      "lon": 89.9167
+    },
+    "BD-SNL": {
+      "ar": "سونارغاون",
+      "en": "Sonargaon",
+      "tz": "Asia/Dhaka",
+      "country": "BD",
+      "lat": 23.646,
+      "lon": 90.5989
+    }
+  },
+  "places": {
+    "BD-STM-P1": {
+      "id": "BD-STM-P1",
+      "hub": "BD-STM",
+      "country": "BD",
+      "cityAr": "جزيرة سانت مارتن",
+      "cityEn": "Saint Martin’s Island",
+      "ar": "شعاب وجزيرة سانت مارتن",
+      "en": "Saint Martin’s Coral Island",
+      "kindLabel_ar": "جزيرة",
+      "kindLabel_en": "Coral Island",
+      "lat": 20.6131,
+      "lon": 92.3267,
+      "hoursRecommended": 4,
+      "durationMin": 240,
+      "photoSrc": "images/travel/BD-STM.webp",
+      "photo": "images/travel/BD-STM.webp",
+      "activity_ar": "اقضي نحو 4 ساعة في استكشاف شعاب وجزيرة سانت مارتن (جزيرة سانت مارتن). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 4h exploring Saint Martin’s Coral Island (Saint Martin’s Island). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في جزيرة سانت مارتن.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Saint Martin’s Island.",
+      "mapsQuery": "Saint Martin’s Coral Island, Saint Martin’s Island, Bangladesh"
+    },
+    "BD-SMG-P1": {
+      "id": "BD-SMG-P1",
+      "hub": "BD-SMG",
+      "country": "BD",
+      "cityAr": "سريمانغال",
+      "cityEn": "Sreemangal",
+      "ar": "محمية لاواتشارا وحدائق الشاي",
+      "en": "Lawachara & Tea Gardens",
+      "kindLabel_ar": "محمية وشاي",
+      "kindLabel_en": "Rainforest",
+      "lat": 24.3197,
+      "lon": 91.7836,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/BD-SMG.webp",
+      "photo": "images/travel/BD-SMG.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف محمية لاواتشارا وحدائق الشاي (سريمانغال). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Lawachara & Tea Gardens (Sreemangal). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في سريمانغال.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Sreemangal.",
+      "mapsQuery": "Lawachara & Tea Gardens, Sreemangal, Bangladesh"
+    },
+    "BD-CXB-P1": {
+      "id": "BD-CXB-P1",
+      "hub": "BD-CXB",
+      "country": "BD",
+      "cityAr": "كوكس بازار",
+      "cityEn": "Cox’s Bazar",
+      "ar": "أطول شاطئ طبيعي في العالم",
+      "en": "Cox’s Bazar Beach",
+      "kindLabel_ar": "شاطئ",
+      "kindLabel_en": "Sea Beach",
+      "lat": 21.4143,
+      "lon": 91.9832,
+      "hoursRecommended": 3.5,
+      "durationMin": 210,
+      "photoSrc": "images/travel/BD-CXB.webp",
+      "photo": "images/travel/BD-CXB.webp",
+      "activity_ar": "اقضي نحو 3.5 ساعة في استكشاف أطول شاطئ طبيعي في العالم (كوكس بازار). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3.5h exploring Cox’s Bazar Beach (Cox’s Bazar). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في كوكس بازار.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Cox’s Bazar.",
+      "mapsQuery": "Cox’s Bazar Beach, Cox’s Bazar, Bangladesh"
+    },
+    "BD-DAC-P1": {
+      "id": "BD-DAC-P1",
+      "hub": "BD-DAC",
+      "country": "BD",
+      "cityAr": "دكا",
+      "cityEn": "Dhaka",
+      "ar": "قلعة لالباغ",
+      "en": "Lalbagh Fort",
+      "kindLabel_ar": "قلعة",
+      "kindLabel_en": "Historic Fort",
+      "lat": 23.7953,
+      "lon": 90.3975,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/BD-DAC.webp",
+      "photo": "images/travel/BD-DAC.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف قلعة لالباغ (دكا). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring Lalbagh Fort (Dhaka). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في دكا.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Dhaka.",
+      "mapsQuery": "Lalbagh Fort, Dhaka, Bangladesh"
+    },
+    "BD-SYL-P1": {
+      "id": "BD-SYL-P1",
+      "hub": "BD-SYL",
+      "country": "BD",
+      "cityAr": "سيلهيت",
+      "cityEn": "Sylhet",
+      "ar": "غابة راترغول المائية",
+      "en": "Ratargul Swamp Forest",
+      "kindLabel_ar": "غابة قوارب",
+      "kindLabel_en": "Swamp Forest",
+      "lat": 24.8799,
+      "lon": 91.8537,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/BD-SYL.webp",
+      "photo": "images/travel/BD-SYL.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف غابة راترغول المائية (سيلهيت). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Ratargul Swamp Forest (Sylhet). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في سيلهيت.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Sylhet.",
+      "mapsQuery": "Ratargul Swamp Forest, Sylhet, Bangladesh"
+    },
+    "BD-CGP-P1": {
+      "id": "BD-CGP-P1",
+      "hub": "BD-CGP",
+      "country": "BD",
+      "cityAr": "شيتاغونغ",
+      "cityEn": "Chattogram",
+      "ar": "شاطئ باتينغا",
+      "en": "Patenga Beach",
+      "kindLabel_ar": "شاطئ",
+      "kindLabel_en": "Beach",
+      "lat": 22.236,
+      "lon": 91.7868,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/BD-CGP.webp",
+      "photo": "images/travel/BD-CGP.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف شاطئ باتينغا (شيتاغونغ). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring Patenga Beach (Chattogram). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في شيتاغونغ.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Chattogram.",
+      "mapsQuery": "Patenga Beach, Chattogram, Bangladesh"
+    },
+    "BD-CXB-P2": {
+      "id": "BD-CXB-P2",
+      "hub": "BD-CXB",
+      "country": "BD",
+      "cityAr": "كوكس بازار",
+      "cityEn": "Cox’s Bazar",
+      "ar": "شاطئ إيناني",
+      "en": "Inani Beach",
+      "kindLabel_ar": "شاطئ",
+      "kindLabel_en": "Beach",
+      "lat": 21.185,
+      "lon": 92.048,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/BD-CXB.webp",
+      "photo": "images/travel/BD-CXB.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف شاطئ إيناني (كوكس بازار). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Inani Beach (Cox’s Bazar). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في كوكس بازار.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Cox’s Bazar.",
+      "mapsQuery": "Inani Beach, Cox’s Bazar, Bangladesh"
+    },
+    "BD-DAC-P2": {
+      "id": "BD-DAC-P2",
+      "hub": "BD-DAC",
+      "country": "BD",
+      "cityAr": "دكا",
+      "cityEn": "Dhaka",
+      "ar": "قصر إحسان منزل",
+      "en": "Ahsan Manzil",
+      "kindLabel_ar": "قصر وردي",
+      "kindLabel_en": "Pink Palace",
+      "lat": 23.7086,
+      "lon": 90.4061,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/BD-DAC.webp",
+      "photo": "images/travel/BD-DAC.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف قصر إحسان منزل (دكا). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring Ahsan Manzil (Dhaka). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في دكا.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Dhaka.",
+      "mapsQuery": "Ahsan Manzil, Dhaka, Bangladesh"
+    },
+    "BD-SYL-P2": {
+      "id": "BD-SYL-P2",
+      "hub": "BD-SYL",
+      "country": "BD",
+      "cityAr": "سيلهيت",
+      "cityEn": "Sylhet",
+      "ar": "جافلونغ وتلال الشاي",
+      "en": "Jaflong Hills",
+      "kindLabel_ar": "طبيعة",
+      "kindLabel_en": "Hill River",
+      "lat": 25.1634,
+      "lon": 92.0175,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/BD-SYL.webp",
+      "photo": "images/travel/BD-SYL.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف جافلونغ وتلال الشاي (سيلهيت). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Jaflong Hills (Sylhet). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في سيلهيت.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Sylhet.",
+      "mapsQuery": "Jaflong Hills, Sylhet, Bangladesh"
+    },
+    "BD-CGP-P2": {
+      "id": "BD-CGP-P2",
+      "hub": "BD-CGP",
+      "country": "BD",
+      "cityAr": "شيتاغونغ",
+      "cityEn": "Chattogram",
+      "ar": "بحيرة فويز",
+      "en": "Foy’s Lake",
+      "kindLabel_ar": "بحيرة وحدائق",
+      "kindLabel_en": "Lake",
+      "lat": 22.3724,
+      "lon": 91.7928,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/BD-CGP.webp",
+      "photo": "images/travel/BD-CGP.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف بحيرة فويز (شيتاغونغ). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Foy’s Lake (Chattogram). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في شيتاغونغ.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Chattogram.",
+      "mapsQuery": "Foy’s Lake, Chattogram, Bangladesh"
+    },
+    "BD-DAC-P3": {
+      "id": "BD-DAC-P3",
+      "hub": "BD-DAC",
+      "country": "BD",
+      "cityAr": "دكا",
+      "cityEn": "Dhaka",
+      "ar": "بحيرة هاتيرجيل",
+      "en": "Hatirjheel Waterfront",
+      "kindLabel_ar": "بحيرة وممشى",
+      "kindLabel_en": "Waterfront",
+      "lat": 23.7496,
+      "lon": 90.3968,
+      "hoursRecommended": 1.5,
+      "durationMin": 90,
+      "photoSrc": "images/travel/BD-DAC.webp",
+      "photo": "images/travel/BD-DAC.webp",
+      "activity_ar": "اقضي نحو 1.5 ساعة في استكشاف بحيرة هاتيرجيل (دكا). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 1.5h exploring Hatirjheel Waterfront (Dhaka). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في دكا.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Dhaka.",
+      "mapsQuery": "Hatirjheel Waterfront, Dhaka, Bangladesh"
+    },
+    "BD-SND-P1": {
+      "id": "BD-SND-P1",
+      "hub": "BD-SND",
+      "country": "BD",
+      "cityAr": "سونداربانس",
+      "cityEn": "Sundarbans",
+      "ar": "غابات سونداربانس المانغروف",
+      "en": "Sundarbans Mangrove Reserve",
+      "kindLabel_ar": "تراث عالمي",
+      "kindLabel_en": "Mangrove Park",
+      "lat": 21.75,
+      "lon": 88.75,
+      "hoursRecommended": 4.5,
+      "durationMin": 270,
+      "photoSrc": "images/travel/BD-SND.webp",
+      "photo": "images/travel/BD-SND.webp",
+      "activity_ar": "اقضي نحو 4.5 ساعة في استكشاف غابات سونداربانس المانغروف (سونداربانس). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 4.5h exploring Sundarbans Mangrove Reserve (Sundarbans). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في سونداربانس.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Sundarbans.",
+      "mapsQuery": "Sundarbans Mangrove Reserve, Sundarbans, Bangladesh"
+    },
+    "BD-BND-P1": {
+      "id": "BD-BND-P1",
+      "hub": "BD-BND",
+      "country": "BD",
+      "cityAr": "باندربان",
+      "cityEn": "Bandarban",
+      "ar": "إطلالة نيلاشال الجبلية",
+      "en": "Nilachal Cloud Viewpoint",
+      "kindLabel_ar": "قمة",
+      "kindLabel_en": "Mountain View",
+      "lat": 22.1803,
+      "lon": 92.2034,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/BD-BND.webp",
+      "photo": "images/travel/BD-BND.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف إطلالة نيلاشال الجبلية (باندربان). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Nilachal Cloud Viewpoint (Bandarban). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في باندربان.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Bandarban.",
+      "mapsQuery": "Nilachal Cloud Viewpoint, Bandarban, Bangladesh"
+    },
+    "BD-KHL-P1": {
+      "id": "BD-KHL-P1",
+      "hub": "BD-KHL",
+      "country": "BD",
+      "cityAr": "خولنا",
+      "cityEn": "Khulna",
+      "ar": "مدينة باغيرهات التاريخية",
+      "en": "Historic Bagerhat",
+      "kindLabel_ar": "تراث عالمي",
+      "kindLabel_en": "Heritage Site",
+      "lat": 22.653,
+      "lon": 89.792,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/BD-KHL.webp",
+      "photo": "images/travel/BD-KHL.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف مدينة باغيرهات التاريخية (خولنا). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Historic Bagerhat (Khulna). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في خولنا.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Khulna.",
+      "mapsQuery": "Historic Bagerhat, Khulna, Bangladesh"
+    },
+    "BD-RJH-P1": {
+      "id": "BD-RJH-P1",
+      "hub": "BD-RJH",
+      "country": "BD",
+      "cityAr": "راجشاهي",
+      "cityEn": "Rajshahi",
+      "ar": "متحف فاريندرا وكورنيش بادما",
+      "en": "Varendra Museum & Padma Bank",
+      "kindLabel_ar": "متحف ونهر",
+      "kindLabel_en": "Museum",
+      "lat": 24.3671,
+      "lon": 88.5924,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/BD-RJH.webp",
+      "photo": "images/travel/BD-RJH.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف متحف فاريندرا وكورنيش بادما (راجشاهي). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Varendra Museum & Padma Bank (Rajshahi). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في راجشاهي.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Rajshahi.",
+      "mapsQuery": "Varendra Museum & Padma Bank, Rajshahi, Bangladesh"
+    },
+    "BD-RNG-P1": {
+      "id": "BD-RNG-P1",
+      "hub": "BD-RNG",
+      "country": "BD",
+      "cityAr": "رانغاماتي",
+      "cityEn": "Rangamati",
+      "ar": "بحيرة كابتاي والجسر المعلق",
+      "en": "Kaptai Lake",
+      "kindLabel_ar": "بحيرة وجبال",
+      "kindLabel_en": "Hill Lake",
+      "lat": 22.4958,
+      "lon": 92.2292,
+      "hoursRecommended": 3.5,
+      "durationMin": 210,
+      "photoSrc": "images/travel/BD-RNG.webp",
+      "photo": "images/travel/BD-RNG.webp",
+      "activity_ar": "اقضي نحو 3.5 ساعة في استكشاف بحيرة كابتاي والجسر المعلق (رانغاماتي). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3.5h exploring Kaptai Lake (Rangamati). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في رانغاماتي.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Rangamati.",
+      "mapsQuery": "Kaptai Lake, Rangamati, Bangladesh"
+    },
+    "BD-BGD-P1": {
+      "id": "BD-BGD-P1",
+      "hub": "BD-BGD",
+      "country": "BD",
+      "cityAr": "بوغرا",
+      "cityEn": "Bogura",
+      "ar": "آثار ماهاستانغاره",
+      "en": "Mahasthangarh Ruins",
+      "kindLabel_ar": "آثار قديمة",
+      "kindLabel_en": "Ancient City",
+      "lat": 24.9611,
+      "lon": 89.3428,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/BD-BGD.webp",
+      "photo": "images/travel/BD-BGD.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف آثار ماهاستانغاره (بوغرا). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Mahasthangarh Ruins (Bogura). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في بوغرا.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Bogura.",
+      "mapsQuery": "Mahasthangarh Ruins, Bogura, Bangladesh"
+    },
+    "BD-BRS-P1": {
+      "id": "BD-BRS-P1",
+      "hub": "BD-BRS",
+      "country": "BD",
+      "cityAr": "باريسال",
+      "cityEn": "Barishal",
+      "ar": "أسواق القوارب العائمة في باريسال",
+      "en": "Barishal Floating Markets",
+      "kindLabel_ar": "قنوات وقوارب",
+      "kindLabel_en": "River Markets",
+      "lat": 22.7,
+      "lon": 90.3667,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/BD-BRS.webp",
+      "photo": "images/travel/BD-BRS.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف أسواق القوارب العائمة في باريسال (باريسال). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Barishal Floating Markets (Barishal). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في باريسال.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Barishal.",
+      "mapsQuery": "Barishal Floating Markets, Barishal, Bangladesh"
+    },
+    "BD-DNJ-P1": {
+      "id": "BD-DNJ-P1",
+      "hub": "BD-DNJ",
+      "country": "BD",
+      "cityAr": "ديناجبور",
+      "cityEn": "Dinajpur",
+      "ar": "بحيرة رامساغار وحدائقها",
+      "en": "Ramsagar National Park",
+      "kindLabel_ar": "بحيرة",
+      "kindLabel_en": "Park",
+      "lat": 25.5547,
+      "lon": 88.6233,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/BD-DNJ.webp",
+      "photo": "images/travel/BD-DNJ.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف بحيرة رامساغار وحدائقها (ديناجبور). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring Ramsagar National Park (Dinajpur). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في ديناجبور.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Dinajpur.",
+      "mapsQuery": "Ramsagar National Park, Dinajpur, Bangladesh"
+    },
+    "BD-NOG-P1": {
+      "id": "BD-NOG-P1",
+      "hub": "BD-NOG",
+      "country": "BD",
+      "cityAr": "ناوغان",
+      "cityEn": "Naogaon",
+      "ar": "باهاربور (سوماپورا)",
+      "en": "Paharpur World Heritage",
+      "kindLabel_ar": "تراث عالمي",
+      "kindLabel_en": "UNESCO Site",
+      "lat": 25.0311,
+      "lon": 88.9769,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/BD-NOG.webp",
+      "photo": "images/travel/BD-NOG.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف باهاربور (سوماپورا) (ناوغان). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Paharpur World Heritage (Naogaon). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في ناوغان.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Naogaon.",
+      "mapsQuery": "Paharpur World Heritage, Naogaon, Bangladesh"
+    },
+    "BD-CMG-P1": {
+      "id": "BD-CMG-P1",
+      "hub": "BD-CMG",
+      "country": "BD",
+      "cityAr": "كوميلا",
+      "cityEn": "Cumilla",
+      "ar": "آثار شالبان فيهارا",
+      "en": "Shalban Vihara",
+      "kindLabel_ar": "آثار",
+      "kindLabel_en": "Historic Ruins",
+      "lat": 23.4262,
+      "lon": 91.1372,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/BD-CMG.webp",
+      "photo": "images/travel/BD-CMG.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف آثار شالبان فيهارا (كوميلا). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Shalban Vihara (Cumilla). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في كوميلا.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Cumilla.",
+      "mapsQuery": "Shalban Vihara, Cumilla, Bangladesh"
+    },
+    "BD-KAK-P1": {
+      "id": "BD-KAK-P1",
+      "hub": "BD-KAK",
+      "country": "BD",
+      "cityAr": "كواكاتا",
+      "cityEn": "Kuakata",
+      "ar": "شاطئ الشروق والغروب كواكاتا",
+      "en": "Kuakata Sunrise Beach",
+      "kindLabel_ar": "شاطئ",
+      "kindLabel_en": "Beach",
+      "lat": 21.8029,
+      "lon": 90.1809,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/BD-KAK.webp",
+      "photo": "images/travel/BD-KAK.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف شاطئ الشروق والغروب كواكاتا (كواكاتا). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Kuakata Sunrise Beach (Kuakata). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في كواكاتا.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Kuakata.",
+      "mapsQuery": "Kuakata Sunrise Beach, Kuakata, Bangladesh"
+    },
+    "BD-SNM-P1": {
+      "id": "BD-SNM-P1",
+      "hub": "BD-SNM",
+      "country": "BD",
+      "cityAr": "سونامغانج",
+      "cityEn": "Sunamganj",
+      "ar": "أهوار تانغوار هاور",
+      "en": "Tanguar Haor Wetlands",
+      "kindLabel_ar": "بحيرات وطبيعة",
+      "kindLabel_en": "Wetlands",
+      "lat": 25.15,
+      "lon": 91.0667,
+      "hoursRecommended": 4,
+      "durationMin": 240,
+      "photoSrc": "images/travel/BD-SNM.webp",
+      "photo": "images/travel/BD-SNM.webp",
+      "activity_ar": "اقضي نحو 4 ساعة في استكشاف أهوار تانغوار هاور (سونامغانج). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 4h exploring Tanguar Haor Wetlands (Sunamganj). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في سونامغانج.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Sunamganj.",
+      "mapsQuery": "Tanguar Haor Wetlands, Sunamganj, Bangladesh"
+    },
+    "BD-SNL-P1": {
+      "id": "BD-SNL-P1",
+      "hub": "BD-SNL",
+      "country": "BD",
+      "cityAr": "سونارغاون",
+      "cityEn": "Sonargaon",
+      "ar": "مدينة بانام التاريخية",
+      "en": "Panam City",
+      "kindLabel_ar": "مدينة أثرية",
+      "kindLabel_en": "Historic Street",
+      "lat": 23.656,
+      "lon": 90.6042,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/BD-SNL.webp",
+      "photo": "images/travel/BD-SNL.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف مدينة بانام التاريخية (سونارغاون). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Panam City (Sonargaon). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في سونارغاون.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Sonargaon.",
+      "mapsQuery": "Panam City, Sonargaon, Bangladesh"
+    },
+    "BD-TKL-P1": {
+      "id": "BD-TKL-P1",
+      "hub": "BD-TKL",
+      "country": "BD",
+      "cityAr": "تانغايل",
+      "cityEn": "Tangail",
+      "ar": "قرى النسيج التقليدي في تانغايل",
+      "en": "Tangail Handloom Villages",
+      "kindLabel_ar": "حرف وتراث",
+      "kindLabel_en": "Craft Village",
+      "lat": 24.2363,
+      "lon": 89.9017,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/BD-TKL.webp",
+      "photo": "images/travel/BD-TKL.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف قرى النسيج التقليدي في تانغايل (تانغايل). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Tangail Handloom Villages (Tangail). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في تانغايل.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Tangail.",
+      "mapsQuery": "Tangail Handloom Villages, Tangail, Bangladesh"
+    }
+  },
+  "trips": [
+    {
+      "id": "BD-MULTI-01",
+      "country": "BD",
+      "hub": "BD-DAC",
+      "multiCity": true,
+      "citiesCount": 8,
+      "stopCount": 12,
+      "days": 6,
+      "title_ar": "رحلة الكلاسيكيات والتاريخ (6 أيام) — دكا · كوكس بازار · جزيرة سانت مارتن · سيلهيت · سريمانغال · رانغاماتي · باندربان · سونداربانس",
+      "title_en": "Classic Heritage Grand Loop (6 days) — Dhaka · Cox’s Bazar · Saint Martin’s Island · Sylhet · Sreemangal · Rangamati · Bandarban · Sundarbans",
+      "coverSrc": "images/travel/BD-DAC.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-DAC-P1",
+            "BD-DAC-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DAC-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "BD-DAC-P2",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-DAC-P3",
+            "BD-CXB-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DAC-P3",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "BD-CXB-P1",
+              "start": "11:05",
+              "end": "14:35",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى كوكس بازار (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Cox’s Bazar (~1.5–3h depending on traffic)",
+              "startMin": 665,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "BD-CXB-P2",
+            "BD-STM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CXB-P2",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-STM-P1",
+              "start": "12:05",
+              "end": "16:05",
+              "durationMin": 240,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى جزيرة سانت مارتن (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Saint Martin’s Island (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "BD-SYL-P1",
+            "BD-SYL-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SYL-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-SYL-P2",
+              "start": "12:35",
+              "end": "15:35",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "BD-SMG-P1",
+            "BD-RNG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SMG-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-RNG-P1",
+              "start": "12:35",
+              "end": "16:05",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى رانغاماتي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Rangamati (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "BD-BND-P1",
+            "BD-SND-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-BND-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-SND-P1",
+              "start": "12:05",
+              "end": "16:35",
+              "durationMin": 270,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سونداربانس (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sundarbans (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 995
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-MULTI-02",
+      "country": "BD",
+      "hub": "BD-STM",
+      "multiCity": true,
+      "citiesCount": 10,
+      "stopCount": 10,
+      "days": 5,
+      "title_ar": "مغامرة السواحل والبحر (5 أيام) — جزيرة سانت مارتن · سريمانغال · رانغاماتي · باندربان · سونداربانس · خولنا · راجشاهي · بوغرا · ناوغان · كواكاتا",
+      "title_en": "Golden Coast & Sea Escape (5 days) — Saint Martin’s Island · Sreemangal · Rangamati · Bandarban · Sundarbans · Khulna · Rajshahi · Bogura · Naogaon · Kuakata",
+      "coverSrc": "images/travel/BD-STM.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-STM-P1",
+            "BD-SMG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-STM-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "BD-SMG-P1",
+              "start": "13:35",
+              "end": "16:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سريمانغال (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sreemangal (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 995
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-RNG-P1",
+            "BD-BND-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-RNG-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            },
+            {
+              "stopId": "BD-BND-P1",
+              "start": "13:05",
+              "end": "15:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى باندربان (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Bandarban (~1.5–3h depending on traffic)",
+              "startMin": 785,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "BD-SND-P1",
+            "BD-KHL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SND-P1",
+              "start": "09:00",
+              "end": "13:30",
+              "durationMin": 270,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 810
+            },
+            {
+              "stopId": "BD-KHL-P1",
+              "start": "14:05",
+              "end": "16:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى خولنا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Khulna (~1.5–3h depending on traffic)",
+              "startMin": 845,
+              "endMin": 995
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "BD-RJH-P1",
+            "BD-BGD-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-RJH-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-BGD-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى بوغرا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Bogura (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "BD-NOG-P1",
+            "BD-KAK-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-NOG-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-KAK-P1",
+              "start": "12:35",
+              "end": "15:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى كواكاتا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Kuakata (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-MULTI-03",
+      "country": "BD",
+      "hub": "BD-CGP",
+      "multiCity": true,
+      "citiesCount": 10,
+      "stopCount": 12,
+      "days": 6,
+      "title_ar": "كنوز الجنوب والآثار (6 أيام) — شيتاغونغ · سيلهيت · باريسال · راجشاهي · بوغرا · ناوغان · كواكاتا · كوميلا · سونامغانج · ديناجبور",
+      "title_en": "Southern Wonders Circuit (6 days) — Chattogram · Sylhet · Barishal · Rajshahi · Bogura · Naogaon · Kuakata · Cumilla · Sunamganj · Dinajpur",
+      "coverSrc": "images/travel/BD-CGP.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-CGP-P1",
+            "BD-CGP-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CGP-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "BD-CGP-P2",
+              "start": "11:35",
+              "end": "14:05",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-SYL-P1",
+            "BD-SYL-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SYL-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-SYL-P2",
+              "start": "12:35",
+              "end": "15:35",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "BD-BRS-P1",
+            "BD-RJH-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-BRS-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-RJH-P1",
+              "start": "12:35",
+              "end": "15:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى راجشاهي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Rajshahi (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "BD-BGD-P1",
+            "BD-NOG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-BGD-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-NOG-P1",
+              "start": "12:35",
+              "end": "15:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى ناوغان (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Naogaon (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "BD-KAK-P1",
+            "BD-CMG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-KAK-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-CMG-P1",
+              "start": "12:35",
+              "end": "15:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى كوميلا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Cumilla (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "BD-SNM-P1",
+            "BD-DNJ-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SNM-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "BD-DNJ-P1",
+              "start": "13:35",
+              "end": "15:35",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى ديناجبور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Dinajpur (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-MULTI-04",
+      "country": "BD",
+      "hub": "BD-SND",
+      "multiCity": true,
+      "citiesCount": 10,
+      "stopCount": 10,
+      "days": 5,
+      "title_ar": "سحر الواحات والطبيعة (5 أيام) — سونداربانس · خولنا · راجشاهي · كواكاتا · باريسال · كوميلا · سونامغانج · ديناجبور · تانغايل · سونارغاون",
+      "title_en": "Oasis, Springs & Nature Trail (5 days) — Sundarbans · Khulna · Rajshahi · Kuakata · Barishal · Cumilla · Sunamganj · Dinajpur · Tangail · Sonargaon",
+      "coverSrc": "images/travel/BD-SND.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-SND-P1",
+            "BD-KHL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SND-P1",
+              "start": "09:00",
+              "end": "13:30",
+              "durationMin": 270,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 810
+            },
+            {
+              "stopId": "BD-KHL-P1",
+              "start": "14:05",
+              "end": "16:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى خولنا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Khulna (~1.5–3h depending on traffic)",
+              "startMin": 845,
+              "endMin": 995
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-RJH-P1",
+            "BD-KAK-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-RJH-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-KAK-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى كواكاتا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Kuakata (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "BD-BRS-P1",
+            "BD-CMG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-BRS-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-CMG-P1",
+              "start": "12:35",
+              "end": "15:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى كوميلا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Cumilla (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "BD-SNM-P1",
+            "BD-DNJ-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SNM-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "BD-DNJ-P1",
+              "start": "13:35",
+              "end": "15:35",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى ديناجبور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Dinajpur (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "BD-TKL-P1",
+            "BD-SNL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-TKL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-SNL-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سونارغاون (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sonargaon (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-MULTI-05",
+      "country": "BD",
+      "hub": "BD-BGD",
+      "multiCity": true,
+      "citiesCount": 8,
+      "stopCount": 10,
+      "days": 5,
+      "title_ar": "نسيم الشرق والقنوات (5 أيام) — بوغرا · ناوغان · كواكاتا · سونامغانج · ديناجبور · تانغايل · سونارغاون · دكا",
+      "title_en": "Waterfronts & Canal Cities (5 days) — Bogura · Naogaon · Kuakata · Sunamganj · Dinajpur · Tangail · Sonargaon · Dhaka",
+      "coverSrc": "images/travel/BD-BGD.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-BGD-P1",
+            "BD-NOG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-BGD-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-NOG-P1",
+              "start": "12:35",
+              "end": "15:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى ناوغان (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Naogaon (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-KAK-P1",
+            "BD-SNM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-KAK-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-SNM-P1",
+              "start": "12:35",
+              "end": "16:35",
+              "durationMin": 240,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سونامغانج (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sunamganj (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 995
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "BD-DNJ-P1",
+            "BD-TKL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DNJ-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "BD-TKL-P1",
+              "start": "11:35",
+              "end": "14:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تانغايل (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Tangail (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "BD-SNL-P1",
+            "BD-DAC-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SNL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-DAC-P1",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى دكا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Dhaka (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "BD-DAC-P2",
+            "BD-DAC-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DAC-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "BD-DAC-P3",
+              "start": "11:35",
+              "end": "13:05",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 785
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-MULTI-06",
+      "country": "BD",
+      "hub": "BD-CMG",
+      "multiCity": true,
+      "citiesCount": 8,
+      "stopCount": 12,
+      "days": 6,
+      "title_ar": "الجواهر المخفية والتاريخ (6 أيام) — كوميلا · سونامغانج · ديناجبور · سونارغاون · دكا · كوكس بازار · جزيرة سانت مارتن · شيتاغونغ",
+      "title_en": "Hidden Gems & Valleys (6 days) — Cumilla · Sunamganj · Dinajpur · Sonargaon · Dhaka · Cox’s Bazar · Saint Martin’s Island · Chattogram",
+      "coverSrc": "images/travel/BD-CMG.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-CMG-P1",
+            "BD-SNM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CMG-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-SNM-P1",
+              "start": "12:05",
+              "end": "16:05",
+              "durationMin": 240,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سونامغانج (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sunamganj (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-DNJ-P1",
+            "BD-SNL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DNJ-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "BD-SNL-P1",
+              "start": "11:35",
+              "end": "14:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سونارغاون (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sonargaon (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "BD-DAC-P1",
+            "BD-DAC-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DAC-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "BD-DAC-P2",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "BD-DAC-P3",
+            "BD-CXB-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DAC-P3",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "BD-CXB-P1",
+              "start": "11:05",
+              "end": "14:35",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى كوكس بازار (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Cox’s Bazar (~1.5–3h depending on traffic)",
+              "startMin": 665,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "BD-CXB-P2",
+            "BD-STM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CXB-P2",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-STM-P1",
+              "start": "12:05",
+              "end": "16:05",
+              "durationMin": 240,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى جزيرة سانت مارتن (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Saint Martin’s Island (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "BD-CGP-P1",
+            "BD-CGP-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CGP-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "BD-CGP-P2",
+              "start": "11:35",
+              "end": "14:05",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-MULTI-07",
+      "country": "BD",
+      "hub": "BD-DAC",
+      "multiCity": true,
+      "citiesCount": 10,
+      "stopCount": 14,
+      "days": 7,
+      "title_ar": "جولة الثقافة والأنهار الكبرى (7 أيام) — دكا · شيتاغونغ · سيلهيت · تانغايل · جزيرة سانت مارتن · سريمانغال · رانغاماتي · باندربان · سونداربانس · خولنا",
+      "title_en": "Grand Culture & River Trail (7 days) — Dhaka · Chattogram · Sylhet · Tangail · Saint Martin’s Island · Sreemangal · Rangamati · Bandarban · Sundarbans · Khulna",
+      "coverSrc": "images/travel/BD-DAC.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-DAC-P1",
+            "BD-DAC-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DAC-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "BD-DAC-P2",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-DAC-P3",
+            "BD-CGP-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DAC-P3",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "BD-CGP-P1",
+              "start": "11:05",
+              "end": "13:05",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى شيتاغونغ (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Chattogram (~1.5–3h depending on traffic)",
+              "startMin": 665,
+              "endMin": 785
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "BD-CGP-P2",
+            "BD-SYL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CGP-P2",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-SYL-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سيلهيت (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sylhet (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "BD-SYL-P2",
+            "BD-TKL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SYL-P2",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-TKL-P1",
+              "start": "12:35",
+              "end": "15:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تانغايل (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Tangail (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "BD-STM-P1",
+            "BD-SMG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-STM-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "BD-SMG-P1",
+              "start": "13:35",
+              "end": "16:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سريمانغال (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sreemangal (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 995
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "BD-RNG-P1",
+            "BD-BND-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-RNG-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            },
+            {
+              "stopId": "BD-BND-P1",
+              "start": "13:05",
+              "end": "15:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى باندربان (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Bandarban (~1.5–3h depending on traffic)",
+              "startMin": 785,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 7,
+          "stopIds": [
+            "BD-SND-P1",
+            "BD-KHL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SND-P1",
+              "start": "09:00",
+              "end": "13:30",
+              "durationMin": 270,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 810
+            },
+            {
+              "stopId": "BD-KHL-P1",
+              "start": "14:05",
+              "end": "16:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى خولنا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Khulna (~1.5–3h depending on traffic)",
+              "startMin": 845,
+              "endMin": 995
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-MULTI-08",
+      "country": "BD",
+      "hub": "BD-CXB",
+      "multiCity": true,
+      "citiesCount": 9,
+      "stopCount": 10,
+      "days": 5,
+      "title_ar": "أسبوع هادئ بين الطبيعة والتراث (5 أيام) — كوكس بازار · جزيرة سانت مارتن · راجشاهي · سريمانغال · رانغاماتي · باندربان · سونداربانس · خولنا · بوغرا",
+      "title_en": "Slow Nature & Heritage Week (5 days) — Cox’s Bazar · Saint Martin’s Island · Rajshahi · Sreemangal · Rangamati · Bandarban · Sundarbans · Khulna · Bogura",
+      "coverSrc": "images/travel/BD-CXB.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-CXB-P1",
+            "BD-CXB-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CXB-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            },
+            {
+              "stopId": "BD-CXB-P2",
+              "start": "13:05",
+              "end": "15:35",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 785,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-STM-P1",
+            "BD-RJH-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-STM-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "BD-RJH-P1",
+              "start": "13:35",
+              "end": "16:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى راجشاهي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Rajshahi (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "BD-SMG-P1",
+            "BD-RNG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SMG-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-RNG-P1",
+              "start": "12:35",
+              "end": "16:05",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى رانغاماتي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Rangamati (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "BD-BND-P1",
+            "BD-SND-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-BND-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-SND-P1",
+              "start": "12:05",
+              "end": "16:35",
+              "durationMin": 270,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سونداربانس (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sundarbans (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 995
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "BD-KHL-P1",
+            "BD-BGD-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-KHL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-BGD-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى بوغرا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Bogura (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-MULTI-09",
+      "country": "BD",
+      "hub": "BD-RNG",
+      "multiCity": true,
+      "citiesCount": 12,
+      "stopCount": 12,
+      "days": 6,
+      "title_ar": "رحلة البحر والمرتفعات (6 أيام) — رانغاماتي · باندربان · كوميلا · سونامغانج · سونداربانس · خولنا · راجشاهي · بوغرا · ناوغان · كواكاتا · باريسال · ديناجبور",
+      "title_en": "Sea, Reefs & Canyons Trail (6 days) — Rangamati · Bandarban · Cumilla · Sunamganj · Sundarbans · Khulna · Rajshahi · Bogura · Naogaon · Kuakata · Barishal · Dinajpur",
+      "coverSrc": "images/travel/BD-RNG.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-RNG-P1",
+            "BD-BND-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-RNG-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            },
+            {
+              "stopId": "BD-BND-P1",
+              "start": "13:05",
+              "end": "15:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى باندربان (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Bandarban (~1.5–3h depending on traffic)",
+              "startMin": 785,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-CMG-P1",
+            "BD-SNM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CMG-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-SNM-P1",
+              "start": "12:05",
+              "end": "16:05",
+              "durationMin": 240,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سونامغانج (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sunamganj (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "BD-SND-P1",
+            "BD-KHL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SND-P1",
+              "start": "09:00",
+              "end": "13:30",
+              "durationMin": 270,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 810
+            },
+            {
+              "stopId": "BD-KHL-P1",
+              "start": "14:05",
+              "end": "16:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى خولنا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Khulna (~1.5–3h depending on traffic)",
+              "startMin": 845,
+              "endMin": 995
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "BD-RJH-P1",
+            "BD-BGD-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-RJH-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-BGD-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى بوغرا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Bogura (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "BD-NOG-P1",
+            "BD-KAK-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-NOG-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-KAK-P1",
+              "start": "12:35",
+              "end": "15:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى كواكاتا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Kuakata (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "BD-BRS-P1",
+            "BD-DNJ-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-BRS-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-DNJ-P1",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى ديناجبور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Dinajpur (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-MULTI-10",
+      "country": "BD",
+      "hub": "BD-DAC",
+      "multiCity": true,
+      "citiesCount": 11,
+      "stopCount": 14,
+      "days": 7,
+      "title_ar": "من الشمال إلى الجنوب (7 أيام) — دكا · جزيرة سانت مارتن · شيتاغونغ · سونارغاون · بوغرا · ناوغان · كواكاتا · باريسال · كوميلا · سونامغانج · ديناجبور",
+      "title_en": "North-to-South Discovery (7 days) — Dhaka · Saint Martin’s Island · Chattogram · Sonargaon · Bogura · Naogaon · Kuakata · Barishal · Cumilla · Sunamganj · Dinajpur",
+      "coverSrc": "images/travel/BD-DAC.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-DAC-P1",
+            "BD-DAC-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DAC-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "BD-DAC-P2",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-DAC-P3",
+            "BD-STM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DAC-P3",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "BD-STM-P1",
+              "start": "11:05",
+              "end": "15:05",
+              "durationMin": 240,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى جزيرة سانت مارتن (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Saint Martin’s Island (~1.5–3h depending on traffic)",
+              "startMin": 665,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "BD-CGP-P1",
+            "BD-CGP-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CGP-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "BD-CGP-P2",
+              "start": "11:35",
+              "end": "14:05",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "BD-SNL-P1",
+            "BD-BGD-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SNL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-BGD-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى بوغرا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Bogura (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "BD-NOG-P1",
+            "BD-KAK-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-NOG-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-KAK-P1",
+              "start": "12:35",
+              "end": "15:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى كواكاتا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Kuakata (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "BD-BRS-P1",
+            "BD-CMG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-BRS-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-CMG-P1",
+              "start": "12:35",
+              "end": "15:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى كوميلا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Cumilla (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 7,
+          "stopIds": [
+            "BD-SNM-P1",
+            "BD-DNJ-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SNM-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "BD-DNJ-P1",
+              "start": "13:35",
+              "end": "15:35",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى ديناجبور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Dinajpur (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-MULTI-11",
+      "country": "BD",
+      "hub": "BD-RJH",
+      "multiCity": true,
+      "citiesCount": 8,
+      "stopCount": 10,
+      "days": 5,
+      "title_ar": "مسار الفنون والحرف المحلية (5 أيام) — راجشاهي · ديناجبور · تانغايل · سونارغاون · باريسال · كوميلا · سونامغانج · دكا",
+      "title_en": "Artisan & Craft Discovery (5 days) — Rajshahi · Dinajpur · Tangail · Sonargaon · Barishal · Cumilla · Sunamganj · Dhaka",
+      "coverSrc": "images/travel/BD-RJH.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-RJH-P1",
+            "BD-DNJ-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-RJH-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-DNJ-P1",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى ديناجبور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Dinajpur (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-TKL-P1",
+            "BD-SNL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-TKL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-SNL-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سونارغاون (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sonargaon (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "BD-BRS-P1",
+            "BD-CMG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-BRS-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-CMG-P1",
+              "start": "12:35",
+              "end": "15:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى كوميلا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Cumilla (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "BD-SNM-P1",
+            "BD-DAC-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SNM-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "BD-DAC-P1",
+              "start": "13:35",
+              "end": "15:35",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى دكا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Dhaka (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "BD-DAC-P2",
+            "BD-DAC-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DAC-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "BD-DAC-P3",
+              "start": "11:35",
+              "end": "13:05",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 785
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-MULTI-12",
+      "country": "BD",
+      "hub": "BD-STM",
+      "multiCity": true,
+      "citiesCount": 9,
+      "stopCount": 13,
+      "days": 5,
+      "title_ar": "رحلة التصوير والمناظر البانورامية (5 أيام) — جزيرة سانت مارتن · سيلهيت · باندربان · سونداربانس · ديناجبور · تانغايل · سونارغاون · دكا · كوكس بازار",
+      "title_en": "Scenic Photography Circuit (5 days) — Saint Martin’s Island · Sylhet · Bandarban · Sundarbans · Dinajpur · Tangail · Sonargaon · Dhaka · Cox’s Bazar",
+      "coverSrc": "images/travel/BD-STM.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-STM-P1",
+            "BD-SYL-P1",
+            "BD-SYL-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-STM-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "BD-SYL-P1",
+              "start": "13:35",
+              "end": "16:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سيلهيت (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sylhet (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 995
+            },
+            {
+              "stopId": "BD-SYL-P2",
+              "start": "17:10",
+              "end": "20:10",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 1030,
+              "endMin": 1210
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-BND-P1",
+            "BD-SND-P1",
+            "BD-DNJ-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-BND-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-SND-P1",
+              "start": "12:05",
+              "end": "16:35",
+              "durationMin": 270,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سونداربانس (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sundarbans (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 995
+            },
+            {
+              "stopId": "BD-DNJ-P1",
+              "start": "17:10",
+              "end": "19:10",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى ديناجبور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Dinajpur (~1.5–3h depending on traffic)",
+              "startMin": 1030,
+              "endMin": 1150
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "BD-TKL-P1",
+            "BD-SNL-P1",
+            "BD-DAC-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-TKL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-SNL-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سونارغاون (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sonargaon (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            },
+            {
+              "stopId": "BD-DAC-P1",
+              "start": "15:10",
+              "end": "17:10",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى دكا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Dhaka (~1.5–3h depending on traffic)",
+              "startMin": 910,
+              "endMin": 1030
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "BD-DAC-P2",
+            "BD-DAC-P3",
+            "BD-CXB-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DAC-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "BD-DAC-P3",
+              "start": "11:35",
+              "end": "13:05",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 785
+            },
+            {
+              "stopId": "BD-CXB-P1",
+              "start": "13:40",
+              "end": "17:10",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى كوكس بازار (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Cox’s Bazar (~1.5–3h depending on traffic)",
+              "startMin": 820,
+              "endMin": 1030
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "BD-CXB-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CXB-P2",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-MULTI-13",
+      "country": "BD",
+      "hub": "BD-SMG",
+      "multiCity": true,
+      "citiesCount": 7,
+      "stopCount": 11,
+      "days": 4,
+      "title_ar": "رحلة استجمام وشواطئ هادئة (4 أيام) — سريمانغال · باندربان · سونداربانس · دكا · كوكس بازار · جزيرة سانت مارتن · شيتاغونغ",
+      "title_en": "Calm Coastal Retreat (4 days) — Sreemangal · Bandarban · Sundarbans · Dhaka · Cox’s Bazar · Saint Martin’s Island · Chattogram",
+      "coverSrc": "images/travel/BD-SMG.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-SMG-P1",
+            "BD-BND-P1",
+            "BD-SND-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SMG-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-BND-P1",
+              "start": "12:35",
+              "end": "15:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى باندربان (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Bandarban (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 905
+            },
+            {
+              "stopId": "BD-SND-P1",
+              "start": "15:40",
+              "end": "20:10",
+              "durationMin": 270,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سونداربانس (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sundarbans (~1.5–3h depending on traffic)",
+              "startMin": 940,
+              "endMin": 1210
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-DAC-P1",
+            "BD-DAC-P2",
+            "BD-DAC-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DAC-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "BD-DAC-P2",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            },
+            {
+              "stopId": "BD-DAC-P3",
+              "start": "14:10",
+              "end": "15:40",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 850,
+              "endMin": 940
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "BD-CXB-P1",
+            "BD-CXB-P2",
+            "BD-STM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CXB-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            },
+            {
+              "stopId": "BD-CXB-P2",
+              "start": "13:05",
+              "end": "15:35",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 785,
+              "endMin": 935
+            },
+            {
+              "stopId": "BD-STM-P1",
+              "start": "16:10",
+              "end": "20:10",
+              "durationMin": 240,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى جزيرة سانت مارتن (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Saint Martin’s Island (~1.5–3h depending on traffic)",
+              "startMin": 970,
+              "endMin": 1210
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "BD-CGP-P1",
+            "BD-CGP-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CGP-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "BD-CGP-P2",
+              "start": "11:35",
+              "end": "14:05",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-MULTI-14",
+      "country": "BD",
+      "hub": "BD-DAC",
+      "multiCity": true,
+      "citiesCount": 9,
+      "stopCount": 14,
+      "days": 7,
+      "title_ar": "تعمّق تاريخي شامل (7 أيام) — دكا · كوكس بازار · شيتاغونغ · باريسال · تانغايل · سيلهيت · سريمانغال · رانغاماتي · باندربان",
+      "title_en": "Deep History Grand Tour (7 days) — Dhaka · Cox’s Bazar · Chattogram · Barishal · Tangail · Sylhet · Sreemangal · Rangamati · Bandarban",
+      "coverSrc": "images/travel/BD-DAC.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-DAC-P1",
+            "BD-DAC-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DAC-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "BD-DAC-P2",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-DAC-P3",
+            "BD-CXB-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DAC-P3",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "BD-CXB-P1",
+              "start": "11:05",
+              "end": "14:35",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى كوكس بازار (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Cox’s Bazar (~1.5–3h depending on traffic)",
+              "startMin": 665,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "BD-CXB-P2",
+            "BD-CGP-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CXB-P2",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-CGP-P1",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى شيتاغونغ (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Chattogram (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "BD-CGP-P2",
+            "BD-BRS-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CGP-P2",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-BRS-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى باريسال (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Barishal (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "BD-TKL-P1",
+            "BD-SYL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-TKL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-SYL-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سيلهيت (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sylhet (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "BD-SYL-P2",
+            "BD-SMG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SYL-P2",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-SMG-P1",
+              "start": "12:35",
+              "end": "15:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سريمانغال (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sreemangal (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 7,
+          "stopIds": [
+            "BD-RNG-P1",
+            "BD-BND-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-RNG-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            },
+            {
+              "stopId": "BD-BND-P1",
+              "start": "13:05",
+              "end": "15:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى باندربان (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Bandarban (~1.5–3h depending on traffic)",
+              "startMin": 785,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-MULTI-15",
+      "country": "BD",
+      "hub": "BD-STM",
+      "multiCity": true,
+      "citiesCount": 12,
+      "stopCount": 12,
+      "days": 6,
+      "title_ar": "مغامرة الأصدقاء المتنوعة (6 أيام) — جزيرة سانت مارتن · رانغاماتي · خولنا · بوغرا · باندربان · سونداربانس · راجشاهي · ناوغان · كواكاتا · باريسال · كوميلا · سونامغانج",
+      "title_en": "Varied Friends Road Trip (6 days) — Saint Martin’s Island · Rangamati · Khulna · Bogura · Bandarban · Sundarbans · Rajshahi · Naogaon · Kuakata · Barishal · Cumilla · Sunamganj",
+      "coverSrc": "images/travel/BD-STM.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-STM-P1",
+            "BD-RNG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-STM-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "BD-RNG-P1",
+              "start": "13:35",
+              "end": "17:05",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى رانغاماتي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Rangamati (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 1025
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-KHL-P1",
+            "BD-BGD-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-KHL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-BGD-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى بوغرا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Bogura (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "BD-BND-P1",
+            "BD-SND-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-BND-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-SND-P1",
+              "start": "12:05",
+              "end": "16:35",
+              "durationMin": 270,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سونداربانس (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sundarbans (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 995
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "BD-RJH-P1",
+            "BD-NOG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-RJH-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-NOG-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى ناوغان (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Naogaon (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "BD-KAK-P1",
+            "BD-BRS-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-KAK-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-BRS-P1",
+              "start": "12:35",
+              "end": "15:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى باريسال (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Barishal (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "BD-CMG-P1",
+            "BD-SNM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CMG-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "BD-SNM-P1",
+              "start": "12:05",
+              "end": "16:05",
+              "durationMin": 240,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سونامغانج (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sunamganj (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-DAC-CITY",
+      "country": "BD",
+      "hub": "BD-DAC",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 4,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في دكا",
+      "title_en": "Weekend Escape: Dhaka",
+      "coverSrc": "images/travel/BD-DAC.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-DAC-P1",
+            "BD-DAC-P2",
+            "BD-DAC-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DAC-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "BD-DAC-P2",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            },
+            {
+              "stopId": "BD-DAC-P3",
+              "start": "14:10",
+              "end": "15:40",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 850,
+              "endMin": 940
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-CXB-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CXB-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-CXB-CITY",
+      "country": "BD",
+      "hub": "BD-CXB",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 2,
+      "days": 1,
+      "title_ar": "يوم مميز في كوكس بازار",
+      "title_en": "A Day in Cox’s Bazar",
+      "coverSrc": "images/travel/BD-CXB.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-CXB-P1",
+            "BD-CXB-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CXB-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            },
+            {
+              "stopId": "BD-CXB-P2",
+              "start": "13:05",
+              "end": "15:35",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 785,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-STM-CITY",
+      "country": "BD",
+      "hub": "BD-STM",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في جزيرة سانت مارتن",
+      "title_en": "Weekend Escape: Saint Martin’s Island",
+      "coverSrc": "images/travel/BD-STM.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-STM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-STM-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-CGP-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CGP-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-CGP-CITY",
+      "country": "BD",
+      "hub": "BD-CGP",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 2,
+      "days": 1,
+      "title_ar": "يوم مميز في شيتاغونغ",
+      "title_en": "A Day in Chattogram",
+      "coverSrc": "images/travel/BD-CGP.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-CGP-P1",
+            "BD-CGP-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CGP-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "BD-CGP-P2",
+              "start": "11:35",
+              "end": "14:05",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-SYL-CITY",
+      "country": "BD",
+      "hub": "BD-SYL",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 3,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في سيلهيت",
+      "title_en": "Weekend Escape: Sylhet",
+      "coverSrc": "images/travel/BD-SYL.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-SYL-P1",
+            "BD-SYL-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SYL-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "BD-SYL-P2",
+              "start": "12:35",
+              "end": "15:35",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-SMG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SMG-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-SMG-CITY",
+      "country": "BD",
+      "hub": "BD-SMG",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في سريمانغال",
+      "title_en": "A Day in Sreemangal",
+      "coverSrc": "images/travel/BD-SMG.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-SMG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SMG-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-RNG-CITY",
+      "country": "BD",
+      "hub": "BD-RNG",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في رانغاماتي",
+      "title_en": "Weekend Escape: Rangamati",
+      "coverSrc": "images/travel/BD-RNG.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-RNG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-RNG-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-BND-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-BND-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-BND-CITY",
+      "country": "BD",
+      "hub": "BD-BND",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في باندربان",
+      "title_en": "A Day in Bandarban",
+      "coverSrc": "images/travel/BD-BND.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-BND-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-BND-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-SND-CITY",
+      "country": "BD",
+      "hub": "BD-SND",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في سونداربانس",
+      "title_en": "Weekend Escape: Sundarbans",
+      "coverSrc": "images/travel/BD-SND.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-SND-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SND-P1",
+              "start": "09:00",
+              "end": "13:30",
+              "durationMin": 270,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 810
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-KHL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-KHL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-KHL-CITY",
+      "country": "BD",
+      "hub": "BD-KHL",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في خولنا",
+      "title_en": "A Day in Khulna",
+      "coverSrc": "images/travel/BD-KHL.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-KHL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-KHL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-RJH-CITY",
+      "country": "BD",
+      "hub": "BD-RJH",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في راجشاهي",
+      "title_en": "Weekend Escape: Rajshahi",
+      "coverSrc": "images/travel/BD-RJH.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-RJH-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-RJH-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-BGD-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-BGD-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-BGD-CITY",
+      "country": "BD",
+      "hub": "BD-BGD",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في بوغرا",
+      "title_en": "A Day in Bogura",
+      "coverSrc": "images/travel/BD-BGD.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-BGD-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-BGD-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-NOG-CITY",
+      "country": "BD",
+      "hub": "BD-NOG",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في ناوغان",
+      "title_en": "Weekend Escape: Naogaon",
+      "coverSrc": "images/travel/BD-NOG.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-NOG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-NOG-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-KAK-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-KAK-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-KAK-CITY",
+      "country": "BD",
+      "hub": "BD-KAK",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في كواكاتا",
+      "title_en": "A Day in Kuakata",
+      "coverSrc": "images/travel/BD-KAK.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-KAK-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-KAK-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-BRS-CITY",
+      "country": "BD",
+      "hub": "BD-BRS",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في باريسال",
+      "title_en": "Weekend Escape: Barishal",
+      "coverSrc": "images/travel/BD-BRS.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-BRS-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-BRS-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-CMG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CMG-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-CMG-CITY",
+      "country": "BD",
+      "hub": "BD-CMG",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في كوميلا",
+      "title_en": "A Day in Cumilla",
+      "coverSrc": "images/travel/BD-CMG.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-CMG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-CMG-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-SNM-CITY",
+      "country": "BD",
+      "hub": "BD-SNM",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في سونامغانج",
+      "title_en": "Weekend Escape: Sunamganj",
+      "coverSrc": "images/travel/BD-SNM.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-SNM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SNM-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-DNJ-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DNJ-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-DNJ-CITY",
+      "country": "BD",
+      "hub": "BD-DNJ",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في ديناجبور",
+      "title_en": "A Day in Dinajpur",
+      "coverSrc": "images/travel/BD-DNJ.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-DNJ-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-DNJ-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-TKL-CITY",
+      "country": "BD",
+      "hub": "BD-TKL",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في تانغايل",
+      "title_en": "Weekend Escape: Tangail",
+      "coverSrc": "images/travel/BD-TKL.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-TKL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-TKL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "BD-SNL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SNL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "BD-SNL-CITY",
+      "country": "BD",
+      "hub": "BD-SNL",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في سونارغاون",
+      "title_en": "A Day in Sonargaon",
+      "coverSrc": "images/travel/BD-SNL.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "BD-SNL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "BD-SNL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    }
+  ]
+}

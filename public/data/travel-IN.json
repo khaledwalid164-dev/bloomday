@@ -1,0 +1,5389 @@
+{
+  "schema": "bloomday.travel-country.v9",
+  "country": "IN",
+  "cityCount": 20,
+  "placeCount": 31,
+  "tripCount": 35,
+  "multiCityCount": 15,
+  "hubs": {
+    "IN-DEL": {
+      "ar": "دلهي",
+      "en": "Delhi",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 28.6139,
+      "lon": 77.209
+    },
+    "IN-AGR": {
+      "ar": "أغرا",
+      "en": "Agra",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 27.1767,
+      "lon": 78.0081
+    },
+    "IN-JAI": {
+      "ar": "جايبور",
+      "en": "Jaipur",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 26.9124,
+      "lon": 75.7873
+    },
+    "IN-UDR": {
+      "ar": "أودايبور",
+      "en": "Udaipur",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 24.5854,
+      "lon": 73.7125
+    },
+    "IN-JOD": {
+      "ar": "جودبور",
+      "en": "Jodhpur",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 26.2389,
+      "lon": 73.0243
+    },
+    "IN-BOM": {
+      "ar": "مومباي",
+      "en": "Mumbai",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 19.076,
+      "lon": 72.8777
+    },
+    "IN-GOA": {
+      "ar": "غوا",
+      "en": "Goa",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 15.2993,
+      "lon": 74.124
+    },
+    "IN-CCU": {
+      "ar": "كولكاتا",
+      "en": "Kolkata",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 22.5726,
+      "lon": 88.3639
+    },
+    "IN-VAR": {
+      "ar": "فاراناسي",
+      "en": "Varanasi",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 25.3176,
+      "lon": 82.9739
+    },
+    "IN-COK": {
+      "ar": "كوتشي",
+      "en": "Kochi",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 9.9312,
+      "lon": 76.2673
+    },
+    "IN-MUN": {
+      "ar": "مونار",
+      "en": "Munnar",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 10.0889,
+      "lon": 77.0595
+    },
+    "IN-ALL": {
+      "ar": "أليبي",
+      "en": "Alappuzha",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 9.4981,
+      "lon": 76.3388
+    },
+    "IN-MYS": {
+      "ar": "مايسور",
+      "en": "Mysore",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 12.2958,
+      "lon": 76.6394
+    },
+    "IN-BLR": {
+      "ar": "بنغالور",
+      "en": "Bengaluru",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 12.9716,
+      "lon": 77.5946
+    },
+    "IN-HYD": {
+      "ar": "حيدر آباد",
+      "en": "Hyderabad",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 17.385,
+      "lon": 78.4867
+    },
+    "IN-RSH": {
+      "ar": "ريشيكيش",
+      "en": "Rishikesh",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 30.0869,
+      "lon": 78.2676
+    },
+    "IN-SML": {
+      "ar": "شيملا",
+      "en": "Shimla",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 31.1048,
+      "lon": 77.1734
+    },
+    "IN-DAR": {
+      "ar": "دارجيلينغ",
+      "en": "Darjeeling",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 27.041,
+      "lon": 88.2663
+    },
+    "IN-HMP": {
+      "ar": "هامبي",
+      "en": "Hampi",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 15.335,
+      "lon": 76.46
+    },
+    "IN-AMR": {
+      "ar": "أمريتسار",
+      "en": "Amritsar",
+      "tz": "Asia/Kolkata",
+      "country": "IN",
+      "lat": 31.634,
+      "lon": 74.8723
+    }
+  },
+  "places": {
+    "IN-AGR-P1": {
+      "id": "IN-AGR-P1",
+      "hub": "IN-AGR",
+      "country": "IN",
+      "cityAr": "أغرا",
+      "cityEn": "Agra",
+      "ar": "تاج محل",
+      "en": "Taj Mahal",
+      "kindLabel_ar": "أثر عالمي",
+      "kindLabel_en": "World Wonder",
+      "lat": 27.175,
+      "lon": 78.0419,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/IN-AGR.webp",
+      "photo": "images/travel/IN-AGR.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف تاج محل (أغرا). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Taj Mahal (Agra). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في أغرا.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Agra.",
+      "mapsQuery": "Taj Mahal, Agra, India"
+    },
+    "IN-UDR-P1": {
+      "id": "IN-UDR-P1",
+      "hub": "IN-UDR",
+      "country": "IN",
+      "cityAr": "أودايبور",
+      "cityEn": "Udaipur",
+      "ar": "بحيرة بيكولا",
+      "en": "Lake Pichola",
+      "kindLabel_ar": "بحيرة",
+      "kindLabel_en": "Lakefront",
+      "lat": 24.572,
+      "lon": 73.679,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/IN-UDR.webp",
+      "photo": "images/travel/IN-UDR.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف بحيرة بيكولا (أودايبور). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Lake Pichola (Udaipur). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في أودايبور.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Udaipur.",
+      "mapsQuery": "Lake Pichola, Udaipur, India"
+    },
+    "IN-BOM-P1": {
+      "id": "IN-BOM-P1",
+      "hub": "IN-BOM",
+      "country": "IN",
+      "cityAr": "مومباي",
+      "cityEn": "Mumbai",
+      "ar": "بوابة الهند",
+      "en": "Gateway of India",
+      "kindLabel_ar": "معلم بحري",
+      "kindLabel_en": "Landmark",
+      "lat": 18.922,
+      "lon": 72.8347,
+      "hoursRecommended": 1.5,
+      "durationMin": 90,
+      "photoSrc": "images/travel/IN-BOM.webp",
+      "photo": "images/travel/IN-BOM.webp",
+      "activity_ar": "اقضي نحو 1.5 ساعة في استكشاف بوابة الهند (مومباي). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 1.5h exploring Gateway of India (Mumbai). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في مومباي.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Mumbai.",
+      "mapsQuery": "Gateway of India, Mumbai, India"
+    },
+    "IN-JAI-P1": {
+      "id": "IN-JAI-P1",
+      "hub": "IN-JAI",
+      "country": "IN",
+      "cityAr": "جايبور",
+      "cityEn": "Jaipur",
+      "ar": "هاوا محل (قصر الرياح)",
+      "en": "Hawa Mahal",
+      "kindLabel_ar": "قصر",
+      "kindLabel_en": "Palace",
+      "lat": 26.9239,
+      "lon": 75.8267,
+      "hoursRecommended": 1.5,
+      "durationMin": 90,
+      "photoSrc": "images/travel/IN-JAI.webp",
+      "photo": "images/travel/IN-JAI.webp",
+      "activity_ar": "اقضي نحو 1.5 ساعة في استكشاف هاوا محل (قصر الرياح) (جايبور). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 1.5h exploring Hawa Mahal (Jaipur). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في جايبور.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Jaipur.",
+      "mapsQuery": "Hawa Mahal, Jaipur, India"
+    },
+    "IN-JOD-P1": {
+      "id": "IN-JOD-P1",
+      "hub": "IN-JOD",
+      "country": "IN",
+      "cityAr": "جودبور",
+      "cityEn": "Jodhpur",
+      "ar": "قلعة مهرانجاره",
+      "en": "Mehrangarh Fort",
+      "kindLabel_ar": "قلعة",
+      "kindLabel_en": "Citadel",
+      "lat": 26.2981,
+      "lon": 73.0189,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/IN-JOD.webp",
+      "photo": "images/travel/IN-JOD.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف قلعة مهرانجاره (جودبور). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Mehrangarh Fort (Jodhpur). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في جودبور.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Jodhpur.",
+      "mapsQuery": "Mehrangarh Fort, Jodhpur, India"
+    },
+    "IN-DEL-P1": {
+      "id": "IN-DEL-P1",
+      "hub": "IN-DEL",
+      "country": "IN",
+      "cityAr": "دلهي",
+      "cityEn": "Delhi",
+      "ar": "القلعة الحمراء",
+      "en": "Red Fort",
+      "kindLabel_ar": "تراث عالمي",
+      "kindLabel_en": "Fort",
+      "lat": 28.6558,
+      "lon": 77.2408,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/IN-DEL.webp",
+      "photo": "images/travel/IN-DEL.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف القلعة الحمراء (دلهي). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Red Fort (Delhi). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في دلهي.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Delhi.",
+      "mapsQuery": "Red Fort, Delhi, India"
+    },
+    "IN-AGR-P2": {
+      "id": "IN-AGR-P2",
+      "hub": "IN-AGR",
+      "country": "IN",
+      "cityAr": "أغرا",
+      "cityEn": "Agra",
+      "ar": "قلعة أغرا",
+      "en": "Agra Fort",
+      "kindLabel_ar": "قلعة",
+      "kindLabel_en": "Historic Fort",
+      "lat": 27.1795,
+      "lon": 78.0211,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/IN-AGR.webp",
+      "photo": "images/travel/IN-AGR.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف قلعة أغرا (أغرا). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring Agra Fort (Agra). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في أغرا.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Agra.",
+      "mapsQuery": "Agra Fort, Agra, India"
+    },
+    "IN-BOM-P2": {
+      "id": "IN-BOM-P2",
+      "hub": "IN-BOM",
+      "country": "IN",
+      "cityAr": "مومباي",
+      "cityEn": "Mumbai",
+      "ar": "مارين درايف",
+      "en": "Marine Drive Promenade",
+      "kindLabel_ar": "كورنيش",
+      "kindLabel_en": "Promenade",
+      "lat": 18.944,
+      "lon": 72.823,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/IN-BOM.webp",
+      "photo": "images/travel/IN-BOM.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف مارين درايف (مومباي). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring Marine Drive Promenade (Mumbai). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في مومباي.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Mumbai.",
+      "mapsQuery": "Marine Drive Promenade, Mumbai, India"
+    },
+    "IN-JAI-P2": {
+      "id": "IN-JAI-P2",
+      "hub": "IN-JAI",
+      "country": "IN",
+      "cityAr": "جايبور",
+      "cityEn": "Jaipur",
+      "ar": "قلعة عامر",
+      "en": "Amber Fort",
+      "kindLabel_ar": "قلعة جبلية",
+      "kindLabel_en": "Hill Fort",
+      "lat": 26.9859,
+      "lon": 75.8507,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/IN-JAI.webp",
+      "photo": "images/travel/IN-JAI.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف قلعة عامر (جايبور). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Amber Fort (Jaipur). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في جايبور.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Jaipur.",
+      "mapsQuery": "Amber Fort, Jaipur, India"
+    },
+    "IN-DEL-P2": {
+      "id": "IN-DEL-P2",
+      "hub": "IN-DEL",
+      "country": "IN",
+      "cityAr": "دلهي",
+      "cityEn": "Delhi",
+      "ar": "منارة قطب",
+      "en": "Qutub Minar",
+      "kindLabel_ar": "تراث عالمي",
+      "kindLabel_en": "Tower",
+      "lat": 28.5244,
+      "lon": 77.1852,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/IN-DEL.webp",
+      "photo": "images/travel/IN-DEL.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف منارة قطب (دلهي). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring Qutub Minar (Delhi). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في دلهي.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Delhi.",
+      "mapsQuery": "Qutub Minar, Delhi, India"
+    },
+    "IN-UDR-P2": {
+      "id": "IN-UDR-P2",
+      "hub": "IN-UDR",
+      "country": "IN",
+      "cityAr": "أودايبور",
+      "cityEn": "Udaipur",
+      "ar": "قصر مدينة أودايبور",
+      "en": "City Palace Udaipur",
+      "kindLabel_ar": "قصر",
+      "kindLabel_en": "Palace",
+      "lat": 24.5854,
+      "lon": 73.7125,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/IN-UDR.webp",
+      "photo": "images/travel/IN-UDR.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف قصر مدينة أودايبور (أودايبور). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring City Palace Udaipur (Udaipur). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في أودايبور.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Udaipur.",
+      "mapsQuery": "City Palace Udaipur, Udaipur, India"
+    },
+    "IN-JAI-P3": {
+      "id": "IN-JAI-P3",
+      "hub": "IN-JAI",
+      "country": "IN",
+      "cityAr": "جايبور",
+      "cityEn": "Jaipur",
+      "ar": "قصر المدينة جايبور",
+      "en": "City Palace Jaipur",
+      "kindLabel_ar": "قصر",
+      "kindLabel_en": "Palace",
+      "lat": 26.9257,
+      "lon": 75.8236,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/IN-JAI.webp",
+      "photo": "images/travel/IN-JAI.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف قصر المدينة جايبور (جايبور). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring City Palace Jaipur (Jaipur). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في جايبور.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Jaipur.",
+      "mapsQuery": "City Palace Jaipur, Jaipur, India"
+    },
+    "IN-DEL-P3": {
+      "id": "IN-DEL-P3",
+      "hub": "IN-DEL",
+      "country": "IN",
+      "cityAr": "دلهي",
+      "cityEn": "Delhi",
+      "ar": "ضريح همايون",
+      "en": "Humayun’s Tomb",
+      "kindLabel_ar": "حدائق وآثار",
+      "kindLabel_en": "Heritage Garden",
+      "lat": 28.5933,
+      "lon": 77.2507,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/IN-DEL.webp",
+      "photo": "images/travel/IN-DEL.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف ضريح همايون (دلهي). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring Humayun’s Tomb (Delhi). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في دلهي.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Delhi.",
+      "mapsQuery": "Humayun’s Tomb, Delhi, India"
+    },
+    "IN-GOA-P1": {
+      "id": "IN-GOA-P1",
+      "hub": "IN-GOA",
+      "country": "IN",
+      "cityAr": "غوا",
+      "cityEn": "Goa",
+      "ar": "شاطئ بالوليم",
+      "en": "Palolem Beach",
+      "kindLabel_ar": "شاطئ",
+      "kindLabel_en": "Beach",
+      "lat": 15.2843,
+      "lon": 74.109,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/IN-GOA.webp",
+      "photo": "images/travel/IN-GOA.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف شاطئ بالوليم (غوا). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Palolem Beach (Goa). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في غوا.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Goa.",
+      "mapsQuery": "Palolem Beach, Goa, India"
+    },
+    "IN-COK-P1": {
+      "id": "IN-COK-P1",
+      "hub": "IN-COK",
+      "country": "IN",
+      "cityAr": "كوتشي",
+      "cityEn": "Kochi",
+      "ar": "فورت كوتشي",
+      "en": "Fort Kochi",
+      "kindLabel_ar": "ساحل وتراث",
+      "kindLabel_en": "Coastal Quarter",
+      "lat": 9.9658,
+      "lon": 76.2421,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/IN-COK.webp",
+      "photo": "images/travel/IN-COK.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف فورت كوتشي (كوتشي). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Fort Kochi (Kochi). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في كوتشي.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Kochi.",
+      "mapsQuery": "Fort Kochi, Kochi, India"
+    },
+    "IN-GOA-P2": {
+      "id": "IN-GOA-P2",
+      "hub": "IN-GOA",
+      "country": "IN",
+      "cityAr": "غوا",
+      "cityEn": "Goa",
+      "ar": "البلدة القديمة غوا",
+      "en": "Old Goa Heritage",
+      "kindLabel_ar": "تراث",
+      "kindLabel_en": "Historic Quarter",
+      "lat": 15.503,
+      "lon": 73.912,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/IN-GOA.webp",
+      "photo": "images/travel/IN-GOA.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف البلدة القديمة غوا (غوا). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring Old Goa Heritage (Goa). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في غوا.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Goa.",
+      "mapsQuery": "Old Goa Heritage, Goa, India"
+    },
+    "IN-MUN-P1": {
+      "id": "IN-MUN-P1",
+      "hub": "IN-MUN",
+      "country": "IN",
+      "cityAr": "مونار",
+      "cityEn": "Munnar",
+      "ar": "مزارع الشاي في مونار",
+      "en": "Munnar Tea Gardens",
+      "kindLabel_ar": "جبال وشاي",
+      "kindLabel_en": "Tea Hills",
+      "lat": 10.0892,
+      "lon": 77.0597,
+      "hoursRecommended": 3.5,
+      "durationMin": 210,
+      "photoSrc": "images/travel/IN-MUN.webp",
+      "photo": "images/travel/IN-MUN.webp",
+      "activity_ar": "اقضي نحو 3.5 ساعة في استكشاف مزارع الشاي في مونار (مونار). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3.5h exploring Munnar Tea Gardens (Munnar). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في مونار.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Munnar.",
+      "mapsQuery": "Munnar Tea Gardens, Munnar, India"
+    },
+    "IN-ALL-P1": {
+      "id": "IN-ALL-P1",
+      "hub": "IN-ALL",
+      "country": "IN",
+      "cityAr": "أليبي",
+      "cityEn": "Alappuzha",
+      "ar": "القنوات المائية في كيرالا",
+      "en": "Kerala Backwaters",
+      "kindLabel_ar": "قوارب وطبيعة",
+      "kindLabel_en": "Backwaters",
+      "lat": 9.8635,
+      "lon": 76.3594,
+      "hoursRecommended": 4,
+      "durationMin": 240,
+      "photoSrc": "images/travel/IN-ALL.webp",
+      "photo": "images/travel/IN-ALL.webp",
+      "activity_ar": "اقضي نحو 4 ساعة في استكشاف القنوات المائية في كيرالا (أليبي). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 4h exploring Kerala Backwaters (Alappuzha). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في أليبي.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Alappuzha.",
+      "mapsQuery": "Kerala Backwaters, Alappuzha, India"
+    },
+    "IN-VAR-P1": {
+      "id": "IN-VAR-P1",
+      "hub": "IN-VAR",
+      "country": "IN",
+      "cityAr": "فاراناسي",
+      "cityEn": "Varanasi",
+      "ar": "ضفاف غانغا التاريخية",
+      "en": "Varanasi River Ghats",
+      "kindLabel_ar": "تراث نهري",
+      "kindLabel_en": "Riverfront",
+      "lat": 25.3026,
+      "lon": 82.9589,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/IN-VAR.webp",
+      "photo": "images/travel/IN-VAR.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف ضفاف غانغا التاريخية (فاراناسي). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Varanasi River Ghats (Varanasi). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في فاراناسي.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Varanasi.",
+      "mapsQuery": "Varanasi River Ghats, Varanasi, India"
+    },
+    "IN-CCU-P1": {
+      "id": "IN-CCU-P1",
+      "hub": "IN-CCU",
+      "country": "IN",
+      "cityAr": "كولكاتا",
+      "cityEn": "Kolkata",
+      "ar": "نصب فيكتوريا التذكاري",
+      "en": "Victoria Memorial",
+      "kindLabel_ar": "متحف وحديقة",
+      "kindLabel_en": "Monument",
+      "lat": 22.5449,
+      "lon": 88.3425,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/IN-CCU.webp",
+      "photo": "images/travel/IN-CCU.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف نصب فيكتوريا التذكاري (كولكاتا). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Victoria Memorial (Kolkata). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في كولكاتا.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Kolkata.",
+      "mapsQuery": "Victoria Memorial, Kolkata, India"
+    },
+    "IN-COK-P2": {
+      "id": "IN-COK-P2",
+      "hub": "IN-COK",
+      "country": "IN",
+      "cityAr": "كوتشي",
+      "cityEn": "Kochi",
+      "ar": "شباك الصيد التقليدية",
+      "en": "Chinese Fishing Nets",
+      "kindLabel_ar": "معلم",
+      "kindLabel_en": "Harbor",
+      "lat": 9.9312,
+      "lon": 76.2673,
+      "hoursRecommended": 1.5,
+      "durationMin": 90,
+      "photoSrc": "images/travel/IN-COK.webp",
+      "photo": "images/travel/IN-COK.webp",
+      "activity_ar": "اقضي نحو 1.5 ساعة في استكشاف شباك الصيد التقليدية (كوتشي). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 1.5h exploring Chinese Fishing Nets (Kochi). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في كوتشي.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Kochi.",
+      "mapsQuery": "Chinese Fishing Nets, Kochi, India"
+    },
+    "IN-CCU-P2": {
+      "id": "IN-CCU-P2",
+      "hub": "IN-CCU",
+      "country": "IN",
+      "cityAr": "كولكاتا",
+      "cityEn": "Kolkata",
+      "ar": "جسر هاوراه",
+      "en": "Howrah Bridge",
+      "kindLabel_ar": "جسر",
+      "kindLabel_en": "River Bridge",
+      "lat": 22.5851,
+      "lon": 88.3469,
+      "hoursRecommended": 1,
+      "durationMin": 60,
+      "photoSrc": "images/travel/IN-CCU.webp",
+      "photo": "images/travel/IN-CCU.webp",
+      "activity_ar": "اقضي نحو 1 ساعة في استكشاف جسر هاوراه (كولكاتا). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 1h exploring Howrah Bridge (Kolkata). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في كولكاتا.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Kolkata.",
+      "mapsQuery": "Howrah Bridge, Kolkata, India"
+    },
+    "IN-HYD-P1": {
+      "id": "IN-HYD-P1",
+      "hub": "IN-HYD",
+      "country": "IN",
+      "cityAr": "حيدر آباد",
+      "cityEn": "Hyderabad",
+      "ar": "تشارمينار",
+      "en": "Charminar",
+      "kindLabel_ar": "معلم تاريخي",
+      "kindLabel_en": "Monument",
+      "lat": 17.3616,
+      "lon": 78.4747,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/IN-HYD.webp",
+      "photo": "images/travel/IN-HYD.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف تشارمينار (حيدر آباد). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring Charminar (Hyderabad). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في حيدر آباد.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Hyderabad.",
+      "mapsQuery": "Charminar, Hyderabad, India"
+    },
+    "IN-RSH-P1": {
+      "id": "IN-RSH-P1",
+      "hub": "IN-RSH",
+      "country": "IN",
+      "cityAr": "ريشيكيش",
+      "cityEn": "Rishikesh",
+      "ar": "جسر لاكشمان جولا والنهر",
+      "en": "Rishikesh River Bridges",
+      "kindLabel_ar": "نهر وجبال",
+      "kindLabel_en": "River Walk",
+      "lat": 30.1264,
+      "lon": 78.3299,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/IN-RSH.webp",
+      "photo": "images/travel/IN-RSH.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف جسر لاكشمان جولا والنهر (ريشيكيش). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Rishikesh River Bridges (Rishikesh). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في ريشيكيش.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Rishikesh.",
+      "mapsQuery": "Rishikesh River Bridges, Rishikesh, India"
+    },
+    "IN-MYS-P1": {
+      "id": "IN-MYS-P1",
+      "hub": "IN-MYS",
+      "country": "IN",
+      "cityAr": "مايسور",
+      "cityEn": "Mysore",
+      "ar": "قصر مايسور",
+      "en": "Mysore Palace",
+      "kindLabel_ar": "قصر",
+      "kindLabel_en": "Royal Palace",
+      "lat": 12.3039,
+      "lon": 76.6544,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/IN-MYS.webp",
+      "photo": "images/travel/IN-MYS.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف قصر مايسور (مايسور). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Mysore Palace (Mysore). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في مايسور.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Mysore.",
+      "mapsQuery": "Mysore Palace, Mysore, India"
+    },
+    "IN-DAR-P1": {
+      "id": "IN-DAR-P1",
+      "hub": "IN-DAR",
+      "country": "IN",
+      "cityAr": "دارجيلينغ",
+      "cityEn": "Darjeeling",
+      "ar": "قطار الهيمالايا ودارجيلينغ",
+      "en": "Darjeeling Tea & Railway",
+      "kindLabel_ar": "جبال وشاي",
+      "kindLabel_en": "Mountain Rail",
+      "lat": 26.6839,
+      "lon": 88.4439,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/IN-DAR.webp",
+      "photo": "images/travel/IN-DAR.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف قطار الهيمالايا ودارجيلينغ (دارجيلينغ). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Darjeeling Tea & Railway (Darjeeling). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في دارجيلينغ.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Darjeeling.",
+      "mapsQuery": "Darjeeling Tea & Railway, Darjeeling, India"
+    },
+    "IN-BLR-P1": {
+      "id": "IN-BLR-P1",
+      "hub": "IN-BLR",
+      "country": "IN",
+      "cityAr": "بنغالور",
+      "cityEn": "Bengaluru",
+      "ar": "حديقة لال باغ النباتية",
+      "en": "Lalbagh Botanical Garden",
+      "kindLabel_ar": "حديقة",
+      "kindLabel_en": "Gardens",
+      "lat": 12.9566,
+      "lon": 77.5796,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/IN-BLR.webp",
+      "photo": "images/travel/IN-BLR.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف حديقة لال باغ النباتية (بنغالور). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Lalbagh Botanical Garden (Bengaluru). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في بنغالور.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Bengaluru.",
+      "mapsQuery": "Lalbagh Botanical Garden, Bengaluru, India"
+    },
+    "IN-SML-P1": {
+      "id": "IN-SML-P1",
+      "hub": "IN-SML",
+      "country": "IN",
+      "cityAr": "شيملا",
+      "cityEn": "Shimla",
+      "ar": "ذا ريدج شيملا",
+      "en": "The Ridge Shimla",
+      "kindLabel_ar": "جبال وممشى",
+      "kindLabel_en": "Hill Promenade",
+      "lat": 31.1048,
+      "lon": 77.1751,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/IN-SML.webp",
+      "photo": "images/travel/IN-SML.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف ذا ريدج شيملا (شيملا). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring The Ridge Shimla (Shimla). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في شيملا.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Shimla.",
+      "mapsQuery": "The Ridge Shimla, Shimla, India"
+    },
+    "IN-HYD-P2": {
+      "id": "IN-HYD-P2",
+      "hub": "IN-HYD",
+      "country": "IN",
+      "cityAr": "حيدر آباد",
+      "cityEn": "Hyderabad",
+      "ar": "قلعة غولكوندا",
+      "en": "Golconda Fort",
+      "kindLabel_ar": "قلعة",
+      "kindLabel_en": "Historic Fort",
+      "lat": 17.3831,
+      "lon": 78.4011,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/IN-HYD.webp",
+      "photo": "images/travel/IN-HYD.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف قلعة غولكوندا (حيدر آباد). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Golconda Fort (Hyderabad). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في حيدر آباد.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Hyderabad.",
+      "mapsQuery": "Golconda Fort, Hyderabad, India"
+    },
+    "IN-HMP-P1": {
+      "id": "IN-HMP-P1",
+      "hub": "IN-HMP",
+      "country": "IN",
+      "cityAr": "هامبي",
+      "cityEn": "Hampi",
+      "ar": "آثار هامبي التاريخية",
+      "en": "Hampi Ruins",
+      "kindLabel_ar": "تراث عالمي",
+      "kindLabel_en": "Ancient Ruins",
+      "lat": 15.3344,
+      "lon": 76.4622,
+      "hoursRecommended": 3.5,
+      "durationMin": 210,
+      "photoSrc": "images/travel/IN-HMP.webp",
+      "photo": "images/travel/IN-HMP.webp",
+      "activity_ar": "اقضي نحو 3.5 ساعة في استكشاف آثار هامبي التاريخية (هامبي). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3.5h exploring Hampi Ruins (Hampi). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في هامبي.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Hampi.",
+      "mapsQuery": "Hampi Ruins, Hampi, India"
+    },
+    "IN-AMR-P1": {
+      "id": "IN-AMR-P1",
+      "hub": "IN-AMR",
+      "country": "IN",
+      "cityAr": "أمريتسار",
+      "cityEn": "Amritsar",
+      "ar": "حديقة جاليانوالا والتراث",
+      "en": "Amritsar Heritage Walk",
+      "kindLabel_ar": "تراث",
+      "kindLabel_en": "Historic Site",
+      "lat": 31.6205,
+      "lon": 74.8806,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/IN-AMR.webp",
+      "photo": "images/travel/IN-AMR.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف حديقة جاليانوالا والتراث (أمريتسار). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Amritsar Heritage Walk (Amritsar). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في أمريتسار.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Amritsar.",
+      "mapsQuery": "Amritsar Heritage Walk, Amritsar, India"
+    }
+  },
+  "trips": [
+    {
+      "id": "IN-MULTI-01",
+      "country": "IN",
+      "hub": "IN-DEL",
+      "multiCity": true,
+      "citiesCount": 6,
+      "stopCount": 13,
+      "days": 5,
+      "title_ar": "رحلة الكلاسيكيات والتاريخ (5 أيام) — دلهي · أغرا · جايبور · جودبور · مومباي · غوا",
+      "title_en": "Classic Heritage Grand Loop (5 days) — Delhi · Agra · Jaipur · Jodhpur · Mumbai · Goa",
+      "coverSrc": "images/travel/IN-DEL.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-DEL-P1",
+            "IN-DEL-P2",
+            "IN-DEL-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-DEL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-DEL-P2",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 845
+            },
+            {
+              "stopId": "IN-DEL-P3",
+              "start": "14:40",
+              "end": "16:40",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 880,
+              "endMin": 1000
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-AGR-P1",
+            "IN-AGR-P2",
+            "IN-JAI-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-AGR-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-AGR-P2",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 875
+            },
+            {
+              "stopId": "IN-JAI-P1",
+              "start": "15:10",
+              "end": "16:40",
+              "durationMin": 90,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى جايبور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Jaipur (~1.5–3h depending on traffic)",
+              "startMin": 910,
+              "endMin": 1000
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "IN-JAI-P2",
+            "IN-JAI-P3",
+            "IN-JOD-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-JAI-P2",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-JAI-P3",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 875
+            },
+            {
+              "stopId": "IN-JOD-P1",
+              "start": "15:10",
+              "end": "18:10",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى جودبور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Jodhpur (~1.5–3h depending on traffic)",
+              "startMin": 910,
+              "endMin": 1090
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "IN-BOM-P1",
+            "IN-BOM-P2",
+            "IN-GOA-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-BOM-P1",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "IN-BOM-P2",
+              "start": "11:05",
+              "end": "13:05",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 665,
+              "endMin": 785
+            },
+            {
+              "stopId": "IN-GOA-P1",
+              "start": "13:40",
+              "end": "16:40",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى غوا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Goa (~1.5–3h depending on traffic)",
+              "startMin": 820,
+              "endMin": 1000
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "IN-GOA-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-GOA-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-MULTI-02",
+      "country": "IN",
+      "hub": "IN-JAI",
+      "multiCity": true,
+      "citiesCount": 5,
+      "stopCount": 10,
+      "days": 5,
+      "title_ar": "مغامرة السواحل والبحر (5 أيام) — جايبور · مومباي · غوا · كولكاتا · فاراناسي",
+      "title_en": "Golden Coast & Sea Escape (5 days) — Jaipur · Mumbai · Goa · Kolkata · Varanasi",
+      "coverSrc": "images/travel/IN-JAI.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-JAI-P1",
+            "IN-JAI-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-JAI-P1",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "IN-JAI-P2",
+              "start": "11:05",
+              "end": "14:05",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 665,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-JAI-P3",
+            "IN-BOM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-JAI-P3",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "IN-BOM-P1",
+              "start": "11:35",
+              "end": "13:05",
+              "durationMin": 90,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى مومباي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Mumbai (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 785
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "IN-BOM-P2",
+            "IN-GOA-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-BOM-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "IN-GOA-P1",
+              "start": "11:35",
+              "end": "14:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى غوا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Goa (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "IN-GOA-P2",
+            "IN-CCU-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-GOA-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "IN-CCU-P1",
+              "start": "11:35",
+              "end": "14:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى كولكاتا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Kolkata (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "IN-CCU-P2",
+            "IN-VAR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-CCU-P2",
+              "start": "09:00",
+              "end": "10:00",
+              "durationMin": 60,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 600
+            },
+            {
+              "stopId": "IN-VAR-P1",
+              "start": "10:35",
+              "end": "13:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى فاراناسي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Varanasi (~1.5–3h depending on traffic)",
+              "startMin": 635,
+              "endMin": 785
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-MULTI-03",
+      "country": "IN",
+      "hub": "IN-UDR",
+      "multiCity": true,
+      "citiesCount": 10,
+      "stopCount": 12,
+      "days": 6,
+      "title_ar": "كنوز الجنوب والآثار (6 أيام) — أودايبور · جودبور · حيدر آباد · مونار · أليبي · مايسور · بنغالور · ريشيكيش · شيملا · دارجيلينغ",
+      "title_en": "Southern Wonders Circuit (6 days) — Udaipur · Jodhpur · Hyderabad · Munnar · Alappuzha · Mysore · Bengaluru · Rishikesh · Shimla · Darjeeling",
+      "coverSrc": "images/travel/IN-UDR.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-UDR-P1",
+            "IN-UDR-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-UDR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-UDR-P2",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-JOD-P1",
+            "IN-HYD-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-JOD-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-HYD-P1",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى حيدر آباد (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Hyderabad (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "IN-HYD-P2",
+            "IN-MUN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-HYD-P2",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-MUN-P1",
+              "start": "12:05",
+              "end": "15:35",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى مونار (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Munnar (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "IN-ALL-P1",
+            "IN-MYS-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-ALL-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "IN-MYS-P1",
+              "start": "13:35",
+              "end": "16:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى مايسور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Mysore (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "IN-BLR-P1",
+            "IN-RSH-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-BLR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-RSH-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى ريشيكيش (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Rishikesh (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "IN-SML-P1",
+            "IN-DAR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-SML-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-DAR-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى دارجيلينغ (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Darjeeling (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-MULTI-04",
+      "country": "IN",
+      "hub": "IN-VAR",
+      "multiCity": true,
+      "citiesCount": 8,
+      "stopCount": 10,
+      "days": 5,
+      "title_ar": "سحر الواحات والطبيعة (5 أيام) — فاراناسي · كوتشي · مونار · بنغالور · حيدر آباد · ريشيكيش · شيملا · دارجيلينغ",
+      "title_en": "Oasis, Springs & Nature Trail (5 days) — Varanasi · Kochi · Munnar · Bengaluru · Hyderabad · Rishikesh · Shimla · Darjeeling",
+      "coverSrc": "images/travel/IN-VAR.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-VAR-P1",
+            "IN-COK-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-VAR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-COK-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى كوتشي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Kochi (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-COK-P2",
+            "IN-MUN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-COK-P2",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "IN-MUN-P1",
+              "start": "11:05",
+              "end": "14:35",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى مونار (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Munnar (~1.5–3h depending on traffic)",
+              "startMin": 665,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "IN-BLR-P1",
+            "IN-HYD-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-BLR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-HYD-P1",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى حيدر آباد (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Hyderabad (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "IN-HYD-P2",
+            "IN-RSH-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-HYD-P2",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-RSH-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى ريشيكيش (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Rishikesh (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "IN-SML-P1",
+            "IN-DAR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-SML-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-DAR-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى دارجيلينغ (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Darjeeling (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-MULTI-05",
+      "country": "IN",
+      "hub": "IN-ALL",
+      "multiCity": true,
+      "citiesCount": 8,
+      "stopCount": 10,
+      "days": 5,
+      "title_ar": "نسيم الشرق والقنوات (5 أيام) — أليبي · مايسور · بنغالور · شيملا · دارجيلينغ · هامبي · أمريتسار · دلهي",
+      "title_en": "Waterfronts & Canal Cities (5 days) — Alappuzha · Mysore · Bengaluru · Shimla · Darjeeling · Hampi · Amritsar · Delhi",
+      "coverSrc": "images/travel/IN-ALL.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-ALL-P1",
+            "IN-MYS-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-ALL-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "IN-MYS-P1",
+              "start": "13:35",
+              "end": "16:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى مايسور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Mysore (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-BLR-P1",
+            "IN-SML-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-BLR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-SML-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى شيملا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Shimla (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "IN-DAR-P1",
+            "IN-HMP-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-DAR-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-HMP-P1",
+              "start": "12:35",
+              "end": "16:05",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى هامبي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Hampi (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "IN-AMR-P1",
+            "IN-DEL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-AMR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-DEL-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى دلهي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Delhi (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "IN-DEL-P2",
+            "IN-DEL-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-DEL-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "IN-DEL-P3",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-MULTI-06",
+      "country": "IN",
+      "hub": "IN-RSH",
+      "multiCity": true,
+      "citiesCount": 7,
+      "stopCount": 12,
+      "days": 6,
+      "title_ar": "الجواهر المخفية والتاريخ (6 أيام) — ريشيكيش · شيملا · دارجيلينغ · أمريتسار · دلهي · أغرا · جايبور",
+      "title_en": "Hidden Gems & Valleys (6 days) — Rishikesh · Shimla · Darjeeling · Amritsar · Delhi · Agra · Jaipur",
+      "coverSrc": "images/travel/IN-RSH.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-RSH-P1",
+            "IN-SML-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-RSH-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-SML-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى شيملا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Shimla (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-DAR-P1",
+            "IN-AMR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-DAR-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-AMR-P1",
+              "start": "12:35",
+              "end": "15:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى أمريتسار (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Amritsar (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "IN-DEL-P1",
+            "IN-DEL-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-DEL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-DEL-P2",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "IN-DEL-P3",
+            "IN-AGR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-DEL-P3",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "IN-AGR-P1",
+              "start": "11:35",
+              "end": "14:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى أغرا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Agra (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "IN-AGR-P2",
+            "IN-JAI-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-AGR-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "IN-JAI-P1",
+              "start": "11:35",
+              "end": "13:05",
+              "durationMin": 90,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى جايبور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Jaipur (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 785
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "IN-JAI-P2",
+            "IN-JAI-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-JAI-P2",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-JAI-P3",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-MULTI-07",
+      "country": "IN",
+      "hub": "IN-DEL",
+      "multiCity": true,
+      "citiesCount": 7,
+      "stopCount": 14,
+      "days": 7,
+      "title_ar": "جولة الثقافة والأنهار الكبرى (7 أيام) — دلهي · أودايبور · جودبور · هامبي · جايبور · مومباي · غوا",
+      "title_en": "Grand Culture & River Trail (7 days) — Delhi · Udaipur · Jodhpur · Hampi · Jaipur · Mumbai · Goa",
+      "coverSrc": "images/travel/IN-DEL.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-DEL-P1",
+            "IN-DEL-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-DEL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-DEL-P2",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-DEL-P3",
+            "IN-UDR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-DEL-P3",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "IN-UDR-P1",
+              "start": "11:35",
+              "end": "14:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى أودايبور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Udaipur (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "IN-UDR-P2",
+            "IN-JOD-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-UDR-P2",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-JOD-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى جودبور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Jodhpur (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "IN-HMP-P1",
+            "IN-JAI-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-HMP-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            },
+            {
+              "stopId": "IN-JAI-P1",
+              "start": "13:05",
+              "end": "14:35",
+              "durationMin": 90,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى جايبور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Jaipur (~1.5–3h depending on traffic)",
+              "startMin": 785,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "IN-JAI-P2",
+            "IN-JAI-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-JAI-P2",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-JAI-P3",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "IN-BOM-P1",
+            "IN-BOM-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-BOM-P1",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "IN-BOM-P2",
+              "start": "11:05",
+              "end": "13:05",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 665,
+              "endMin": 785
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 7,
+          "stopIds": [
+            "IN-GOA-P1",
+            "IN-GOA-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-GOA-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-GOA-P2",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-MULTI-08",
+      "country": "IN",
+      "hub": "IN-AGR",
+      "multiCity": true,
+      "citiesCount": 5,
+      "stopCount": 10,
+      "days": 5,
+      "title_ar": "أسبوع هادئ بين الطبيعة والتراث (5 أيام) — أغرا · جايبور · مونار · مومباي · غوا",
+      "title_en": "Slow Nature & Heritage Week (5 days) — Agra · Jaipur · Munnar · Mumbai · Goa",
+      "coverSrc": "images/travel/IN-AGR.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-AGR-P1",
+            "IN-AGR-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-AGR-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-AGR-P2",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-JAI-P1",
+            "IN-JAI-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-JAI-P1",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "IN-JAI-P2",
+              "start": "11:05",
+              "end": "14:05",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 665,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "IN-JAI-P3",
+            "IN-MUN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-JAI-P3",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "IN-MUN-P1",
+              "start": "11:35",
+              "end": "15:05",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى مونار (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Munnar (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "IN-BOM-P1",
+            "IN-BOM-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-BOM-P1",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "IN-BOM-P2",
+              "start": "11:05",
+              "end": "13:05",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 665,
+              "endMin": 785
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "IN-GOA-P1",
+            "IN-GOA-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-GOA-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-GOA-P2",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-MULTI-09",
+      "country": "IN",
+      "hub": "IN-GOA",
+      "multiCity": true,
+      "citiesCount": 9,
+      "stopCount": 12,
+      "days": 6,
+      "title_ar": "رحلة البحر والمرتفعات (6 أيام) — غوا · كولكاتا · ريشيكيش · شيملا · فاراناسي · كوتشي · مونار · أليبي · مايسور",
+      "title_en": "Sea, Reefs & Canyons Trail (6 days) — Goa · Kolkata · Rishikesh · Shimla · Varanasi · Kochi · Munnar · Alappuzha · Mysore",
+      "coverSrc": "images/travel/IN-GOA.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-GOA-P1",
+            "IN-GOA-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-GOA-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-GOA-P2",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-CCU-P1",
+            "IN-CCU-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-CCU-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-CCU-P2",
+              "start": "12:05",
+              "end": "13:05",
+              "durationMin": 60,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 785
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "IN-RSH-P1",
+            "IN-SML-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-RSH-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-SML-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى شيملا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Shimla (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "IN-VAR-P1",
+            "IN-COK-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-VAR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-COK-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى كوتشي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Kochi (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "IN-COK-P2",
+            "IN-MUN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-COK-P2",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "IN-MUN-P1",
+              "start": "11:05",
+              "end": "14:35",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى مونار (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Munnar (~1.5–3h depending on traffic)",
+              "startMin": 665,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "IN-ALL-P1",
+            "IN-MYS-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-ALL-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "IN-MYS-P1",
+              "start": "13:35",
+              "end": "16:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى مايسور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Mysore (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-MULTI-10",
+      "country": "IN",
+      "hub": "IN-DEL",
+      "multiCity": true,
+      "citiesCount": 8,
+      "stopCount": 14,
+      "days": 7,
+      "title_ar": "من الشمال إلى الجنوب (7 أيام) — دلهي · جايبور · أودايبور · أمريتسار · أليبي · مايسور · بنغالور · حيدر آباد",
+      "title_en": "North-to-South Discovery (7 days) — Delhi · Jaipur · Udaipur · Amritsar · Alappuzha · Mysore · Bengaluru · Hyderabad",
+      "coverSrc": "images/travel/IN-DEL.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-DEL-P1",
+            "IN-DEL-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-DEL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-DEL-P2",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-DEL-P3",
+            "IN-JAI-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-DEL-P3",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "IN-JAI-P1",
+              "start": "11:35",
+              "end": "13:05",
+              "durationMin": 90,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى جايبور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Jaipur (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 785
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "IN-JAI-P2",
+            "IN-JAI-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-JAI-P2",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-JAI-P3",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "IN-UDR-P1",
+            "IN-UDR-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-UDR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-UDR-P2",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "IN-AMR-P1",
+            "IN-ALL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-AMR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-ALL-P1",
+              "start": "12:05",
+              "end": "16:05",
+              "durationMin": 240,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى أليبي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Alappuzha (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "IN-MYS-P1",
+            "IN-BLR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-MYS-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-BLR-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى بنغالور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Bengaluru (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 7,
+          "stopIds": [
+            "IN-HYD-P1",
+            "IN-HYD-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-HYD-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "IN-HYD-P2",
+              "start": "11:35",
+              "end": "14:05",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-MULTI-11",
+      "country": "IN",
+      "hub": "IN-MUN",
+      "multiCity": true,
+      "citiesCount": 8,
+      "stopCount": 11,
+      "days": 4,
+      "title_ar": "مسار الفنون والحرف المحلية (4 أيام) — مونار · دارجيلينغ · هامبي · أمريتسار · حيدر آباد · ريشيكيش · شيملا · دلهي",
+      "title_en": "Artisan & Craft Discovery (4 days) — Munnar · Darjeeling · Hampi · Amritsar · Hyderabad · Rishikesh · Shimla · Delhi",
+      "coverSrc": "images/travel/IN-MUN.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-MUN-P1",
+            "IN-DAR-P1",
+            "IN-HMP-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-MUN-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            },
+            {
+              "stopId": "IN-DAR-P1",
+              "start": "13:05",
+              "end": "16:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى دارجيلينغ (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Darjeeling (~1.5–3h depending on traffic)",
+              "startMin": 785,
+              "endMin": 965
+            },
+            {
+              "stopId": "IN-HMP-P1",
+              "start": "16:40",
+              "end": "20:10",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى هامبي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Hampi (~1.5–3h depending on traffic)",
+              "startMin": 1000,
+              "endMin": 1210
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-AMR-P1",
+            "IN-HYD-P1",
+            "IN-HYD-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-AMR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-HYD-P1",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى حيدر آباد (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Hyderabad (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 845
+            },
+            {
+              "stopId": "IN-HYD-P2",
+              "start": "14:40",
+              "end": "17:10",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 880,
+              "endMin": 1030
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "IN-RSH-P1",
+            "IN-SML-P1",
+            "IN-DEL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-RSH-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-SML-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى شيملا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Shimla (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            },
+            {
+              "stopId": "IN-DEL-P1",
+              "start": "15:10",
+              "end": "17:40",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى دلهي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Delhi (~1.5–3h depending on traffic)",
+              "startMin": 910,
+              "endMin": 1060
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "IN-DEL-P2",
+            "IN-DEL-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-DEL-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "IN-DEL-P3",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-MULTI-12",
+      "country": "IN",
+      "hub": "IN-JAI",
+      "multiCity": true,
+      "citiesCount": 8,
+      "stopCount": 13,
+      "days": 5,
+      "title_ar": "رحلة التصوير والمناظر البانورامية (5 أيام) — جايبور · جودبور · كولكاتا · فاراناسي · دارجيلينغ · هامبي · أمريتسار · دلهي",
+      "title_en": "Scenic Photography Circuit (5 days) — Jaipur · Jodhpur · Kolkata · Varanasi · Darjeeling · Hampi · Amritsar · Delhi",
+      "coverSrc": "images/travel/IN-JAI.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-JAI-P1",
+            "IN-JAI-P2",
+            "IN-JAI-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-JAI-P1",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "IN-JAI-P2",
+              "start": "11:05",
+              "end": "14:05",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 665,
+              "endMin": 845
+            },
+            {
+              "stopId": "IN-JAI-P3",
+              "start": "14:40",
+              "end": "16:40",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 880,
+              "endMin": 1000
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-JOD-P1",
+            "IN-CCU-P1",
+            "IN-CCU-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-JOD-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-CCU-P1",
+              "start": "12:35",
+              "end": "15:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى كولكاتا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Kolkata (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 905
+            },
+            {
+              "stopId": "IN-CCU-P2",
+              "start": "15:40",
+              "end": "16:40",
+              "durationMin": 60,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 940,
+              "endMin": 1000
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "IN-VAR-P1",
+            "IN-DAR-P1",
+            "IN-HMP-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-VAR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-DAR-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى دارجيلينغ (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Darjeeling (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            },
+            {
+              "stopId": "IN-HMP-P1",
+              "start": "15:40",
+              "end": "19:10",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى هامبي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Hampi (~1.5–3h depending on traffic)",
+              "startMin": 940,
+              "endMin": 1150
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "IN-AMR-P1",
+            "IN-DEL-P1",
+            "IN-DEL-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-AMR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-DEL-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى دلهي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Delhi (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            },
+            {
+              "stopId": "IN-DEL-P2",
+              "start": "15:10",
+              "end": "17:10",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 910,
+              "endMin": 1030
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "IN-DEL-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-DEL-P3",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-MULTI-13",
+      "country": "IN",
+      "hub": "IN-BOM",
+      "multiCity": true,
+      "citiesCount": 5,
+      "stopCount": 10,
+      "days": 5,
+      "title_ar": "رحلة استجمام وشواطئ هادئة (5 أيام) — مومباي · كولكاتا · فاراناسي · دلهي · أغرا",
+      "title_en": "Calm Coastal Retreat (5 days) — Mumbai · Kolkata · Varanasi · Delhi · Agra",
+      "coverSrc": "images/travel/IN-BOM.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-BOM-P1",
+            "IN-BOM-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-BOM-P1",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "IN-BOM-P2",
+              "start": "11:05",
+              "end": "13:05",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 665,
+              "endMin": 785
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-CCU-P1",
+            "IN-CCU-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-CCU-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-CCU-P2",
+              "start": "12:05",
+              "end": "13:05",
+              "durationMin": 60,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 785
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "IN-VAR-P1",
+            "IN-DEL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-VAR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-DEL-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى دلهي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Delhi (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "IN-DEL-P2",
+            "IN-DEL-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-DEL-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "IN-DEL-P3",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "IN-AGR-P1",
+            "IN-AGR-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-AGR-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-AGR-P2",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-MULTI-14",
+      "country": "IN",
+      "hub": "IN-DEL",
+      "multiCity": true,
+      "citiesCount": 8,
+      "stopCount": 15,
+      "days": 5,
+      "title_ar": "تعمّق تاريخي شامل (5 أيام) — دلهي · أغرا · أودايبور · حيدر آباد · هامبي · جودبور · مومباي · غوا",
+      "title_en": "Deep History Grand Tour (5 days) — Delhi · Agra · Udaipur · Hyderabad · Hampi · Jodhpur · Mumbai · Goa",
+      "coverSrc": "images/travel/IN-DEL.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-DEL-P1",
+            "IN-DEL-P2",
+            "IN-DEL-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-DEL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-DEL-P2",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 845
+            },
+            {
+              "stopId": "IN-DEL-P3",
+              "start": "14:40",
+              "end": "16:40",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 880,
+              "endMin": 1000
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-AGR-P1",
+            "IN-AGR-P2",
+            "IN-UDR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-AGR-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-AGR-P2",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 875
+            },
+            {
+              "stopId": "IN-UDR-P1",
+              "start": "15:10",
+              "end": "17:40",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى أودايبور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Udaipur (~1.5–3h depending on traffic)",
+              "startMin": 910,
+              "endMin": 1060
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "IN-UDR-P2",
+            "IN-HYD-P1",
+            "IN-HYD-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-UDR-P2",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-HYD-P1",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى حيدر آباد (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Hyderabad (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 845
+            },
+            {
+              "stopId": "IN-HYD-P2",
+              "start": "14:40",
+              "end": "17:10",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 880,
+              "endMin": 1030
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "IN-HMP-P1",
+            "IN-JOD-P1",
+            "IN-BOM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-HMP-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            },
+            {
+              "stopId": "IN-JOD-P1",
+              "start": "13:05",
+              "end": "16:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى جودبور (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Jodhpur (~1.5–3h depending on traffic)",
+              "startMin": 785,
+              "endMin": 965
+            },
+            {
+              "stopId": "IN-BOM-P1",
+              "start": "16:40",
+              "end": "18:10",
+              "durationMin": 90,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى مومباي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Mumbai (~1.5–3h depending on traffic)",
+              "startMin": 1000,
+              "endMin": 1090
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "IN-BOM-P2",
+            "IN-GOA-P1",
+            "IN-GOA-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-BOM-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "IN-GOA-P1",
+              "start": "11:35",
+              "end": "14:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى غوا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Goa (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 875
+            },
+            {
+              "stopId": "IN-GOA-P2",
+              "start": "15:10",
+              "end": "17:10",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 910,
+              "endMin": 1030
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-MULTI-15",
+      "country": "IN",
+      "hub": "IN-JAI",
+      "multiCity": true,
+      "citiesCount": 7,
+      "stopCount": 12,
+      "days": 6,
+      "title_ar": "مغامرة الأصدقاء المتنوعة (6 أيام) — جايبور · غوا · كوتشي · أليبي · كولكاتا · فاراناسي · مونار",
+      "title_en": "Varied Friends Road Trip (6 days) — Jaipur · Goa · Kochi · Alappuzha · Kolkata · Varanasi · Munnar",
+      "coverSrc": "images/travel/IN-JAI.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-JAI-P1",
+            "IN-JAI-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-JAI-P1",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "IN-JAI-P2",
+              "start": "11:05",
+              "end": "14:05",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 665,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-JAI-P3",
+            "IN-GOA-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-JAI-P3",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "IN-GOA-P1",
+              "start": "11:35",
+              "end": "14:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى غوا (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Goa (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "IN-GOA-P2",
+            "IN-COK-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-GOA-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "IN-COK-P1",
+              "start": "11:35",
+              "end": "14:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى كوتشي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Kochi (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "IN-COK-P2",
+            "IN-ALL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-COK-P2",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "IN-ALL-P1",
+              "start": "11:05",
+              "end": "15:05",
+              "durationMin": 240,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى أليبي (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Alappuzha (~1.5–3h depending on traffic)",
+              "startMin": 665,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "IN-CCU-P1",
+            "IN-CCU-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-CCU-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-CCU-P2",
+              "start": "12:05",
+              "end": "13:05",
+              "durationMin": 60,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 785
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "IN-VAR-P1",
+            "IN-MUN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-VAR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-MUN-P1",
+              "start": "12:05",
+              "end": "15:35",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى مونار (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Munnar (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-DEL-CITY",
+      "country": "IN",
+      "hub": "IN-DEL",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 4,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في دلهي",
+      "title_en": "Weekend Escape: Delhi",
+      "coverSrc": "images/travel/IN-DEL.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-DEL-P1",
+            "IN-DEL-P2",
+            "IN-DEL-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-DEL-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-DEL-P2",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 845
+            },
+            {
+              "stopId": "IN-DEL-P3",
+              "start": "14:40",
+              "end": "16:40",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 880,
+              "endMin": 1000
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-AGR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-AGR-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-AGR-CITY",
+      "country": "IN",
+      "hub": "IN-AGR",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 2,
+      "days": 1,
+      "title_ar": "يوم مميز في أغرا",
+      "title_en": "A Day in Agra",
+      "coverSrc": "images/travel/IN-AGR.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-AGR-P1",
+            "IN-AGR-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-AGR-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-AGR-P2",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-JAI-CITY",
+      "country": "IN",
+      "hub": "IN-JAI",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 4,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في جايبور",
+      "title_en": "Weekend Escape: Jaipur",
+      "coverSrc": "images/travel/IN-JAI.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-JAI-P1",
+            "IN-JAI-P2",
+            "IN-JAI-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-JAI-P1",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "IN-JAI-P2",
+              "start": "11:05",
+              "end": "14:05",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 665,
+              "endMin": 845
+            },
+            {
+              "stopId": "IN-JAI-P3",
+              "start": "14:40",
+              "end": "16:40",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 880,
+              "endMin": 1000
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-UDR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-UDR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-UDR-CITY",
+      "country": "IN",
+      "hub": "IN-UDR",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 2,
+      "days": 1,
+      "title_ar": "يوم مميز في أودايبور",
+      "title_en": "A Day in Udaipur",
+      "coverSrc": "images/travel/IN-UDR.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-UDR-P1",
+            "IN-UDR-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-UDR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-UDR-P2",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-JOD-CITY",
+      "country": "IN",
+      "hub": "IN-JOD",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في جودبور",
+      "title_en": "Weekend Escape: Jodhpur",
+      "coverSrc": "images/travel/IN-JOD.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-JOD-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-JOD-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-BOM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-BOM-P1",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-BOM-CITY",
+      "country": "IN",
+      "hub": "IN-BOM",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 2,
+      "days": 1,
+      "title_ar": "يوم مميز في مومباي",
+      "title_en": "A Day in Mumbai",
+      "coverSrc": "images/travel/IN-BOM.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-BOM-P1",
+            "IN-BOM-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-BOM-P1",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "IN-BOM-P2",
+              "start": "11:05",
+              "end": "13:05",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 665,
+              "endMin": 785
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-GOA-CITY",
+      "country": "IN",
+      "hub": "IN-GOA",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 3,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في غوا",
+      "title_en": "Weekend Escape: Goa",
+      "coverSrc": "images/travel/IN-GOA.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-GOA-P1",
+            "IN-GOA-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-GOA-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-GOA-P2",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-CCU-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-CCU-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-CCU-CITY",
+      "country": "IN",
+      "hub": "IN-CCU",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 2,
+      "days": 1,
+      "title_ar": "يوم مميز في كولكاتا",
+      "title_en": "A Day in Kolkata",
+      "coverSrc": "images/travel/IN-CCU.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-CCU-P1",
+            "IN-CCU-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-CCU-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "IN-CCU-P2",
+              "start": "12:05",
+              "end": "13:05",
+              "durationMin": 60,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 785
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-VAR-CITY",
+      "country": "IN",
+      "hub": "IN-VAR",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في فاراناسي",
+      "title_en": "Weekend Escape: Varanasi",
+      "coverSrc": "images/travel/IN-VAR.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-VAR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-VAR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-COK-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-COK-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-COK-CITY",
+      "country": "IN",
+      "hub": "IN-COK",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 2,
+      "days": 1,
+      "title_ar": "يوم مميز في كوتشي",
+      "title_en": "A Day in Kochi",
+      "coverSrc": "images/travel/IN-COK.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-COK-P1",
+            "IN-COK-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-COK-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "IN-COK-P2",
+              "start": "12:35",
+              "end": "14:05",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-MUN-CITY",
+      "country": "IN",
+      "hub": "IN-MUN",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في مونار",
+      "title_en": "Weekend Escape: Munnar",
+      "coverSrc": "images/travel/IN-MUN.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-MUN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-MUN-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-ALL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-ALL-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-ALL-CITY",
+      "country": "IN",
+      "hub": "IN-ALL",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في أليبي",
+      "title_en": "A Day in Alappuzha",
+      "coverSrc": "images/travel/IN-ALL.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-ALL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-ALL-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-MYS-CITY",
+      "country": "IN",
+      "hub": "IN-MYS",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في مايسور",
+      "title_en": "Weekend Escape: Mysore",
+      "coverSrc": "images/travel/IN-MYS.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-MYS-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-MYS-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-BLR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-BLR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-BLR-CITY",
+      "country": "IN",
+      "hub": "IN-BLR",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في بنغالور",
+      "title_en": "A Day in Bengaluru",
+      "coverSrc": "images/travel/IN-BLR.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-BLR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-BLR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-HYD-CITY",
+      "country": "IN",
+      "hub": "IN-HYD",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 3,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في حيدر آباد",
+      "title_en": "Weekend Escape: Hyderabad",
+      "coverSrc": "images/travel/IN-HYD.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-HYD-P1",
+            "IN-HYD-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-HYD-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "IN-HYD-P2",
+              "start": "11:35",
+              "end": "14:05",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-RSH-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-RSH-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-RSH-CITY",
+      "country": "IN",
+      "hub": "IN-RSH",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في ريشيكيش",
+      "title_en": "A Day in Rishikesh",
+      "coverSrc": "images/travel/IN-RSH.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-RSH-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-RSH-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-SML-CITY",
+      "country": "IN",
+      "hub": "IN-SML",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في شيملا",
+      "title_en": "Weekend Escape: Shimla",
+      "coverSrc": "images/travel/IN-SML.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-SML-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-SML-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-DAR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-DAR-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-DAR-CITY",
+      "country": "IN",
+      "hub": "IN-DAR",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في دارجيلينغ",
+      "title_en": "A Day in Darjeeling",
+      "coverSrc": "images/travel/IN-DAR.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-DAR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-DAR-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-HMP-CITY",
+      "country": "IN",
+      "hub": "IN-HMP",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في هامبي",
+      "title_en": "Weekend Escape: Hampi",
+      "coverSrc": "images/travel/IN-HMP.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-HMP-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-HMP-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "IN-AMR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-AMR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "IN-AMR-CITY",
+      "country": "IN",
+      "hub": "IN-AMR",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في أمريتسار",
+      "title_en": "A Day in Amritsar",
+      "coverSrc": "images/travel/IN-AMR.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "IN-AMR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "IN-AMR-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5260 @@
+{
+  "schema": "bloomday.travel-country.v9",
+  "country": "DZ",
+  "cityCount": 20,
+  "placeCount": 28,
+  "tripCount": 35,
+  "multiCityCount": 15,
+  "hubs": {
+    "DZ-ALG": {
+      "ar": "الجزائر العاصمة",
+      "en": "Algiers",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 36.7538,
+      "lon": 3.0588
+    },
+    "DZ-ORN": {
+      "ar": "وهران",
+      "en": "Oran",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 35.6969,
+      "lon": -0.6331
+    },
+    "DZ-CZL": {
+      "ar": "قسنطينة",
+      "en": "Constantine",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 36.365,
+      "lon": 6.6147
+    },
+    "DZ-TLM": {
+      "ar": "تلمسان",
+      "en": "Tlemcen",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 34.8783,
+      "lon": -1.315
+    },
+    "DZ-ANN": {
+      "ar": "عنابة",
+      "en": "Annaba",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 36.9,
+      "lon": 7.7667
+    },
+    "DZ-BJA": {
+      "ar": "بجاية",
+      "en": "Béjaïa",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 36.7509,
+      "lon": 5.0567
+    },
+    "DZ-GHR": {
+      "ar": "غرداية",
+      "en": "Ghardaïa",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 32.4909,
+      "lon": 3.6735
+    },
+    "DZ-TMN": {
+      "ar": "تمنراست",
+      "en": "Tamanrasset",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 22.785,
+      "lon": 5.5228
+    },
+    "DZ-DNT": {
+      "ar": "جانت",
+      "en": "Djanet",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 24.5542,
+      "lon": 9.484
+    },
+    "DZ-BAT": {
+      "ar": "باتنة",
+      "en": "Batna",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 35.5559,
+      "lon": 6.1741
+    },
+    "DZ-SET": {
+      "ar": "سطيف",
+      "en": "Sétif",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 36.1911,
+      "lon": 5.4137
+    },
+    "DZ-TIP": {
+      "ar": "تيبازة",
+      "en": "Tipaza",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 36.5897,
+      "lon": 2.4475
+    },
+    "DZ-TZO": {
+      "ar": "تيزي وزو",
+      "en": "Tizi Ouzou",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 36.7118,
+      "lon": 4.0459
+    },
+    "DZ-JIJ": {
+      "ar": "جيجل",
+      "en": "Jijel",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 36.8206,
+      "lon": 5.7667
+    },
+    "DZ-SKI": {
+      "ar": "سكيكدة",
+      "en": "Skikda",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 36.8762,
+      "lon": 6.9092
+    },
+    "DZ-MOS": {
+      "ar": "مستغانم",
+      "en": "Mostaganem",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 35.9311,
+      "lon": 0.0892
+    },
+    "DZ-BCR": {
+      "ar": "بشار",
+      "en": "Béchar",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 31.6167,
+      "lon": -2.2167
+    },
+    "DZ-TIM": {
+      "ar": "تيميمون",
+      "en": "Timimoun",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 29.2639,
+      "lon": 0.2306
+    },
+    "DZ-BKS": {
+      "ar": "بسكرة",
+      "en": "Biskra",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 34.85,
+      "lon": 5.7333
+    },
+    "DZ-BLD": {
+      "ar": "البليدة",
+      "en": "Blida",
+      "tz": "Africa/Algiers",
+      "country": "DZ",
+      "lat": 36.47,
+      "lon": 2.83
+    }
+  },
+  "places": {
+    "DZ-ALG-P1": {
+      "id": "DZ-ALG-P1",
+      "hub": "DZ-ALG",
+      "country": "DZ",
+      "cityAr": "الجزائر العاصمة",
+      "cityEn": "Algiers",
+      "ar": "قصبة الجزائر",
+      "en": "Casbah of Algiers",
+      "kindLabel_ar": "تراث عالمي",
+      "kindLabel_en": "Historic Quarter",
+      "lat": 36.7869,
+      "lon": 3.0606,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/DZ-ALG.webp",
+      "photo": "images/travel/DZ-ALG.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف قصبة الجزائر (الجزائر العاصمة). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Casbah of Algiers (Algiers). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في الجزائر العاصمة.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Algiers.",
+      "mapsQuery": "Casbah of Algiers, Algiers, Algeria"
+    },
+    "DZ-CZL-P1": {
+      "id": "DZ-CZL-P1",
+      "hub": "DZ-CZL",
+      "country": "DZ",
+      "cityAr": "قسنطينة",
+      "cityEn": "Constantine",
+      "ar": "جسر سيدي مسيد",
+      "en": "Sidi M’Cid Suspension Bridge",
+      "kindLabel_ar": "جسر تاريخي",
+      "kindLabel_en": "Bridge",
+      "lat": 36.35,
+      "lon": 6.5997,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/DZ-CZL.webp",
+      "photo": "images/travel/DZ-CZL.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف جسر سيدي مسيد (قسنطينة). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring Sidi M’Cid Suspension Bridge (Constantine). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في قسنطينة.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Constantine.",
+      "mapsQuery": "Sidi M’Cid Suspension Bridge, Constantine, Algeria"
+    },
+    "DZ-ANN-P1": {
+      "id": "DZ-ANN-P1",
+      "hub": "DZ-ANN",
+      "country": "DZ",
+      "cityAr": "عنابة",
+      "cityEn": "Annaba",
+      "ar": "آثار هيبون",
+      "en": "Hippo Regius Ruins",
+      "kindLabel_ar": "آثار",
+      "kindLabel_en": "Ancient City",
+      "lat": 36.8825,
+      "lon": 7.75,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/DZ-ANN.webp",
+      "photo": "images/travel/DZ-ANN.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف آثار هيبون (عنابة). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Hippo Regius Ruins (Annaba). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في عنابة.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Annaba.",
+      "mapsQuery": "Hippo Regius Ruins, Annaba, Algeria"
+    },
+    "DZ-ORN-P1": {
+      "id": "DZ-ORN-P1",
+      "hub": "DZ-ORN",
+      "country": "DZ",
+      "cityAr": "وهران",
+      "cityEn": "Oran",
+      "ar": "قلعة سانتا كروز",
+      "en": "Santa Cruz Fortress",
+      "kindLabel_ar": "قلعة",
+      "kindLabel_en": "Hilltop Fort",
+      "lat": 35.6819,
+      "lon": -0.6481,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/DZ-ORN.webp",
+      "photo": "images/travel/DZ-ORN.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف قلعة سانتا كروز (وهران). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Santa Cruz Fortress (Oran). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في وهران.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Oran.",
+      "mapsQuery": "Santa Cruz Fortress, Oran, Algeria"
+    },
+    "DZ-TLM-P1": {
+      "id": "DZ-TLM-P1",
+      "hub": "DZ-TLM",
+      "country": "DZ",
+      "cityAr": "تلمسان",
+      "cityEn": "Tlemcen",
+      "ar": "منصورة تلمسان",
+      "en": "Mansourah Ruins",
+      "kindLabel_ar": "آثار",
+      "kindLabel_en": "Historic Site",
+      "lat": 34.8633,
+      "lon": -1.33,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/DZ-TLM.webp",
+      "photo": "images/travel/DZ-TLM.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف منصورة تلمسان (تلمسان). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring Mansourah Ruins (Tlemcen). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في تلمسان.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Tlemcen.",
+      "mapsQuery": "Mansourah Ruins, Tlemcen, Algeria"
+    },
+    "DZ-BJA-P1": {
+      "id": "DZ-BJA-P1",
+      "hub": "DZ-BJA",
+      "country": "DZ",
+      "cityAr": "بجاية",
+      "cityEn": "Béjaïa",
+      "ar": "قمة يما قورايا",
+      "en": "Yemma Gouraya Peak",
+      "kindLabel_ar": "جبل وبحر",
+      "kindLabel_en": "Mountain View",
+      "lat": 36.7359,
+      "lon": 5.0417,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/DZ-BJA.webp",
+      "photo": "images/travel/DZ-BJA.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف قمة يما قورايا (بجاية). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Yemma Gouraya Peak (Béjaïa). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في بجاية.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Béjaïa.",
+      "mapsQuery": "Yemma Gouraya Peak, Béjaïa, Algeria"
+    },
+    "DZ-ALG-P2": {
+      "id": "DZ-ALG-P2",
+      "hub": "DZ-ALG",
+      "country": "DZ",
+      "cityAr": "الجزائر العاصمة",
+      "cityEn": "Algiers",
+      "ar": "مقام الشهيد",
+      "en": "Martyrs’ Memorial",
+      "kindLabel_ar": "معلم",
+      "kindLabel_en": "Monument",
+      "lat": 36.7458,
+      "lon": 3.0697,
+      "hoursRecommended": 1.5,
+      "durationMin": 90,
+      "photoSrc": "images/travel/DZ-ALG.webp",
+      "photo": "images/travel/DZ-ALG.webp",
+      "activity_ar": "اقضي نحو 1.5 ساعة في استكشاف مقام الشهيد (الجزائر العاصمة). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 1.5h exploring Martyrs’ Memorial (Algiers). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في الجزائر العاصمة.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Algiers.",
+      "mapsQuery": "Martyrs’ Memorial, Algiers, Algeria"
+    },
+    "DZ-CZL-P2": {
+      "id": "DZ-CZL-P2",
+      "hub": "DZ-CZL",
+      "country": "DZ",
+      "cityAr": "قسنطينة",
+      "cityEn": "Constantine",
+      "ar": "قصر أحمد باي",
+      "en": "Ahmed Bey Palace",
+      "kindLabel_ar": "قصر",
+      "kindLabel_en": "Palace",
+      "lat": 36.3677,
+      "lon": 6.6112,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/DZ-CZL.webp",
+      "photo": "images/travel/DZ-CZL.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف قصر أحمد باي (قسنطينة). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring Ahmed Bey Palace (Constantine). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في قسنطينة.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Constantine.",
+      "mapsQuery": "Ahmed Bey Palace, Constantine, Algeria"
+    },
+    "DZ-ANN-P2": {
+      "id": "DZ-ANN-P2",
+      "hub": "DZ-ANN",
+      "country": "DZ",
+      "cityAr": "عنابة",
+      "cityEn": "Annaba",
+      "ar": "شاطئ وكورنيش عنابة",
+      "en": "Annaba Corniche",
+      "kindLabel_ar": "شاطئ",
+      "kindLabel_en": "Corniche",
+      "lat": 36.9,
+      "lon": 7.7667,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/DZ-ANN.webp",
+      "photo": "images/travel/DZ-ANN.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف شاطئ وكورنيش عنابة (عنابة). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring Annaba Corniche (Annaba). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في عنابة.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Annaba.",
+      "mapsQuery": "Annaba Corniche, Annaba, Algeria"
+    },
+    "DZ-ORN-P2": {
+      "id": "DZ-ORN-P2",
+      "hub": "DZ-ORN",
+      "country": "DZ",
+      "cityAr": "وهران",
+      "cityEn": "Oran",
+      "ar": "كورنيش وهران",
+      "en": "Oran Waterfront",
+      "kindLabel_ar": "كورنيش",
+      "kindLabel_en": "Seafront",
+      "lat": 35.6969,
+      "lon": -0.6331,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/DZ-ORN.webp",
+      "photo": "images/travel/DZ-ORN.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف كورنيش وهران (وهران). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring Oran Waterfront (Oran). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في وهران.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Oran.",
+      "mapsQuery": "Oran Waterfront, Oran, Algeria"
+    },
+    "DZ-TLM-P2": {
+      "id": "DZ-TLM-P2",
+      "hub": "DZ-TLM",
+      "country": "DZ",
+      "cityAr": "تلمسان",
+      "cityEn": "Tlemcen",
+      "ar": "الحديقة الوطنية تلمسان",
+      "en": "Tlemcen National Park",
+      "kindLabel_ar": "طبيعة",
+      "kindLabel_en": "Nature Park",
+      "lat": 34.8833,
+      "lon": -1.3,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/DZ-TLM.webp",
+      "photo": "images/travel/DZ-TLM.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف الحديقة الوطنية تلمسان (تلمسان). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Tlemcen National Park (Tlemcen). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في تلمسان.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Tlemcen.",
+      "mapsQuery": "Tlemcen National Park, Tlemcen, Algeria"
+    },
+    "DZ-BJA-P2": {
+      "id": "DZ-BJA-P2",
+      "hub": "DZ-BJA",
+      "country": "DZ",
+      "cityAr": "بجاية",
+      "cityEn": "Béjaïa",
+      "ar": "كاب كاربون",
+      "en": "Cap Carbon Lighthouse",
+      "kindLabel_ar": "إطلالة",
+      "kindLabel_en": "Sea Cliff",
+      "lat": 36.7509,
+      "lon": 5.0567,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/DZ-BJA.webp",
+      "photo": "images/travel/DZ-BJA.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف كاب كاربون (بجاية). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring Cap Carbon Lighthouse (Béjaïa). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في بجاية.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Béjaïa.",
+      "mapsQuery": "Cap Carbon Lighthouse, Béjaïa, Algeria"
+    },
+    "DZ-ALG-P3": {
+      "id": "DZ-ALG-P3",
+      "hub": "DZ-ALG",
+      "country": "DZ",
+      "cityAr": "الجزائر العاصمة",
+      "cityEn": "Algiers",
+      "ar": "حديقة التجارب الحامة",
+      "en": "Hamma Botanical Garden",
+      "kindLabel_ar": "حديقة",
+      "kindLabel_en": "Gardens",
+      "lat": 36.748,
+      "lon": 3.076,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/DZ-ALG.webp",
+      "photo": "images/travel/DZ-ALG.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف حديقة التجارب الحامة (الجزائر العاصمة). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Hamma Botanical Garden (Algiers). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في الجزائر العاصمة.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Algiers.",
+      "mapsQuery": "Hamma Botanical Garden, Algiers, Algeria"
+    },
+    "DZ-TMN-P1": {
+      "id": "DZ-TMN-P1",
+      "hub": "DZ-TMN",
+      "country": "DZ",
+      "cityAr": "تمنراست",
+      "cityEn": "Tamanrasset",
+      "ar": "جبال الهقار وأسكرم",
+      "en": "Hoggar Mountains & Assekrem",
+      "kindLabel_ar": "صحراء وجبال",
+      "kindLabel_en": "Highland Desert",
+      "lat": 23.2889,
+      "lon": 5.5336,
+      "hoursRecommended": 4,
+      "durationMin": 240,
+      "photoSrc": "images/travel/DZ-TMN.webp",
+      "photo": "images/travel/DZ-TMN.webp",
+      "activity_ar": "اقضي نحو 4 ساعة في استكشاف جبال الهقار وأسكرم (تمنراست). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 4h exploring Hoggar Mountains & Assekrem (Tamanrasset). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في تمنراست.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Tamanrasset.",
+      "mapsQuery": "Hoggar Mountains & Assekrem, Tamanrasset, Algeria"
+    },
+    "DZ-SET-P1": {
+      "id": "DZ-SET-P1",
+      "hub": "DZ-SET",
+      "country": "DZ",
+      "cityAr": "سطيف",
+      "cityEn": "Sétif",
+      "ar": "آثار جميلة الرومانية",
+      "en": "Djémila Ruins",
+      "kindLabel_ar": "تراث عالمي",
+      "kindLabel_en": "Ancient Ruins",
+      "lat": 36.3167,
+      "lon": 5.7333,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/DZ-SET.webp",
+      "photo": "images/travel/DZ-SET.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف آثار جميلة الرومانية (سطيف). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Djémila Ruins (Sétif). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في سطيف.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Sétif.",
+      "mapsQuery": "Djémila Ruins, Sétif, Algeria"
+    },
+    "DZ-DNT-P1": {
+      "id": "DZ-DNT-P1",
+      "hub": "DZ-DNT",
+      "country": "DZ",
+      "cityAr": "جانت",
+      "cityEn": "Djanet",
+      "ar": "طاسيلي ناجر",
+      "en": "Tassili n’Ajjer",
+      "kindLabel_ar": "تراث عالمي",
+      "kindLabel_en": "Rock Art Park",
+      "lat": 25.5,
+      "lon": 9,
+      "hoursRecommended": 4,
+      "durationMin": 240,
+      "photoSrc": "images/travel/DZ-DNT.webp",
+      "photo": "images/travel/DZ-DNT.webp",
+      "activity_ar": "اقضي نحو 4 ساعة في استكشاف طاسيلي ناجر (جانت). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 4h exploring Tassili n’Ajjer (Djanet). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في جانت.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Djanet.",
+      "mapsQuery": "Tassili n’Ajjer, Djanet, Algeria"
+    },
+    "DZ-BAT-P1": {
+      "id": "DZ-BAT-P1",
+      "hub": "DZ-BAT",
+      "country": "DZ",
+      "cityAr": "باتنة",
+      "cityEn": "Batna",
+      "ar": "آثار تيمقاد الرومانية",
+      "en": "Timgad Roman Ruins",
+      "kindLabel_ar": "تراث عالمي",
+      "kindLabel_en": "Roman City",
+      "lat": 35.4842,
+      "lon": 6.4686,
+      "hoursRecommended": 3.5,
+      "durationMin": 210,
+      "photoSrc": "images/travel/DZ-BAT.webp",
+      "photo": "images/travel/DZ-BAT.webp",
+      "activity_ar": "اقضي نحو 3.5 ساعة في استكشاف آثار تيمقاد الرومانية (باتنة). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3.5h exploring Timgad Roman Ruins (Batna). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في باتنة.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Batna.",
+      "mapsQuery": "Timgad Roman Ruins, Batna, Algeria"
+    },
+    "DZ-GHR-P1": {
+      "id": "DZ-GHR-P1",
+      "hub": "DZ-GHR",
+      "country": "DZ",
+      "cityAr": "غرداية",
+      "cityEn": "Ghardaïa",
+      "ar": "وادي مزاب التاريخي",
+      "en": "M’zab Valley",
+      "kindLabel_ar": "تراث عالمي",
+      "kindLabel_en": "Oasis Heritage",
+      "lat": 32.4833,
+      "lon": 3.6833,
+      "hoursRecommended": 3.5,
+      "durationMin": 210,
+      "photoSrc": "images/travel/DZ-GHR.webp",
+      "photo": "images/travel/DZ-GHR.webp",
+      "activity_ar": "اقضي نحو 3.5 ساعة في استكشاف وادي مزاب التاريخي (غرداية). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3.5h exploring M’zab Valley (Ghardaïa). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في غرداية.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Ghardaïa.",
+      "mapsQuery": "M’zab Valley, Ghardaïa, Algeria"
+    },
+    "DZ-TIP-P1": {
+      "id": "DZ-TIP-P1",
+      "hub": "DZ-TIP",
+      "country": "DZ",
+      "cityAr": "تيبازة",
+      "cityEn": "Tipaza",
+      "ar": "الآثار الرومانية بتيبازة",
+      "en": "Tipasa Coastal Ruins",
+      "kindLabel_ar": "تراث عالمي",
+      "kindLabel_en": "Sea Ruins",
+      "lat": 36.5919,
+      "lon": 2.4494,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/DZ-TIP.webp",
+      "photo": "images/travel/DZ-TIP.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف الآثار الرومانية بتيبازة (تيبازة). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Tipasa Coastal Ruins (Tipaza). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في تيبازة.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Tipaza.",
+      "mapsQuery": "Tipasa Coastal Ruins, Tipaza, Algeria"
+    },
+    "DZ-TIP-P2": {
+      "id": "DZ-TIP-P2",
+      "hub": "DZ-TIP",
+      "country": "DZ",
+      "cityAr": "تيبازة",
+      "cityEn": "Tipaza",
+      "ar": "الضريح الملكي الموريتاني",
+      "en": "Royal Mausoleum of Mauretania",
+      "kindLabel_ar": "معلم",
+      "kindLabel_en": "Monument",
+      "lat": 36.5747,
+      "lon": 2.5533,
+      "hoursRecommended": 1.5,
+      "durationMin": 90,
+      "photoSrc": "images/travel/DZ-TIP.webp",
+      "photo": "images/travel/DZ-TIP.webp",
+      "activity_ar": "اقضي نحو 1.5 ساعة في استكشاف الضريح الملكي الموريتاني (تيبازة). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 1.5h exploring Royal Mausoleum of Mauretania (Tipaza). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في تيبازة.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Tipaza.",
+      "mapsQuery": "Royal Mausoleum of Mauretania, Tipaza, Algeria"
+    },
+    "DZ-SKI-P1": {
+      "id": "DZ-SKI-P1",
+      "hub": "DZ-SKI",
+      "country": "DZ",
+      "cityAr": "سكيكدة",
+      "cityEn": "Skikda",
+      "ar": "شاطئ سكيكدة ووسط المدينة",
+      "en": "Skikda Waterfront",
+      "kindLabel_ar": "شاطئ",
+      "kindLabel_en": "Seafront",
+      "lat": 36.8667,
+      "lon": 6.9,
+      "hoursRecommended": 2,
+      "durationMin": 120,
+      "photoSrc": "images/travel/DZ-SKI.webp",
+      "photo": "images/travel/DZ-SKI.webp",
+      "activity_ar": "اقضي نحو 2 ساعة في استكشاف شاطئ سكيكدة ووسط المدينة (سكيكدة). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2h exploring Skikda Waterfront (Skikda). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في سكيكدة.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Skikda.",
+      "mapsQuery": "Skikda Waterfront, Skikda, Algeria"
+    },
+    "DZ-MOS-P1": {
+      "id": "DZ-MOS-P1",
+      "hub": "DZ-MOS",
+      "country": "DZ",
+      "cityAr": "مستغانم",
+      "cityEn": "Mostaganem",
+      "ar": "ساحل وممشى مستغانم",
+      "en": "Mostaganem Coast",
+      "kindLabel_ar": "شاطئ",
+      "kindLabel_en": "Beach Walk",
+      "lat": 35.9333,
+      "lon": 0.0833,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/DZ-MOS.webp",
+      "photo": "images/travel/DZ-MOS.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف ساحل وممشى مستغانم (مستغانم). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Mostaganem Coast (Mostaganem). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في مستغانم.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Mostaganem.",
+      "mapsQuery": "Mostaganem Coast, Mostaganem, Algeria"
+    },
+    "DZ-TIM-P1": {
+      "id": "DZ-TIM-P1",
+      "hub": "DZ-TIM",
+      "country": "DZ",
+      "cityAr": "تيميمون",
+      "cityEn": "Timimoun",
+      "ar": "الواحة الحمراء تيميمون",
+      "en": "Timimoun Red Oasis",
+      "kindLabel_ar": "واحة",
+      "kindLabel_en": "Red Oasis",
+      "lat": 29.2628,
+      "lon": -0.2389,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/DZ-TIM.webp",
+      "photo": "images/travel/DZ-TIM.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف الواحة الحمراء تيميمون (تيميمون). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Timimoun Red Oasis (Timimoun). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في تيميمون.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Timimoun.",
+      "mapsQuery": "Timimoun Red Oasis, Timimoun, Algeria"
+    },
+    "DZ-JIJ-P1": {
+      "id": "DZ-JIJ-P1",
+      "hub": "DZ-JIJ",
+      "country": "DZ",
+      "cityAr": "جيجل",
+      "cityEn": "Jijel",
+      "ar": "كهوف وحديقة تازة",
+      "en": "Taza National Park & Caves",
+      "kindLabel_ar": "طبيعة",
+      "kindLabel_en": "Coastal Park",
+      "lat": 36.6,
+      "lon": 5.5,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/DZ-JIJ.webp",
+      "photo": "images/travel/DZ-JIJ.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف كهوف وحديقة تازة (جيجل). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Taza National Park & Caves (Jijel). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في جيجل.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Jijel.",
+      "mapsQuery": "Taza National Park & Caves, Jijel, Algeria"
+    },
+    "DZ-BCR-P1": {
+      "id": "DZ-BCR-P1",
+      "hub": "DZ-BCR",
+      "country": "DZ",
+      "cityAr": "بشار",
+      "cityEn": "Béchar",
+      "ar": "واحة وكثبان تاغيت",
+      "en": "Taghit Oasis & Dunes",
+      "kindLabel_ar": "واحة",
+      "kindLabel_en": "Desert Oasis",
+      "lat": 30.9167,
+      "lon": -2.0333,
+      "hoursRecommended": 3.5,
+      "durationMin": 210,
+      "photoSrc": "images/travel/DZ-BCR.webp",
+      "photo": "images/travel/DZ-BCR.webp",
+      "activity_ar": "اقضي نحو 3.5 ساعة في استكشاف واحة وكثبان تاغيت (بشار). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3.5h exploring Taghit Oasis & Dunes (Béchar). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في بشار.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Béchar.",
+      "mapsQuery": "Taghit Oasis & Dunes, Béchar, Algeria"
+    },
+    "DZ-TZO-P1": {
+      "id": "DZ-TZO-P1",
+      "hub": "DZ-TZO",
+      "country": "DZ",
+      "cityAr": "تيزي وزو",
+      "cityEn": "Tizi Ouzou",
+      "ar": "جبال جرجرة الوطنية",
+      "en": "Djurdjura Mountains",
+      "kindLabel_ar": "طبيعة",
+      "kindLabel_en": "Mountain Park",
+      "lat": 36.4475,
+      "lon": 4.2283,
+      "hoursRecommended": 3.5,
+      "durationMin": 210,
+      "photoSrc": "images/travel/DZ-TZO.webp",
+      "photo": "images/travel/DZ-TZO.webp",
+      "activity_ar": "اقضي نحو 3.5 ساعة في استكشاف جبال جرجرة الوطنية (تيزي وزو). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3.5h exploring Djurdjura Mountains (Tizi Ouzou). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في تيزي وزو.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Tizi Ouzou.",
+      "mapsQuery": "Djurdjura Mountains, Tizi Ouzou, Algeria"
+    },
+    "DZ-BKS-P1": {
+      "id": "DZ-BKS-P1",
+      "hub": "DZ-BKS",
+      "country": "DZ",
+      "cityAr": "بسكرة",
+      "cityEn": "Biskra",
+      "ar": "بساتين نخيل بسكرة",
+      "en": "Biskra Palm Groves",
+      "kindLabel_ar": "واحة",
+      "kindLabel_en": "Palm Oasis",
+      "lat": 34.85,
+      "lon": 5.7333,
+      "hoursRecommended": 2.5,
+      "durationMin": 150,
+      "photoSrc": "images/travel/DZ-BKS.webp",
+      "photo": "images/travel/DZ-BKS.webp",
+      "activity_ar": "اقضي نحو 2.5 ساعة في استكشاف بساتين نخيل بسكرة (بسكرة). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 2.5h exploring Biskra Palm Groves (Biskra). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في بسكرة.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Biskra.",
+      "mapsQuery": "Biskra Palm Groves, Biskra, Algeria"
+    },
+    "DZ-BLD-P1": {
+      "id": "DZ-BLD-P1",
+      "hub": "DZ-BLD",
+      "country": "DZ",
+      "cityAr": "البليدة",
+      "cityEn": "Blida",
+      "ar": "مرتفعات الشريعة",
+      "en": "Chréa National Park",
+      "kindLabel_ar": "جبل",
+      "kindLabel_en": "Cedar Park",
+      "lat": 36.4,
+      "lon": 2.87,
+      "hoursRecommended": 3,
+      "durationMin": 180,
+      "photoSrc": "images/travel/DZ-BLD.webp",
+      "photo": "images/travel/DZ-BLD.webp",
+      "activity_ar": "اقضي نحو 3 ساعة في استكشاف مرتفعات الشريعة (البليدة). التقطي صورًا بانورامية وتمتعي بالأجواء المحلية.",
+      "activity_en": "Spend about 3h exploring Chréa National Park (Blida). Take scenic photos and enjoy the local atmosphere.",
+      "howToEnjoy_ar": "ابدئي بجولة مشي هادئة عند الساعة الذهبية، وتذوقي مشروبًا أو وجبة قريبة، ولا تنسي مراجعة أوقات الفتح الرسمية.",
+      "howToEnjoy_en": "Start with a calm walk during golden hour, grab a nearby local bite or tea, and double-check opening hours ahead.",
+      "activities_ar": [
+        "جولة مشي واستكشاف",
+        "تصوير المعالم والإطلالات",
+        "استراحة مقهى محلي قريب"
+      ],
+      "activities_en": [
+        "Scenic walking tour",
+        "Landmark photography",
+        "Nearby local café break"
+      ],
+      "tip_ar": "اختاري الصباح الباكر أو قبل الغروب لتجنب الزحام والحرارة في البليدة.",
+      "tip_en": "Visit early morning or before sunset to avoid crowds and midday heat in Blida.",
+      "mapsQuery": "Chréa National Park, Blida, Algeria"
+    }
+  },
+  "trips": [
+    {
+      "id": "DZ-MULTI-01",
+      "country": "DZ",
+      "hub": "DZ-ALG",
+      "multiCity": true,
+      "citiesCount": 6,
+      "stopCount": 12,
+      "days": 6,
+      "title_ar": "رحلة الكلاسيكيات والتاريخ (6 أيام) — الجزائر العاصمة · وهران · قسنطينة · عنابة · بجاية · غرداية",
+      "title_en": "Classic Heritage Grand Loop (6 days) — Algiers · Oran · Constantine · Annaba · Béjaïa · Ghardaïa",
+      "coverSrc": "images/travel/DZ-ALG.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-ALG-P1",
+            "DZ-ALG-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ALG-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-ALG-P2",
+              "start": "12:35",
+              "end": "14:05",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-ALG-P3",
+            "DZ-ORN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ALG-P3",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-ORN-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى وهران (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Oran (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "DZ-ORN-P2",
+            "DZ-CZL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ORN-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-CZL-P1",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى قسنطينة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Constantine (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "DZ-CZL-P2",
+            "DZ-ANN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-CZL-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-ANN-P1",
+              "start": "11:35",
+              "end": "14:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى عنابة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Annaba (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "DZ-ANN-P2",
+            "DZ-BJA-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ANN-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-BJA-P1",
+              "start": "11:35",
+              "end": "14:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى بجاية (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Béjaïa (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "DZ-BJA-P2",
+            "DZ-GHR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BJA-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-GHR-P1",
+              "start": "11:35",
+              "end": "15:05",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى غرداية (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Ghardaïa (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-MULTI-02",
+      "country": "DZ",
+      "hub": "DZ-CZL",
+      "multiCity": true,
+      "citiesCount": 8,
+      "stopCount": 11,
+      "days": 4,
+      "title_ar": "مغامرة السواحل والبحر (4 أيام) — قسنطينة · بجاية · غرداية · تمنراست · جانت · باتنة · سطيف · تيبازة",
+      "title_en": "Golden Coast & Sea Escape (4 days) — Constantine · Béjaïa · Ghardaïa · Tamanrasset · Djanet · Batna · Sétif · Tipaza",
+      "coverSrc": "images/travel/DZ-CZL.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-CZL-P1",
+            "DZ-CZL-P2",
+            "DZ-BJA-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-CZL-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-CZL-P2",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            },
+            {
+              "stopId": "DZ-BJA-P1",
+              "start": "14:10",
+              "end": "17:10",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى بجاية (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Béjaïa (~1.5–3h depending on traffic)",
+              "startMin": 850,
+              "endMin": 1030
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-BJA-P2",
+            "DZ-GHR-P1",
+            "DZ-TMN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BJA-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-GHR-P1",
+              "start": "11:35",
+              "end": "15:05",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى غرداية (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Ghardaïa (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 905
+            },
+            {
+              "stopId": "DZ-TMN-P1",
+              "start": "15:40",
+              "end": "19:40",
+              "durationMin": 240,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تمنراست (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Tamanrasset (~1.5–3h depending on traffic)",
+              "startMin": 940,
+              "endMin": 1180
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "DZ-DNT-P1",
+            "DZ-BAT-P1",
+            "DZ-SET-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-DNT-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "DZ-BAT-P1",
+              "start": "13:35",
+              "end": "17:05",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى باتنة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Batna (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 1025
+            },
+            {
+              "stopId": "DZ-SET-P1",
+              "start": "17:40",
+              "end": "20:40",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سطيف (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sétif (~1.5–3h depending on traffic)",
+              "startMin": 1060,
+              "endMin": 1240
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "DZ-TIP-P1",
+            "DZ-TIP-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TIP-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-TIP-P2",
+              "start": "12:35",
+              "end": "14:05",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-MULTI-03",
+      "country": "DZ",
+      "hub": "DZ-TLM",
+      "multiCity": true,
+      "citiesCount": 9,
+      "stopCount": 12,
+      "days": 6,
+      "title_ar": "كنوز الجنوب والآثار (6 أيام) — تلمسان · عنابة · سكيكدة · سطيف · تيبازة · تيزي وزو · جيجل · مستغانم · بشار",
+      "title_en": "Southern Wonders Circuit (6 days) — Tlemcen · Annaba · Skikda · Sétif · Tipaza · Tizi Ouzou · Jijel · Mostaganem · Béchar",
+      "coverSrc": "images/travel/DZ-TLM.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-TLM-P1",
+            "DZ-TLM-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TLM-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-TLM-P2",
+              "start": "11:35",
+              "end": "14:35",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-ANN-P1",
+            "DZ-ANN-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ANN-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-ANN-P2",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "DZ-SKI-P1",
+            "DZ-SET-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-SKI-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-SET-P1",
+              "start": "11:35",
+              "end": "14:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سطيف (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Sétif (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "DZ-TIP-P1",
+            "DZ-TIP-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TIP-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-TIP-P2",
+              "start": "12:35",
+              "end": "14:05",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "DZ-TZO-P1",
+            "DZ-JIJ-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TZO-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            },
+            {
+              "stopId": "DZ-JIJ-P1",
+              "start": "13:05",
+              "end": "16:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى جيجل (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Jijel (~1.5–3h depending on traffic)",
+              "startMin": 785,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "DZ-MOS-P1",
+            "DZ-BCR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-MOS-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-BCR-P1",
+              "start": "12:05",
+              "end": "15:35",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى بشار (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Béchar (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-MULTI-04",
+      "country": "DZ",
+      "hub": "DZ-DNT",
+      "multiCity": true,
+      "citiesCount": 10,
+      "stopCount": 10,
+      "days": 5,
+      "title_ar": "سحر الواحات والطبيعة (5 أيام) — جانت · باتنة · سطيف · جيجل · سكيكدة · مستغانم · بشار · تيميمون · بسكرة · البليدة",
+      "title_en": "Oasis, Springs & Nature Trail (5 days) — Djanet · Batna · Sétif · Jijel · Skikda · Mostaganem · Béchar · Timimoun · Biskra · Blida",
+      "coverSrc": "images/travel/DZ-DNT.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-DNT-P1",
+            "DZ-BAT-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-DNT-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "DZ-BAT-P1",
+              "start": "13:35",
+              "end": "17:05",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى باتنة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Batna (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 1025
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-SET-P1",
+            "DZ-JIJ-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-SET-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-JIJ-P1",
+              "start": "12:35",
+              "end": "15:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى جيجل (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Jijel (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "DZ-SKI-P1",
+            "DZ-MOS-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-SKI-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-MOS-P1",
+              "start": "11:35",
+              "end": "14:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى مستغانم (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Mostaganem (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "DZ-BCR-P1",
+            "DZ-TIM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BCR-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            },
+            {
+              "stopId": "DZ-TIM-P1",
+              "start": "13:05",
+              "end": "16:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تيميمون (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Timimoun (~1.5–3h depending on traffic)",
+              "startMin": 785,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "DZ-BKS-P1",
+            "DZ-BLD-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BKS-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-BLD-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى البليدة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Blida (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-MULTI-05",
+      "country": "DZ",
+      "hub": "DZ-TIP",
+      "multiCity": true,
+      "citiesCount": 8,
+      "stopCount": 11,
+      "days": 4,
+      "title_ar": "نسيم الشرق والقنوات (4 أيام) — تيبازة · تيزي وزو · جيجل · بشار · تيميمون · بسكرة · البليدة · الجزائر العاصمة",
+      "title_en": "Waterfronts & Canal Cities (4 days) — Tipaza · Tizi Ouzou · Jijel · Béchar · Timimoun · Biskra · Blida · Algiers",
+      "coverSrc": "images/travel/DZ-TIP.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-TIP-P1",
+            "DZ-TIP-P2",
+            "DZ-TZO-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TIP-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-TIP-P2",
+              "start": "12:35",
+              "end": "14:05",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 845
+            },
+            {
+              "stopId": "DZ-TZO-P1",
+              "start": "14:40",
+              "end": "18:10",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تيزي وزو (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Tizi Ouzou (~1.5–3h depending on traffic)",
+              "startMin": 880,
+              "endMin": 1090
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-JIJ-P1",
+            "DZ-BCR-P1",
+            "DZ-TIM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-JIJ-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-BCR-P1",
+              "start": "12:35",
+              "end": "16:05",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى بشار (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Béchar (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 965
+            },
+            {
+              "stopId": "DZ-TIM-P1",
+              "start": "16:40",
+              "end": "19:40",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تيميمون (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Timimoun (~1.5–3h depending on traffic)",
+              "startMin": 1000,
+              "endMin": 1180
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "DZ-BKS-P1",
+            "DZ-BLD-P1",
+            "DZ-ALG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BKS-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-BLD-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى البليدة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Blida (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            },
+            {
+              "stopId": "DZ-ALG-P1",
+              "start": "15:40",
+              "end": "18:40",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى الجزائر العاصمة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Algiers (~1.5–3h depending on traffic)",
+              "startMin": 940,
+              "endMin": 1120
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "DZ-ALG-P2",
+            "DZ-ALG-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ALG-P2",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "DZ-ALG-P3",
+              "start": "11:05",
+              "end": "13:35",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 665,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-MULTI-06",
+      "country": "DZ",
+      "hub": "DZ-MOS",
+      "multiCity": true,
+      "citiesCount": 8,
+      "stopCount": 13,
+      "days": 5,
+      "title_ar": "الجواهر المخفية والتاريخ (5 أيام) — مستغانم · بشار · تيميمون · البليدة · الجزائر العاصمة · وهران · قسنطينة · تلمسان",
+      "title_en": "Hidden Gems & Valleys (5 days) — Mostaganem · Béchar · Timimoun · Blida · Algiers · Oran · Constantine · Tlemcen",
+      "coverSrc": "images/travel/DZ-MOS.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-MOS-P1",
+            "DZ-BCR-P1",
+            "DZ-TIM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-MOS-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-BCR-P1",
+              "start": "12:05",
+              "end": "15:35",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى بشار (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Béchar (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 935
+            },
+            {
+              "stopId": "DZ-TIM-P1",
+              "start": "16:10",
+              "end": "19:10",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تيميمون (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Timimoun (~1.5–3h depending on traffic)",
+              "startMin": 970,
+              "endMin": 1150
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-BLD-P1",
+            "DZ-ALG-P1",
+            "DZ-ALG-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BLD-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-ALG-P1",
+              "start": "12:35",
+              "end": "15:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى الجزائر العاصمة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Algiers (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 935
+            },
+            {
+              "stopId": "DZ-ALG-P2",
+              "start": "16:10",
+              "end": "17:40",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 970,
+              "endMin": 1060
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "DZ-ALG-P3",
+            "DZ-ORN-P1",
+            "DZ-ORN-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ALG-P3",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-ORN-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى وهران (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Oran (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            },
+            {
+              "stopId": "DZ-ORN-P2",
+              "start": "15:10",
+              "end": "17:10",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 910,
+              "endMin": 1030
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "DZ-CZL-P1",
+            "DZ-CZL-P2",
+            "DZ-TLM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-CZL-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-CZL-P2",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            },
+            {
+              "stopId": "DZ-TLM-P1",
+              "start": "14:10",
+              "end": "16:10",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تلمسان (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Tlemcen (~1.5–3h depending on traffic)",
+              "startMin": 850,
+              "endMin": 970
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "DZ-TLM-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TLM-P2",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-MULTI-07",
+      "country": "DZ",
+      "hub": "DZ-ALG",
+      "multiCity": true,
+      "citiesCount": 8,
+      "stopCount": 14,
+      "days": 7,
+      "title_ar": "جولة الثقافة والأنهار الكبرى (7 أيام) — الجزائر العاصمة · تلمسان · عنابة · بسكرة · قسنطينة · بجاية · غرداية · تمنراست",
+      "title_en": "Grand Culture & River Trail (7 days) — Algiers · Tlemcen · Annaba · Biskra · Constantine · Béjaïa · Ghardaïa · Tamanrasset",
+      "coverSrc": "images/travel/DZ-ALG.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-ALG-P1",
+            "DZ-ALG-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ALG-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-ALG-P2",
+              "start": "12:35",
+              "end": "14:05",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-ALG-P3",
+            "DZ-TLM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ALG-P3",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-TLM-P1",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تلمسان (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Tlemcen (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "DZ-TLM-P2",
+            "DZ-ANN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TLM-P2",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-ANN-P1",
+              "start": "12:35",
+              "end": "15:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى عنابة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Annaba (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "DZ-ANN-P2",
+            "DZ-BKS-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ANN-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-BKS-P1",
+              "start": "11:35",
+              "end": "14:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى بسكرة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Biskra (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "DZ-CZL-P1",
+            "DZ-CZL-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-CZL-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-CZL-P2",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "DZ-BJA-P1",
+            "DZ-BJA-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BJA-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-BJA-P2",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 7,
+          "stopIds": [
+            "DZ-GHR-P1",
+            "DZ-TMN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-GHR-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            },
+            {
+              "stopId": "DZ-TMN-P1",
+              "start": "13:05",
+              "end": "17:05",
+              "durationMin": 240,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تمنراست (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Tamanrasset (~1.5–3h depending on traffic)",
+              "startMin": 785,
+              "endMin": 1025
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-MULTI-08",
+      "country": "DZ",
+      "hub": "DZ-ORN",
+      "multiCity": true,
+      "citiesCount": 7,
+      "stopCount": 10,
+      "days": 5,
+      "title_ar": "أسبوع هادئ بين الطبيعة والتراث (5 أيام) — وهران · قسنطينة · سطيف · بجاية · غرداية · تمنراست · جانت",
+      "title_en": "Slow Nature & Heritage Week (5 days) — Oran · Constantine · Sétif · Béjaïa · Ghardaïa · Tamanrasset · Djanet",
+      "coverSrc": "images/travel/DZ-ORN.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-ORN-P1",
+            "DZ-ORN-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ORN-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-ORN-P2",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-CZL-P1",
+            "DZ-CZL-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-CZL-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-CZL-P2",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "DZ-SET-P1",
+            "DZ-BJA-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-SET-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-BJA-P1",
+              "start": "12:35",
+              "end": "15:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى بجاية (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Béjaïa (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "DZ-BJA-P2",
+            "DZ-GHR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BJA-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-GHR-P1",
+              "start": "11:35",
+              "end": "15:05",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى غرداية (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Ghardaïa (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "DZ-TMN-P1",
+            "DZ-DNT-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TMN-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "DZ-DNT-P1",
+              "start": "13:35",
+              "end": "17:35",
+              "durationMin": 240,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى جانت (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Djanet (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 1055
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-MULTI-09",
+      "country": "DZ",
+      "hub": "DZ-GHR",
+      "multiCity": true,
+      "citiesCount": 11,
+      "stopCount": 12,
+      "days": 6,
+      "title_ar": "رحلة البحر والمرتفعات (6 أيام) — غرداية · تمنراست · مستغانم · بشار · جانت · باتنة · سطيف · تيبازة · تيزي وزو · جيجل · سكيكدة",
+      "title_en": "Sea, Reefs & Canyons Trail (6 days) — Ghardaïa · Tamanrasset · Mostaganem · Béchar · Djanet · Batna · Sétif · Tipaza · Tizi Ouzou · Jijel · Skikda",
+      "coverSrc": "images/travel/DZ-GHR.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-GHR-P1",
+            "DZ-TMN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-GHR-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            },
+            {
+              "stopId": "DZ-TMN-P1",
+              "start": "13:05",
+              "end": "17:05",
+              "durationMin": 240,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تمنراست (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Tamanrasset (~1.5–3h depending on traffic)",
+              "startMin": 785,
+              "endMin": 1025
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-MOS-P1",
+            "DZ-BCR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-MOS-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-BCR-P1",
+              "start": "12:05",
+              "end": "15:35",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى بشار (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Béchar (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "DZ-DNT-P1",
+            "DZ-BAT-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-DNT-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "DZ-BAT-P1",
+              "start": "13:35",
+              "end": "17:05",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى باتنة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Batna (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 1025
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "DZ-SET-P1",
+            "DZ-TIP-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-SET-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-TIP-P1",
+              "start": "12:35",
+              "end": "15:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تيبازة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Tipaza (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "DZ-TIP-P2",
+            "DZ-TZO-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TIP-P2",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "DZ-TZO-P1",
+              "start": "11:05",
+              "end": "14:35",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تيزي وزو (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Tizi Ouzou (~1.5–3h depending on traffic)",
+              "startMin": 665,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "DZ-JIJ-P1",
+            "DZ-SKI-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-JIJ-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-SKI-P1",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سكيكدة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Skikda (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-MULTI-10",
+      "country": "DZ",
+      "hub": "DZ-ALG",
+      "multiCity": true,
+      "citiesCount": 9,
+      "stopCount": 14,
+      "days": 7,
+      "title_ar": "من الشمال إلى الجنوب (7 أيام) — الجزائر العاصمة · قسنطينة · تلمسان · البليدة · تيبازة · تيزي وزو · جيجل · سكيكدة · مستغانم",
+      "title_en": "North-to-South Discovery (7 days) — Algiers · Constantine · Tlemcen · Blida · Tipaza · Tizi Ouzou · Jijel · Skikda · Mostaganem",
+      "coverSrc": "images/travel/DZ-ALG.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-ALG-P1",
+            "DZ-ALG-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ALG-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-ALG-P2",
+              "start": "12:35",
+              "end": "14:05",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-ALG-P3",
+            "DZ-CZL-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ALG-P3",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-CZL-P1",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى قسنطينة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Constantine (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "DZ-CZL-P2",
+            "DZ-TLM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-CZL-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-TLM-P1",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تلمسان (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Tlemcen (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "DZ-TLM-P2",
+            "DZ-BLD-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TLM-P2",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-BLD-P1",
+              "start": "12:35",
+              "end": "15:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى البليدة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Blida (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "DZ-TIP-P1",
+            "DZ-TIP-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TIP-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-TIP-P2",
+              "start": "12:35",
+              "end": "14:05",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "DZ-TZO-P1",
+            "DZ-JIJ-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TZO-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            },
+            {
+              "stopId": "DZ-JIJ-P1",
+              "start": "13:05",
+              "end": "16:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى جيجل (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Jijel (~1.5–3h depending on traffic)",
+              "startMin": 785,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 7,
+          "stopIds": [
+            "DZ-SKI-P1",
+            "DZ-MOS-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-SKI-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-MOS-P1",
+              "start": "11:35",
+              "end": "14:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى مستغانم (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Mostaganem (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-MULTI-11",
+      "country": "DZ",
+      "hub": "DZ-SET",
+      "multiCity": true,
+      "citiesCount": 8,
+      "stopCount": 10,
+      "days": 5,
+      "title_ar": "مسار الفنون والحرف المحلية (5 أيام) — سطيف · تيميمون · بسكرة · البليدة · سكيكدة · مستغانم · بشار · الجزائر العاصمة",
+      "title_en": "Artisan & Craft Discovery (5 days) — Sétif · Timimoun · Biskra · Blida · Skikda · Mostaganem · Béchar · Algiers",
+      "coverSrc": "images/travel/DZ-SET.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-SET-P1",
+            "DZ-TIM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-SET-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-TIM-P1",
+              "start": "12:35",
+              "end": "15:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تيميمون (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Timimoun (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-BKS-P1",
+            "DZ-BLD-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BKS-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-BLD-P1",
+              "start": "12:05",
+              "end": "15:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى البليدة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Blida (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "DZ-SKI-P1",
+            "DZ-MOS-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-SKI-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-MOS-P1",
+              "start": "11:35",
+              "end": "14:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى مستغانم (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Mostaganem (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "DZ-BCR-P1",
+            "DZ-ALG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BCR-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            },
+            {
+              "stopId": "DZ-ALG-P1",
+              "start": "13:05",
+              "end": "16:05",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى الجزائر العاصمة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Algiers (~1.5–3h depending on traffic)",
+              "startMin": 785,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "DZ-ALG-P2",
+            "DZ-ALG-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ALG-P2",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "DZ-ALG-P3",
+              "start": "11:05",
+              "end": "13:35",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 665,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-MULTI-12",
+      "country": "DZ",
+      "hub": "DZ-CZL",
+      "multiCity": true,
+      "citiesCount": 8,
+      "stopCount": 12,
+      "days": 6,
+      "title_ar": "رحلة التصوير والمناظر البانورامية (6 أيام) — قسنطينة · عنابة · تمنراست · جانت · تيميمون · بسكرة · البليدة · الجزائر العاصمة",
+      "title_en": "Scenic Photography Circuit (6 days) — Constantine · Annaba · Tamanrasset · Djanet · Timimoun · Biskra · Blida · Algiers",
+      "coverSrc": "images/travel/DZ-CZL.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-CZL-P1",
+            "DZ-CZL-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-CZL-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-CZL-P2",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-ANN-P1",
+            "DZ-ANN-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ANN-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-ANN-P2",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "DZ-TMN-P1",
+            "DZ-DNT-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TMN-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "DZ-DNT-P1",
+              "start": "13:35",
+              "end": "17:35",
+              "durationMin": 240,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى جانت (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Djanet (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 1055
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "DZ-TIM-P1",
+            "DZ-BKS-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TIM-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-BKS-P1",
+              "start": "12:35",
+              "end": "15:05",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى بسكرة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Biskra (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "DZ-BLD-P1",
+            "DZ-ALG-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BLD-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-ALG-P1",
+              "start": "12:35",
+              "end": "15:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى الجزائر العاصمة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Algiers (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 935
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "DZ-ALG-P2",
+            "DZ-ALG-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ALG-P2",
+              "start": "09:00",
+              "end": "10:30",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 630
+            },
+            {
+              "stopId": "DZ-ALG-P3",
+              "start": "11:05",
+              "end": "13:35",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 665,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-MULTI-13",
+      "country": "DZ",
+      "hub": "DZ-BJA",
+      "multiCity": true,
+      "citiesCount": 6,
+      "stopCount": 11,
+      "days": 4,
+      "title_ar": "رحلة استجمام وشواطئ هادئة (4 أيام) — بجاية · تمنراست · جانت · الجزائر العاصمة · وهران · قسنطينة",
+      "title_en": "Calm Coastal Retreat (4 days) — Béjaïa · Tamanrasset · Djanet · Algiers · Oran · Constantine",
+      "coverSrc": "images/travel/DZ-BJA.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-BJA-P1",
+            "DZ-BJA-P2",
+            "DZ-TMN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BJA-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-BJA-P2",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 875
+            },
+            {
+              "stopId": "DZ-TMN-P1",
+              "start": "15:10",
+              "end": "19:10",
+              "durationMin": 240,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تمنراست (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Tamanrasset (~1.5–3h depending on traffic)",
+              "startMin": 910,
+              "endMin": 1150
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-DNT-P1",
+            "DZ-ALG-P1",
+            "DZ-ALG-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-DNT-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "DZ-ALG-P1",
+              "start": "13:35",
+              "end": "16:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى الجزائر العاصمة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Algiers (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 995
+            },
+            {
+              "stopId": "DZ-ALG-P2",
+              "start": "17:10",
+              "end": "18:40",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 1030,
+              "endMin": 1120
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "DZ-ALG-P3",
+            "DZ-ORN-P1",
+            "DZ-ORN-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ALG-P3",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-ORN-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى وهران (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Oran (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            },
+            {
+              "stopId": "DZ-ORN-P2",
+              "start": "15:10",
+              "end": "17:10",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 910,
+              "endMin": 1030
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "DZ-CZL-P1",
+            "DZ-CZL-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-CZL-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-CZL-P2",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-MULTI-14",
+      "country": "DZ",
+      "hub": "DZ-ALG",
+      "multiCity": true,
+      "citiesCount": 8,
+      "stopCount": 14,
+      "days": 7,
+      "title_ar": "تعمّق تاريخي شامل (7 أيام) — الجزائر العاصمة · وهران · تلمسان · سكيكدة · بسكرة · عنابة · بجاية · غرداية",
+      "title_en": "Deep History Grand Tour (7 days) — Algiers · Oran · Tlemcen · Skikda · Biskra · Annaba · Béjaïa · Ghardaïa",
+      "coverSrc": "images/travel/DZ-ALG.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-ALG-P1",
+            "DZ-ALG-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ALG-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-ALG-P2",
+              "start": "12:35",
+              "end": "14:05",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-ALG-P3",
+            "DZ-ORN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ALG-P3",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-ORN-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى وهران (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Oran (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "DZ-ORN-P2",
+            "DZ-TLM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ORN-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-TLM-P1",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تلمسان (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Tlemcen (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "DZ-TLM-P2",
+            "DZ-SKI-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TLM-P2",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-SKI-P1",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سكيكدة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Skikda (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "DZ-BKS-P1",
+            "DZ-ANN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BKS-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-ANN-P1",
+              "start": "12:05",
+              "end": "14:35",
+              "durationMin": 150,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى عنابة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Annaba (~1.5–3h depending on traffic)",
+              "startMin": 725,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "DZ-ANN-P2",
+            "DZ-BJA-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ANN-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-BJA-P1",
+              "start": "11:35",
+              "end": "14:35",
+              "durationMin": 180,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى بجاية (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Béjaïa (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 7,
+          "stopIds": [
+            "DZ-BJA-P2",
+            "DZ-GHR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BJA-P2",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-GHR-P1",
+              "start": "11:35",
+              "end": "15:05",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى غرداية (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Ghardaïa (~1.5–3h depending on traffic)",
+              "startMin": 695,
+              "endMin": 905
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-MULTI-15",
+      "country": "DZ",
+      "hub": "DZ-CZL",
+      "multiCity": true,
+      "citiesCount": 10,
+      "stopCount": 12,
+      "days": 6,
+      "title_ar": "مغامرة الأصدقاء المتنوعة (6 أيام) — قسنطينة · غرداية · باتنة · تيبازة · تمنراست · جانت · سطيف · تيزي وزو · جيجل · سكيكدة",
+      "title_en": "Varied Friends Road Trip (6 days) — Constantine · Ghardaïa · Batna · Tipaza · Tamanrasset · Djanet · Sétif · Tizi Ouzou · Jijel · Skikda",
+      "coverSrc": "images/travel/DZ-CZL.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-CZL-P1",
+            "DZ-CZL-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-CZL-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-CZL-P2",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-GHR-P1",
+            "DZ-BAT-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-GHR-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            },
+            {
+              "stopId": "DZ-BAT-P1",
+              "start": "13:05",
+              "end": "16:35",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى باتنة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Batna (~1.5–3h depending on traffic)",
+              "startMin": 785,
+              "endMin": 995
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 3,
+          "stopIds": [
+            "DZ-TIP-P1",
+            "DZ-TIP-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TIP-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-TIP-P2",
+              "start": "12:35",
+              "end": "14:05",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 4,
+          "stopIds": [
+            "DZ-TMN-P1",
+            "DZ-DNT-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TMN-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            },
+            {
+              "stopId": "DZ-DNT-P1",
+              "start": "13:35",
+              "end": "17:35",
+              "durationMin": 240,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى جانت (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Djanet (~1.5–3h depending on traffic)",
+              "startMin": 815,
+              "endMin": 1055
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 5,
+          "stopIds": [
+            "DZ-SET-P1",
+            "DZ-TZO-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-SET-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-TZO-P1",
+              "start": "12:35",
+              "end": "16:05",
+              "durationMin": 210,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى تيزي وزو (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Tizi Ouzou (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 965
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 6,
+          "stopIds": [
+            "DZ-JIJ-P1",
+            "DZ-SKI-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-JIJ-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-SKI-P1",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "drive",
+              "transitNoteAr": "انتقال إلى سكيكدة (~1.5–3 ساعات حسب الطريق)",
+              "transitNoteEn": "Transfer to Skikda (~1.5–3h depending on traffic)",
+              "startMin": 755,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-ALG-CITY",
+      "country": "DZ",
+      "hub": "DZ-ALG",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 4,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في الجزائر العاصمة",
+      "title_en": "Weekend Escape: Algiers",
+      "coverSrc": "images/travel/DZ-ALG.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-ALG-P1",
+            "DZ-ALG-P2",
+            "DZ-ALG-P3"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ALG-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-ALG-P2",
+              "start": "12:35",
+              "end": "14:05",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 845
+            },
+            {
+              "stopId": "DZ-ALG-P3",
+              "start": "14:40",
+              "end": "17:10",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 880,
+              "endMin": 1030
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-ORN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ORN-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-ORN-CITY",
+      "country": "DZ",
+      "hub": "DZ-ORN",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 2,
+      "days": 1,
+      "title_ar": "يوم مميز في وهران",
+      "title_en": "A Day in Oran",
+      "coverSrc": "images/travel/DZ-ORN.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-ORN-P1",
+            "DZ-ORN-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ORN-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-ORN-P2",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-CZL-CITY",
+      "country": "DZ",
+      "hub": "DZ-CZL",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 3,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في قسنطينة",
+      "title_en": "Weekend Escape: Constantine",
+      "coverSrc": "images/travel/DZ-CZL.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-CZL-P1",
+            "DZ-CZL-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-CZL-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-CZL-P2",
+              "start": "11:35",
+              "end": "13:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 815
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-TLM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TLM-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-TLM-CITY",
+      "country": "DZ",
+      "hub": "DZ-TLM",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 2,
+      "days": 1,
+      "title_ar": "يوم مميز في تلمسان",
+      "title_en": "A Day in Tlemcen",
+      "coverSrc": "images/travel/DZ-TLM.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-TLM-P1",
+            "DZ-TLM-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TLM-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            },
+            {
+              "stopId": "DZ-TLM-P2",
+              "start": "11:35",
+              "end": "14:35",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 695,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-ANN-CITY",
+      "country": "DZ",
+      "hub": "DZ-ANN",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 3,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في عنابة",
+      "title_en": "Weekend Escape: Annaba",
+      "coverSrc": "images/travel/DZ-ANN.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-ANN-P1",
+            "DZ-ANN-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-ANN-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            },
+            {
+              "stopId": "DZ-ANN-P2",
+              "start": "12:05",
+              "end": "14:05",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 725,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-BJA-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BJA-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-BJA-CITY",
+      "country": "DZ",
+      "hub": "DZ-BJA",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 2,
+      "days": 1,
+      "title_ar": "يوم مميز في بجاية",
+      "title_en": "A Day in Béjaïa",
+      "coverSrc": "images/travel/DZ-BJA.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-BJA-P1",
+            "DZ-BJA-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BJA-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-BJA-P2",
+              "start": "12:35",
+              "end": "14:35",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 875
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-GHR-CITY",
+      "country": "DZ",
+      "hub": "DZ-GHR",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في غرداية",
+      "title_en": "Weekend Escape: Ghardaïa",
+      "coverSrc": "images/travel/DZ-GHR.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-GHR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-GHR-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-TMN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TMN-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-TMN-CITY",
+      "country": "DZ",
+      "hub": "DZ-TMN",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في تمنراست",
+      "title_en": "A Day in Tamanrasset",
+      "coverSrc": "images/travel/DZ-TMN.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-TMN-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TMN-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-DNT-CITY",
+      "country": "DZ",
+      "hub": "DZ-DNT",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في جانت",
+      "title_en": "Weekend Escape: Djanet",
+      "coverSrc": "images/travel/DZ-DNT.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-DNT-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-DNT-P1",
+              "start": "09:00",
+              "end": "13:00",
+              "durationMin": 240,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 780
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-BAT-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BAT-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-BAT-CITY",
+      "country": "DZ",
+      "hub": "DZ-BAT",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في باتنة",
+      "title_en": "A Day in Batna",
+      "coverSrc": "images/travel/DZ-BAT.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-BAT-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BAT-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-SET-CITY",
+      "country": "DZ",
+      "hub": "DZ-SET",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في سطيف",
+      "title_en": "Weekend Escape: Sétif",
+      "coverSrc": "images/travel/DZ-SET.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-SET-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-SET-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-TIP-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TIP-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-TIP-CITY",
+      "country": "DZ",
+      "hub": "DZ-TIP",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 2,
+      "days": 1,
+      "title_ar": "يوم مميز في تيبازة",
+      "title_en": "A Day in Tipaza",
+      "coverSrc": "images/travel/DZ-TIP.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-TIP-P1",
+            "DZ-TIP-P2"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TIP-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            },
+            {
+              "stopId": "DZ-TIP-P2",
+              "start": "12:35",
+              "end": "14:05",
+              "durationMin": 90,
+              "transitMode": "walk",
+              "transitNoteAr": "انتقال محلي (~15–25 دقيقة)",
+              "transitNoteEn": "Local transfer (~15–25 min)",
+              "startMin": 755,
+              "endMin": 845
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-TZO-CITY",
+      "country": "DZ",
+      "hub": "DZ-TZO",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في تيزي وزو",
+      "title_en": "Weekend Escape: Tizi Ouzou",
+      "coverSrc": "images/travel/DZ-TZO.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-TZO-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TZO-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-JIJ-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-JIJ-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-JIJ-CITY",
+      "country": "DZ",
+      "hub": "DZ-JIJ",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في جيجل",
+      "title_en": "A Day in Jijel",
+      "coverSrc": "images/travel/DZ-JIJ.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-JIJ-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-JIJ-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-SKI-CITY",
+      "country": "DZ",
+      "hub": "DZ-SKI",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في سكيكدة",
+      "title_en": "Weekend Escape: Skikda",
+      "coverSrc": "images/travel/DZ-SKI.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-SKI-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-SKI-P1",
+              "start": "09:00",
+              "end": "11:00",
+              "durationMin": 120,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 660
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-MOS-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-MOS-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-MOS-CITY",
+      "country": "DZ",
+      "hub": "DZ-MOS",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في مستغانم",
+      "title_en": "A Day in Mostaganem",
+      "coverSrc": "images/travel/DZ-MOS.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-MOS-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-MOS-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-BCR-CITY",
+      "country": "DZ",
+      "hub": "DZ-BCR",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في بشار",
+      "title_en": "Weekend Escape: Béchar",
+      "coverSrc": "images/travel/DZ-BCR.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-BCR-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BCR-P1",
+              "start": "09:00",
+              "end": "12:30",
+              "durationMin": 210,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 750
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-TIM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TIM-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-TIM-CITY",
+      "country": "DZ",
+      "hub": "DZ-TIM",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في تيميمون",
+      "title_en": "A Day in Timimoun",
+      "coverSrc": "images/travel/DZ-TIM.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-TIM-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-TIM-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-BKS-CITY",
+      "country": "DZ",
+      "hub": "DZ-BKS",
+      "multiCity": false,
+      "citiesCount": 2,
+      "stopCount": 2,
+      "days": 2,
+      "title_ar": "عطلة نهاية الأسبوع في بسكرة",
+      "title_en": "Weekend Escape: Biskra",
+      "coverSrc": "images/travel/DZ-BKS.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-BKS-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BKS-P1",
+              "start": "09:00",
+              "end": "11:30",
+              "durationMin": 150,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 690
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        },
+        {
+          "ordinal": 2,
+          "stopIds": [
+            "DZ-BLD-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BLD-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    },
+    {
+      "id": "DZ-BLD-CITY",
+      "country": "DZ",
+      "hub": "DZ-BLD",
+      "multiCity": false,
+      "citiesCount": 1,
+      "stopCount": 1,
+      "days": 1,
+      "title_ar": "يوم مميز في البليدة",
+      "title_en": "A Day in Blida",
+      "coverSrc": "images/travel/DZ-BLD.webp",
+      "status": "verified_v9",
+      "schedule": [
+        {
+          "ordinal": 1,
+          "stopIds": [
+            "DZ-BLD-P1"
+          ],
+          "stopSchedule": [
+            {
+              "stopId": "DZ-BLD-P1",
+              "start": "09:00",
+              "end": "12:00",
+              "durationMin": 180,
+              "transitMode": "walk",
+              "transitNoteAr": "",
+              "transitNoteEn": "",
+              "startMin": 540,
+              "endMin": 720
+            }
+          ],
+          "badWeather_ar": "في حال الأمطار أو الحرارة الشديدة، ابدئي بالأماكن المغلقة والمتاحف والمقاهي القريبة.",
+          "badWeather_en": "If it rains or gets hot, switch to indoor museums, covered bazaars, or cozy nearby cafés."
+        }
+      ]
+    }
+  ]
+}

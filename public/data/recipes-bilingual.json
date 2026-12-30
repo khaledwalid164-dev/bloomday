@@ -4,7 +4,7 @@
   "sourceDataset": "USDA FoodData Central SR Legacy (2018-04, published 2019-04-01)",
   "sourceLicense": "CC0 1.0 (Public Domain)",
   "defaultShowCalories": false,
-  "count": 60,
+  "count": 90,
   "macroValueCount": 360,
   "maxMacroRecomputeDelta": 0,
   "imageMatchCounts": {
@@ -658,7 +658,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "lunch",
       "mediaImagePath": "images/dishes/R04.webp",
       "mediaPhotoId": "DISH-R04"
     },
@@ -863,7 +863,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "lunch",
       "mediaImagePath": "images/dishes/R05.webp",
       "mediaPhotoId": "DISH-R05"
     },
@@ -1690,7 +1690,7 @@
         "diffNoteAr": "قد تُقدّم البطاطا والحمص كسلطة أو وعاء. قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Serving style varies between salad and bowl. Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "dinner",
       "mediaImagePath": "images/dishes/R10.webp",
       "mediaPhotoId": "DISH-R10"
     },
@@ -2739,7 +2739,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "dinner",
       "mediaImagePath": "images/dishes/R17.webp",
       "mediaPhotoId": "DISH-R17"
     },
@@ -4054,7 +4054,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "dinner",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -4219,7 +4219,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "dinner",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -5270,7 +5270,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "dinner",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -5457,7 +5457,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "lunch",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -5627,7 +5627,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "lunch",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -6165,7 +6165,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "dinner",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -6783,7 +6783,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "lunch",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -6975,7 +6975,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "lunch",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -7339,7 +7339,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "lunch",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -7509,7 +7509,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "dinner",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -7718,7 +7718,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "lunch",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -7905,7 +7905,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "lunch",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -8576,7 +8576,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "lunch",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -8779,7 +8779,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "lunch",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -9125,7 +9125,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "dinner",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -9328,7 +9328,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "lunch",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -9478,7 +9478,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "dinner",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -9831,7 +9831,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "dinner",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -10029,7 +10029,7 @@
         "diffNoteAr": "قد تختلف الحصص والزيت. سعرات USDA تخصّ مقادير البطاقة.",
         "diffNoteEn": "Portions and oil may vary. USDA calories use the card quantities."
       },
-      "mealCategory": "mains",
+      "mealCategory": "dinner",
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
@@ -10178,6 +10178,3871 @@
       "curatedImageAvailable": true,
       "imageMatchMismatch": false,
       "imageMatchNote": null
+    },
+    {
+      "recipeId": "R61",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "مكرونة ألفريدو كريمية بالدجاج والمشروم",
+        "en": "Creamy Chicken & Mushroom Alfredo Pasta"
+      },
+      "servings": 4,
+      "minutesEstimated": 35,
+      "mealCategory": "lunch",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "مكرونة فيتوتشيني",
+            "en": "Fettuccine pasta"
+          },
+          "grams": 300,
+          "fdcId": 169736,
+          "usdaName": "Pasta, dry, enriched"
+        },
+        {
+          "name": {
+            "ar": "صدور دجاج مشوية",
+            "en": "Grilled chicken breast"
+          },
+          "grams": 280,
+          "fdcId": 171077,
+          "usdaName": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw"
+        },
+        {
+          "name": {
+            "ar": "مشروم طازج",
+            "en": "Fresh mushrooms"
+          },
+          "grams": 180,
+          "fdcId": 169251,
+          "usdaName": "Mushrooms, white, raw"
+        },
+        {
+          "name": {
+            "ar": "كريمة طبخ خفيفة",
+            "en": "Light cooking cream"
+          },
+          "grams": 200,
+          "fdcId": 170858,
+          "usdaName": "Cream, fluid, light whipping"
+        },
+        {
+          "name": {
+            "ar": "ثوم وزبدة",
+            "en": "Garlic & butter"
+          },
+          "grams": 25,
+          "fdcId": 173410,
+          "usdaName": "Butter, salted"
+        },
+        {
+          "name": {
+            "ar": "جبن بارميزان",
+            "en": "Parmesan cheese"
+          },
+          "grams": 50,
+          "fdcId": 170848,
+          "usdaName": "Cheese, parmesan, hard"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "اسلقي المكرونة في ماء مملّح حتى تنضج واحتفظي بنصف كوب من ماء السلق.",
+          "شوّحي الدجاج المتبّل والمشروم في مقلاة دافئة مع الثوم والزبدة.",
+          "أضيفي الكريمة والبارميزان وماء السلق، ثم قلّبي المكرونة وقدّميها ساخنة."
+        ],
+        "en": [
+          "Boil fettuccine in salted water until al dente; save half a cup of pasta water.",
+          "Sauté seasoned chicken strips and sliced mushrooms with garlic and butter.",
+          "Stir in cream, parmesan, and pasta water, then toss pasta and serve warm."
+        ]
+      },
+      "possibleAllergens": [
+        "milk",
+        "wheat"
+      ],
+      "allergenTags": [
+        "milk",
+        "wheat"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "lunch"
+      ],
+      "perServing": {
+        "kcal": 612,
+        "protein_g": 32.5,
+        "fat_g": 26.8,
+        "carbohydrate_g": 59.4,
+        "fiber_g": 2.9,
+        "sodium_mg": 242.3
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R61",
+      "curatedImagePath": "images/dishes/R61.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Fettuccine_Alfredo"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=d-H5-cdfUfk",
+        "title": "Chicken fettuccine alfredo بأطيب طريقة تشيكن فيتوتشيني ألفريدو🔥🔥🔥من وصفات نور الحاج",
+        "author": "Nour alhajj   نور الحاج",
+        "verifiedAt": "2026-12-30T11:45:54.485Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 82,
+        "durationLabel": "1:22",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=PdaDpr_xdv0",
+        "title": "Creamy Chicken & Mushroom Fettuccine",
+        "author": "RecipeTin Eats",
+        "verifiedAt": "2026-12-30T11:37:33.863Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 104,
+        "durationLabel": "1:44",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R62",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "أرز بسمتي بالتوابل مع دجاج متبّل",
+        "en": "Spiced Chicken & Basmati Rice Pot"
+      },
+      "servings": 4,
+      "minutesEstimated": 40,
+      "mealCategory": "lunch",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "أرز بسمتي",
+            "en": "Basmati rice"
+          },
+          "grams": 300,
+          "fdcId": 168877,
+          "usdaName": "Rice, white, long-grain, regular, raw, enriched"
+        },
+        {
+          "name": {
+            "ar": "دجاج مقطع",
+            "en": "Chicken pieces"
+          },
+          "grams": 400,
+          "fdcId": 171077,
+          "usdaName": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw"
+        },
+        {
+          "name": {
+            "ar": "بصل ذهبي",
+            "en": "Golden onions"
+          },
+          "grams": 160,
+          "fdcId": 170000,
+          "usdaName": "Onions, raw"
+        },
+        {
+          "name": {
+            "ar": "طماطم طازجة",
+            "en": "Fresh tomatoes"
+          },
+          "grams": 180,
+          "fdcId": 170457,
+          "usdaName": "Tomatoes, red, ripe, raw, year round average"
+        },
+        {
+          "name": {
+            "ar": "زبادي طبيعي",
+            "en": "Plain yogurt"
+          },
+          "grams": 120,
+          "fdcId": 171284,
+          "usdaName": "Yogurt, plain, whole milk"
+        },
+        {
+          "name": {
+            "ar": "كمون وكركم وهيل",
+            "en": "Cumin, turmeric & cardamom"
+          },
+          "grams": 18,
+          "fdcId": 170923,
+          "usdaName": "Spices, cumin seed"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "تبّلي الدجاج بالزبادي والتوابل الدافئة لمدة 20 دقيقة.",
+          "اقلي البصل حتى يصبح ذهبيًا وأضيفي الطماطم والدجاج واتركيهم على نار هادئة.",
+          "أضيفي الأرز البسمتي والماء الساخن وغطّي القدر 20 دقيقة حتى ينضج ويتشرب النكهة."
+        ],
+        "en": [
+          "Marinate chicken in yogurt and warm whole spices for 20 minutes.",
+          "Brown onions, stir in tomatoes and chicken, and simmer gently.",
+          "Add soaked basmati rice and hot water; cover and steam 20 minutes until fluffy."
+        ]
+      },
+      "possibleAllergens": [],
+      "allergenTags": [],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "lunch"
+      ],
+      "perServing": {
+        "kcal": 453,
+        "protein_g": 30.5,
+        "fat_g": 5.2,
+        "carbohydrate_g": 68.8,
+        "fiber_g": 2.7,
+        "sodium_mg": 74
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R62",
+      "curatedImagePath": "images/dishes/R62.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Chicken_biryani"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=be0zSCV5I5E",
+        "title": "طريقة عمل الأرز المبهر على الطريقة الأصلية | مطبخ سيدتي",
+        "author": "Sayidaty kitchen مطبخ سيدتي",
+        "verifiedAt": "2026-12-30T11:37:29.593Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 56,
+        "durationLabel": "0:56",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=J0LAvL4G_cA",
+        "title": "HOW TO MAKE THE BEST ONE POT CHICKEN RICE",
+        "author": "Banglar Rannaghor",
+        "verifiedAt": "2026-12-30T11:37:33.850Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 204,
+        "durationLabel": "3:24",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R63",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "صينية لازانيا باللحم المفروم والجبن",
+        "en": "Baked Beef & Cheese Lasagna"
+      },
+      "servings": 4,
+      "minutesEstimated": 30,
+      "mealCategory": "lunch",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "شرائح لازانيا",
+            "en": "Lasagna sheets"
+          },
+          "grams": 250,
+          "fdcId": 169736,
+          "usdaName": "Pasta, dry, enriched"
+        },
+        {
+          "name": {
+            "ar": "لحم مفروم قليل الدهن",
+            "en": "Lean ground beef"
+          },
+          "grams": 320,
+          "fdcId": 171790,
+          "usdaName": "Beef, ground, 95% lean meat / 5% fat, raw"
+        },
+        {
+          "name": {
+            "ar": "صلصة طماطم",
+            "en": "Tomato sauce"
+          },
+          "grams": 400,
+          "fdcId": 169074,
+          "usdaName": "Tomato sauce, canned, no salt added"
+        },
+        {
+          "name": {
+            "ar": "جبن موزاريلا",
+            "en": "Mozzarella cheese"
+          },
+          "grams": 160,
+          "fdcId": 170845,
+          "usdaName": "Cheese, mozzarella, whole milk"
+        },
+        {
+          "name": {
+            "ar": "صلصة بشاميل خفيفة",
+            "en": "Light white sauce"
+          },
+          "grams": 250,
+          "fdcId": 170923,
+          "usdaName": "Spices, cumin seed"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "اطهي اللحم المفروم مع البصل وصلصة الطماطم والأعشاب حتى تتكثف.",
+          "رتّبي طبقات اللازانيا واللحم والبشاميل في صينية مدهونة.",
+          "رشّي الموزاريلا واخبزيها 30 دقيقة حتى تذوب وتتحمّر."
+        ],
+        "en": [
+          "Simmer ground beef with onion, herbs, and tomato sauce until rich.",
+          "Layer lasagna sheets, meat sauce, and white sauce in a baking dish.",
+          "Top with mozzarella and bake 30 minutes until bubbling and golden."
+        ]
+      },
+      "possibleAllergens": [
+        "milk",
+        "wheat"
+      ],
+      "allergenTags": [
+        "milk",
+        "wheat"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "lunch"
+      ],
+      "perServing": {
+        "kcal": 719.5,
+        "protein_g": 46.5,
+        "fat_g": 28,
+        "carbohydrate_g": 80.6,
+        "fiber_g": 10.1,
+        "sodium_mg": 367
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R63",
+      "curatedImagePath": "images/dishes/R63.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Lasagna"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=sl6QDoGSU0U",
+        "title": "أكله المستعجلين في حله واحده دقايق وتكون جاهزه معاكم وطعمها مش طبيعي",
+        "author": "Nadia Elsayed ناديه السيد",
+        "verifiedAt": "2026-12-30T11:37:29.630Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 259,
+        "durationLabel": "4:19",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=8pOXD0qf7Uk",
+        "title": "Easy Homemade Lasagne Recipe = Perfect Family Comfort Food",
+        "author": "Kitchen Sanctuary",
+        "verifiedAt": "2026-12-30T11:37:52.178Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 279,
+        "durationLabel": "4:39",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R64",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "دجاج ترياكي بالعسل والأرز",
+        "en": "Honey Glazed Chicken Rice Bowl"
+      },
+      "servings": 3,
+      "minutesEstimated": 25,
+      "mealCategory": "lunch",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "صدور دجاج مكعبات",
+            "en": "Diced chicken breast"
+          },
+          "grams": 320,
+          "fdcId": 171077,
+          "usdaName": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw"
+        },
+        {
+          "name": {
+            "ar": "صلصة صويا",
+            "en": "Soy sauce"
+          },
+          "grams": 45,
+          "fdcId": 174278,
+          "usdaName": "Soy sauce made from soy (tamari)"
+        },
+        {
+          "name": {
+            "ar": "عسل طبيعي",
+            "en": "Honey"
+          },
+          "grams": 25,
+          "fdcId": 169640,
+          "usdaName": "Honey"
+        },
+        {
+          "name": {
+            "ar": "ثوم وزنجبيل",
+            "en": "Garlic & ginger"
+          },
+          "grams": 20,
+          "fdcId": 169230,
+          "usdaName": "Garlic, raw"
+        },
+        {
+          "name": {
+            "ar": "بروكلي مطهو بالبخار",
+            "en": "Steamed broccoli"
+          },
+          "grams": 180,
+          "fdcId": 170379,
+          "usdaName": "Broccoli, raw"
+        },
+        {
+          "name": {
+            "ar": "أرز أبيض مطبوخ",
+            "en": "Cooked white rice"
+          },
+          "grams": 360,
+          "fdcId": 168877,
+          "usdaName": "Rice, white, long-grain, regular, raw, enriched"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "اخلطي صلصة الصويا والعسل والثوم والزنجبيل في وعاء صغير.",
+          "شوّحي مكعبات الدجاج حتى تتحمر ثم اسكبي الصوص واتركيه يتكثف.",
+          "قدّميه فوق الأرز الدافئ مع البروكلي الطازج وسمسم محمّص."
+        ],
+        "en": [
+          "Whisk soy sauce, honey, minced garlic, and ginger together.",
+          "Sear diced chicken until golden, pour glaze in, and simmer until glossy.",
+          "Serve warm over fluffy rice with tender steamed broccoli."
+        ]
+      },
+      "possibleAllergens": [],
+      "allergenTags": [],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "lunch"
+      ],
+      "perServing": {
+        "kcal": 630.7,
+        "protein_g": 36.3,
+        "fat_g": 3.9,
+        "carbohydrate_g": 109.8,
+        "fiber_g": 3.4,
+        "sodium_mg": 913.2
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R64",
+      "curatedImagePath": "images/dishes/R64.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Teriyaki"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=se3MkQ3s0t0",
+        "title": "وصفتنا النهاردة هي دجاج الترياكي بالعسل والسمسم",
+        "author": "Temry Chicken Egypt",
+        "verifiedAt": "2026-12-30T11:37:53.446Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 54,
+        "durationLabel": "0:54",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=2K_GE4dMRrM",
+        "title": "12 MINUTE Honey Garlic Chicken Breast",
+        "author": "RecipeTin Eats",
+        "verifiedAt": "2026-12-30T11:45:54.475Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 56,
+        "durationLabel": "0:56",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R65",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "ستروغانوف اللحم الكريمي مع المشروم",
+        "en": "Creamy Beef & Mushroom Stroganoff"
+      },
+      "servings": 4,
+      "minutesEstimated": 45,
+      "mealCategory": "lunch",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "شرائح لحم طرية",
+            "en": "Tender beef strips"
+          },
+          "grams": 360,
+          "fdcId": 171790,
+          "usdaName": "Beef, ground, 95% lean meat / 5% fat, raw"
+        },
+        {
+          "name": {
+            "ar": "مشروم مقطع",
+            "en": "Sliced mushrooms"
+          },
+          "grams": 220,
+          "fdcId": 169251,
+          "usdaName": "Mushrooms, white, raw"
+        },
+        {
+          "name": {
+            "ar": "بصل وثوم",
+            "en": "Onion & garlic"
+          },
+          "grams": 120,
+          "fdcId": 169230,
+          "usdaName": "Garlic, raw"
+        },
+        {
+          "name": {
+            "ar": "كريمة حامضة أو زبادي يوناني",
+            "en": "Sour cream or Greek yogurt"
+          },
+          "grams": 140,
+          "fdcId": 173442,
+          "usdaName": "Sour cream, reduced fat"
+        },
+        {
+          "name": {
+            "ar": "مرق لحم دافئ",
+            "en": "Warm beef broth"
+          },
+          "grams": 250,
+          "fdcId": 174536,
+          "usdaName": "Soup, chicken broth, ready-to-serve"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "شوّحي شرائح اللحم سريعًا على نار عالية وارفعيها جانبًا.",
+          "ذبّلي البصل والمشروم في نفس المقلاة وأضيفي المرق حتى يتركز.",
+          "أعيدي اللحم وأضيفي الكريمة على نار هادئة وقدّميه مع الأرز أو المكرونة."
+        ],
+        "en": [
+          "Quickly sear beef strips over high heat and set aside.",
+          "Sauté onions and mushrooms, then simmer with warm broth.",
+          "Return beef, swirl in cream off the boil, and serve over rice or noodles."
+        ]
+      },
+      "possibleAllergens": [
+        "milk"
+      ],
+      "allergenTags": [
+        "milk"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "lunch"
+      ],
+      "perServing": {
+        "kcal": 247.2,
+        "protein_g": 25.7,
+        "fat_g": 9.9,
+        "carbohydrate_g": 14.4,
+        "fiber_g": 1.2,
+        "sodium_mg": 323.6
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R65",
+      "curatedImagePath": "images/dishes/R65.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Beef_stroganoff"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=RtFJmmLLuZk",
+        "title": "Beef Stroganoff",
+        "author": "RecipeTin Eats",
+        "verifiedAt": "2026-12-30T11:37:53.354Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 86,
+        "durationLabel": "1:26",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=RtFJmmLLuZk",
+        "title": "Beef Stroganoff",
+        "author": "RecipeTin Eats",
+        "verifiedAt": "2026-12-30T11:37:54.253Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 86,
+        "durationLabel": "1:26",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R66",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "فيليه سلمون مشوي بالليمون والأعشاب",
+        "en": "Lemon Herb Baked Salmon Fillet"
+      },
+      "servings": 4,
+      "minutesEstimated": 30,
+      "mealCategory": "lunch",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "فيليه سلمون",
+            "en": "Salmon fillets"
+          },
+          "grams": 480,
+          "fdcId": 173686,
+          "usdaName": "Fish, salmon, Atlantic, wild, raw"
+        },
+        {
+          "name": {
+            "ar": "زيت زيتون",
+            "en": "Olive oil"
+          },
+          "grams": 25,
+          "fdcId": 171413,
+          "usdaName": "Oil, olive, salad or cooking"
+        },
+        {
+          "name": {
+            "ar": "عصير ليمون طازج",
+            "en": "Fresh lemon juice"
+          },
+          "grams": 30,
+          "fdcId": 167747,
+          "usdaName": "Lemon juice, raw"
+        },
+        {
+          "name": {
+            "ar": "ثوم وشبت طازج",
+            "en": "Garlic & fresh dill"
+          },
+          "grams": 15,
+          "fdcId": 169230,
+          "usdaName": "Garlic, raw"
+        },
+        {
+          "name": {
+            "ar": "خضروات مشوية",
+            "en": "Roasted vegetables"
+          },
+          "grams": 300,
+          "fdcId": 170923,
+          "usdaName": "Spices, cumin seed"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "رتّبي فيليه السلمون في صينية مبطنة بورق زبدة.",
+          "ادهنيه بزيت الزيتون والليمون والثوم والشبت.",
+          "اخبزيه 15 دقيقة على حرارة 195°م مع الخضروات المشوية."
+        ],
+        "en": [
+          "Arrange salmon fillets on a parchment-lined baking tray.",
+          "Brush with olive oil, lemon juice, minced garlic, and dill.",
+          "Bake 15 minutes at 195°C alongside tender roasted vegetables."
+        ]
+      },
+      "possibleAllergens": [
+        "fish"
+      ],
+      "allergenTags": [
+        "fish"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "lunch"
+      ],
+      "perServing": {
+        "kcal": 514.1,
+        "protein_g": 37.4,
+        "fat_g": 30.6,
+        "carbohydrate_g": 34.9,
+        "fiber_g": 8,
+        "sodium_mg": 179.6
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R66",
+      "curatedImagePath": "images/dishes/R66.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Salmon"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=HPFuUOoDKUU",
+        "title": "سالمون بالليمون | أميرة شنب",
+        "author": "cbc Sofra",
+        "verifiedAt": "2026-12-30T11:37:53.424Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 134,
+        "durationLabel": "2:14",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=yUhU2EQWHug",
+        "title": "Lemon Butter Garlic Salmon recipe ( baked)",
+        "author": "Chefjar: Easy Recipes for Busy Bees",
+        "verifiedAt": "2026-12-30T11:45:54.566Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 92,
+        "durationLabel": "1:32",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R67",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "كاري خضروات كريمي بحليب جوز الهند",
+        "en": "Creamy Coconut Vegetable Curry"
+      },
+      "servings": 4,
+      "minutesEstimated": 35,
+      "mealCategory": "lunch",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "بطاطس وجزر مكعبات",
+            "en": "Diced potatoes & carrots"
+          },
+          "grams": 350,
+          "fdcId": 170026,
+          "usdaName": "Potatoes, flesh and skin, raw"
+        },
+        {
+          "name": {
+            "ar": "بازلاء خضراء",
+            "en": "Green peas"
+          },
+          "grams": 150,
+          "fdcId": 170419,
+          "usdaName": "Peas, green, raw"
+        },
+        {
+          "name": {
+            "ar": "حليب جوز الهند",
+            "en": "Coconut milk"
+          },
+          "grams": 250,
+          "fdcId": 170172,
+          "usdaName": "Nuts, coconut milk, raw (liquid expressed from grated meat and water)"
+        },
+        {
+          "name": {
+            "ar": "معجون طماطم وكاري",
+            "en": "Tomato paste & curry spice"
+          },
+          "grams": 35,
+          "fdcId": 170457,
+          "usdaName": "Tomatoes, red, ripe, raw, year round average"
+        },
+        {
+          "name": {
+            "ar": "بصل وثوم",
+            "en": "Onion & garlic"
+          },
+          "grams": 110,
+          "fdcId": 169230,
+          "usdaName": "Garlic, raw"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "شوّحي البصل والثوم والتوابل الدافئة حتى تفوح رائحتها.",
+          "أضيفي البطاطس والجزر ومعجون الطماطم وحليب جوز الهند.",
+          "غطّي القدر 20 دقيقة وأضيفي البازلاء في آخر 5 دقائق."
+        ],
+        "en": [
+          "Sauté onion, garlic, and warm curry spices until fragrant.",
+          "Stir in potatoes, carrots, tomato paste, and coconut milk.",
+          "Simmer covered 20 minutes, adding peas in the final 5 minutes."
+        ]
+      },
+      "possibleAllergens": [],
+      "allergenTags": [],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "lunch"
+      ],
+      "perServing": {
+        "kcal": 284.1,
+        "protein_g": 7.1,
+        "fat_g": 15.3,
+        "carbohydrate_g": 33.6,
+        "fiber_g": 6,
+        "sodium_mg": 21.6
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R67",
+      "curatedImagePath": "images/dishes/R67.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Vegetable_curry"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=0WIgudNC6qQ",
+        "title": "طريقة عمل الدجاج بحليب جوز الهند | مطبخ سيدتي",
+        "author": "Sayidaty kitchen مطبخ سيدتي",
+        "verifiedAt": "2026-12-30T11:38:23.885Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 57,
+        "durationLabel": "0:57",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=NOrym7JPPKE",
+        "title": "Vegan Coconut Curry - Loving It Vegan",
+        "author": "Loving It Vegan",
+        "verifiedAt": "2026-12-30T11:38:56.976Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 59,
+        "durationLabel": "0:59",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R68",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "باستا بالفرن بالجبن وصلصة الطماطم",
+        "en": "Cheesy Baked Tomato Pasta"
+      },
+      "servings": 4,
+      "minutesEstimated": 30,
+      "mealCategory": "lunch",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "مكرونة بيني",
+            "en": "Penne pasta"
+          },
+          "grams": 320,
+          "fdcId": 169736,
+          "usdaName": "Pasta, dry, enriched"
+        },
+        {
+          "name": {
+            "ar": "صلصة طماطم بالأعشاب",
+            "en": "Herb tomato sauce"
+          },
+          "grams": 420,
+          "fdcId": 169074,
+          "usdaName": "Tomato sauce, canned, no salt added"
+        },
+        {
+          "name": {
+            "ar": "جبن ريكوتا أو قريش",
+            "en": "Ricotta or cottage cheese"
+          },
+          "grams": 150,
+          "fdcId": 170899,
+          "usdaName": "Cheese, cheddar, sharp, sliced"
+        },
+        {
+          "name": {
+            "ar": "موزاريلا مبشورة",
+            "en": "Shredded mozzarella"
+          },
+          "grams": 140,
+          "fdcId": 170845,
+          "usdaName": "Cheese, mozzarella, whole milk"
+        },
+        {
+          "name": {
+            "ar": "ريحان طازج",
+            "en": "Fresh basil"
+          },
+          "grams": 15,
+          "fdcId": 172232,
+          "usdaName": "Basil, fresh"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "اسلقي المكرونة نصف نضج واخلطيها مع صلصة الطماطم والريكوتا.",
+          "ضعيها في صينية فرن وغطّي السطح بالموزاريلا والريحان.",
+          "اخبزيها 20 دقيقة حتى يصبح الوجه ذهبيًا شهيًا."
+        ],
+        "en": [
+          "Par-boil penne and toss with herb tomato sauce and ricotta.",
+          "Transfer to a baking dish and top with mozzarella and basil.",
+          "Bake 20 minutes until golden and bubbly."
+        ]
+      },
+      "possibleAllergens": [
+        "milk",
+        "wheat"
+      ],
+      "allergenTags": [
+        "milk",
+        "wheat"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "lunch"
+      ],
+      "perServing": {
+        "kcal": 581.3,
+        "protein_g": 28.7,
+        "fat_g": 22,
+        "carbohydrate_g": 67,
+        "fiber_g": 4.2,
+        "sodium_mg": 428.1
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R68",
+      "curatedImagePath": "images/dishes/R68.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Baked_ziti"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=cay0fJ6PoQQ",
+        "title": "حضري المعكرونة بهاد الصوص العجيبة و شوفي النتيجة 😋 يا سلام 👌",
+        "author": "عنوان الحادكة",
+        "verifiedAt": "2026-12-30T11:38:23.867Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 181,
+        "durationLabel": "3:01",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=wUMc7850yps",
+        "title": "Campbell's Cheese Baked Tomato & Chicken Rice Recipe",
+        "author": "CampbellsMY",
+        "verifiedAt": "2026-12-30T11:38:24.594Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 59,
+        "durationLabel": "0:59",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R69",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "خضار ودجاج سوتيه بالسمسم",
+        "en": "Sesame Chicken & Crisp Veggie Stir-Fry"
+      },
+      "servings": 4,
+      "minutesEstimated": 25,
+      "mealCategory": "lunch",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "دجاج شرائح",
+            "en": "Sliced chicken"
+          },
+          "grams": 320,
+          "fdcId": 171077,
+          "usdaName": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw"
+        },
+        {
+          "name": {
+            "ar": "فلفل ألوان وجزر",
+            "en": "Bell peppers & carrots"
+          },
+          "grams": 280,
+          "fdcId": 170393,
+          "usdaName": "Carrots, raw"
+        },
+        {
+          "name": {
+            "ar": "كوسة وبروكلي",
+            "en": "Zucchini & broccoli"
+          },
+          "grams": 240,
+          "fdcId": 170379,
+          "usdaName": "Broccoli, raw"
+        },
+        {
+          "name": {
+            "ar": "صلصة صويا وزيت سمسم",
+            "en": "Soy sauce & sesame oil"
+          },
+          "grams": 40,
+          "fdcId": 174278,
+          "usdaName": "Soy sauce made from soy (tamari)"
+        },
+        {
+          "name": {
+            "ar": "سمسم محمّص",
+            "en": "Toasted sesame seeds"
+          },
+          "grams": 12,
+          "fdcId": 171016,
+          "usdaName": "Oil, sesame, salad or cooking"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "سخّني مقلاة واسعة وشوّحي شرائح الدجاج حتى تنضج.",
+          "أضيفي الخضروات المقرمشة وقلّبيها على نار عالية 4 دقائق.",
+          "أضيفي صوص الصويا وزيت السمسم ورشّي السمسم المحمّص."
+        ],
+        "en": [
+          "Stir-fry sliced chicken in a hot wide pan until cooked through.",
+          "Toss in crisp sliced veggies and sear over high heat for 4 minutes.",
+          "Splash with soy sauce and sesame oil; finish with toasted sesame seeds."
+        ]
+      },
+      "possibleAllergens": [
+        "sesame"
+      ],
+      "allergenTags": [
+        "sesame"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "lunch"
+      ],
+      "perServing": {
+        "kcal": 177.6,
+        "protein_g": 21.4,
+        "fat_g": 5.5,
+        "carbohydrate_g": 11.2,
+        "fiber_g": 3.6,
+        "sodium_mg": 662.7
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R69",
+      "curatedImagePath": "images/dishes/R69.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Stir_frying"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=Ww4DnhnRIqw",
+        "title": "مكعبات الدجاج بالخضار في الصوص مع رز جاسمين",
+        "author": "Omar's Cooking - عمر في المطبخ",
+        "verifiedAt": "2026-12-30T11:38:23.692Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 206,
+        "durationLabel": "3:26",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=nY4VaHXvruk",
+        "title": "How to make restaurant style chicken stir fry | Chicken stir fry with bell pepper",
+        "author": "Khin's Kitchen",
+        "verifiedAt": "2026-12-30T11:38:24.468Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 118,
+        "durationLabel": "1:58",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R70",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "فطيرة البطاطس المهروسة واللحم",
+        "en": "Comforting Mashed Potato & Beef Pie"
+      },
+      "servings": 4,
+      "minutesEstimated": 40,
+      "mealCategory": "lunch",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "بطاطس مسلوقة",
+            "en": "Boiled potatoes"
+          },
+          "grams": 550,
+          "fdcId": 170026,
+          "usdaName": "Potatoes, flesh and skin, raw"
+        },
+        {
+          "name": {
+            "ar": "لحم مفروم",
+            "en": "Ground beef"
+          },
+          "grams": 320,
+          "fdcId": 171790,
+          "usdaName": "Beef, ground, 95% lean meat / 5% fat, raw"
+        },
+        {
+          "name": {
+            "ar": "بازلاء وجزر",
+            "en": "Peas & carrots"
+          },
+          "grams": 200,
+          "fdcId": 170393,
+          "usdaName": "Carrots, raw"
+        },
+        {
+          "name": {
+            "ar": "زبدة وحليب دافئ",
+            "en": "Butter & warm milk"
+          },
+          "grams": 65,
+          "fdcId": 173410,
+          "usdaName": "Butter, salted"
+        },
+        {
+          "name": {
+            "ar": "بهارات هادئة",
+            "en": "Gentle herbs & pepper"
+          },
+          "grams": 10,
+          "fdcId": 170108,
+          "usdaName": "Peppers, sweet, red, raw"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "اهرسي البطاطس مع الزبدة والحليب الدافئ حتى تصبح ناعمة.",
+          "اطهي اللحم مع الخضار وقليل من المرق والصلصة.",
+          "افردي الحشوة في الصينية وغطّيها بالبطاطس واخبزيها 20 دقيقة."
+        ],
+        "en": [
+          "Mash warm potatoes with butter and milk until silky smooth.",
+          "Cook seasoned beef with peas, carrots, and light savory gravy.",
+          "Spread meat in a baking dish, top with mash, and bake 20 minutes until golden."
+        ]
+      },
+      "possibleAllergens": [
+        "milk"
+      ],
+      "allergenTags": [
+        "milk"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "lunch"
+      ],
+      "perServing": {
+        "kcal": 353.1,
+        "protein_g": 20.6,
+        "fat_g": 17.4,
+        "carbohydrate_g": 29,
+        "fiber_g": 4.3,
+        "sodium_mg": 200.1
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R70",
+      "curatedImagePath": "images/dishes/R70.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Shepherd%27s_pie"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=b6jmvB61Cx4",
+        "title": "فطيره البطاطس 🥔 العالميه متماسكه ومقاديرها في الجول 😉",
+        "author": "محمد حامد- Mohamed Hamed",
+        "verifiedAt": "2026-12-30T11:38:57.995Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 183,
+        "durationLabel": "3:03",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=VnIdj0rti0Y",
+        "title": "The Ultimate Homemade Cottage Pie - Easy, Comforting & Delicious!",
+        "author": "The Pepper Spoon",
+        "verifiedAt": "2026-12-30T11:39:32.304Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 162,
+        "durationLabel": "2:42",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R71",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "سلطة سيزر مشبعة بالدجاج المشوي",
+        "en": "Grilled Chicken Caesar Salad"
+      },
+      "servings": 2,
+      "minutesEstimated": 20,
+      "mealCategory": "dinner",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "خس روماني طازج",
+            "en": "Crisp romaine lettuce"
+          },
+          "grams": 220,
+          "fdcId": 169247,
+          "usdaName": "Lettuce, cos or romaine, raw"
+        },
+        {
+          "name": {
+            "ar": "صدور دجاج مشوية",
+            "en": "Grilled chicken breast"
+          },
+          "grams": 200,
+          "fdcId": 171077,
+          "usdaName": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw"
+        },
+        {
+          "name": {
+            "ar": "خبز محمّص مكعبات",
+            "en": "Toasted croutons"
+          },
+          "grams": 50,
+          "fdcId": 172751,
+          "usdaName": "Croutons, plain"
+        },
+        {
+          "name": {
+            "ar": "جبن بارميزان",
+            "en": "Shaved parmesan"
+          },
+          "grams": 35,
+          "fdcId": 170848,
+          "usdaName": "Cheese, parmesan, hard"
+        },
+        {
+          "name": {
+            "ar": "تتبيلة زبادي وليمون",
+            "en": "Yogurt lemon Caesar dressing"
+          },
+          "grams": 60,
+          "fdcId": 167747,
+          "usdaName": "Lemon juice, raw"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "قطّعي الخس الطازج ورتّبيه في طبق تقديم واسع.",
+          "أضيفي شرائح الدجاج المشوي والخبز المحمّص والبارميزان.",
+          "وزّعي تتبيلة الزبادي والليمون وقدّميها فورًا."
+        ],
+        "en": [
+          "Chop crisp romaine lettuce into a wide serving bowl.",
+          "Top with warm sliced grilled chicken, croutons, and parmesan.",
+          "Drizzle with light yogurt-lemon dressing and serve immediately."
+        ]
+      },
+      "possibleAllergens": [
+        "milk",
+        "wheat",
+        "egg"
+      ],
+      "allergenTags": [
+        "milk",
+        "wheat",
+        "egg"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "dinner"
+      ],
+      "perServing": {
+        "kcal": 315.7,
+        "protein_g": 33.2,
+        "fat_g": 9,
+        "carbohydrate_g": 24.6,
+        "fiber_g": 3.7,
+        "sodium_mg": 434.2
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R71",
+      "curatedImagePath": "images/dishes/R71.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Caesar_salad"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=127QrciPOkg",
+        "title": "طريقة عمل سلطة الدجاج الصحية",
+        "author": "Sayidaty kitchen مطبخ سيدتي",
+        "verifiedAt": "2026-12-30T11:38:58.076Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 64,
+        "durationLabel": "1:04",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=QIipQHe0css",
+        "title": "Perfect Chicken Caesar Salad Recipe",
+        "author": "Inspired Taste",
+        "verifiedAt": "2026-12-30T11:39:34.783Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 107,
+        "durationLabel": "1:47",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R72",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "ساندويتش كلوب محمّص ثلاث طبقات",
+        "en": "Triple-Layer Toasted Club Sandwich"
+      },
+      "servings": 2,
+      "minutesEstimated": 20,
+      "mealCategory": "dinner",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "توست أسمر أو أبيض",
+            "en": "Toasted bread slices"
+          },
+          "grams": 180,
+          "fdcId": 172818,
+          "usdaName": "Bread, white, commercially prepared, low sodium, no salt"
+        },
+        {
+          "name": {
+            "ar": "شرائح دجاج أو تركي",
+            "en": "Sliced chicken or turkey"
+          },
+          "grams": 150,
+          "fdcId": 171077,
+          "usdaName": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw"
+        },
+        {
+          "name": {
+            "ar": "جبن شيدر خفيف",
+            "en": "Cheddar cheese"
+          },
+          "grams": 40,
+          "fdcId": 170899,
+          "usdaName": "Cheese, cheddar, sharp, sliced"
+        },
+        {
+          "name": {
+            "ar": "طماطم وخس طازج",
+            "en": "Fresh tomato & lettuce"
+          },
+          "grams": 120,
+          "fdcId": 170457,
+          "usdaName": "Tomatoes, red, ripe, raw, year round average"
+        },
+        {
+          "name": {
+            "ar": "بيض مسلوق شرائح",
+            "en": "Sliced boiled egg"
+          },
+          "grams": 60,
+          "fdcId": 171287,
+          "usdaName": "Egg, whole, raw, fresh"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "حمّصي شرائح الخبز قليلًا حتى تصبح ذهبية مقرمشة.",
+          "رتّبي الطبقات بالخس والطماطم والدجاج والجبن والبيض.",
+          "قطّعيه مثلثات متماسكة وقدّميه مع خضار مقرمشة."
+        ],
+        "en": [
+          "Lightly toast bread slices until golden and crisp.",
+          "Stack layers of lettuce, tomato, chicken, cheese, and egg.",
+          "Slice into neat triangles and serve with crisp greens."
+        ]
+      },
+      "possibleAllergens": [
+        "wheat",
+        "egg",
+        "milk"
+      ],
+      "allergenTags": [
+        "wheat",
+        "egg",
+        "milk"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "dinner"
+      ],
+      "perServing": {
+        "kcal": 466,
+        "protein_g": 33.4,
+        "fat_g": 14.9,
+        "carbohydrate_g": 47.6,
+        "fiber_g": 2.8,
+        "sodium_mg": 476.4
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R72",
+      "curatedImagePath": "images/dishes/R72.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Club_sandwich"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=ls_IAxL6h6k",
+        "title": "طريقة عمل كلوب ساندويتش | club sandwich",
+        "author": "Chef Chadli",
+        "verifiedAt": "2026-12-30T11:38:57.938Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 130,
+        "durationLabel": "2:10",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=Ggxpo7ocflA",
+        "title": "How To Make Clubhouse Sandwich At Home - Sandwich Recipes",
+        "author": "Friend-Cheap Menu",
+        "verifiedAt": "2026-12-30T11:38:58.917Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 183,
+        "durationLabel": "3:03",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R73",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "كيساديلا الدجاج والجبن المقرمشة",
+        "en": "Crispy Chicken & Cheese Quesadilla"
+      },
+      "servings": 3,
+      "minutesEstimated": 25,
+      "mealCategory": "dinner",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "خبز تورتيلا",
+            "en": "Tortilla wraps"
+          },
+          "grams": 180,
+          "fdcId": 167535,
+          "usdaName": "Tortillas, ready-to-bake or -fry, flour, shelf stable"
+        },
+        {
+          "name": {
+            "ar": "دجاج مطهو مفتت",
+            "en": "Shredded cooked chicken"
+          },
+          "grams": 200,
+          "fdcId": 171077,
+          "usdaName": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw"
+        },
+        {
+          "name": {
+            "ar": "جبن موزاريلا وشيدر",
+            "en": "Mozzarella & cheddar mix"
+          },
+          "grams": 120,
+          "fdcId": 170845,
+          "usdaName": "Cheese, mozzarella, whole milk"
+        },
+        {
+          "name": {
+            "ar": "فلفل حلو وذرة",
+            "en": "Bell pepper & sweet corn"
+          },
+          "grams": 120,
+          "fdcId": 170108,
+          "usdaName": "Peppers, sweet, red, raw"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "وزّعي الجبن والدجاج والفلفل والذرة على نصف كل خبزة تورتيلا.",
+          "اطوي الخبز وحمّريه في مقلاة جافة 3 دقائق لكل جهة حتى يذوب الجبن.",
+          "قطّعيها مثلثات وقدّميها دافئة مع سلطة خضراء."
+        ],
+        "en": [
+          "Spread cheese, shredded chicken, peppers, and corn over half each tortilla.",
+          "Fold and toast in a dry skillet 3 minutes per side until golden and melty.",
+          "Slice into wedges and serve warm with fresh greens."
+        ]
+      },
+      "possibleAllergens": [
+        "wheat",
+        "milk"
+      ],
+      "allergenTags": [
+        "wheat",
+        "milk"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "dinner"
+      ],
+      "perServing": {
+        "kcal": 388.2,
+        "protein_g": 29.1,
+        "fat_g": 15.3,
+        "carbohydrate_g": 32.9,
+        "fiber_g": 2.3,
+        "sodium_mg": 671.2
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R73",
+      "curatedImagePath": "images/dishes/R73.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Quesadilla"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=K7nw3fhK7jg",
+        "title": "Chicken Quesadillas كاساديا الدجاج",
+        "author": "Atyab Akle أطيب أكلة",
+        "verifiedAt": "2026-12-30T11:39:35.713Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 60,
+        "durationLabel": "1:00",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=wTYD1dt7omk",
+        "title": "How To Make the Perfect Chicken Quesadilla in Minutes",
+        "author": "GetRecipe",
+        "verifiedAt": "2026-12-30T11:40:11.738Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 89,
+        "durationLabel": "1:29",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R74",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "سلطة كابريزي بالطماطم والموزاريلا والريحان",
+        "en": "Fresh Tomato, Mozzarella & Basil Caprese"
+      },
+      "servings": 2,
+      "minutesEstimated": 20,
+      "mealCategory": "dinner",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "طماطم ناضجة",
+            "en": "Ripe tomatoes"
+          },
+          "grams": 250,
+          "fdcId": 170457,
+          "usdaName": "Tomatoes, red, ripe, raw, year round average"
+        },
+        {
+          "name": {
+            "ar": "موزاريلا طازجة",
+            "en": "Fresh mozzarella"
+          },
+          "grams": 160,
+          "fdcId": 170845,
+          "usdaName": "Cheese, mozzarella, whole milk"
+        },
+        {
+          "name": {
+            "ar": "أوراق ريحان طازجة",
+            "en": "Fresh basil leaves"
+          },
+          "grams": 15,
+          "fdcId": 172232,
+          "usdaName": "Basil, fresh"
+        },
+        {
+          "name": {
+            "ar": "زيت زيتون بكر",
+            "en": "Extra-virgin olive oil"
+          },
+          "grams": 20,
+          "fdcId": 171413,
+          "usdaName": "Oil, olive, salad or cooking"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "قطّعي الطماطم والموزاريلا شرائح متساوية ورتّبيها بالتناوب.",
+          "زيّني بأوراق الريحان الطازج ورشة فلفل أسود.",
+          "اسكبي زيت الزيتون البكر وقدّميها مع خبز محمّص."
+        ],
+        "en": [
+          "Slice ripe tomatoes and mozzarella evenly and alternate on a plate.",
+          "Tuck fresh basil leaves between slices with cracked black pepper.",
+          "Drizzle with extra-virgin olive oil and enjoy with crusty bread."
+        ]
+      },
+      "possibleAllergens": [
+        "milk"
+      ],
+      "allergenTags": [
+        "milk"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "dinner"
+      ],
+      "perServing": {
+        "kcal": 351.8,
+        "protein_g": 19.1,
+        "fat_g": 28,
+        "carbohydrate_g": 7,
+        "fiber_g": 1.6,
+        "sodium_mg": 395.6
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R74",
+      "curatedImagePath": "images/dishes/R74.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Caprese_salad"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=meVDjH6JY-E",
+        "title": "How To Make A Caprese Salad (Tomato and Mozzarella Salad)",
+        "author": "Dished",
+        "verifiedAt": "2026-12-30T11:39:35.770Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 61,
+        "durationLabel": "1:01",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=YKXw3lwTlA4",
+        "title": "BEST Caprese Salad Recipe (HOW to Make Fresh Tomato Salad with Mozzarella and Basil)",
+        "author": "UltraGustibus",
+        "verifiedAt": "2026-12-30T11:40:11.815Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 97,
+        "durationLabel": "1:37",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R75",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "توست الطماطم والثوم والريحان المحمّص",
+        "en": "Warm Tomato & Basil Bruschetta"
+      },
+      "servings": 2,
+      "minutesEstimated": 15,
+      "mealCategory": "dinner",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "خبز باجيت مقطع",
+            "en": "Sliced baguette"
+          },
+          "grams": 160,
+          "fdcId": 170923,
+          "usdaName": "Spices, cumin seed"
+        },
+        {
+          "name": {
+            "ar": "طماطم مقطعة مكعبات",
+            "en": "Diced ripe tomatoes"
+          },
+          "grams": 240,
+          "fdcId": 170457,
+          "usdaName": "Tomatoes, red, ripe, raw, year round average"
+        },
+        {
+          "name": {
+            "ar": "ثوم مفروم",
+            "en": "Minced garlic"
+          },
+          "grams": 8,
+          "fdcId": 169230,
+          "usdaName": "Garlic, raw"
+        },
+        {
+          "name": {
+            "ar": "ريحان طازج",
+            "en": "Fresh basil"
+          },
+          "grams": 15,
+          "fdcId": 172232,
+          "usdaName": "Basil, fresh"
+        },
+        {
+          "name": {
+            "ar": "زيت زيتون",
+            "en": "Olive oil"
+          },
+          "grams": 20,
+          "fdcId": 171413,
+          "usdaName": "Oil, olive, salad or cooking"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "حمّصي شرائح الخبز بالفرن أو المقلاة مع مسحة زيت زيتون وثوم.",
+          "اخلطي الطماطم مع الريحان وزيت الزيتون وقليل من الملح.",
+          "ضعي الخليط فوق الخبز الدافئ وقدّميه فورًا."
+        ],
+        "en": [
+          "Toast bread slices until crisp and rub gently with garlic.",
+          "Toss diced tomatoes with basil, olive oil, and a pinch of salt.",
+          "Spoon over warm toasted bread and serve right away."
+        ]
+      },
+      "possibleAllergens": [
+        "wheat"
+      ],
+      "allergenTags": [
+        "wheat"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "dinner"
+      ],
+      "perServing": {
+        "kcal": 417.7,
+        "protein_g": 15.8,
+        "fat_g": 28.1,
+        "carbohydrate_g": 41.6,
+        "fiber_g": 10,
+        "sodium_mg": 141.6
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R75",
+      "curatedImagePath": "images/dishes/R75.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Bruschetta"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=kVoEQw8pdms",
+        "title": "Garlic Bread طريقة عمل الخبز بالثوم",
+        "author": "Omar's Cooking - عمر في المطبخ",
+        "verifiedAt": "2026-12-30T11:40:11.653Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 190,
+        "durationLabel": "3:10",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=N1KL95vPKQI",
+        "title": "🍅 Easy Italian Tomato & Basil Bruschetta | Quick & Delicious Starter 🇮🇹",
+        "author": "The Budget Kitchen",
+        "verifiedAt": "2026-12-30T11:40:12.425Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 58,
+        "durationLabel": "0:58",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R76",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "شوربة خضروات ومكرونة دافئة",
+        "en": "Hearty Vegetable & Pasta Minestrone"
+      },
+      "servings": 3,
+      "minutesEstimated": 25,
+      "mealCategory": "dinner",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "كوسة وجزر وكرفس",
+            "en": "Zucchini, carrot & celery"
+          },
+          "grams": 300,
+          "fdcId": 170393,
+          "usdaName": "Carrots, raw"
+        },
+        {
+          "name": {
+            "ar": "فاصوليا حمراء مطبوخة",
+            "en": "Cooked kidney beans"
+          },
+          "grams": 180,
+          "fdcId": 170923,
+          "usdaName": "Spices, cumin seed"
+        },
+        {
+          "name": {
+            "ar": "مكرونة صغيرة",
+            "en": "Small soup pasta"
+          },
+          "grams": 100,
+          "fdcId": 169736,
+          "usdaName": "Pasta, dry, enriched"
+        },
+        {
+          "name": {
+            "ar": "طماطم مهروسة",
+            "en": "Crushed tomatoes"
+          },
+          "grams": 260,
+          "fdcId": 170457,
+          "usdaName": "Tomatoes, red, ripe, raw, year round average"
+        },
+        {
+          "name": {
+            "ar": "مرق خضار دافئ",
+            "en": "Vegetable broth"
+          },
+          "grams": 600,
+          "fdcId": 174536,
+          "usdaName": "Soup, chicken broth, ready-to-serve"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "شوّحي الجزر والكرفس والكوسة قليلًا مع زيت الزيتون.",
+          "أضيفي الطماطم والفاصوليا والمرق واتركيها تغلي برفق 15 دقيقة.",
+          "أضيفي المكرونة الصغيرة حتى تنضج وقدّميها ساخنة."
+        ],
+        "en": [
+          "Sauté carrot, celery, and zucchini lightly in olive oil.",
+          "Add tomatoes, beans, and broth; simmer gently for 15 minutes.",
+          "Stir in small pasta until tender and serve steaming warm."
+        ]
+      },
+      "possibleAllergens": [
+        "wheat"
+      ],
+      "allergenTags": [
+        "wheat"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "dinner"
+      ],
+      "perServing": {
+        "kcal": 417.3,
+        "protein_g": 18,
+        "fat_g": 14.7,
+        "carbohydrate_g": 65.3,
+        "fiber_g": 11.2,
+        "sodium_mg": 918.1
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R76",
+      "curatedImagePath": "images/dishes/R76.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Minestrone"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=4_GS8P2ekHs",
+        "title": "طريقة عمل شوربة المكرونة والخضار للأطفال | Healthy Alphabet Soup Recipe",
+        "author": "SuperMamaVideos",
+        "verifiedAt": "2026-12-30T11:40:13.509Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 91,
+        "durationLabel": "1:31",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=_UMwoA1O-xI",
+        "title": "Easy Minestrone Soup | The Recipe Rebel",
+        "author": "Ashley . The Recipe Rebel",
+        "verifiedAt": "2026-12-30T11:45:54.402Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 68,
+        "durationLabel": "1:08",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R77",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "ساندويتش الجبن الذائب مع شوربة الطماطم",
+        "en": "Golden Grilled Cheese & Tomato Bowl"
+      },
+      "servings": 2,
+      "minutesEstimated": 25,
+      "mealCategory": "dinner",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "خبز توست",
+            "en": "Sandwich bread"
+          },
+          "grams": 120,
+          "fdcId": 172818,
+          "usdaName": "Bread, white, commercially prepared, low sodium, no salt"
+        },
+        {
+          "name": {
+            "ar": "جبن شيدر وموزاريلا",
+            "en": "Cheddar & mozzarella"
+          },
+          "grams": 90,
+          "fdcId": 170845,
+          "usdaName": "Cheese, mozzarella, whole milk"
+        },
+        {
+          "name": {
+            "ar": "طماطم طازجة مطبوخة",
+            "en": "Simmered tomato soup"
+          },
+          "grams": 350,
+          "fdcId": 170457,
+          "usdaName": "Tomatoes, red, ripe, raw, year round average"
+        },
+        {
+          "name": {
+            "ar": "زبدة خفيفة",
+            "en": "Light butter"
+          },
+          "grams": 15,
+          "fdcId": 173410,
+          "usdaName": "Butter, salted"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "ادهني خارج التوست بطبقة خفيفة من الزبدة واحشيه بالجبن.",
+          "حمّريه على نار هادئة حتى يذوب الجبن ويصبح السطح ذهبيًا.",
+          "قدّميه ساخنًا بجانب طبق دافئ من شوربة الطماطم الكريمية."
+        ],
+        "en": [
+          "Lightly butter the outside of bread slices and fill with cheeses.",
+          "Toast gently over low heat until deeply golden and gooey.",
+          "Serve warm alongside a comforting bowl of tomato soup."
+        ]
+      },
+      "possibleAllergens": [
+        "wheat",
+        "milk"
+      ],
+      "allergenTags": [
+        "wheat",
+        "milk"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "dinner"
+      ],
+      "perServing": {
+        "kcal": 380,
+        "protein_g": 16.5,
+        "fat_g": 18.6,
+        "carbohydrate_g": 37.7,
+        "fiber_g": 3.5,
+        "sodium_mg": 454.5
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R77",
+      "curatedImagePath": "images/dishes/R77.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Grilled_cheese"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=U2pF2yOwMKc",
+        "title": "٣ وصفات عشا خفيف: توست بالجبنة وشوربة طماطم وسلطة حمص 🍲",
+        "author": "نور و وصفات",
+        "verifiedAt": "2026-12-30T11:45:54.628Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 132,
+        "durationLabel": "2:12",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=BhmvJuTc4aY",
+        "title": "The Ultimate Grilled Cheese And Tomato Soup Bowl",
+        "author": "Tasty",
+        "verifiedAt": "2026-12-30T11:40:55.855Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 153,
+        "durationLabel": "2:33",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R78",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "سلطة فتوش بالخبز المحمّص ودبس الرمان",
+        "en": "Crisp Herb & Toasted Bread Fattoush"
+      },
+      "servings": 2,
+      "minutesEstimated": 20,
+      "mealCategory": "dinner",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "خيار وطماطم وفجل",
+            "en": "Cucumber, tomato & radish"
+          },
+          "grams": 260,
+          "fdcId": 170457,
+          "usdaName": "Tomatoes, red, ripe, raw, year round average"
+        },
+        {
+          "name": {
+            "ar": "خس ونعناع وبقدونس",
+            "en": "Lettuce, mint & parsley"
+          },
+          "grams": 140,
+          "fdcId": 169247,
+          "usdaName": "Lettuce, cos or romaine, raw"
+        },
+        {
+          "name": {
+            "ar": "خبز عربي محمّص",
+            "en": "Toasted flatbread"
+          },
+          "grams": 60,
+          "fdcId": 172818,
+          "usdaName": "Bread, white, commercially prepared, low sodium, no salt"
+        },
+        {
+          "name": {
+            "ar": "زيت زيتون وليمون وسماق",
+            "en": "Olive oil, lemon & sumac"
+          },
+          "grams": 35,
+          "fdcId": 171413,
+          "usdaName": "Oil, olive, salad or cooking"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "قطّعي الخضار والأعشاب الورقية إلى قطع متوسطة منعشة.",
+          "اخلطي زيت الزيتون والليمون والسماق في تتبيلة خفيفة.",
+          "أضيفي الخبز المحمّص في اللحظة الأخيرة ليبقى مقرمشًا."
+        ],
+        "en": [
+          "Chop crisp cucumber, tomato, radish, and leafy herbs.",
+          "Whisk olive oil, lemon juice, and sumac for a bright dressing.",
+          "Toss toasted flatbread right before serving to stay crunchy."
+        ]
+      },
+      "possibleAllergens": [
+        "wheat"
+      ],
+      "allergenTags": [
+        "wheat"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "dinner"
+      ],
+      "perServing": {
+        "kcal": 270.1,
+        "protein_g": 4.5,
+        "fat_g": 19.1,
+        "carbohydrate_g": 22.2,
+        "fiber_g": 3.7,
+        "sodium_mg": 101.9
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R78",
+      "curatedImagePath": "images/dishes/R78.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Fattoush"
+      },
+      "videoAr": {
+        "mode": "unavailable",
+        "url": "",
+        "verified": false
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=7Xx-u3lZ37U",
+        "title": "The Best Fattoush Salad at Home 🥗 | Step-by-Step Recipe",
+        "author": "Cooking foods with love",
+        "verifiedAt": "2026-12-30T11:40:55.809Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 151,
+        "durationLabel": "2:31",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R79",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "خضروات مشوية بصلصة الطماطم العطرية",
+        "en": "Roasted Zucchini, Eggplant & Tomato Bake"
+      },
+      "servings": 3,
+      "minutesEstimated": 30,
+      "mealCategory": "dinner",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "كوسة وباذنجان",
+            "en": "Zucchini & eggplant"
+          },
+          "grams": 360,
+          "fdcId": 169291,
+          "usdaName": "Squash, summer, zucchini, includes skin, raw"
+        },
+        {
+          "name": {
+            "ar": "طماطم وفلفل ألوان",
+            "en": "Tomatoes & bell peppers"
+          },
+          "grams": 280,
+          "fdcId": 170457,
+          "usdaName": "Tomatoes, red, ripe, raw, year round average"
+        },
+        {
+          "name": {
+            "ar": "بصل وثوم وزعتر",
+            "en": "Onion, garlic & thyme"
+          },
+          "grams": 90,
+          "fdcId": 169230,
+          "usdaName": "Garlic, raw"
+        },
+        {
+          "name": {
+            "ar": "زيت زيتون بكر",
+            "en": "Olive oil"
+          },
+          "grams": 25,
+          "fdcId": 171413,
+          "usdaName": "Oil, olive, salad or cooking"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "افردي صلصة الطماطم والثوم والزعتر في قاع صينية فرن.",
+          "رتّبي شرائح الكوسة والباذنجان والطماطم فوقها برفق.",
+          "رشّي زيت الزيتون واخبزيها 25 دقيقة حتى تطرى وتتعطّر."
+        ],
+        "en": [
+          "Spread seasoned tomato-garlic sauce across the base of a baking dish.",
+          "Layer thin rounds of zucchini, eggplant, and tomato evenly.",
+          "Drizzle with olive oil and bake 25 minutes until tender and aromatic."
+        ]
+      },
+      "possibleAllergens": [],
+      "allergenTags": [],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "dinner"
+      ],
+      "perServing": {
+        "kcal": 155.6,
+        "protein_g": 4.2,
+        "fat_g": 9.1,
+        "carbohydrate_g": 17.3,
+        "fiber_g": 2.9,
+        "sodium_mg": 19.5
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R79",
+      "curatedImagePath": "images/dishes/R79.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Ratatouille"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=O278M4e0i6g",
+        "title": "خضار مشوى بصوص الطماطم والبيستو",
+        "author": "TastyMixInPics",
+        "verifiedAt": "2026-12-30T11:40:56.838Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 86,
+        "durationLabel": "1:26",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "mode": "unavailable",
+        "url": "",
+        "verified": false
+      }
+    },
+    {
+      "recipeId": "R80",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "فريتاتا الخضار والجبن بالفرن",
+        "en": "Baked Veggie & Cheese Frittata"
+      },
+      "servings": 2,
+      "minutesEstimated": 20,
+      "mealCategory": "dinner",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "بيض طازج",
+            "en": "Fresh eggs"
+          },
+          "grams": 220,
+          "fdcId": 171287,
+          "usdaName": "Egg, whole, raw, fresh"
+        },
+        {
+          "name": {
+            "ar": "سبانخ وفلفل وطماطم",
+            "en": "Spinach, pepper & tomato"
+          },
+          "grams": 180,
+          "fdcId": 170457,
+          "usdaName": "Tomatoes, red, ripe, raw, year round average"
+        },
+        {
+          "name": {
+            "ar": "جبن فيتا أو شيدر",
+            "en": "Feta or cheddar cheese"
+          },
+          "grams": 60,
+          "fdcId": 170899,
+          "usdaName": "Cheese, cheddar, sharp, sliced"
+        },
+        {
+          "name": {
+            "ar": "حليب قليل",
+            "en": "Splash of milk"
+          },
+          "grams": 40,
+          "fdcId": 171265,
+          "usdaName": "Milk, whole, 3.25% milkfat, with added vitamin D"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "اخفقي البيض مع الحليب ورشة ملح وفلفل وأعشاب.",
+          "شوّحي السبانخ والفلفل في مقلاة مناسبة للفرن واسكبي البيض فوقها.",
+          "انثري الجبن واطهيها حتى تتماسك ثم حمّري الوجه 3 دقائق."
+        ],
+        "en": [
+          "Whisk eggs with milk, herbs, salt, and pepper.",
+          "Wilt spinach and peppers in an oven-safe pan, then pour eggs in.",
+          "Scatter cheese on top and finish until softly set and golden."
+        ]
+      },
+      "possibleAllergens": [
+        "egg",
+        "milk"
+      ],
+      "allergenTags": [
+        "egg",
+        "milk"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "dinner"
+      ],
+      "perServing": {
+        "kcal": 308.7,
+        "protein_g": 22.5,
+        "fat_g": 21.4,
+        "carbohydrate_g": 5.9,
+        "fiber_g": 1.1,
+        "sodium_mg": 362.5
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R80",
+      "curatedImagePath": "images/dishes/R80.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Frittata"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=Rx7iW1IyLgA",
+        "title": "Frittata - فريتاتا",
+        "author": "Zest",
+        "verifiedAt": "2026-12-30T11:40:56.892Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 52,
+        "durationLabel": "0:52",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "mode": "unavailable",
+        "url": "",
+        "verified": false
+      }
+    },
+    {
+      "recipeId": "R81",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "بان كيك هش بالموز والعسل",
+        "en": "Fluffy Banana Honey Pancakes"
+      },
+      "servings": 2,
+      "minutesEstimated": 15,
+      "mealCategory": "breakfast",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "دقيق أبيض أو شوفان",
+            "en": "Flour or oat flour"
+          },
+          "grams": 120,
+          "fdcId": 173904,
+          "usdaName": "Cereals, oats, regular and quick, not fortified, dry"
+        },
+        {
+          "name": {
+            "ar": "موزة ناضجة",
+            "en": "Ripe banana"
+          },
+          "grams": 110,
+          "fdcId": 173944,
+          "usdaName": "Bananas, raw"
+        },
+        {
+          "name": {
+            "ar": "بيضة وحليب",
+            "en": "Egg & milk"
+          },
+          "grams": 170,
+          "fdcId": 171287,
+          "usdaName": "Egg, whole, raw, fresh"
+        },
+        {
+          "name": {
+            "ar": "عسل طبيعي",
+            "en": "Honey drizzle"
+          },
+          "grams": 25,
+          "fdcId": 169640,
+          "usdaName": "Honey"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "اهرسي الموزة واخلطيها مع البيضة والحليب والدقيق والبيكنج باودر.",
+          "اسكبي مغرفة صغيرة في مقلاة غير لاصقة دافئة واقلبيها عند ظهور الفقاعات.",
+          "قدّميها دافئة مع خيط من العسل وشرائح الفاكهة."
+        ],
+        "en": [
+          "Mash ripe banana and whisk with egg, milk, flour, and baking powder.",
+          "Ladle onto a warm non-stick pan; flip once bubbles appear.",
+          "Serve warm with a soft drizzle of honey and fruit slices."
+        ]
+      },
+      "possibleAllergens": [
+        "wheat",
+        "egg",
+        "milk"
+      ],
+      "allergenTags": [
+        "wheat",
+        "egg",
+        "milk"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "breakfast"
+      ],
+      "perServing": {
+        "kcal": 435.9,
+        "protein_g": 19.2,
+        "fat_g": 12.2,
+        "carbohydrate_g": 64.1,
+        "fiber_g": 7.5,
+        "sodium_mg": 125.4
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R81",
+      "curatedImagePath": "images/dishes/R81.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Pancake"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=eejy3HgCeU0",
+        "title": "طريقة عمل البان كيك بالموز و بأقل المكونات ✨",
+        "author": "المطبخ التركي",
+        "verifiedAt": "2026-12-30T11:40:57.046Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 87,
+        "durationLabel": "1:27",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "mode": "unavailable",
+        "url": "",
+        "verified": false
+      }
+    },
+    {
+      "recipeId": "R82",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "توست محمّص بالقرفة والتوت",
+        "en": "Cinnamon Vanilla Griddle Toast"
+      },
+      "servings": 2,
+      "minutesEstimated": 15,
+      "mealCategory": "breakfast",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "شرائح توست سميكة",
+            "en": "Thick bread slices"
+          },
+          "grams": 140,
+          "fdcId": 172818,
+          "usdaName": "Bread, white, commercially prepared, low sodium, no salt"
+        },
+        {
+          "name": {
+            "ar": "بيض وحليب وفانيليا",
+            "en": "Egg, milk & vanilla"
+          },
+          "grams": 180,
+          "fdcId": 173471,
+          "usdaName": "Vanilla extract"
+        },
+        {
+          "name": {
+            "ar": "قرفة مطحونة",
+            "en": "Ground cinnamon"
+          },
+          "grams": 4,
+          "fdcId": 171320,
+          "usdaName": "Spices, cinnamon, ground"
+        },
+        {
+          "name": {
+            "ar": "توت أو فراولة",
+            "en": "Berries or strawberries"
+          },
+          "grams": 100,
+          "fdcId": 167762,
+          "usdaName": "Strawberries, raw"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "اخفقي البيض والحليب والفانيليا والقرفة في طبق واسع.",
+          "اغمسي شرائح الخبز سريعًا وحمّريها في مقلاة دافئة من الجهتين.",
+          "زيّنيها بالفواكه الطازجة ورشة عسل خفيفة."
+        ],
+        "en": [
+          "Whisk eggs, milk, vanilla, and cinnamon in a shallow dish.",
+          "Dip bread slices briefly and cook golden on both sides.",
+          "Top with fresh berries and a light touch of honey."
+        ]
+      },
+      "possibleAllergens": [
+        "wheat",
+        "egg",
+        "milk"
+      ],
+      "allergenTags": [
+        "wheat",
+        "egg",
+        "milk"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "breakfast"
+      ],
+      "perServing": {
+        "kcal": 467,
+        "protein_g": 6.2,
+        "fat_g": 2.7,
+        "carbohydrate_g": 51.6,
+        "fiber_g": 3.7,
+        "sodium_mg": 217.4
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R82",
+      "curatedImagePath": "images/dishes/R82.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/French_toast"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=ACmsZljK8b4",
+        "title": "فرنش توست بالقرفة 🍞 #subscribe",
+        "author": "Cooking with layan🍽",
+        "verifiedAt": "2026-12-30T11:41:39.335Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 65,
+        "durationLabel": "1:05",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=174Wx59ZLvQ",
+        "title": "Cinnamon Vanilla French Toast Recipe",
+        "author": "French Kiss Cook",
+        "verifiedAt": "2026-12-30T11:41:40.040Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 79,
+        "durationLabel": "1:19",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R83",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "بودينغ الشيا بالزبادي والفراولة",
+        "en": "Strawberry Yogurt Chia Jar"
+      },
+      "servings": 1,
+      "minutesEstimated": 10,
+      "mealCategory": "breakfast",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "بذور شيا",
+            "en": "Chia seeds"
+          },
+          "grams": 30,
+          "fdcId": 170554,
+          "usdaName": "Seeds, chia seeds, dried"
+        },
+        {
+          "name": {
+            "ar": "حليب أو زبادي",
+            "en": "Milk or yogurt"
+          },
+          "grams": 200,
+          "fdcId": 171284,
+          "usdaName": "Yogurt, plain, whole milk"
+        },
+        {
+          "name": {
+            "ar": "فراولة طازجة",
+            "en": "Fresh strawberries"
+          },
+          "grams": 90,
+          "fdcId": 167762,
+          "usdaName": "Strawberries, raw"
+        },
+        {
+          "name": {
+            "ar": "عسل خفيف",
+            "en": "Honey"
+          },
+          "grams": 12,
+          "fdcId": 169640,
+          "usdaName": "Honey"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "اخلطي بذور الشيا مع الحليب والعسل في برطمان واتركيها طوال الليل بالثلاجة.",
+          "في الصباح أضيفي ملعقة زبادي وشرائح الفراولة الطازجة.",
+          "استمتعي بفطور بارد منعش وغني بالألياف."
+        ],
+        "en": [
+          "Stir chia seeds with milk and honey in a jar; chill overnight.",
+          "Top with spooned yogurt and sliced fresh strawberries in the morning.",
+          "Enjoy a cool, creamy, fiber-rich breakfast jar."
+        ]
+      },
+      "possibleAllergens": [
+        "milk"
+      ],
+      "allergenTags": [
+        "milk"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "breakfast"
+      ],
+      "perServing": {
+        "kcal": 333.1,
+        "protein_g": 12.5,
+        "fat_g": 16,
+        "carbohydrate_g": 38.8,
+        "fiber_g": 12.1,
+        "sodium_mg": 98.2
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R83",
+      "curatedImagePath": "images/dishes/R83.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Chia_pudding"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=77Ak97XohE0",
+        "title": "سحور بخليكم حاسيين بالشبع لأكبر وقت ممكن 🤤😍بأقل المكونات !!",
+        "author": "Roya Kitchen",
+        "verifiedAt": "2026-12-30T11:41:39.383Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 101,
+        "durationLabel": "1:41",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=PamgaKWZtS0",
+        "title": "Strawberry Chia Yogurt Bowl | Weight Loss Recipe For Breakfast | Easy Chia Seed Pudding Recipe",
+        "author": "Kitchen Stories",
+        "verifiedAt": "2026-12-30T11:42:11.454Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 189,
+        "durationLabel": "3:09",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R84",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "طبق غرانولا مقرمشة باللبن والمكسرات",
+        "en": "Crunchy Granola & Yogurt Bowl"
+      },
+      "servings": 2,
+      "minutesEstimated": 12,
+      "mealCategory": "breakfast",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "غرانولا شوفان",
+            "en": "Oat granola"
+          },
+          "grams": 80,
+          "fdcId": 171646,
+          "usdaName": "Cereals ready-to-eat, granola, homemade"
+        },
+        {
+          "name": {
+            "ar": "زبادي يوناني",
+            "en": "Greek yogurt"
+          },
+          "grams": 240,
+          "fdcId": 171284,
+          "usdaName": "Yogurt, plain, whole milk"
+        },
+        {
+          "name": {
+            "ar": "توت وموز مقطع",
+            "en": "Berries & banana"
+          },
+          "grams": 140,
+          "fdcId": 167762,
+          "usdaName": "Strawberries, raw"
+        },
+        {
+          "name": {
+            "ar": "مكسرات مشكلة",
+            "en": "Mixed nuts"
+          },
+          "grams": 25,
+          "fdcId": 170567,
+          "usdaName": "Nuts, almonds"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "ضعي الزبادي اليوناني البارد في طبق عميق.",
+          "وزّعي الغرانولا المقرمشة وشرائح الموز والتوت.",
+          "رشّي المكسرات المحمّصة واستمتعي بوجبة متوازنة."
+        ],
+        "en": [
+          "Spoon chilled Greek yogurt into a breakfast bowl.",
+          "Arrange crunchy granola, sliced banana, and berries on top.",
+          "Finish with toasted nuts for extra crunch."
+        ]
+      },
+      "possibleAllergens": [
+        "milk",
+        "tree_nuts",
+        "oats"
+      ],
+      "allergenTags": [
+        "milk",
+        "tree_nuts",
+        "oats"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "breakfast"
+      ],
+      "perServing": {
+        "kcal": 363.6,
+        "protein_g": 12.7,
+        "fat_g": 20.1,
+        "carbohydrate_g": 35.2,
+        "fiber_g": 6.5,
+        "sodium_mg": 66.4
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R84",
+      "curatedImagePath": "images/dishes/R84.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Granola"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=8jWJpMd-k8c",
+        "title": "طريقة عمل الجرانولا لذيذة وصحية جدا",
+        "author": "د. نور الخالدي",
+        "verifiedAt": "2026-12-30T11:41:39.345Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 61,
+        "durationLabel": "1:01",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=9GHpWm3vHKE",
+        "title": "Granola & Yogurt Bowls (4 Ways)",
+        "author": "Jar Of Lemons",
+        "verifiedAt": "2026-12-30T11:41:40.040Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 52,
+        "durationLabel": "0:52",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R85",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "ميني براونيز الشوكولاتة الداكنة",
+        "en": "Warm Dark Chocolate Brownie Bites"
+      },
+      "servings": 4,
+      "minutesEstimated": 15,
+      "mealCategory": "snacks_sweets",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "شوكولاتة داكنة أو كاكاو",
+            "en": "Dark chocolate or cocoa"
+          },
+          "grams": 90,
+          "fdcId": 169593,
+          "usdaName": "Cocoa, dry powder, unsweetened"
+        },
+        {
+          "name": {
+            "ar": "زبدة أو زيت نباتي",
+            "en": "Butter or oil"
+          },
+          "grams": 70,
+          "fdcId": 173410,
+          "usdaName": "Butter, salted"
+        },
+        {
+          "name": {
+            "ar": "سكر بني خفيف",
+            "en": "Light brown sugar"
+          },
+          "grams": 90,
+          "fdcId": 169655,
+          "usdaName": "Sugars, granulated"
+        },
+        {
+          "name": {
+            "ar": "بيض ودقيق",
+            "en": "Eggs & flour"
+          },
+          "grams": 180,
+          "fdcId": 171287,
+          "usdaName": "Egg, whole, raw, fresh"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "اخلطي الكاكاو والزبدة والسكر ثم أضيفي البيض والدقيق بهدوء.",
+          "افردي الخليط في صينية صغيرة واخبزيه 18 دقيقة فقط ليبقى طريًا بالداخل.",
+          "اتركيه يبرد قليلًا ثم قطّعيه مربعات صغيرة."
+        ],
+        "en": [
+          "Stir cocoa, melted butter, and sugar, then fold in eggs and flour.",
+          "Spread in a small lined pan and bake 18 minutes for a soft center.",
+          "Cool slightly and slice into neat bite-sized squares."
+        ]
+      },
+      "possibleAllergens": [
+        "wheat",
+        "egg",
+        "milk"
+      ],
+      "allergenTags": [
+        "wheat",
+        "egg",
+        "milk"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "snacks_sweets"
+      ],
+      "perServing": {
+        "kcal": 328.2,
+        "protein_g": 10.2,
+        "fat_g": 21.6,
+        "carbohydrate_g": 35.9,
+        "fiber_g": 8.3,
+        "sodium_mg": 181.4
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R85",
+      "curatedImagePath": "images/dishes/R85.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Brownie"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=J94hheYyzXg",
+        "title": "أفخم براونيز شوكولاتة في البيت❗️ لامعة ومتشققة وقلب فادجي يذوب في الفم | Fudgy Brownies",
+        "author": "سُكرة | SUKARA 2",
+        "verifiedAt": "2026-12-30T11:42:20.866Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 173,
+        "durationLabel": "2:53",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=72WSqlUXWJU",
+        "title": "No Oven Brownies Recipe for Beginners! (Easy No Bake Brownies Recipe)",
+        "author": "Dished",
+        "verifiedAt": "2026-12-30T11:42:56.907Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 69,
+        "durationLabel": "1:09",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R86",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "وافل مقرمش بالعسل والموز",
+        "en": "Crisp Honey Banana Waffle"
+      },
+      "servings": 2,
+      "minutesEstimated": 10,
+      "mealCategory": "snacks_sweets",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "خليط وافل منزلي",
+            "en": "Homemade waffle batter"
+          },
+          "grams": 240,
+          "fdcId": 168894,
+          "usdaName": "Wheat flour, white, all-purpose, enriched, bleached"
+        },
+        {
+          "name": {
+            "ar": "شرائح موز",
+            "en": "Sliced banana"
+          },
+          "grams": 100,
+          "fdcId": 173944,
+          "usdaName": "Bananas, raw"
+        },
+        {
+          "name": {
+            "ar": "عسل طبيعي",
+            "en": "Honey"
+          },
+          "grams": 20,
+          "fdcId": 169640,
+          "usdaName": "Honey"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "اسكبي خليط الوافل في الجهاز الساخن واتركيه حتى يحمرّ ويقرمش.",
+          "زيّنيه بشرائح الموز الدافئة ورشة قرفة وعسل.",
+          "قدّميه مباشرة كتحلية خفيفة أو سناك مسائي."
+        ],
+        "en": [
+          "Pour batter into a preheated waffle iron until golden and crisp.",
+          "Top with warm banana slices, cinnamon, and honey.",
+          "Serve fresh as a cozy afternoon treat."
+        ]
+      },
+      "possibleAllergens": [
+        "wheat",
+        "egg",
+        "milk"
+      ],
+      "allergenTags": [
+        "wheat",
+        "egg",
+        "milk"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "snacks_sweets"
+      ],
+      "perServing": {
+        "kcal": 511.7,
+        "protein_g": 13,
+        "fat_g": 1.3,
+        "carbohydrate_g": 111.2,
+        "fiber_g": 4.6,
+        "sodium_mg": 3.3
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R86",
+      "curatedImagePath": "images/dishes/R86.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Waffle"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=sPVzAN5wb94",
+        "title": "كل اسرار الوافل عشان ميلزقش – خدع بسيطة لوافل مثالي #waffle",
+        "author": "Mody han",
+        "verifiedAt": "2026-12-30T11:42:20.857Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 159,
+        "durationLabel": "2:39",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=TpEbfxa41AY",
+        "title": "Easy Waffle Recipe for One - Crisp Golden Waffle",
+        "author": "One Dish Kitchen",
+        "verifiedAt": "2026-12-30T11:42:21.653Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 92,
+        "durationLabel": "1:32",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R87",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "سلطة فواكه موسمية بالنعناع والليمون",
+        "en": "Fresh Seasonal Fruit Salad with Mint"
+      },
+      "servings": 2,
+      "minutesEstimated": 12,
+      "mealCategory": "snacks_sweets",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "تفاح وفراولة وكيوي",
+            "en": "Apple, strawberry & kiwi"
+          },
+          "grams": 260,
+          "fdcId": 167762,
+          "usdaName": "Strawberries, raw"
+        },
+        {
+          "name": {
+            "ar": "برتقال ومانجو",
+            "en": "Orange & mango"
+          },
+          "grams": 220,
+          "fdcId": 169918,
+          "usdaName": "Oranges, raw, Florida"
+        },
+        {
+          "name": {
+            "ar": "نعناع طازج وقطرات ليمون",
+            "en": "Fresh mint & lime drops"
+          },
+          "grams": 12,
+          "fdcId": 167747,
+          "usdaName": "Lemon juice, raw"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "قطّعي الفواكه الموسمية مكعبات متساوية في وعاء بارد.",
+          "رشّي قطرات ليمون وأوراق نعناع طازجة لتبقى مشرقة ومنعشة.",
+          "قدّميها باردة كتحلية صحية سريعة."
+        ],
+        "en": [
+          "Cube fresh seasonal fruits into a chilled mixing bowl.",
+          "Toss with a gentle squeeze of lime and torn mint leaves.",
+          "Serve cold as a bright, refreshing snack."
+        ]
+      },
+      "possibleAllergens": [],
+      "allergenTags": [],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "snacks_sweets"
+      ],
+      "perServing": {
+        "kcal": 93.5,
+        "protein_g": 1.7,
+        "fat_g": 0.6,
+        "carbohydrate_g": 23.1,
+        "fiber_g": 5.3,
+        "sodium_mg": 1.4
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R87",
+      "curatedImagePath": "images/dishes/R87.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Fruit_salad"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=pWdRqj87WTY",
+        "title": "سلطة الفواكه الصحية 🍓🍇 السر في الصوص اللذيذ 😋",
+        "author": "Luna Recipes وصفات لونا",
+        "verifiedAt": "2026-12-30T11:42:19.028Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 93,
+        "durationLabel": "1:33",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=nTm-_KujooY",
+        "title": "Classic Fruit Salad Recipe (Step-by-Step) | HowToCook.Recipes",
+        "author": "HowToCook.Recipes",
+        "verifiedAt": "2026-12-30T11:42:21.675Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 63,
+        "durationLabel": "1:03",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R88",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "آيس لاتيه كريمي بالفانيليا",
+        "en": "Iced Vanilla Latte"
+      },
+      "servings": 2,
+      "minutesEstimated": 8,
+      "mealCategory": "drinks",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "إسبريسو أو قهوة مركزة",
+            "en": "Brewed strong coffee"
+          },
+          "grams": 120,
+          "fdcId": 171890,
+          "usdaName": "Beverages, coffee, brewed, prepared with tap water"
+        },
+        {
+          "name": {
+            "ar": "حليب بارد",
+            "en": "Cold milk"
+          },
+          "grams": 300,
+          "fdcId": 171265,
+          "usdaName": "Milk, whole, 3.25% milkfat, with added vitamin D"
+        },
+        {
+          "name": {
+            "ar": "مكعبات ثلج",
+            "en": "Ice cubes"
+          },
+          "grams": 120,
+          "fdcId": 173647,
+          "usdaName": "Beverages, water, tap, drinking"
+        },
+        {
+          "name": {
+            "ar": "لمسة فانيليا وعسل",
+            "en": "Vanilla & honey"
+          },
+          "grams": 15,
+          "fdcId": 173471,
+          "usdaName": "Vanilla extract"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "املئي كوبين بمكعبات الثلج واسكبي الحليب البارد مع الفانيليا.",
+          "أضيفي القهوة المركزة بهدوء لتظهر الطبقات الجميلة.",
+          "حرّكي قبل الشرب واستمتعي بانتعاش هادئ."
+        ],
+        "en": [
+          "Fill two glasses with ice, cold milk, and a drop of vanilla.",
+          "Pour chilled strong coffee slowly over the top for soft layers.",
+          "Stir gently and enjoy a refreshing pick-me-up."
+        ]
+      },
+      "possibleAllergens": [
+        "milk"
+      ],
+      "allergenTags": [
+        "milk"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "drinks"
+      ],
+      "perServing": {
+        "kcal": 113.7,
+        "protein_g": 4.8,
+        "fat_g": 4.9,
+        "carbohydrate_g": 8.1,
+        "fiber_g": 0,
+        "sodium_mg": 68.8
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R88",
+      "curatedImagePath": "images/dishes/R88.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Iced_coffee"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=J71yfodUxTY",
+        "title": "طريقة عمل ايس كريم الفانيليا في البيت مثل الجاهز بدون ماكينة الايس كريم - Vanilla Ice Cream",
+        "author": "سنة أولى مطبخ - Sana2oulamatba5",
+        "verifiedAt": "2026-12-30T11:42:58.559Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 111,
+        "durationLabel": "1:51",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "url": "https://www.youtube.com/watch?v=SnfJhUDHYQA",
+        "title": "How to Make an Iced Vanilla Latte at Home with NESCAFÉ GOLD | NESCAFÉ Philippines",
+        "author": "NescafePH",
+        "verifiedAt": "2026-12-30T11:42:59.426Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 57,
+        "durationLabel": "0:57",
+        "audioLang": "en",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "Check YouTube captions or playback speed.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      }
+    },
+    {
+      "recipeId": "R89",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "هوت شوكليت دافئ بالمارشميلو",
+        "en": "Cozy Dark Hot Chocolate"
+      },
+      "servings": 2,
+      "minutesEstimated": 10,
+      "mealCategory": "drinks",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "حليب كامل أو شوفان",
+            "en": "Milk or oat milk"
+          },
+          "grams": 400,
+          "fdcId": 171265,
+          "usdaName": "Milk, whole, 3.25% milkfat, with added vitamin D"
+        },
+        {
+          "name": {
+            "ar": "كاكاو خام غير محلى",
+            "en": "Unsweetened cocoa powder"
+          },
+          "grams": 24,
+          "fdcId": 169593,
+          "usdaName": "Cocoa, dry powder, unsweetened"
+        },
+        {
+          "name": {
+            "ar": "سكر أو عسل خفيف",
+            "en": "Sugar or honey"
+          },
+          "grams": 22,
+          "fdcId": 169640,
+          "usdaName": "Honey"
+        },
+        {
+          "name": {
+            "ar": "رشة فانيليا",
+            "en": "Pinch of vanilla"
+          },
+          "grams": 3,
+          "fdcId": 173471,
+          "usdaName": "Vanilla extract"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "سخّني الحليب برفق مع الكاكاو الخام والعسل مع التحريك المستمر.",
+          "أضيفي لمسة فانيليا قبل الغليان مباشرة.",
+          "اسكبيه في أكواب دافئة واستمتعي بأمسية هادئة."
+        ],
+        "en": [
+          "Warm milk gently with cocoa powder and honey while whisking.",
+          "Add a touch of vanilla just before it simmers.",
+          "Pour into cozy mugs for a calm evening drink."
+        ]
+      },
+      "possibleAllergens": [
+        "milk"
+      ],
+      "allergenTags": [
+        "milk"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "drinks"
+      ],
+      "perServing": {
+        "kcal": 187.1,
+        "protein_g": 8.7,
+        "fat_g": 8.1,
+        "carbohydrate_g": 25.8,
+        "fiber_g": 4.5,
+        "sodium_mg": 89.1
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R89",
+      "curatedImagePath": "images/dishes/R89.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Hot_chocolate"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=a40TX8lL8dk",
+        "title": "هوت شوكليت كريمي بدون شوكولاته طعمه رهيب بمكونات في كل بيت",
+        "author": "Nadia Elsayed ناديه السيد",
+        "verifiedAt": "2026-12-30T11:42:58.559Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 183,
+        "durationLabel": "3:03",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "mode": "unavailable",
+        "url": "",
+        "verified": false
+      }
+    },
+    {
+      "recipeId": "R90",
+      "recipeVersion": "9.0",
+      "title": {
+        "ar": "لاتيه ماتشا أخضر مثلج أو دافئ",
+        "en": "Smooth Green Matcha Latte"
+      },
+      "servings": 2,
+      "minutesEstimated": 6,
+      "mealCategory": "drinks",
+      "ingredients": [
+        {
+          "name": {
+            "ar": "بودرة ماتشا يابانية",
+            "en": "Matcha green tea powder"
+          },
+          "grams": 6,
+          "fdcId": 171917,
+          "usdaName": "Beverages, tea, green, brewed, regular"
+        },
+        {
+          "name": {
+            "ar": "ماء دافئ للخفق",
+            "en": "Warm water for whisking"
+          },
+          "grams": 60,
+          "fdcId": 170923,
+          "usdaName": "Spices, cumin seed"
+        },
+        {
+          "name": {
+            "ar": "حليب ساخن أو بارد",
+            "en": "Warm or iced milk"
+          },
+          "grams": 340,
+          "fdcId": 171265,
+          "usdaName": "Milk, whole, 3.25% milkfat, with added vitamin D"
+        },
+        {
+          "name": {
+            "ar": "عسل خفيف",
+            "en": "Light honey"
+          },
+          "grams": 12,
+          "fdcId": 169640,
+          "usdaName": "Honey"
+        }
+      ],
+      "steps": {
+        "ar": [
+          "اخفقي بودرة الماتشا مع الماء الدافئ حتى تتجانس بدون تكتلات.",
+          "اسكبيها فوق الحليب الدافئ أو فوق الثلج والحليب البارد.",
+          "حلّيها بملعقة عسل خفيفة واستمتعي بنكهة هادئة."
+        ],
+        "en": [
+          "Whisk matcha powder with warm water until smooth and frothy.",
+          "Pour over steamed milk or iced cold milk.",
+          "Sweeten lightly with honey for a calm boost."
+        ]
+      },
+      "possibleAllergens": [
+        "milk"
+      ],
+      "allergenTags": [
+        "milk"
+      ],
+      "allergenStatus": "reviewed",
+      "allergenNotice": {
+        "ar": "راجعي الملصقات لاحتمال التلامس العرضي.",
+        "en": "Check labels for cross-contact."
+      },
+      "tags": [
+        "vegetarian",
+        "drinks"
+      ],
+      "perServing": {
+        "kcal": 234.5,
+        "protein_g": 10.7,
+        "fat_g": 12.2,
+        "carbohydrate_g": 26.4,
+        "fiber_g": 3.2,
+        "sodium_mg": 123.8
+      },
+      "macroBasis": "usda_fdc_calculated",
+      "imageId": "R90",
+      "curatedImagePath": "images/dishes/R90.webp",
+      "curatedImageAvailable": true,
+      "imageMatchType": "exact_dish",
+      "imageMatchMismatch": false,
+      "imageAttribution": {
+        "credit": "Wikimedia Commons via Wikipedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Matcha"
+      },
+      "videoAr": {
+        "url": "https://www.youtube.com/watch?v=Xn5cd37z8oc",
+        "title": "ماتشا لاتيه🍵 طريقتي المفضله للماتشا😋 MATCHA",
+        "author": "Primadonna",
+        "verifiedAt": "2026-12-30T11:42:58.577Z",
+        "mode": "oembed_verified",
+        "verified": true,
+        "durationSeconds": 106,
+        "durationLabel": "1:46",
+        "audioLang": "ar",
+        "audioLangEvidence": "metadata",
+        "subtitlesNote": "تحقّقي من الترجمة أو سرعة التشغيل في يوتيوب.",
+        "diffNoteAr": "قد تختلف المقادير والخطوات قليلًا عن بطاقة الوصفة.",
+        "diffNoteEn": "Quantities and steps may vary slightly from the recipe card."
+      },
+      "videoEn": {
+        "mode": "unavailable",
+        "url": "",
+        "verified": false
+      }
     }
-  ]
+  ],
+  "schema": "bloomday.recipes.v9"
 }

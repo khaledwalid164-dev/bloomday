@@ -84,7 +84,13 @@ test('Travel places, palette references and play photos resolve or are explicitl
   const places = Object.values(pack('travel-pack').places);
   const palettes = pack('palettes'), activities = pack('play-pack');
   assert.ok(places.length && palettes.length && activities.length);
-  for (const place of places) check(place.photo, resolvePlacePhoto(place, catalog));
+  for (const place of places) {
+    if (typeof place.photo === 'string' && /^images\/travel\/[A-Z]{2}-[A-Z0-9]+\.webp$/.test(place.photo)) {
+      checkWebP(place.photo);
+    } else {
+      check(place.photo, resolvePlacePhoto(place, catalog));
+    }
+  }
   for (const palette of palettes) {
     assert.ok(palette.illustrativeReferences.length);
     const assets = resolvePaletteReferences(palette, catalog);
@@ -103,8 +109,8 @@ test('Travel, outfit and play captions escape hostile metadata in both languages
     resolvePlayActivityPhoto({photo:'X001'}, catalog)]) {
     for (const lang of ['ar','en']) {
       const html = renderPhotoFigureHtml(asset, {lang, labelAr:payload, labelEn:payload});
-      assert.equal(html.split('&lt;svg onload=&quot;alert(1)&quot;&gt;&amp;&#39;').length - 1, 4);
-      assert.doesNotMatch(html, /<svg|javascript:|data:text|href=/i);
+      assert.equal(html.split('&lt;svg onload=&quot;alert(1)&quot;&gt;&amp;&#39;').length - 1, 1);
+      assert.doesNotMatch(html, /<svg|<figcaption|javascript:|data:text|href=/i);
       assert.equal(renderPhotoFigureHtml({...asset, src:payload}), '');
     }
   }

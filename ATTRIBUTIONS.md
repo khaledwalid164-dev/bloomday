@@ -168,3 +168,16 @@ Owner must record provenance and rights for these pre-existing files before publ
 ## Blueprint gallery
 
 See [gallery credits, licenses and modifications](GALLERY_ATTRIBUTIONS.md).
+
+---
+
+## BloomDay v9.0.0 Media & Content Attributions (Centralized)
+
+To keep the app visual surface calm with **zero credit links under images**, all v9.0 attributions are recorded centrally here (and linked from `privacy.html` and the collapsed Privacy advanced options):
+
+- **Space Hub Replacement Covers (6):** `personal`, `money`, `printable`, `travel`, `outfit`, `kitchen` — sourced from Wikimedia Commons & Wikipedia REST (CC0 / Public Domain / CC BY / CC BY-SA). Bespoke `assistant`, `study`, `play`, and `faith` covers are BloomDay Original illustrations. Exact per-file author, license, license URL, source URL, and SHA-256 live in `public/data/space-covers.json`.
+- **Style Lookbook (50 Real Outfits, `LOOK01..LOOK50`):** `public/images/outfits/LOOK01.webp..LOOK50.webp` — sourced from Wikimedia Commons free-license categories (CC0 / Public Domain / CC BY / CC BY-SA). Exact per-file author, license, source URL, and SHA-256 live in `public/data/outfits-v90.json`.
+- **Kitchen Expansion (`R61..R90`, 30 New Hearty Dishes):** `public/images/dishes/R61.webp..R90.webp` — sourced from Wikimedia Commons & Wikipedia REST (CC0 / Public Domain / CC BY / CC BY-SA). Recipe metadata and per-dish source URLs live in `public/data/recipes-bilingual.json`.
+- **Travel Expansion (82 Cities across EG/DZ/IN/BD):** `public/images/travel/*.webp` — sourced via Wikipedia REST API page summaries. Exact landmarks, coordinates, and `mapsQuery` values live in `public/data/travel-{EG,DZ,IN,BD}.json` and `public/data/travel-pack.json`.
+- **Entertainment Library (68 Titles: 26 Modern Cartoons, 18 English Movies, 16 Global Anime, 8 Books):** `public/images/posters/*.webp` — informational thumbnail references retrieved from Wikipedia REST API (`wikiUrl` recorded per item in `public/data/entertainment-v90.json`). All titles/artwork remain property of their respective copyright holders.
+- **Verbatim Faith Starter Snapshot (33 Ayahs + 15 Sahih Hadiths):** Read-only verbatim export from `faith.sqlite` + `english.sqlite` (King Fahd Complex Al-Muyassar V1.0.1, Al-Mukhtasar V1.0.0, Al-Siraj V1.0.1, Noor International `english_saheeh`, Al-Hilali & Khan, HadeethEnc EN v1.25.0). Zero AI generation; `R03` stays strictly on `approval_required_hold`.

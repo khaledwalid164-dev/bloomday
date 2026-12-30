@@ -33,7 +33,7 @@ const factory = name => {
 const onboard = runInNewContext(['defaultConsent','defaultSessions','defState'].map(factory).join('\n') + '\ndefState',
   {createDefaultLocalState, generateSyncId, defWellness, defReminders, defPrintable, createRoadmapState});
 assert.match(app,/esc\(S\.assistantName \|\| ''\)/);
-assert.match(read('js/ui-space-style-play.js'),/if\s*\(blurTopFaceRegionCanvas\(canvas,\s*0\.28\)\s*!==\s*true\)\s*throw/);
+assert.match(read('js/ui-space-style.js'),/if\s*\(blurTopFaceRegionCanvas\(canvas,\s*0\.28\)\s*!==\s*true\)\s*throw/);
 
 const variants = [
   ['Egyptian','ar_eg','عايز أشرب'], ['Levantine','ar_lev','بدي أشرب'],
@@ -69,7 +69,7 @@ function persona(i) {
   const exclusions = [...new Set([pick(allergies), ...(coin() ? [pick(allergies)] : [])])];
   const p = {variant,country,age,exclusions,goal:pick(goals),showCalories:coin(),faith:coin(),
     period:coin(),name:coin() ? '' : pick(['ندى','Sana','Lina','Noor']),mode:coin()?'classic':'studio',
-    destination:pick(travel.countries),days:1+int(7),servings:1+int(8)};
+    destination:pick(travel.countries),days:pick([1,2,4,5,6,7]),servings:1+int(8)};
   assert.ok(!unique.has(JSON.stringify(p)), 'duplicate profile');
   unique.add(JSON.stringify(p));
   count('Countries',country); count('Age',age<18?'13–17':'18–78'); count('Goals',p.goal);

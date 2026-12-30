@@ -333,7 +333,7 @@ export const RETENTION_TABLE = Object.freeze([
 
 /** Minimal allowlisted field selectors per AI tool purpose (BD-22). */
 export const TOOL_CONTEXT_ALLOWLIST = Object.freeze({
-  chat: Object.freeze(['name', 'lang', 'companionGender', 'voiceGender', 'location', 'localTime', 'hour', 'phase', 'weather', 'goals', 'appointments', 'energy', 'streak', 'memories', 'recentChat', 'conversationDigest', 'printable', 'studySummary', 'cycle']),
+  chat: Object.freeze(['name', 'lang', 'companionGender', 'voiceGender', 'location', 'localTime', 'hour', 'phase', 'weather', 'goals', 'appointments', 'energy', 'streak', 'memories', 'recentChat', 'conversationDigest', 'printable', 'studySummary', 'appMatches', 'cycle']),
   habit: Object.freeze(['name', 'lang', 'localTime', 'hour', 'phase', 'goals', 'streak', 'energy']),
   study: Object.freeze(['lang', 'studySummary', 'recentChat']),
   weather: Object.freeze(['lang', 'location', 'localTime', 'weather']),
@@ -3108,6 +3108,12 @@ export function buildAiContext(state, weather = null, nowInfo = {}, consent = un
       includeWeather: s.printable.includeWeather !== false,
       ...(allowCycle ? { includeCycle: Boolean(s.printable.includeCycle) } : {})
     };
+  }
+
+  if (allowlist.has('appMatches') && Array.isArray(nowInfo?.appMatches) && nowInfo.appMatches.length) {
+    ctx.appMatches = nowInfo.appMatches.slice(0, 5)
+      .filter(m => m && typeof m.route === 'string' && /^bloom:\/\/[a-z]+(?:\/[A-Za-z0-9_-]{1,40})?$/.test(m.route))
+      .map(m => ({ route: m.route, title: String(m.title || '').slice(0, 80) }));
   }
 
   if (allowlist.has('studySummary') && (!hasConsentObj || consent.includeStudy !== false)) {

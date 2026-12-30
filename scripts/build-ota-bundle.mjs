@@ -191,6 +191,13 @@ export function buildOtaBundle({ dryRun = false } = {}) {
     !rel.startsWith('images/dishes/') &&
     !rel.startsWith('images/covers/') &&
     !rel.startsWith('images/flags/') &&
+    !rel.startsWith('images/outfits/') &&
+    !rel.startsWith('images/posters/') &&
+    !rel.startsWith('images/travel/') &&
+    rel !== 'data/entertainment-v90.json' &&
+    rel !== 'data/outfits-v90.json' &&
+    !/^data\/travel-(?:EG|DZ|IN|BD)\.json$/.test(rel) &&
+    rel !== 'data/faith-verbatim-starter.json' &&
     (rel !== 'data/gallery-catalog.json' || fs.statSync(full).size <= 200_000));
   let zipBuf = buildZipBuffer(files);
   if (zipBuf.length > 3_750_000 && files.some(({ rel }) => rel === 'data/media-1100.json')) {
