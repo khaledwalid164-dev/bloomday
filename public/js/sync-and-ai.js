@@ -71,12 +71,20 @@ async function vaultAddress(id) {
 
 async function vaultRequest(url, opts, payload) {
   const body = payload && JSON.stringify(payload);
+  const reqHeaders = {
+    ...(body ? { 'Content-Type': 'application/json' } : {}),
+    ...(opts?.headers && typeof opts.headers === 'object' ? opts.headers : {}),
+  };
   const response = await (opts.fetchImpl || globalThis.fetch)(url, {
     method: body ? 'POST' : 'GET', cache: 'no-store', redirect: 'error',
     signal: opts.signal || AbortSignal.timeout?.(15000),
-    ...(body ? { body, headers: { 'Content-Type': 'application/json' },
+    ...(Object.keys(reqHeaders).length ? { headers: reqHeaders } : {}),
+    ...(body ? { body,
       keepalive: opts.keepalive === true && new TextEncoder().encode(body).length <= 65536 } : {})
   });
+  if (response.status === 304) {
+    return { ok: true, status: 304, notModified: true };
+  }
   if (response.status === 409 && url.endsWith('/api/vault/push')) {
     let data;
     try { data = await response.json(); } catch { /* A bodyless 409 is still a conflict. */ }
@@ -265,8 +273,13 @@ export async function pullEncryptedVault(syncId, apiBase = getApiBase(), opts = 
   if (!gate.ok) return gate;
   try {
     const address = encodeURIComponent(await vaultAddress(id));
-    const data = await vaultRequest(apiBase + '/api/vault/pull?id=' + address, opts);
+    const knownRev = Number.isSafeInteger(opts.knownRevision) && opts.knownRevision > 0 ? opts.knownRevision : 0;
+    const reqOpts = knownRev > 0
+      ? { ...opts, headers: { ...(opts.headers || {}), 'If-None-Match': `"rev-${knownRev}"` } }
+      : opts;
+    const data = await vaultRequest(apiBase + '/api/vault/pull?id=' + address, reqOpts);
     if (!data.ok) return data;
+    if (data.notModified) return { ok: true, found: true, unchanged: true, state: null, revision: knownRev };
     if (data.vault === null) {
       if (data.hasLegacyProfile === true) return syncPull(id, apiBase, opts);
       return { ok: true, found: false, state: null, revision: 0 };
@@ -1546,17 +1559,32 @@ export async function syncPull(syncId, apiBase = getApiBase(), opts = {}) {
 
 
 /* ============ 6b. Understanding, Emotional Check-ins & Push Client ============ */
+const UNDERSTANDING_CACHE_TTL_MS = 10 * 60 * 1000;
+const understandingCache = new Map();
+
 export async function fetchUnderstanding(syncId, apiBase = getApiBase(), opts = {}) {
   const gate = checkOutboundGate('sync', opts?.state, opts);
   if (!gate.ok) return { ok: false, blocked: true, understanding: null };
   const normId = normalizeSyncId(syncId);
   if (!isValidSyncId(normId)) return { ok: false, understanding: null };
+  const useCache = !opts?.force && !opts?.fetchImpl;
+  if (useCache) {
+    const hit = understandingCache.get(normId);
+    if (hit && Date.now() < hit.expiresAt) return { ok: true, understanding: hit.understanding, cached: true };
+  }
   try {
-    const res = await fetch(`${apiBase}/api/profile/understanding?id=${encodeURIComponent(normId)}`, {
+    const res = await (opts?.fetchImpl || fetch)(`${apiBase}/api/profile/understanding?id=${encodeURIComponent(normId)}`, {
       signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined
     });
     const data = await res.json().catch(() => ({}));
-    if (res.ok && data.ok) return { ok: true, understanding: data.understanding || null };
+    if (res.ok && data.ok) {
+      const understanding = data.understanding || null;
+      if (useCache) {
+        if (understandingCache.size >= 32) understandingCache.clear();
+        understandingCache.set(normId, { understanding, expiresAt: Date.now() + UNDERSTANDING_CACHE_TTL_MS });
+      }
+      return { ok: true, understanding };
+    }
   } catch { /* offline */ }
   return { ok: false, understanding: null };
 }
@@ -1566,6 +1594,7 @@ export async function forgetUnderstandingTrait(syncId, { traitId = '', topic = '
   if (!gate.ok) return { ok: false, blocked: true };
   const normId = normalizeSyncId(syncId);
   if (!isValidSyncId(normId)) return { ok: false };
+  understandingCache.delete(normId);
   try {
     const res = await fetch(`${apiBase}/api/profile/understanding/forget`, {
       method: 'POST',

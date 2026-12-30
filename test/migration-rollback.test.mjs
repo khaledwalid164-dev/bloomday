@@ -202,9 +202,10 @@ function objectKey(obj) {
 // ---------------------------------------------------------------------------
 
 function readExtendedDdlFromWorkerSource() {
-  const src = fs.readFileSync(WORKER_INDEX_PATH, 'utf8');
+  const src = fs.readFileSync(WORKER_INDEX_PATH, 'utf8')
+    + '\n' + fs.readFileSync(path.join(path.dirname(WORKER_INDEX_PATH), 'cf-quota-shield.mjs'), 'utf8');
   const start = src.indexOf('const EXTENDED_SCHEMA_DDL = [');
-  assert.notEqual(start, -1, 'EXTENDED_SCHEMA_DDL declaration not found in worker/src/index.mjs');
+  assert.notEqual(start, -1, 'EXTENDED_SCHEMA_DDL declaration not found in worker/src/{index,cf-quota-shield}.mjs');
   const end = src.indexOf('];', start);
   assert.notEqual(end, -1, 'EXTENDED_SCHEMA_DDL terminator not found in worker/src/index.mjs');
   const block = src.slice(start, end);

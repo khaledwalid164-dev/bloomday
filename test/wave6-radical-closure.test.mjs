@@ -257,7 +257,7 @@ family(5, '0003 reversible schema and JSON row preservation', (check, rand) => {
   const sql = name => read('worker/migrations/' + name + '.sql');
   const up = sql('0003_v6_extended');
   const down = read('worker/migrations-rollback/0003_v6_extended_rollback.sql');
-  const ddl = read('worker/src/index.mjs').split('const EXTENDED_SCHEMA_DDL = [')[1].split('];')[0];
+  const ddl = (read('worker/src/index.mjs') + '\n' + read('worker/src/cf-quota-shield.mjs')).split('const EXTENDED_SCHEMA_DDL = [')[1].split('];')[0];
   check([...ddl.matchAll(/`([^`]+)`/g)].map(m => m[1]), up.split(';').map(s => s.trim()).filter(Boolean));
   const base = ['user_states', 'feedback_items', 'ai_usage_daily', 'user_understanding',
     'emotional_checkins', 'push_subscriptions', 'proactive_nudges'];

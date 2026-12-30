@@ -51,19 +51,62 @@ export function convertCurrencyExact({ amount, from, to, rates = {}, baseCurrenc
   return { ok: true, unavailable: false, convertedMinor, converted: convertedMinor / Number(unit), rate, stale };
 }
 
-/** @param {{base?:string,symbols?:string[],apiBase?:string,fetchImpl?:typeof fetch,optedIn?:boolean}} options */
+const FX_CACHE_KEY = 'bloomday.fx.cache.v1';
+const FX_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const fxMemCache = new Map();
+
+function readFxCache(key) {
+  const now = Date.now();
+  const mem = fxMemCache.get(key);
+  if (mem && now < mem.expiresAt) return mem.data;
+  try {
+    const raw = globalThis.localStorage?.getItem?.(FX_CACHE_KEY);
+    if (!raw) return null;
+    const store = JSON.parse(raw);
+    const hit = store?.[key];
+    if (hit && now < hit.expiresAt && hit.data?.rates) {
+      fxMemCache.set(key, hit);
+      return hit.data;
+    }
+  } catch { /* ignore storage errors */ }
+  return null;
+}
+
+function writeFxCache(key, data) {
+  const entry = { data, expiresAt: Date.now() + FX_CACHE_TTL_MS };
+  if (fxMemCache.size >= 16) fxMemCache.clear();
+  fxMemCache.set(key, entry);
+  try {
+    const raw = globalThis.localStorage?.getItem?.(FX_CACHE_KEY);
+    const store = raw ? JSON.parse(raw) : {};
+    store[key] = entry;
+    globalThis.localStorage?.setItem?.(FX_CACHE_KEY, JSON.stringify(store));
+  } catch { /* ignore storage errors */ }
+}
+
+/** @param {{base?:string,symbols?:string[],apiBase?:string,fetchImpl?:typeof fetch,optedIn?:boolean,forceRefresh?:boolean}} options */
 export async function fetchReferenceRates({ base = 'USD', symbols = [], apiBase = '',
-  fetchImpl = globalThis.fetch, optedIn = false } = {}) {
+  fetchImpl = globalThis.fetch, optedIn = false, forceRefresh = false } = {}) {
   const unavailable = { ok: false, available: false, unavailable: true, rates: {} };
   if (optedIn !== true) return unavailable;
-  const query = new URLSearchParams({ base: base.toUpperCase() });
-  if (symbols.length) query.set('symbols', symbols.join(',').toUpperCase());
+  const normBase = base.toUpperCase();
+  const sortedSyms = [...new Set(symbols.map(s => s.toUpperCase()))].sort();
+  const cacheKey = `${normBase}:${sortedSyms.join(',')}`;
+  const useCache = !forceRefresh && fetchImpl === globalThis.fetch;
+  if (useCache) {
+    const cached = readFxCache(cacheKey);
+    if (cached) return { ...cached, cached: true };
+  }
+  const query = new URLSearchParams({ base: normBase });
+  if (sortedSyms.length) query.set('symbols', sortedSyms.join(','));
   try {
     const response = await fetchImpl(apiBase.replace(/\/+$/, '') + '/api/fx?' + query);
     if (!response.ok) return unavailable;
     const data = await response.json();
     if (!data?.rates || data.ok === false || data.available === false) return unavailable;
-    return { ...data, fetchedAt: data.fetchedAt ?? Date.now() };
+    const out = { ...data, fetchedAt: data.fetchedAt ?? Date.now() };
+    if (useCache) writeFxCache(cacheKey, out);
+    return out;
   } catch {
     return unavailable;
   }
