@@ -192,7 +192,7 @@ function companionTitle() {
 const getAssistantDisplayName = companionTitle;
 function defaultConsent() {
   return {
-    sync: false, weather: false, ai: false, aiCloud: false, studyAi: false, voice: false,
+    sync: false, telemetry: false, weather: false, ai: false, aiCloud: false, studyAi: false, voice: false,
     externalMedia: false, push: false, sensitiveSync: false,
     shareCycle: false, shareLocation: false, shareWeather: false,
     shareMood: false, shareChat: false, includeStudy: false, includePrintable: false
@@ -670,7 +670,7 @@ const sectionMs = Object.create(null);
 let activeSection, sectionStart, timerOwner;
 function markSection() {
   const now = performance.now();
-  const owner = S?.localOnly === false && globalThis.BLOOM_FLAGS?.BLOOM_LOCAL_ONLY !== true && S.consent?.telemetry !== false && isValidSyncId(S.syncId) ? S.syncId : null;
+  const owner = S?.localOnly === false && globalThis.BLOOM_FLAGS?.BLOOM_LOCAL_ONLY !== true && S.consent?.telemetry === true && isValidSyncId(S.syncId) ? S.syncId : null;
   if (timerOwner !== owner) {
     for (const key of Object.keys(sectionMs)) delete sectionMs[key];
     timerOwner = owner;
@@ -707,7 +707,7 @@ async function heartbeat() {
     }, getApiBase(), { state: S, consent: S.consent });
   } catch { /* Optional diagnostics must never interrupt a save. */ }
 }
-setInterval(() => { if (!document.hidden) heartbeat(); }, 60000);
+setInterval(() => { if (!document.hidden) heartbeat(); }, 300000);
 
 function flushOnExit() {
   if (!S) return;
@@ -1807,9 +1807,15 @@ function openGoalMenu(k, id) {
   };
   $('#gTomorrow').onclick = () => {
     const r = removeGoal(k, id); if (!r) return;
-    getDay(addDays(k, 1), true).goals.push({ ...r.g, id: uid(), done: false, doneAt: null, doneH: null, count: 0, timer: null, at: Date.now(), updatedAt: Date.now() });
+    const tomorrow = getDay(addDays(k, 1), true);
+    const alreadyExists = Boolean(r.g.rid) && tomorrow.goals.some(g => g.rid === r.g.rid);
+    if (!alreadyExists) {
+      tomorrow.goals.push({ ...r.g, id: uid(), done: false, doneAt: null, doneH: null, count: 0, timer: null, at: Date.now(), updatedAt: Date.now() });
+    }
     closeSheet(); afterChange(k, { silent: true });
-    toast(L() === 'ar' ? 'نقلتُه إلى غد ♡' : 'Moved to tomorrow ♡');
+    toast(alreadyExists
+      ? (L() === 'ar' ? 'العادة موجودة غداً بالفعل — احتفظتُ بها دون تكرار ♡' : 'Already scheduled tomorrow — kept without duplicate ♡')
+      : (L() === 'ar' ? 'نقلتُه إلى غد ♡' : 'Moved to tomorrow ♡'));
   };
   $('#gDel').onclick = () => {
     const r = removeGoal(k, id); if (!r) return;
@@ -6440,7 +6446,8 @@ function renderSpace() {
         const preview = previewOutboundContext(previewPurpose, S, S.consent || {}, S.weatherCache, buildNowInfo());
         const dnl = getDoNotLearnCategories(S);
         const consentKeys = [
-          ['sync', isAr ? 'مزامنة مشفرة وإحصاءات الاستخدام (الاسم والمعرّف المختصر والبلد والاتصال ووقت الأقسام)' : 'Encrypted sync and usage stats (name, short ID, country, online status and section time)'],
+          ['sync', isAr ? 'مزامنة مشفّرة (محمية بتشفير كامل من طرف لطرف)' : 'Encrypted sync (end-to-end encrypted)'],
+          ['telemetry', isAr ? 'إحصاءات الاستخدام الاختيارية (الاسم المختصر والبلد والاتصال ووقت الأقسام فقط)' : 'Optional usage stats (short name, country, online status and section time only)'],
           ['weather', isAr ? 'تحديث الطقس' : 'Weather Fetch'],
           ['aiCloud', isAr ? 'المساعد السحابي' : 'Cloud AI'],
           ['studyAi', isAr ? 'تحليل المذاكرة السحابي' : 'Cloud Study AI'],
