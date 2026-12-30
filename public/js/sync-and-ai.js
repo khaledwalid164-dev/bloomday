@@ -110,9 +110,10 @@ export async function requestPersistentStorage() {
 }
 
 export async function sendDeveloperHeartbeat(input, apiBase = getApiBase(), opts = {}) {
+  const telemetryConsent = opts.consent?.telemetry ?? opts.state?.consent?.telemetry;
   if ((opts.localOnly ?? opts.state?.localOnly ?? input?.localOnly) !== false ||
       input?.localOnly === true || !isValidSyncId(input?.syncId) ||
-      opts.consent?.telemetry === false || opts.state?.consent?.telemetry === false) {
+      telemetryConsent !== true) {
     return { ok: false, blocked: true };
   }
   const gate = checkOutboundGate('sync', opts.state, opts);
@@ -775,28 +776,73 @@ export async function loadLocalState(defStateFn, migrateFn) {
   return { state: defStateFn(), storageOK };
 }
 
+function sameDeleteReceipt(a, b) {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return a.scope === b.scope
+    && a.blockResurrection === b.blockResurrection
+    && (a.deletedAt ?? a.at ?? a.ts ?? null) === (b.deletedAt ?? b.at ?? b.ts ?? null)
+    && (a.receiptId ?? a.id ?? null) === (b.receiptId ?? b.id ?? null);
+}
+
+function clearLocalBlockIfUnchanged(snapshot) {
+  if (isWriteFrozen()) return;
+  const receipt = readLocalDeleteReceipt();
+  if (receipt && receipt.scope === 'local' && receipt.blockResurrection && sameDeleteReceipt(snapshot, receipt)) {
+    writeLocalDeleteReceipt({ ...receipt, blockResurrection: false });
+  }
+}
+
 export function saveLocalState(state) {
   if (isWriteFrozen()) return false;
-  let ok = false;
+  let lsOk = false;
   const json = JSON.stringify(state);
+  const receiptSnapshot = readLocalDeleteReceipt();
   if (hasLS()) {
     try {
       window.localStorage.setItem(LS_KEY, json);
       window.localStorage.setItem(`${LS_KEY}.bak`, json);
-      ok = true;
+      lsOk = true;
     } catch {
-      ok = false;
+      lsOk = false;
     }
   }
   if (hasIDB()) {
-    idbPut(json);
-    ok = true;
+    Promise.resolve(idbPut(json))
+      .then((idbOk) => {
+        if (idbOk && !lsOk) clearLocalBlockIfUnchanged(receiptSnapshot);
+      })
+      .catch(() => {});
   }
-  // Clear resurrection block only when user actively saves new data AFTER erase completed
-  const receipt = readLocalDeleteReceipt();
-  if (ok && receipt && receipt.scope === 'local' && receipt.blockResurrection) {
-    writeLocalDeleteReceipt({ ...receipt, blockResurrection: false });
+  // Clear resurrection block synchronously only when localStorage actually persisted
+  if (lsOk) clearLocalBlockIfUnchanged(receiptSnapshot);
+  return lsOk;
+}
+
+export async function saveLocalStateDurable(state) {
+  if (isWriteFrozen()) return false;
+  let lsOk = false;
+  let idbOk = false;
+  const json = JSON.stringify(state);
+  const receiptSnapshot = readLocalDeleteReceipt();
+  if (hasLS()) {
+    try {
+      window.localStorage.setItem(LS_KEY, json);
+      window.localStorage.setItem(`${LS_KEY}.bak`, json);
+      lsOk = true;
+    } catch {
+      lsOk = false;
+    }
   }
+  if (hasIDB()) {
+    try {
+      idbOk = Boolean(await idbPut(json));
+    } catch {
+      idbOk = false;
+    }
+  }
+  const ok = lsOk || idbOk;
+  if (ok) clearLocalBlockIfUnchanged(receiptSnapshot);
   return ok;
 }
 

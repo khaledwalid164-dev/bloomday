@@ -129,10 +129,12 @@ test('Heartbeat strips private fields and section names, developer overview fail
   let sent;
   await sendDeveloperHeartbeat({...privateData, syncId:'BD-TEST-ONLY-0001', localOnly:false,
     sectionSeconds:{...Object.fromEntries(fields.map(key => [key, 10])), travel:12}}, '',
-  {consent:{sync:true}, fetchImpl:async (_, opts) => {
+  {consent:{sync:true, telemetry:true}, fetchImpl:async (_, opts) => {
     sent = JSON.parse(opts.body);
     return Response.json({ok:true});
   }});
+  assert.equal((await sendDeveloperHeartbeat({syncId:'BD-TEST-ONLY-0001', localOnly:false}, '',
+    {consent:{sync:true}, fetchImpl:async () => { throw new Error('must not fetch'); }})).blocked, true);
   assert.deepEqual(sent.sectionSeconds, {travel:12});
   assert.doesNotMatch(JSON.stringify(sent), /private-marker/);
   for (const key of fields) assert.ok(!Object.hasOwn(sent, key));

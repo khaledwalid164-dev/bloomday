@@ -91,7 +91,7 @@ family('2. Developer telemetry scope and admin isolation', 3000, async (a, rand)
       sent = JSON.parse(opts.body);
       return Response.json({ok:true});
     };
-    const options = {fetchImpl, consent:{sync:true}};
+    const options = {fetchImpl, consent:{sync:true, telemetry:true}};
     a.equal((await sendDeveloperHeartbeat(input, '', options)).ok, true);
     a.deepEqual(sent.sectionSeconds, {[key]:n});
     a.equal(sent.displayName, 'Test '+i);
@@ -100,6 +100,7 @@ family('2. Developer telemetry scope and admin isolation', 3000, async (a, rand)
     a.equal(JSON.stringify(sent).includes(secret), false);
     a.deepEqual(Object.keys(sent).sort(), ['appVersion','countryCode','displayName','isOnline','lang','platform','sectionSeconds','syncId']);
     a.equal((await sendDeveloperHeartbeat({...input,localOnly:true}, '', options)).blocked, true);
+    a.equal((await sendDeveloperHeartbeat(input, '', {fetchImpl,consent:{sync:true}})).blocked, true);
     a.equal((await sendDeveloperHeartbeat(input, '', {fetchImpl,consent:{telemetry:false}})).blocked, true);
     a.equal(calls, 1);
   }
