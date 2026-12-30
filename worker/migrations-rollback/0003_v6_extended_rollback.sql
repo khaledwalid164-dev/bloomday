@@ -1,3 +1,5 @@
+DROP INDEX IF EXISTS idx_push_slots_day;
+DROP INDEX IF EXISTS idx_push_reminders_sync;
 DROP INDEX IF EXISTS idx_push_updated_id;
 DROP INDEX IF EXISTS idx_sync_changes_rev;
 DROP TABLE IF EXISTS push_reminders_queue;

@@ -10,3 +10,5 @@ CREATE TABLE IF NOT EXISTS push_dispatch_slots (due_slot_key TEXT PRIMARY KEY, s
 CREATE TABLE IF NOT EXISTS push_scheduler_cursor (cursor_id TEXT PRIMARY KEY, last_updated_at INTEGER NOT NULL DEFAULT 0, last_sub_id TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS push_reminders_queue (sub_id TEXT NOT NULL, sync_id_hash TEXT NOT NULL, reminder_id TEXT NOT NULL, reminder_json TEXT NOT NULL, time_hhmm TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL, PRIMARY KEY (sub_id, reminder_id));
 CREATE INDEX IF NOT EXISTS idx_push_updated_id ON push_subscriptions(updated_at, id);
+CREATE INDEX IF NOT EXISTS idx_push_reminders_sync ON push_reminders_queue(sync_id_hash);
+CREATE INDEX IF NOT EXISTS idx_push_slots_day ON push_dispatch_slots(scheduled_day);

@@ -1,0 +1,773 @@
+// BloomDay Wave 38 — Sync, Vault & Delete-Receipt routes extracted from worker/src/index.mjs.
+// Optimizes D1 reads/writes via batched initial/dedup queries, complete-revision-boundary pruning,
+// and no-op secondary sync diff guards. Strictly zero circular imports.
+
+import { verifyBackupEnvelope } from '../../public/js/vault-crypto.js';
+import { hashSyncId, isValidSyncIdFormat } from './classifier.mjs';
+import { mergeUnderstandingProfile } from './ai-engine.mjs';
+import { parseStrictNumber } from './provider-registry.mjs';
+import { ensureExtendedSchema } from './cf-quota-shield.mjs';
+import { syncRemindersQueueForUser } from './push-scheduler.mjs';
+import {
+  canonicalizeValue,
+  sha256Hex,
+  mergeStatesNonDestructive,
+  stripUnsafeKeys,
+} from './sync-merge-core.mjs';
+import {
+  MAX_REMINDERS,
+  ALLOWED_TELEMETRY_SECTIONS,
+  ALLOWED_HEARTBEAT_FIELDS,
+  corsHeaders,
+  apiSecurityHeaders,
+  json,
+  safeEqual,
+  parseJsonSafe,
+  understandingDiffers,
+  upsertUnderstanding,
+  telemetryFields,
+} from './push-admin-routes.mjs';
+
+const MAX_SYNC_BYTES = 512 * 1024;
+const MAX_VAULT_BYTES = 1_572_864;
+const MAX_OPS_BATCH_BYTES = 64 * 1024;
+const MAX_OPS_PER_BATCH = 50;
+
+export async function getRevocationRecord(db, hash) {
+  try {
+    return await db.prepare('SELECT revocation_epoch, deleted_at, receipt_id FROM sync_revocations WHERE sync_id_hash = ?').bind(hash).first();
+  } catch {
+    return null;
+  }
+}
+
+export async function getChangesSince(db, hash, sinceRev) {
+  try {
+    const res = await db.prepare(
+      'SELECT revision, op_id, kind, body_json, created_at FROM sync_changes WHERE sync_id_hash = ? AND revision > ? ORDER BY revision ASC LIMIT 100',
+    ).bind(hash, Math.max(0, Number(sinceRev) || 0)).all();
+    return (res?.results || []).map(r => ({
+      revision: Number(r.revision || 0),
+      opId: r.op_id || '',
+      kind: r.kind || 'state',
+      body: parseJsonSafe(r.body_json, null),
+      createdAt: Number(r.created_at || 0),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function readBoundedText(request, maxBytes) {
+  if (request.body && typeof request.body.getReader === 'function') {
+    const reader = request.body.getReader();
+    const chunks = [];
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value) continue;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          try { await reader.cancel(); } catch { /* ignore */ }
+          return { tooLarge: true, bytes: total, text: '' };
+        }
+        chunks.push(value);
+      }
+    } catch {
+      return { badBody: true, bytes: total, text: '' };
+    }
+    const merged = new Uint8Array(total);
+    let off = 0;
+    for (const c of chunks) { merged.set(c, off); off += c.byteLength; }
+    return { tooLarge: false, bytes: total, text: new TextDecoder().decode(merged) };
+  }
+  try {
+    const raw = await request.text();
+    const bytes = new TextEncoder().encode(raw).byteLength;
+    if (bytes > maxBytes) return { tooLarge: true, bytes, text: '' };
+    return { tooLarge: false, bytes, text: raw };
+  } catch {
+    return { badBody: true, bytes: 0, text: '' };
+  }
+}
+
+function stripNotebookBinaries(rawStateForDb) {
+  if (!Array.isArray(rawStateForDb.studyNotebooks)) return rawStateForDb;
+  return {
+    ...rawStateForDb,
+    studyNotebooks: rawStateForDb.studyNotebooks.map(nb => {
+      if (!nb || typeof nb !== 'object') return nb;
+      const nextSources = Array.isArray(nb.sources)
+        ? nb.sources.map(src => {
+          if (!src || typeof src !== 'object') return src;
+          const { dataBase64: _dropB64, ...restSrc } = src;
+          return restSrc;
+        })
+        : nb.sources;
+      return { ...nb, ...(nextSources ? { sources: nextSources } : {}) };
+    }),
+  };
+}
+
+async function readPushPreconditionState(db, hash, payloadSha256) {
+  if (typeof db.batch === 'function') {
+    try {
+      const [revRes, exRes, dupRes] = await db.batch([
+        db.prepare('SELECT revocation_epoch, deleted_at, receipt_id FROM sync_revocations WHERE sync_id_hash = ?').bind(hash),
+        db.prepare('SELECT revision, updated_at, payload_json FROM user_states WHERE sync_id_hash = ?').bind(hash),
+        db.prepare('SELECT revision, updated_at, response_json FROM sync_payload_hashes WHERE sync_id_hash = ? AND payload_sha256 = ?').bind(hash, payloadSha256),
+      ]);
+      return {
+        revoked: revRes?.results?.[0] ?? null,
+        existing: exRes?.results?.[0] ?? null,
+        dupRow: dupRes?.results?.[0] ?? null,
+      };
+    } catch { /* fall through to sequential reads for partial mocks */ }
+  }
+  const revoked = await getRevocationRecord(db, hash);
+  const existing = await db.prepare('SELECT revision, updated_at, payload_json FROM user_states WHERE sync_id_hash = ?').bind(hash).first();
+  const dupRow = await db.prepare(
+    'SELECT revision, updated_at, response_json FROM sync_payload_hashes WHERE sync_id_hash = ? AND payload_sha256 = ?',
+  ).bind(hash, payloadSha256).first();
+  return { revoked, existing, dupRow };
+}
+
+async function syncSecondaryPushState(db, hash, finalState, { tz, lang, cityDisplay, nowMs }) {
+  const curU = await db.prepare('SELECT * FROM user_understanding WHERE sync_id_hash = ?').bind(hash).first();
+  const mergedU = mergeUnderstandingProfile(curU, { state: finalState });
+  if (understandingDiffers(curU, mergedU)) {
+    await upsertUnderstanding(db, hash, mergedU);
+  }
+
+  const hasReminders = Array.isArray(finalState.reminders);
+  const ps = finalState.pushSettings && typeof finalState.pushSettings === 'object' ? finalState.pushSettings : null;
+  if (!hasReminders && !ps) return;
+
+  const proVal = ps ? (ps.proactiveEnabled === false ? 0 : 1) : null;
+  const qs = ps ? String(ps.quietStart || '23:00').slice(0, 5) : null;
+  const qe = ps ? String(ps.quietEnd || '07:30').slice(0, 5) : null;
+  const remJson = hasReminders ? JSON.stringify(finalState.reminders) : null;
+
+  const subRes = await db.prepare(
+    'SELECT id, tz, lang, city, reminders_json, proactive_enabled, quiet_start, quiet_end FROM push_subscriptions WHERE sync_id_hash = ?',
+  ).bind(hash).all();
+  const subs = subRes?.results || [];
+  if (!subs.length) return;
+
+  const unchanged = subs.every(row => {
+    if (String(row.tz || '') !== tz) return false;
+    if (String(row.lang || '') !== lang) return false;
+    if (String(row.city || '') !== cityDisplay) return false;
+    if (hasReminders && String(row.reminders_json || '') !== remJson) return false;
+    if (ps) {
+      if (Number(row.proactive_enabled ?? 1) !== proVal) return false;
+      if (String(row.quiet_start || '') !== qs) return false;
+      if (String(row.quiet_end || '') !== qe) return false;
+    }
+    return true;
+  });
+  if (unchanged) return;
+
+  if (ps && hasReminders) {
+    await db.prepare(
+      `UPDATE push_subscriptions
+       SET tz = ?, lang = ?, city = ?, reminders_json = ?, proactive_enabled = ?, quiet_start = ?, quiet_end = ?, updated_at = ?
+       WHERE sync_id_hash = ?`,
+    ).bind(tz, lang, cityDisplay, remJson, proVal, qs, qe, nowMs, hash).run();
+    await syncRemindersQueueForUser(db, hash, finalState.reminders, nowMs);
+  } else if (ps) {
+    await db.prepare(
+      `UPDATE push_subscriptions
+       SET tz = ?, lang = ?, city = ?, proactive_enabled = ?, quiet_start = ?, quiet_end = ?, updated_at = ?
+       WHERE sync_id_hash = ?`,
+    ).bind(tz, lang, cityDisplay, proVal, qs, qe, nowMs, hash).run();
+  } else if (hasReminders) {
+    await db.prepare(
+      `UPDATE push_subscriptions
+       SET tz = ?, lang = ?, city = ?, reminders_json = ?, updated_at = ?
+       WHERE sync_id_hash = ?`,
+    ).bind(tz, lang, cityDisplay, remJson, nowMs, hash).run();
+    await syncRemindersQueueForUser(db, hash, finalState.reminders, nowMs);
+  }
+}
+
+export async function handleSyncPush(request, env) {
+  await ensureExtendedSchema(env.DB);
+  const bodyRead = await readBoundedText(request, MAX_SYNC_BYTES);
+  if (bodyRead.badBody) return json({ ok: false, error: 'Bad body' }, 400);
+  if (bodyRead.tooLarge) {
+    return json({ ok: false, error: 'Payload too large (max 512 KB)', maxBatchBytes: MAX_SYNC_BYTES, suggestedChunkOps: 25 }, 413);
+  }
+  let body;
+  try { body = JSON.parse(bodyRead.text); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
+
+  const syncId = String(body?.syncId || '').trim();
+  const state = body?.state;
+  if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
+  if (!state || typeof state !== 'object') return json({ ok: false, error: 'State object required' }, 400);
+  if (Array.isArray(state.reminders) && state.reminders.length > MAX_REMINDERS) {
+    return json({ ok: false, error: `Reminders exceed limit (${MAX_REMINDERS})`, maxReminders: MAX_REMINDERS, received: state.reminders.length }, 400);
+  }
+
+  const incomingUpdatedAt = Number(state.updatedAt || Date.now());
+  const batchId = String(body?.batchId || crypto.randomUUID()).slice(0, 80);
+  const opId = String(body?.opId || `push:${batchId}`).slice(0, 120);
+  const hasExpectedRev = body?.expectedRevision !== undefined && body?.expectedRevision !== null;
+  const expectedRevision = hasExpectedRev ? Number(body.expectedRevision) : undefined;
+  if (hasExpectedRev && (!Number.isInteger(expectedRevision) || expectedRevision < 0)) {
+    return json({ ok: false, error: 'expectedRevision must be a non-negative integer' }, 400);
+  }
+
+  const hash = await hashSyncId(syncId);
+  const { syncId: _omitSyncId, ...rawStateForDb } = state;
+  const stateForDb = stripUnsafeKeys(stripNotebookBinaries(rawStateForDb));
+  const payloadSha256 = await sha256Hex(JSON.stringify(canonicalizeValue(stateForDb)));
+
+  const { revoked, existing, dupRow } = await readPushPreconditionState(env.DB, hash, payloadSha256);
+  if (revoked) {
+    return json({ ok: false, error: 'Profile permanently deleted', revoked: true, revocationEpoch: Number(revoked.revocation_epoch || 1) }, 410);
+  }
+
+  const ownershipProof = typeof body?.ownershipProof === 'string' ? body.ownershipProof.trim() : '';
+  if (ownershipProof) {
+    if (ownershipProof.length < 8 || ownershipProof.toUpperCase() === syncId.toUpperCase()) {
+      return json({ ok: false, error: 'ownershipProof must be >= 8 chars and distinct from syncId' }, 400);
+    }
+    const proofHash = await sha256Hex(`proof:${ownershipProof}`);
+    const nowTs = Date.now();
+    await env.DB.prepare(
+      `INSERT INTO sync_ownership (sync_id_hash, ownership_proof_hash, created_at, updated_at)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(sync_id_hash) DO UPDATE SET ownership_proof_hash = excluded.ownership_proof_hash, updated_at = excluded.updated_at`,
+    ).bind(hash, proofHash, nowTs, nowTs).run();
+  }
+
+  const currentRev = existing ? Number(existing.revision || 1) : 0;
+  if (dupRow && Number(dupRow.revision || 0) === currentRev && (!hasExpectedRev || expectedRevision === currentRev)) {
+    const rev = Number(dupRow.revision || 1);
+    return json({
+      ok: true, deduplicated: true, batchId, appliedOpIds: [opId],
+      revision: rev, serverRevision: rev, syncState: 'synced',
+      updatedAt: Number(dupRow.updated_at || incomingUpdatedAt),
+    });
+  }
+
+  if (hasExpectedRev && expectedRevision !== currentRev) {
+    const changesSince = await getChangesSince(env.DB, hash, expectedRevision);
+    return json({
+      ok: false, conflict: true, error: 'Revision conflict', expectedRevision, serverRevision: currentRev,
+      conflicts: [{ reason: 'expected_revision_mismatch', expectedRevision, serverRevision: currentRev }],
+      changesSince,
+    }, 409);
+  }
+
+  if (existing && !hasExpectedRev && incomingUpdatedAt < Number(existing.updated_at || 0)) {
+    return json({
+      ok: true, ignored: true, revision: currentRev, serverRevision: currentRev,
+      syncState: 'stale_ignored', updatedAt: Number(existing.updated_at),
+    });
+  }
+
+  let finalState = stateForDb;
+  let merged = false;
+  let conflicts = [];
+  if (existing && incomingUpdatedAt === Number(existing.updated_at || 0)) {
+    const existingState = parseJsonSafe(existing.payload_json, {});
+    const mergedRes = mergeStatesNonDestructive(existingState, stateForDb);
+    finalState = mergedRes.merged;
+    conflicts = mergedRes.conflicts;
+    merged = true;
+  }
+
+  const payloadJson = JSON.stringify(finalState);
+  const lang = String(finalState.lang || 'ar').slice(0, 8);
+  const countryCode = String(finalState.profile?.countryCode || '').slice(0, 8);
+  const city = String(finalState.profile?.city || '').slice(0, 80);
+  const cityDisplay = String(finalState.profile?.cityDisplay || finalState.profile?.city || '').slice(0, 80);
+  const tz = String(finalState.profile?.tz || 'UTC').slice(0, 60);
+
+  const nextRev = existing ? currentRev + 1 : 1;
+  const nowMs = Date.now();
+  const ack = {
+    ok: true, batchId, appliedOpIds: [opId], revision: nextRev, serverRevision: nextRev,
+    syncState: 'synced', updatedAt: incomingUpdatedAt,
+    ...(merged ? { merged: true, conflictsCount: conflicts.length } : {}),
+  };
+
+  const writeStmts = [
+    env.DB.prepare(
+      `INSERT INTO user_states (sync_id_hash, revision, updated_at, payload_json, lang, country_code, city)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(sync_id_hash) DO UPDATE SET
+         revision = excluded.revision, updated_at = excluded.updated_at, payload_json = excluded.payload_json,
+         lang = excluded.lang, country_code = excluded.country_code, city = excluded.city`,
+    ).bind(hash, nextRev, incomingUpdatedAt, payloadJson, lang, countryCode, city),
+    env.DB.prepare(
+      `INSERT OR REPLACE INTO sync_payload_hashes (sync_id_hash, payload_sha256, revision, updated_at, response_json)
+       VALUES (?, ?, ?, ?, ?)`,
+    ).bind(hash, payloadSha256, nextRev, incomingUpdatedAt, JSON.stringify(ack)),
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO sync_changes (sync_id_hash, revision, op_id, kind, body_json, created_at)
+       VALUES (?, ?, ?, 'state', ?, ?)`,
+    ).bind(hash, nextRev, opId, payloadJson, nowMs),
+  ];
+  // Complete-revision-boundary pruning: never truncate partial multi-op revisions.
+  if (nextRev > 20) {
+    writeStmts.push(
+      env.DB.prepare('DELETE FROM sync_changes WHERE sync_id_hash = ? AND revision <= ?').bind(hash, nextRev - 20),
+    );
+  }
+  if (nextRev > 5) {
+    writeStmts.push(
+      env.DB.prepare('DELETE FROM sync_payload_hashes WHERE sync_id_hash = ? AND revision <= ?').bind(hash, nextRev - 5),
+    );
+  }
+  if (typeof env.DB.batch === 'function') {
+    await env.DB.batch(writeStmts);
+  } else {
+    for (const st of writeStmts) await st.run();
+  }
+
+  try {
+    await syncSecondaryPushState(env.DB, hash, finalState, { tz, lang, cityDisplay, nowMs });
+  } catch { /* non-fatal secondary sync */ }
+
+  return json(ack);
+}
+
+export function applySingleOpToState(state, op) {
+  const entity = String(op.entity || '').trim().toLowerCase();
+  const entityId = String(op.entityId || '').trim();
+  const operation = String(op.operation || '').trim().toLowerCase();
+  const val = stripUnsafeKeys(op.value);
+
+  if (entity === 'day_goal' && op.dayKey) {
+    state.days = state.days && typeof state.days === 'object' ? state.days : {};
+    const day = state.days[op.dayKey] && typeof state.days[op.dayKey] === 'object'
+      ? state.days[op.dayKey]
+      : { goals: [] };
+    const goals = Array.isArray(day.goals) ? [...day.goals] : [];
+    const idx = goals.findIndex(g => String(g?.id || '') === entityId);
+    if (operation === 'delete') {
+      if (idx >= 0) goals.splice(idx, 1);
+      state.deletedGoalIds = [...new Set([...(Array.isArray(state.deletedGoalIds) ? state.deletedGoalIds : []), entityId])];
+    } else if (operation === 'increment') {
+      const delta = Number(op.delta ?? val?.delta ?? 1);
+      if (idx >= 0) {
+        const cur = Number(goals[idx].progress ?? goals[idx].doneCount ?? 0);
+        goals[idx] = { ...goals[idx], progress: Math.max(0, cur + (Number.isFinite(delta) ? delta : 0)) };
+      }
+    } else {
+      const next = { ...(idx >= 0 ? goals[idx] : {}), ...(val && typeof val === 'object' ? val : {}), id: entityId };
+      if (idx >= 0) goals[idx] = next;
+      else goals.push(next);
+    }
+    state.days[op.dayKey] = { ...day, goals };
+    return;
+  }
+
+  if (entity === 'reminder') {
+    const list = Array.isArray(state.reminders) ? [...state.reminders] : [];
+    const idx = list.findIndex(r => String(r?.id || '') === entityId);
+    if (operation === 'delete') {
+      if (idx >= 0) list.splice(idx, 1);
+    } else {
+      const next = { ...(idx >= 0 ? list[idx] : {}), ...(val && typeof val === 'object' ? val : {}), id: entityId };
+      if (idx >= 0) list[idx] = next;
+      else list.push(next);
+    }
+    state.reminders = list;
+    return;
+  }
+
+  if (entity === 'setting') {
+    state.settings = state.settings && typeof state.settings === 'object' ? state.settings : {};
+    if (operation === 'delete') delete state.settings[entityId];
+    else state.settings[entityId] = val;
+    return;
+  }
+
+  if (entity === 'day') {
+    state.days = state.days && typeof state.days === 'object' ? state.days : {};
+    if (operation === 'delete') delete state.days[entityId];
+    else state.days[entityId] = val && typeof val === 'object' ? val : {};
+    return;
+  }
+
+  state.opRecords = state.opRecords && typeof state.opRecords === 'object' ? state.opRecords : {};
+  state.opRecords[entity] = state.opRecords[entity] && typeof state.opRecords[entity] === 'object' ? state.opRecords[entity] : {};
+  if (operation === 'delete') delete state.opRecords[entity][entityId];
+  else if (operation === 'increment') {
+    const cur = Number(state.opRecords[entity][entityId] || 0);
+    const delta = Number(op.delta ?? val ?? 1);
+    state.opRecords[entity][entityId] = cur + (Number.isFinite(delta) ? delta : 0);
+  } else {
+    state.opRecords[entity][entityId] = val;
+  }
+}
+
+async function fetchExistingAppliedOpIds(db, hash, uniqueOpIds) {
+  const existingOpIds = new Set();
+  if (!uniqueOpIds.length) return existingOpIds;
+  const placeholders = uniqueOpIds.map(() => '?').join(',');
+  const stmt = db.prepare(
+    `SELECT op_id, revision FROM applied_ops WHERE sync_id_hash = ? AND op_id IN (${placeholders})`,
+  ).bind(hash, ...uniqueOpIds);
+  if (typeof stmt.all === 'function') {
+    const res = await stmt.all();
+    for (const row of (res?.results || [])) {
+      if (row?.op_id != null) existingOpIds.add(String(row.op_id));
+    }
+    return existingOpIds;
+  }
+  for (const opId of uniqueOpIds) {
+    const prior = await db.prepare(
+      'SELECT op_id, revision FROM applied_ops WHERE sync_id_hash = ? AND op_id = ?',
+    ).bind(hash, opId).first();
+    if (prior) existingOpIds.add(opId);
+  }
+  return existingOpIds;
+}
+
+export async function handleSyncOps(request, env) {
+  await ensureExtendedSchema(env.DB);
+  const maxBatchBytes = Math.max(4096, Math.floor(parseStrictNumber(env?.BLOOM_OPS_MAX_BYTES, MAX_OPS_BATCH_BYTES)));
+  const bodyRead = await readBoundedText(request, maxBatchBytes);
+  if (bodyRead.badBody) return json({ ok: false, error: 'Bad body' }, 400);
+  if (bodyRead.tooLarge) {
+    return json({
+      ok: false, error: `Batch too large (max ${maxBatchBytes} bytes)`,
+      maxBatchBytes, suggestedChunkOps: Math.max(1, Math.min(25, Math.floor(MAX_OPS_PER_BATCH / 2))),
+    }, 413);
+  }
+  let body;
+  try { body = JSON.parse(bodyRead.text); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
+
+  const syncId = String(body?.syncId || '').trim();
+  if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
+  const ops = Array.isArray(body?.ops) ? body.ops : null;
+  if (!ops || ops.length === 0) return json({ ok: false, error: 'Non-empty ops array required' }, 400);
+  if (ops.length > MAX_OPS_PER_BATCH) {
+    return json({ ok: false, error: `Too many ops in batch (max ${MAX_OPS_PER_BATCH})`, maxBatchBytes, suggestedChunkOps: 25 }, 413);
+  }
+
+  const hash = await hashSyncId(syncId);
+  const revoked = await getRevocationRecord(env.DB, hash);
+  if (revoked) {
+    return json({ ok: false, error: 'Profile permanently deleted', revoked: true, revocationEpoch: Number(revoked.revocation_epoch || 1) }, 410);
+  }
+
+  const batchId = String(body?.batchId || crypto.randomUUID()).slice(0, 80);
+  const hasExpectedRev = body?.expectedRevision !== undefined && body?.expectedRevision !== null;
+  const expectedRevision = hasExpectedRev ? Number(body.expectedRevision) : undefined;
+  if (hasExpectedRev && (!Number.isInteger(expectedRevision) || expectedRevision < 0)) {
+    return json({ ok: false, error: 'expectedRevision must be a non-negative integer' }, 400);
+  }
+
+  const validOps = [];
+  for (const op of ops) {
+    if (!op || typeof op !== 'object') return json({ ok: false, error: 'Invalid op entry' }, 400);
+    const opId = String(op.opId || '').trim();
+    const entity = String(op.entity || '').trim();
+    const entityId = String(op.entityId || '').trim();
+    const operation = String(op.operation || '').trim().toLowerCase();
+    if (!opId || !entity || !entityId || !['upsert', 'set', 'increment', 'delete'].includes(operation)) {
+      return json({ ok: false, error: 'Op requires opId, entity, entityId, and valid operation' }, 400);
+    }
+    validOps.push({ ...op, opId, entity, entityId, operation });
+  }
+
+  const uniqueOpIds = [...new Set(validOps.map(o => o.opId))];
+  const existingOpIds = await fetchExistingAppliedOpIds(env.DB, hash, uniqueOpIds);
+  const seenInBatch = new Set();
+  const appliedOpIds = [];
+  const deduplicatedOpIds = [];
+  const pendingOps = [];
+  for (const op of validOps) {
+    if (existingOpIds.has(op.opId) || seenInBatch.has(op.opId)) {
+      deduplicatedOpIds.push(op.opId);
+      appliedOpIds.push(op.opId);
+    } else {
+      seenInBatch.add(op.opId);
+      pendingOps.push(op);
+    }
+  }
+
+  const existing = await env.DB.prepare('SELECT revision, updated_at, payload_json FROM user_states WHERE sync_id_hash = ?').bind(hash).first();
+  const currentRev = existing ? Number(existing.revision || 1) : 0;
+
+  if (pendingOps.length === 0) {
+    return json({
+      ok: true, batchId, appliedOpIds, deduplicatedOpIds, deduplicated: true,
+      serverRevision: currentRev, revision: currentRev, syncState: 'synced',
+      updatedAt: Number(existing?.updated_at || Date.now()),
+    });
+  }
+
+  if (hasExpectedRev && expectedRevision !== currentRev) {
+    const changesSince = await getChangesSince(env.DB, hash, expectedRevision);
+    return json({
+      ok: false, conflict: true, error: 'Revision conflict', expectedRevision, serverRevision: currentRev,
+      conflicts: [{ reason: 'expected_revision_mismatch', expectedRevision, serverRevision: currentRev }],
+      changesSince,
+    }, 409);
+  }
+
+  const baseState = existing ? parseJsonSafe(existing.payload_json, {}) : { v: 2, days: {} };
+  const nextState = stripUnsafeKeys(baseState && typeof baseState === 'object' ? baseState : {});
+  const nowMs = Date.now();
+  for (const op of pendingOps) applySingleOpToState(nextState, op);
+  nextState.updatedAt = nowMs;
+
+  const nextRev = currentRev + 1;
+  const payloadJson = JSON.stringify(nextState);
+  const stmts = [
+    env.DB.prepare(
+      `INSERT INTO user_states (sync_id_hash, revision, updated_at, payload_json, lang, country_code, city)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(sync_id_hash) DO UPDATE SET
+         revision = excluded.revision, updated_at = excluded.updated_at, payload_json = excluded.payload_json`,
+    ).bind(
+      hash, nextRev, nowMs, payloadJson,
+      String(nextState.lang || 'ar').slice(0, 8),
+      String(nextState.profile?.countryCode || '').slice(0, 8),
+      String(nextState.profile?.city || '').slice(0, 80),
+    ),
+  ];
+
+  for (const op of pendingOps) {
+    const receiptJson = JSON.stringify({ opId: op.opId, batchId, revision: nextRev, appliedAt: nowMs });
+    stmts.push(
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO applied_ops (sync_id_hash, op_id, batch_id, revision, receipt_json, applied_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      ).bind(hash, op.opId, batchId, nextRev, receiptJson, nowMs),
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO sync_changes (sync_id_hash, revision, op_id, kind, body_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      ).bind(hash, nextRev, op.opId, `${op.entity}:${op.operation}`, JSON.stringify(op), nowMs),
+    );
+    appliedOpIds.push(op.opId);
+  }
+
+  if (typeof env.DB.batch === 'function') await env.DB.batch(stmts);
+  else for (const st of stmts) await st.run();
+
+  return json({
+    ok: true, batchId, appliedOpIds, deduplicatedOpIds,
+    serverRevision: nextRev, revision: nextRev, syncState: 'synced', updatedAt: nowMs,
+  });
+}
+
+export async function handleSyncPull(url, env) {
+  await ensureExtendedSchema(env.DB);
+  const syncId = String(url.searchParams.get('id') || '').trim();
+  if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
+  const hash = await hashSyncId(syncId);
+  const revoked = await getRevocationRecord(env.DB, hash);
+  if (revoked) {
+    return json({ ok: true, found: false, revoked: true, revocationEpoch: Number(revoked.revocation_epoch || 1), state: null });
+  }
+  const row = await env.DB.prepare('SELECT revision, updated_at, payload_json FROM user_states WHERE sync_id_hash = ?').bind(hash).first();
+  if (!row) return json({ ok: true, found: false });
+
+  const state = parseJsonSafe(row.payload_json, null);
+  return json({
+    ok: true, found: Boolean(state), state,
+    revision: Number(row.revision || 1), serverRevision: Number(row.revision || 1),
+    updatedAt: Number(row.updated_at || 0),
+  });
+}
+
+export async function handleSyncDelete(request, env) {
+  await ensureExtendedSchema(env.DB);
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
+
+  const syncId = String(body?.syncId || '').trim();
+  if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
+  const ownershipProof = String(body?.ownershipProof || '').trim();
+  if (!ownershipProof || ownershipProof.length < 8) {
+    return json({ ok: false, error: 'ownershipProof (>= 8 chars, decoupled from syncId) is required' }, 400);
+  }
+  if (ownershipProof.toUpperCase() === syncId.toUpperCase()) {
+    return json({ ok: false, error: 'ownershipProof must not equal pairing syncId' }, 400);
+  }
+
+  const hash = await hashSyncId(syncId);
+  const proofHash = await sha256Hex(`proof:${ownershipProof}`);
+  const storedOwner = await env.DB.prepare('SELECT ownership_proof_hash FROM sync_ownership WHERE sync_id_hash = ?').bind(hash).first();
+  if (storedOwner?.ownership_proof_hash) {
+    if (!safeEqual(storedOwner.ownership_proof_hash, proofHash)) {
+      return json({ ok: false, error: 'Invalid ownershipProof' }, 403);
+    }
+  } else if (body?.confirmDelete !== true) {
+    return json({ ok: false, error: 'confirmDelete: true required when no prior ownershipProof is registered' }, 400);
+  }
+
+  const prevRevoc = await getRevocationRecord(env.DB, hash);
+  const nextEpoch = Number(prevRevoc?.revocation_epoch || 0) + 1;
+  const receiptId = `del_${crypto.randomUUID().replace(/-/g, '')}`;
+  const deletedAt = Date.now();
+  const tablesToPurge = [
+    'sync_vaults', 'developer_telemetry', 'user_states', 'user_understanding', 'emotional_checkins',
+    'push_subscriptions', 'push_reminders_queue', 'proactive_nudges', 'applied_ops', 'sync_changes',
+    'sync_payload_hashes', 'sync_ownership', 'ai_usage_daily',
+  ];
+
+  const statements = tablesToPurge.map(tbl => env.DB.prepare(`DELETE FROM ${tbl} WHERE sync_id_hash = ?`).bind(hash));
+  statements.push(
+    env.DB.prepare(
+      `INSERT INTO sync_revocations (sync_id_hash, revocation_epoch, proof_hash, deleted_at, receipt_id)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(sync_id_hash) DO UPDATE SET
+         revocation_epoch = excluded.revocation_epoch, proof_hash = excluded.proof_hash,
+         deleted_at = excluded.deleted_at, receipt_id = excluded.receipt_id`,
+    ).bind(hash, nextEpoch, proofHash, deletedAt, receiptId),
+    env.DB.prepare(
+      `INSERT INTO delete_receipts (receipt_id, sync_id_hash, revocation_epoch, status, tables_purged_json, deleted_at)
+       VALUES (?, ?, ?, 'completed', ?, ?)`,
+    ).bind(receiptId, hash, nextEpoch, JSON.stringify(tablesToPurge), deletedAt),
+  );
+
+  if (typeof env.DB.batch === 'function') {
+    await env.DB.batch(statements);
+  } else {
+    let txStarted = false;
+    try { await env.DB.prepare('BEGIN IMMEDIATE').bind().run(); txStarted = true; } catch { /* mock without tx verb */ }
+    try {
+      for (const st of statements) await st.run();
+      if (txStarted) await env.DB.prepare('COMMIT').bind().run();
+    } catch (err) {
+      if (txStarted) { try { await env.DB.prepare('ROLLBACK').bind().run(); } catch { /* ignore */ } }
+      throw err;
+    }
+  }
+
+  return json({ ok: true, receiptId, status: 'completed', revocationEpoch: nextEpoch, tablesPurged: tablesToPurge, deletedAt });
+}
+
+export async function handleGetDeleteReceipt(receiptId, env) {
+  await ensureExtendedSchema(env.DB);
+  const row = await env.DB.prepare(
+    'SELECT receipt_id, revocation_epoch, status, tables_purged_json, deleted_at FROM delete_receipts WHERE receipt_id = ?',
+  ).bind(receiptId).first();
+  if (!row) return json({ ok: false, found: false, error: 'Receipt not found' }, 404);
+  return json({
+    ok: true, found: true,
+    receipt: {
+      receiptId: row.receipt_id, status: row.status, revocationEpoch: Number(row.revocation_epoch || 1),
+      tablesPurged: parseJsonSafe(row.tables_purged_json, []), deletedAt: Number(row.deleted_at || 0),
+    },
+  });
+}
+
+export async function handleVaultRoute(request, url, env) {
+  const pull = request.method === 'GET';
+  const heartbeat = url.pathname === '/api/telemetry/heartbeat';
+  let body;
+  if (!pull) {
+    const limit = heartbeat ? 16384 : MAX_VAULT_BYTES;
+    const tooLarge = () => json({ ok: false, error: 'Payload too large' }, 413);
+    if (Number(request.headers.get('content-length')) > limit) return tooLarge();
+    const decoder = new TextDecoder();
+    let size = 0;
+    let raw = '';
+    if (request.body) {
+      const reader = request.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > limit) { void reader.cancel().catch(() => {}); return tooLarge(); }
+        raw += decoder.decode(value, { stream: true });
+      }
+    }
+    body = parseJsonSafe(raw + decoder.decode(), null);
+  }
+  const id = pull ? url.searchParams.get('id') : body?.syncId;
+  if (typeof id !== 'string' || (!isValidSyncIdFormat(id) && !/^sha256:[0-9a-f]{64}$/.test(id))) {
+    return json({ ok: false, error: 'Invalid Sync ID' }, 400);
+  }
+  const hash = id.startsWith('sha256:') ? id.slice(7) : await hashSyncId(id);
+  const db = env.DB;
+  await ensureExtendedSchema(db);
+  const gone = () => json({ ok: false, revoked: true }, 410);
+  const revoked = () => db.prepare('SELECT 1 AS revoked FROM sync_revocations WHERE sync_id_hash = ?').bind(hash).first();
+  if (pull) {
+    let isRevoked = null;
+    let row = null;
+    let legacy = null;
+    if (typeof db.batch === 'function') {
+      const [revRes, vaultRes, legRes] = await db.batch([
+        db.prepare('SELECT 1 AS revoked FROM sync_revocations WHERE sync_id_hash = ?').bind(hash),
+        db.prepare('SELECT revision, envelope_json FROM sync_vaults WHERE sync_id_hash = ?').bind(hash),
+        db.prepare('SELECT 1 AS present FROM user_states WHERE sync_id_hash = ?').bind(hash),
+      ]);
+      isRevoked = revRes?.results?.[0] ?? null;
+      row = vaultRes?.results?.[0] ?? null;
+      legacy = legRes?.results?.[0] ?? null;
+    } else {
+      isRevoked = await revoked();
+      if (!isRevoked) {
+        row = await db.prepare('SELECT revision, envelope_json FROM sync_vaults WHERE sync_id_hash = ?').bind(hash).first();
+        legacy = await db.prepare('SELECT 1 AS present FROM user_states WHERE sync_id_hash = ?').bind(hash).first();
+      }
+    }
+    if (isRevoked) return gone();
+    const rev = row?.revision ?? 0;
+    const etag = `"rev-${rev}"`;
+    const inm = (request.headers.get('if-none-match') || '').trim();
+    if (row && rev > 0 && (inm === etag || inm === `W/${etag}`)) {
+      return new Response(null, { status: 304, headers: { ...corsHeaders(), ...apiSecurityHeaders(), ETag: etag, 'Cache-Control': 'no-store' } });
+    }
+    return json({ ok: true, vault: row ? JSON.parse(row.envelope_json) : null, revision: rev, hasLegacyProfile: Boolean(legacy) }, 200, { 'Cache-Control': 'no-store', ETag: etag });
+  }
+  const now = Date.now();
+  if (heartbeat) {
+    const sections = body.sectionSeconds ?? {};
+    if (Object.keys(body).some(key => !ALLOWED_HEARTBEAT_FIELDS.has(key))
+      || typeof sections !== 'object' || Array.isArray(sections)
+      || Object.keys(sections).some(key => !ALLOWED_TELEMETRY_SECTIONS.has(key) || !Number.isFinite(sections[key]))) {
+      return json({ ok: false, error: 'Invalid telemetry fields' }, 400);
+    }
+    const t = telemetryFields(body);
+    const shortId = 'USR-' + hash.slice(0, 8).toUpperCase();
+    const saved = await db.prepare(
+      `INSERT INTO developer_telemetry
+      (sync_id_hash,short_id,display_name,country_code,section_seconds_json,last_active_at,is_online,platform,app_version,lang,updated_at)
+      SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM sync_revocations WHERE sync_id_hash = ?)
+      ON CONFLICT(sync_id_hash) DO UPDATE SET display_name=excluded.display_name,country_code=excluded.country_code,
+        section_seconds_json=excluded.section_seconds_json,last_active_at=excluded.last_active_at,is_online=excluded.is_online,
+        platform=excluded.platform,app_version=excluded.app_version,lang=excluded.lang,updated_at=excluded.updated_at
+      RETURNING short_id`,
+    ).bind(hash, shortId, t.displayName, t.countryCode, JSON.stringify(t.sectionSeconds), now, Number(t.isOnline), t.platform, t.appVersion, t.lang, now, hash).first();
+    return saved ? json({ ok: true, shortId }) : gone();
+  }
+  const { envelope, baseRevision } = body;
+  const expectedRevision = baseRevision ?? body.expectedRevision ?? null;
+  if ((baseRevision !== undefined && (baseRevision === null
+    || (body.expectedRevision !== undefined && body.expectedRevision !== baseRevision)))
+    || (expectedRevision !== null && (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0))
+    || !await verifyBackupEnvelope(envelope)) {
+    return json({ ok: false, error: 'Invalid vault envelope or revision' }, 400);
+  }
+  const saved = await db.prepare(
+    `INSERT INTO sync_vaults (sync_id_hash,envelope_json,payload_sha256,updated_at)
+    SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM sync_revocations WHERE sync_id_hash = ?)
+    AND (? IS NULL OR ? = 0 OR EXISTS (SELECT 1 FROM sync_vaults WHERE sync_id_hash = ?))
+    ON CONFLICT(sync_id_hash) DO UPDATE SET revision=revision+1,envelope_json=excluded.envelope_json,
+      payload_sha256=excluded.payload_sha256,updated_at=excluded.updated_at
+    WHERE payload_sha256 <> excluded.payload_sha256 AND (? IS NULL OR revision = ?)
+    RETURNING revision`,
+  ).bind(hash, JSON.stringify(envelope), envelope.sha256, now, hash, expectedRevision, expectedRevision, hash, expectedRevision, expectedRevision).first();
+  if (saved) return json({ ok: true, revision: saved.revision, sha256: envelope.sha256 });
+  if (await revoked()) return gone();
+  const current = await db.prepare('SELECT revision,payload_sha256,updated_at FROM sync_vaults WHERE sync_id_hash = ?').bind(hash).first();
+  if (current?.payload_sha256 === envelope.sha256 && (baseRevision === undefined || baseRevision === current.revision)) {
+    return json({ ok: true, revision: current.revision, sha256: envelope.sha256, duplicate: true });
+  }
+  return json({ error: 'conflict', serverRevision: current?.revision ?? 0, serverUpdatedAt: current?.updated_at ?? null }, 409);
+}

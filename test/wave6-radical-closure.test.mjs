@@ -266,7 +266,7 @@ family(5, '0003 reversible schema and JSON row preservation', (check, rand) => {
   const extra = ['applied_ops', 'sync_changes', 'sync_payload_hashes', 'sync_revocations',
     'delete_receipts', 'sync_ownership', 'ai_global_usage_daily', 'push_dispatch_slots',
     'push_scheduler_cursor', 'push_reminders_queue'];
-  const added = ['idx_sync_changes_rev', 'idx_push_updated_id'];
+  const added = ['idx_sync_changes_rev', 'idx_push_updated_id', 'idx_push_reminders_sync', 'idx_push_slots_day'];
   for (let batch = 0; batch < 5; batch++) {
     const db = new DatabaseSync(':memory:');
     try {
