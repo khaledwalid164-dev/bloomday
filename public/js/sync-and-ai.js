@@ -333,7 +333,7 @@ export const RETENTION_TABLE = Object.freeze([
 
 /** Minimal allowlisted field selectors per AI tool purpose (BD-22). */
 export const TOOL_CONTEXT_ALLOWLIST = Object.freeze({
-  chat: Object.freeze(['name', 'lang', 'companionGender', 'voiceGender', 'location', 'localTime', 'hour', 'phase', 'weather', 'goals', 'appointments', 'energy', 'streak', 'memories', 'recentChat', 'conversationDigest', 'printable', 'studySummary', 'appMatches', 'cycle']),
+  chat: Object.freeze(['name', 'assistantName', 'aiTone', 'lang', 'companionGender', 'voiceGender', 'location', 'localTime', 'hour', 'phase', 'weather', 'goals', 'habits', 'appointments', 'energy', 'moodTrend', 'streak', 'achievements', 'dietPref', 'memories', 'recentChat', 'conversationDigest', 'printable', 'studySummary', 'appMatches', 'cycle']),
   habit: Object.freeze(['name', 'lang', 'localTime', 'hour', 'phase', 'goals', 'streak', 'energy']),
   study: Object.freeze(['lang', 'studySummary', 'recentChat']),
   weather: Object.freeze(['lang', 'location', 'localTime', 'weather']),
@@ -348,7 +348,7 @@ const ALL_SAFE_SYNC_FIELDS = Object.freeze([
   'badges', 'printable',
   'aiChat', 'aiMemories', 'studyNotebooks',
   'deletedChatIds', 'deletedMemoryIds', 'deletedGoalIds', 'deletedApptIds',
-  'deletedNotebookIds', 'deletedRepeatIds', 'deletedReminderIds',
+  'deletedNotebookIds', 'deletedRepeatIds', 'deletedReminderIds', 'deletedHabitRuleIds',
   'fieldMeta', '_cleared', 'rev', 'revision', 'revocationEpoch',
   'deviceAckWatermarks', 'needsFullResync', 'tombstoneLog'
 ]);
@@ -3000,6 +3000,13 @@ export function buildAiContext(state, weather = null, nowInfo = {}, consent = un
   if (rawPurpose !== 'chat') ctx.purpose = rawPurpose;
   if (allowlist.has('lang')) ctx.lang = lang;
   if (allowlist.has('name')) ctx.name = s.name || '';
+  if (allowlist.has('assistantName') && typeof s.assistantName === 'string' && s.assistantName.trim()) {
+    ctx.assistantName = s.assistantName.trim().slice(0, 32);
+  }
+  if (allowlist.has('aiTone')) {
+    const rawTone = String(s.settings?.aiTone || 'gentle').trim().toLowerCase();
+    ctx.aiTone = ['gentle', 'concise', 'coach'].includes(rawTone) ? rawTone : 'gentle';
+  }
   if (allowlist.has('companionGender')) ctx.companionGender = s.settings?.companionGender === 'male' ? 'male' : 'female';
   if (allowlist.has('voiceGender')) ctx.voiceGender = s.settings?.voiceGender === 'male' ? 'male' : 'female';
 
@@ -3052,6 +3059,46 @@ export function buildAiContext(state, weather = null, nowInfo = {}, consent = un
 
   if (allowlist.has('energy') && (!hasConsentObj || consent.shareMood !== false || rawPurpose === 'chat')) {
     ctx.energy = day.mood?.morning || null;
+  }
+  if (allowlist.has('moodTrend') && (!hasConsentObj || consent.shareMood !== false)) {
+    const dayKeys = Object.keys(s.days || {}).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-7);
+    const vals = [];
+    for (const dk of dayKeys) {
+      const m = Number(s.days[dk]?.mood?.morning);
+      if (Number.isFinite(m) && m >= 1 && m <= 5) vals.push(m);
+    }
+    if (vals.length) {
+      ctx.moodTrend = {
+        avgEnergy: Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10,
+        lowDays: vals.filter(v => v <= 2).length,
+        trackedDays: vals.length
+      };
+    }
+  }
+  if (allowlist.has('habits') && (!hasConsentObj || consent.shareHabits !== false)) {
+    const hTomb = new Set([
+      ...(Array.isArray(s.deletedHabitRuleIds) ? s.deletedHabitRuleIds : []),
+      ...(Array.isArray(s.habitTombstones) ? s.habitTombstones.map(t => (typeof t === 'string' ? t : t?.id)).filter(Boolean) : [])
+    ]);
+    const activeHabits = (Array.isArray(s.habitRules) ? s.habitRules : [])
+      .filter(h => h && h.id && !hTomb.has(h.id) && !matchesForgotten(h.title || h.t || '', forgottenNorms))
+      .slice(0, 10)
+      .map(h => ({
+        title: String(h.title || h.t || '').trim().slice(0, 60),
+        freq: String(h.recurrence?.type || 'daily').slice(0, 24),
+        cat: String(h.cat || 'general').slice(0, 24)
+      }))
+      .filter(h => h.title);
+    if (activeHabits.length) ctx.habits = activeHabits;
+  }
+  if (allowlist.has('achievements') && s.badges && typeof s.badges === 'object') {
+    const unlocked = Object.keys(s.badges).length;
+    if (unlocked > 0) ctx.achievements = { unlocked, total: 64 };
+  }
+  if (allowlist.has('dietPref')) {
+    const dietMap = { sport: 'active', active: 'active', lose: 'light', light: 'light', gain: 'gain', clean: 'balanced', balanced: 'balanced', explore: 'explore' };
+    const mapped = dietMap[String(s.kitchenDiet?.goal || s.dietGoal || '').trim().toLowerCase()];
+    if (mapped) ctx.dietPref = { goal: mapped };
   }
   if (allowlist.has('streak')) ctx.streak = Number(nowInfo.streak || 0);
 
@@ -3168,6 +3215,7 @@ export function previewOutboundContext(purpose, state, consent = {}, weather = n
     shareLocation: false,
     shareWeather: false,
     shareMood: false,
+    shareHabits: false,
     shareChat: false,
     includeStudy: false,
     includePrintable: false,
@@ -3193,45 +3241,78 @@ export function previewOutboundContext(purpose, state, consent = {}, weather = n
 
 function localCompanionReply(prompt, ctx) {
   const isAr = ctx.lang !== 'en';
+  const rawPrompt = String(prompt || '');
   const nm = ctx.name ? (isAr ? ` يا ${ctx.name}` : `, ${ctx.name}`) : '';
   const city = ctx.location?.city ? (isAr ? ` في ${ctx.location.city}` : ` in ${ctx.location.city}`) : '';
+  const phase = String(ctx.phase || '').toLowerCase();
+  const aiTone = ['gentle', 'concise', 'coach'].includes(String(ctx.aiTone || '').toLowerCase()) ? String(ctx.aiTone).toLowerCase() : 'gentle';
+  const greetAr = phase === 'morning' ? `صباح الخير${nm}` : phase === 'evening' || phase === 'night' ? `مساء الخير${nm}` : `أهلًا${nm}`;
+  const greetEn = phase === 'morning' ? `Good morning${nm}` : phase === 'evening' ? `Good evening${nm}` : phase === 'night' ? `Hi tonight${nm}` : `Hi${nm}`;
   const parts = [];
+  const isLowMood = /متعب|تعبان|تعبانه|مرهق|مضغوط|ضغط|قلق|حزين|زعلان|مخنوق|وحيد|tired|exhausted|stressed|overwhelmed|anxious|sad|low energy/i.test(rawPrompt);
+  const isFood = /أكل|اكل|طبخ|وصف|غداء|عشاء|فطار|دايت|حلويات|food|cook|recipe|meal|dinner|lunch|breakfast|diet|dessert/i.test(rawPrompt);
+  const isPlan = /جدول|رتب|مذاكر|دراس|امتحان|تنظيم|مواعيد|schedule|plan|study|exam|organize/i.test(rawPrompt);
+  const isHabit = /عاد[ةه]|عادات|روتين|استمرار|habit|routine|streak/i.test(rawPrompt);
 
-  if (ctx.weather) {
+  if (isLowMood) {
+    parts.push(isAr
+      ? `${greetAr} ♡ لا تقسي على نفسكِ عند التعب — مشاعركِ مفهومة تمامًا. جرّبي دقيقتين من تنفس 4-4-6 أو راحة 5-4-3-2-1 من [العناية والهدوء](bloom://calm) وخفّفي اليوم.`
+      : `${greetEn} ♡ Be extra kind when energy is low — try 2 minutes of 4-4-6 breathing or 5-4-3-2-1 Rest in [Self-Care & Calm](bloom://calm).`);
+  } else if (ctx.weather) {
     const temp = ctx.weather.temp;
     const rainNext = (ctx.weather.daily || []).slice(0, 3).some(d => Number(d.rainProb || 0) >= 50);
     if (temp >= 30) {
       parts.push(isAr
-        ? `الجو${city} دافئ وحار الآن (${temp}°)، فخلي كوب الماء قريبًا منك وابدئي الأهداف الخفيفة أولًا.`
-        : `It's quite warm${city} right now (${temp}°), so keep water close and pace yourself softly.`);
+        ? `${greetAr} ♡ الجو${city} دافئ وحار الآن (${temp}°)، فخلي كوب الماء قريبًا منك وابدئي الأهداف الخفيفة أولًا.`
+        : `${greetEn} ♡ It's quite warm${city} right now (${temp}°), so keep water close and pace yourself softly.`);
     } else if (temp <= 13) {
       parts.push(isAr
-        ? `الجو${city} بارد الآن (${temp}°)، البسي شيئًا دافئًا وخذي استراحة بمشروب ساخن.`
-        : `It's chilly${city} (${temp}°), so grab a cozy layer and a warm drink.`);
+        ? `${greetAr} ♡ الجو${city} بارد الآن (${temp}°)، البسي شيئًا دافئًا وخذي استراحة بمشروب ساخن.`
+        : `${greetEn} ♡ It's chilly${city} (${temp}°), so grab a cozy layer and a warm drink.`);
     } else {
       parts.push(isAr
-        ? `الطقس${city} لطيف الآن (${temp}°)${rainNext ? ' مع احتمالية مطر خلال الأيام القادمة' : ''}.`
-        : `Weather${city} is pleasant (${temp}°)${rainNext ? ' with a chance of rain in the coming days' : ''}.`);
+        ? `${greetAr} ♡ الطقس${city} لطيف الآن (${temp}°)${rainNext ? ' مع احتمالية مطر خلال الأيام القادمة' : ''}.`
+        : `${greetEn} ♡ Weather${city} is pleasant (${temp}°)${rainNext ? ' with a chance of rain in the coming days' : ''}.`);
     }
   } else {
-    parts.push(isAr ? `أنا هنا معكِ${nm} ♡` : `I'm right here with you${nm} ♡`);
+    parts.push(isAr ? `${greetAr} ♡ أنا هنا معكِ خطوة بخطوة.` : `${greetEn} ♡ I'm right here with you step by step.`);
+  }
+
+  if (isFood && aiTone !== 'concise') {
+    parts.push(isAr
+      ? 'تقدري تختاري وجبة مشبعة بسعراتها لكل مكوّن أو تبني نظامكِ الغذائي من [استوديو المطبخ](bloom://kitchen).'
+      : 'You can pick a hearty meal with per-ingredient nutrition or build a safe plan in [Kitchen Studio](bloom://kitchen).');
+  } else if (isPlan && Array.isArray(ctx.studySummary) && ctx.studySummary[0]?.title) {
+    parts.push(isAr
+      ? `ابدئي بـ 20 دقيقة هادئة في «${ctx.studySummary[0].title}» داخل [استوديو المذاكرة](bloom://study) ثم راحة قصيرة.`
+      : `Start with 20 calm minutes on “${ctx.studySummary[0].title}” in [Study Studio](bloom://study), then a short break.`);
   }
 
   if (ctx.goals?.openTitles?.length) {
     parts.push(isAr
-      ? `لديكِ ${ctx.goals.total - ctx.goals.done} أهداف متبقية اليوم — أنصحكِ تبدئي بخطوة صغيرة من «${ctx.goals.openTitles[0]}» لمدة 5 دقائق فقط.`
-      : `You have ${ctx.goals.total - ctx.goals.done} open goal(s) today — start tiny with 5 gentle minutes on “${ctx.goals.openTitles[0]}”.`);
+      ? (aiTone === 'coach'
+        ? `الخطوة العملية الآن: 5 دقائق مركزة فقط على «${ctx.goals.openTitles[0]}» (${ctx.goals.done}/${ctx.goals.total} منجز).`
+        : `لديكِ ${ctx.goals.total - ctx.goals.done} أهداف متبقية اليوم — أنصحكِ تبدئي بخطوة صغيرة من «${ctx.goals.openTitles[0]}» لمدة 5 دقائق فقط.`)
+      : (aiTone === 'coach'
+        ? `Next step: give “${ctx.goals.openTitles[0]}” 5 focused minutes (${ctx.goals.done}/${ctx.goals.total} done).`
+        : `You have ${ctx.goals.total - ctx.goals.done} open goal(s) today — start tiny with 5 gentle minutes on “${ctx.goals.openTitles[0]}”.`));
   } else if (ctx.goals?.total > 0) {
     parts.push(isAr
       ? `ما شاء الله، أنهيتِ أهدافك اليوم (${ctx.goals.done}/${ctx.goals.total})! خذي وقتًا للراحة.`
       : `You completed all your goals today (${ctx.goals.done}/${ctx.goals.total})! Enjoy some guilt-free rest.`);
-  } else {
+  } else if (!isLowMood && !isFood) {
     parts.push(isAr
       ? 'ابدئي بهدف واحد صغير سهل اليوم، وسنبني عليه بهدوء.'
       : 'Pick one tiny, cozy goal for today and we will build gently from there.');
   }
 
-  if (ctx.memories?.length) {
+  if (isHabit && Array.isArray(ctx.habits) && ctx.habits.length && aiTone !== 'concise') {
+    parts.push(isAr
+      ? `عادتكِ النشطة «${ctx.habits[0].title}» بداية رائعة — الاستمرار الهادئ أهم من الكمال.`
+      : `Your active habit “${ctx.habits[0].title}” is a great anchor — steady consistency beats perfection.`);
+  }
+
+  if (ctx.memories?.length && aiTone !== 'concise') {
     const first = ctx.memories[ctx.memories.length - 1].text;
     parts.push(isAr ? `وبما أنك ذكرتِ: «${first}»، لنراعي ذلك في خطتك.` : `Keeping your note in mind: “${first}”.`);
   }
@@ -3240,10 +3321,12 @@ function localCompanionReply(prompt, ctx) {
     parts.push(ctx.cycle.tip);
   }
 
-  if (/متعب|تعبان|tired|exhausted|low energy/i.test(prompt)) {
-    parts.push(isAr
-      ? 'لا تقسي على نفسكِ عند التعب — جرّبي تنفس 4-4-6 من أيقونة الهدوء بالأعلى لدقيقتين فقط.'
-      : 'Be extra kind when energy is low — try 2 minutes of 4-4-6 breathing from the calm button above.');
+  const joined = parts.join('\n');
+  const linkBits = (Array.isArray(ctx.appMatches) ? ctx.appMatches.slice(0, 2) : [])
+    .filter(m => m && /^bloom:\/\/[a-z]+(?:\/[A-Za-z0-9_-]{1,40})?$/.test(m.route) && !joined.includes(m.route))
+    .map(m => `[${String(m.title || m.route).slice(0, 60)}](${m.route})`);
+  if (linkBits.length) {
+    parts.push(isAr ? `روابط قد تفيدكِ: ${linkBits.join(' · ')}` : `Helpful quick jumps: ${linkBits.join(' · ')}`);
   }
 
   return parts.join('\n\n');
@@ -3320,6 +3403,7 @@ export async function askAiCompanion(prompt, state, weather = null, nowInfo = {}
         context,
         lang,
         mode,
+        assistantName: typeof state?.assistantName === 'string' ? state.assistantName.trim().slice(0, 32) : '',
         companionGender: context.companionGender,
         voiceGender: context.voiceGender
       }),

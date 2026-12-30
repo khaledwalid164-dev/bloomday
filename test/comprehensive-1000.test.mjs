@@ -2171,7 +2171,7 @@ async function withMockedExternalFetch(handler, fn) {
 test('G7 HTTP [1] /api/health unconfigured reports v5.0 flags accurately', async () => {
   const h = await fetch(`${srvUnconf.url}/api/health`).then(r => r.json());
   assert.equal(h.ok, true);
-  assert.equal(h.version, '8.0');
+  assert.equal(h.version, '10.0');
   assert.equal(h.otaConfigured, true);
   assert.equal(h.ttsConfigured, false);
   assert.equal(h.studyConfigured, false);
@@ -2182,7 +2182,7 @@ test('G7 HTTP [1] /api/health unconfigured reports v5.0 flags accurately', async
 test('G7 HTTP [2] /api/health configured reports v5.0 true flags', async () => {
   const h = await fetch(`${srvMock.url}/api/health`).then(r => r.json());
   assert.equal(h.ok, true);
-  assert.equal(h.version, '8.0');
+  assert.equal(h.version, '10.0');
   assert.equal(h.otaConfigured, true);
   assert.equal(h.ttsConfigured, true);
   assert.equal(h.studyConfigured, true);
@@ -2762,9 +2762,9 @@ import {
 } from '../public/js/ota-updater.js';
 import { buildOtaBundle } from '../scripts/build-ota-bundle.mjs';
 
-test('G8 OTA [01] APP_VERSION & NATIVE_VERSION_CODE match v8.0.0 / 800', () => {
-  assert.equal(OTA_APP_VERSION, '8.0.0');
-  assert.equal(OTA_NATIVE_CODE, 800);
+test('G8 OTA [01] APP_VERSION & NATIVE_VERSION_CODE match v10.0.0 / 1000', () => {
+  assert.equal(OTA_APP_VERSION, '10.0.0');
+  assert.equal(OTA_NATIVE_CODE, 1000);
 });
 
 test('G8 OTA [02] compareSemver handles equal, greater, lesser, and v-prefix', () => {
@@ -2924,7 +2924,7 @@ test('G8 OTA [15] GET /api/ota/manifest returns 200 with Cache-Control: no-store
 
 test('G8 OTA [16] buildOtaBundle creates valid non-recursive ZIP with matching SHA-256 manifest', () => {
   const manifest = buildOtaBundle();
-  assert.equal(manifest.version, '8.0.0');
+  assert.equal(manifest.version, '10.0.0');
   assert.equal(isValidSha256(manifest.sha256), true);
   assert.ok(manifest.sizeBytes > 100000);
   assert.ok(manifest.fileCount >= 30);

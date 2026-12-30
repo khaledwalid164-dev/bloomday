@@ -1607,6 +1607,21 @@ function executeAiActions(actions) {
       undoTx.addedGoals.push({ k: targetKey, id: g.id });
       appliedLabels.push(isAr ? `هدف: ${act.title}` : `Goal: ${act.title}`);
       touchedDay = true;
+    } else if (act.type === 'add_habit' && act.title) {
+      const hId = `hr_${uid()}`;
+      const f = act.freq || 'daily';
+      const rec = f === 'every_n_days' ? { type: 'every_n_days', interval: act.interval || 2, anchorDate: tKey() }
+        : f === 'weekdays' ? { type: 'weekdays', days: [0, 1, 2, 3, 4] }
+        : f === 'specific_days' && act.days?.length ? { type: 'weekdays', days: act.days }
+        : f === 'weekly_quota' ? { type: 'weekly_quota', count: act.count || 3, flexible: true }
+        : f === 'active_rest' ? { type: 'active_rest', activeDays: act.activeDays || 2, restDays: act.restDays || 1, anchorDate: tKey() }
+        : { type: 'daily' };
+      const unit = act.unit || '';
+      const rule = { id: hId, title: act.title, t: act.title, cat: act.cat || 'general', kind: (act.target || 1) > 1 ? (unit === 'min' || unit === 'دقيقة' ? 'time' : 'count') : 'check', target: act.target || 1, unit, startDate: tKey(), weekStart: normalizeWeekStart(S.settings?.weekStart ?? 6), rev: 1, recurrence: rec, updatedAt: Date.now() };
+      (S.habitRules ??= []).push(rule);
+      (undoTx.addedHabits ??= []).push(hId);
+      appliedLabels.push(isAr ? `عادة: ${act.title}` : `Habit: ${act.title}`);
+      touchedDay = true;
     } else if (act.type === 'add_appointment' && act.title && act.startTime) {
       const ap = upsertAppointment(targetKey, {
         title: act.title,
@@ -1695,6 +1710,11 @@ function undoAiAction(msgId) {
   for (const {name,before,after} of (tx.modules || []).reverse()) { const [owner,key] = moduleSetting(name); if (owner[key] === after) changeModule(name,before); }
   // BD-19: inverse ONLY the IDs created/touched by this assistant transaction
   if (Array.isArray(tx.addedGoals)) { for (const item of tx.addedGoals) removeGoal(item.k, item.id); }
+  if (Array.isArray(tx.addedHabits)) {
+    const rm = new Set(tx.addedHabits);
+    S.habitRules = (S.habitRules || []).filter(r => !rm.has(r?.id));
+    S.deletedHabitRuleIds = Array.from(new Set([...(S.deletedHabitRuleIds || []), ...tx.addedHabits]));
+  }
   if (Array.isArray(tx.addedAppts)) { for (const item of tx.addedAppts) removeAppointment(item.k, item.id); }
   if (Array.isArray(tx.completedPrev)) {
     for (const item of tx.completedPrev) {

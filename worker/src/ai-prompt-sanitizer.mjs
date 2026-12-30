@@ -1,5 +1,6 @@
 const ALLOWED_GOAL_KINDS = new Set(['check', 'count', 'time']);
 const ALLOWED_GOAL_TIMES = new Set(['morning', 'noon', 'evening']);
+const ALLOWED_HABIT_FREQS = new Set(['daily', 'weekdays', 'every_n_days', 'specific_days', 'weekly_quota', 'active_rest']);
 const ALLOWED_PRINTABLE_THEMES = new Set(['rose', 'sage', 'lavender', 'ink-saver']);
 const ALLOWED_PRINTABLE_LAYOUTS = new Set(['daily', 'study', 'wellness', 'minimal']);
 const MAX_ACTIONS_PER_TURN = 10;
@@ -129,6 +130,39 @@ function sanitizeAction(raw) {
       time,
       atTime: cleanTimeHHMM(raw.atTime),
       dayOffset: cleanDayOffset(raw.dayOffset, 0)
+    };
+  }
+
+  if (type === 'add_habit') {
+    const title = cleanText(raw.title, 100);
+    if (!title) return null;
+    const rawFreq = String(raw.freq || 'daily').trim().toLowerCase();
+    const freq = ALLOWED_HABIT_FREQS.has(rawFreq) ? rawFreq : 'daily';
+    const rawInt = Number(raw.interval);
+    const interval = Number.isFinite(rawInt) ? Math.max(2, Math.min(30, Math.round(rawInt))) : 2;
+    const rawCount = Number(raw.count);
+    const count = Number.isFinite(rawCount) ? Math.max(1, Math.min(7, Math.round(rawCount))) : 3;
+    const rawActive = Number(raw.activeDays);
+    const activeDays = Number.isFinite(rawActive) ? Math.max(1, Math.min(14, Math.round(rawActive))) : 2;
+    const rawRest = Number(raw.restDays);
+    const restDays = Number.isFinite(rawRest) ? Math.max(1, Math.min(14, Math.round(rawRest))) : 1;
+    const days = Array.isArray(raw.days)
+      ? Array.from(new Set(raw.days.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))).slice(0, 7)
+      : [];
+    const rawTarget = Number(raw.target);
+    const target = Number.isFinite(rawTarget) && rawTarget > 0 ? Math.min(999, Math.round(rawTarget)) : 1;
+    return {
+      type: 'add_habit',
+      title,
+      cat: cleanCategory(raw.cat, 'general'),
+      freq,
+      interval,
+      days,
+      count,
+      activeDays,
+      restDays,
+      target,
+      unit: cleanText(raw.unit, 24)
     };
   }
 
@@ -316,6 +350,7 @@ function requestedToggle(action, message) {
 
 const studyCommands = {
   add_goal: /^(?:(?:add|create|set) (?:a |an |my )?(?:study )?goal\b|(?:أضف|اضف|ضيف|أنشئ)ي? هدف)/i,
+  add_habit: /^(?:(?:add|create|start|build) (?:a |an |my )?(?:daily |weekly )?habit\b|(?:أضف|اضف|ضيف|أنشئ|ابدأ)ي? عادة)/i,
   add_appointment: /^(?:(?:add|create|schedule) (?:an? )?appointment\b|(?:أضف|اضف|ضيف|احجز)ي? موعد)/i,
   add_reminder: /^(?:remind me\b|(?:add|set) (?:a )?reminder\b|ذكريني|ذكرني)/i,
   set_schedule: /^(?:(?:make|set|build|create|update|replace) (?:a |my |the )?(?:study )?schedule\b|plan my day\b|(?:اعمل|ضع|رتب|أنشئ|غير)ي? جدول)/i,

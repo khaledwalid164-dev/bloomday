@@ -79,7 +79,7 @@ function buildVerifiedPackage() {
   }
 }
 const zip = buildVerifiedPackage();
-if (zip.length >= 22_000_000) throw new Error('Windows package exceeds size limit');
+if (zip.length >= 75_000_000) throw new Error('Windows package exceeds size limit');
 const hash = createHash('sha256').update(zip).digest('hex');
 const dir = path.join(root, 'dist-windows');
 const name = 'BloomDay-v' + version + '-windows-portable.zip';

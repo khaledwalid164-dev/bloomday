@@ -135,6 +135,7 @@ export function openPrivacyRemindersSheet(ctx) {
         ${renderSwitchRow('custLockPrivSw', esc(tr('drawerLock')), S.settings?.lockScreenPrivacy !== false)}
         ${renderSwitchRow('v10ShowRemTextSw', esc(ar ? 'إظهار نص التذكير داخل الإشعار المحلي' : 'Show reminder message in local notifications'), S.settings?.showReminderText === true)}
         ${renderSwitchRow('v10CheckinNudgeSw', esc(ar ? 'رسائل اطمئنان ودعم يومية لطيفة' : 'Daily gentle supportive check-ins'), S.settings?.checkinNudges === true)}
+        ${renderSwitchRow('v10Adult18Sw', esc(ar ? 'عمري 18 سنة أو أكثر (تفعيل نماذج Gemini المتقدمة للذكاء والمذاكرة)' : 'I am 18+ (enable advanced Gemini AI & multimodal Study models)'), S.profile?.isAdult18Plus === true)}
         ${S.settings?.faithEnabled === true ? renderSwitchRow('v10FaithAiSw', esc(ar ? 'السماح للمساعد باختيار حديث/دعاء موثّق (نسخ حرفي) عند الحاجة' : 'Allow assistant to share verbatim verified Hadith/Dua cards when comforting'), S.settings?.faithAiSupport === true) : ''}
 
         <div class="push-box">
@@ -255,6 +256,9 @@ export function openPrivacyRemindersSheet(ctx) {
     });
     sheetBody?.querySelector('#v10CheckinNudgeSw')?.addEventListener('click', () => {
       S.settings ??= {}; S.settings.checkinNudges = S.settings.checkinNudges !== true; saveNow(); refresh();
+    });
+    sheetBody?.querySelector('#v10Adult18Sw')?.addEventListener('click', () => {
+      S.profile ??= {}; S.profile.isAdult18Plus = S.profile.isAdult18Plus !== true; saveNow(); refresh();
     });
     sheetBody?.querySelector('#v10FaithAiSw')?.addEventListener('click', () => {
       S.settings ??= {}; S.settings.faithAiSupport = S.settings.faithAiSupport !== true; saveNow(); refresh();

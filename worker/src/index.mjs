@@ -87,7 +87,7 @@ const V7_SCHEMA_DDL = [
   last_active_at INTEGER NOT NULL,
   is_online INTEGER NOT NULL DEFAULT 0,
   platform TEXT NOT NULL DEFAULT 'web',
-  app_version TEXT NOT NULL DEFAULT '8.0.0',
+  app_version TEXT NOT NULL DEFAULT '10.0.0',
   lang TEXT NOT NULL DEFAULT 'ar',
   updated_at INTEGER NOT NULL
 )`,
@@ -2459,8 +2459,8 @@ async function handleOtaManifest(request, env) {
   const noStore = { 'Cache-Control': 'no-store, max-age=0' };
   const fallback = {
     schema: 1,
-    version: '8.0.0',
-    minNativeVersionCode: 800,
+    version: '10.0.0',
+    minNativeVersionCode: 1000,
     bundleUrl: '',
     sha256: '',
     sizeBytes: 0,
@@ -2668,7 +2668,7 @@ export default {
         return json({
           ok: true,
           service: 'bloomday',
-          version: '8.0',
+          version: '10.0',
           e2eeVault: true, developerTelemetryScoped: true, fxRates: true,
           db: Boolean(env.DB),
           pushConfigured: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
