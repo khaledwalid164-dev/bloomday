@@ -43,6 +43,7 @@ function createD1Adapter(sqliteDb) {
     prepare(sql) {
       let boundArgs = [];
       const stmt = sqliteDb.prepare(sql);
+      const isRead = /^\s*(?:SELECT|WITH|PRAGMA)\b/i.test(sql) || /\bRETURNING\b/i.test(sql);
       return {
         bind(...args) {
           boundArgs = args;
@@ -59,6 +60,13 @@ function createD1Adapter(sqliteDb) {
         async run() {
           const info = stmt.run(...boundArgs);
           return { success: true, meta: { changes: Number(info?.changes || 0) } };
+        },
+        _execInBatch() {
+          if (isRead) {
+            return { success: true, results: stmt.all(...boundArgs) };
+          }
+          const info = stmt.run(...boundArgs);
+          return { success: true, meta: { changes: Number(info?.changes || 0) } };
         }
       };
     },
@@ -67,7 +75,7 @@ function createD1Adapter(sqliteDb) {
       const results = [];
       try {
         for (const st of statements) {
-          results.push(await st.run());
+          results.push(typeof st._execInBatch === 'function' ? st._execInBatch() : await st.run());
         }
         sqliteDb.exec('COMMIT');
         return results;

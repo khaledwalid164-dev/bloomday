@@ -58,6 +58,8 @@ const EXTENDED_SCHEMA_DDL = [
   `CREATE TABLE IF NOT EXISTS push_scheduler_cursor (cursor_id TEXT PRIMARY KEY, last_updated_at INTEGER NOT NULL DEFAULT 0, last_sub_id TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS push_reminders_queue (sub_id TEXT NOT NULL, sync_id_hash TEXT NOT NULL, reminder_id TEXT NOT NULL, reminder_json TEXT NOT NULL, time_hhmm TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL, PRIMARY KEY (sub_id, reminder_id))`,
   `CREATE INDEX IF NOT EXISTS idx_push_updated_id ON push_subscriptions(updated_at, id)`,
+  `CREATE INDEX IF NOT EXISTS idx_push_reminders_sync ON push_reminders_queue(sync_id_hash)`,
+  `CREATE INDEX IF NOT EXISTS idx_push_slots_day ON push_dispatch_slots(scheduled_day)`,
 ];
 
 const SCHEMA_CHECK_SQL =
@@ -95,7 +97,70 @@ const rateLimitBuckets = new Map();
 export function resetIsolateQuotaCachesForTest() {
   rateLimitBuckets.clear();
   otaManifestMemo.clear();
+  eligibilitySummaryMemo.clear();
   globalCeilingState = { dayKey: '', limit: 0, exhausted: false };
+}
+
+// ---- Bounded isolate memoization for /api/health eligibilitySummary (zero secret values in key!) ----
+const ELIGIBILITY_MEMO_MAX = 32;
+const eligibilitySummaryMemo = new Map();
+const ELIGIBILITY_POLICY_FLAGS = [
+  'BLOOM_LOCAL_ONLY',
+  'BLOOM_AI_CLOUD',
+  'BLOOM_BRIDGE_DISPATCH',
+  'BLOOM_SYNC_REMOTE',
+  'BLOOM_EXTERNAL_MEDIA',
+  'BLOOM_PUSH_REMOTE',
+  'BLOOM_ALLOW_BILLING',
+  'BLOOM_MAX_USD',
+  'BLOOM_PROFILE_MEMORY',
+  'BLOOM_SENSITIVE_SYNC',
+  'BLOOM_DATA_CLASS',
+  'BLOOM_AUDIENCE_AGE',
+  'BLOOM_DISTRIBUTION_MODE',
+  'BLOOM_ALLOW_UNVERIFIED_ZAI',
+];
+const ELIGIBILITY_KEY_PRESENCE_FLAGS = [
+  'GEMINI_API_KEY',
+  'GROQ_API_KEY',
+  'OPENROUTER_API_KEY',
+  'COHERE_API_KEY',
+  'MISTRAL_API_KEY',
+  'HF_TOKEN',
+  'FDC_API_KEY',
+  'ZAI_API_KEY',
+  'VAPID_PUBLIC_KEY',
+  'VAPID_PRIVATE_KEY',
+  'TELEGRAM_BOT_TOKEN',
+  'FREELLMAPI_URL',
+];
+
+function buildEligibilityMemoKey(env = {}) {
+  const flagsPart = ELIGIBILITY_POLICY_FLAGS
+    .map(k => `${k}=${String(env?.[k] ?? '').trim().toLowerCase()}`)
+    .join('|');
+  const keysPart = ELIGIBILITY_KEY_PRESENCE_FLAGS
+    .map(k => `${k}:${env?.[k] ? '1' : '0'}`)
+    .join('|');
+  return `${flagsPart}||${keysPart}`;
+}
+
+export function getMemoizedEligibilitySummary(env, buildEligibilityReportFn) {
+  const key = buildEligibilityMemoKey(env);
+  const cached = eligibilitySummaryMemo.get(key);
+  if (cached) return cached;
+  const rep = buildEligibilityReportFn({ env });
+  const summary = Object.freeze({
+    providerCount: rep.providerCount,
+    capabilityCount: rep.capabilityCount,
+    allowedCount: rep.allowed.length,
+    blockedCount: rep.blocked.length,
+  });
+  if (eligibilitySummaryMemo.size >= ELIGIBILITY_MEMO_MAX) {
+    eligibilitySummaryMemo.delete(eligibilitySummaryMemo.keys().next().value);
+  }
+  eligibilitySummaryMemo.set(key, summary);
+  return summary;
 }
 
 export function getRateLimitMapSizeForTest() {
