@@ -1,8 +1,8 @@
 {
   "schema": "bloomday.outfits.v10",
-  "generatedAt": "2026-12-30T15:44:31.556Z",
-  "total": 60,
-  "uniqueShas": 60,
+  "generatedAt": "2026-12-30T17:17:07.807Z",
+  "total": 100,
+  "uniqueShas": 100,
   "looks": [
     {
       "id": "H001",
@@ -3483,6 +3483,2326 @@
       "source": "bloomday-studio-v10",
       "license": "BloomDay Original Generated Asset",
       "sha256": "1088347cf371e2b1938e9d7d2642fb56210ad774d72ad5e3a76aa0c2850aef87"
+    },
+    {
+      "id": "H061",
+      "photo": "images/outfits/H061.webp",
+      "occasion": "casual",
+      "season": "spring_summer",
+      "mood": "warm",
+      "ar": "تونيك مشمشي وبيج",
+      "en": "Apricot Tunic & Beige",
+      "paletteName": {
+        "ar": "دفء النهار",
+        "en": "Apricot Breeze"
+      },
+      "colors": [
+        "#DAC9B6",
+        "#DBAD93",
+        "#C8B29E",
+        "#C5AE97"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#DAC9B6"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#DBAD93"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#C8B29E"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#C5AE97"
+        }
+      ],
+      "garments": {
+        "hijab": "cream chiffon hijab",
+        "top": "flowy apricot modest tunic blouse",
+        "bottom": "beige wide-leg linen trousers",
+        "shoes": "tan flat leather sandals"
+      },
+      "stylistNote": {
+        "ar": "المشمشي لون رقيق يمنح مظهرًا مشرقًا ومبهجًا.",
+        "en": "Warm apricot pairs softly with neutral linen."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "73717336a841117cded602d00605cb579baf91ae319b5d4513b1568f66e2aad5"
+    },
+    {
+      "id": "H062",
+      "photo": "images/outfits/H062.webp",
+      "occasion": "casual",
+      "season": "spring_summer",
+      "mood": "light",
+      "ar": "أبيض ونعناع بارد",
+      "en": "Mint Green & Crisp White",
+      "paletteName": {
+        "ar": "انتعاش النعناع",
+        "en": "Fresh Mint"
+      },
+      "colors": [
+        "#D8C8B7",
+        "#AFC0B4",
+        "#D7CFC6",
+        "#CEBDAB"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D8C8B7"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#AFC0B4"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#D7CFC6"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#CEBDAB"
+        }
+      ],
+      "garments": {
+        "hijab": "white modal hijab",
+        "top": "cool mint green loose cotton maxi blouse",
+        "bottom": "white flowing ankle-length pleated skirt",
+        "shoes": "cream flat ballet shoes"
+      },
+      "stylistNote": {
+        "ar": "مثالي للطقس المشمس بفضل برودة اللون ونقائه.",
+        "en": "Crisp mint keeps warm days feeling fresh and light."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "f822e501b0eb98a38ec292d209142619eb6f859e00e8d79120d2301418b6f757"
+    },
+    {
+      "id": "H063",
+      "photo": "images/outfits/H063.webp",
+      "occasion": "casual",
+      "season": "spring_summer",
+      "mood": "deep",
+      "ar": "توت داكن ورمادي",
+      "en": "Plum Tunic & Soft Grey",
+      "paletteName": {
+        "ar": "مساء خفيف",
+        "en": "Twilight Plum"
+      },
+      "colors": [
+        "#D4C4B5",
+        "#5A3341",
+        "#A89A90",
+        "#B2A79B"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D4C4B5"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#5A3341"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#A89A90"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#B2A79B"
+        }
+      ],
+      "garments": {
+        "hijab": "light grey chiffon hijab",
+        "top": "deep plum relaxed modest tunic top",
+        "bottom": "soft grey wide-leg linen pants",
+        "shoes": "silver-grey flat loafers"
+      },
+      "stylistNote": {
+        "ar": "إطلالة لطيفة تجمع بين العمق والبساطة اليومية.",
+        "en": "Deep plum softens into casual ease with pale grey."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "d670b7735b1d818fc4de2b7c0ddb11851e9d19a4ab55c6d8c8ff1faa24e1e7d3"
+    },
+    {
+      "id": "H064",
+      "photo": "images/outfits/H064.webp",
+      "occasion": "casual",
+      "season": "spring_summer",
+      "mood": "neutral",
+      "ar": "كريمي وموكا فاتح",
+      "en": "Cream & Light Mocha",
+      "paletteName": {
+        "ar": "توازن ناعم",
+        "en": "Mocha Mist"
+      },
+      "colors": [
+        "#D1BEAB",
+        "#D9CCBD",
+        "#B59985",
+        "#B79D87"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D1BEAB"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#D9CCBD"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#B59985"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#B79D87"
+        }
+      ],
+      "garments": {
+        "hijab": "light mocha chiffon hijab",
+        "top": "relaxed cream long cotton blouse",
+        "bottom": "soft mocha flowing wide-leg trousers",
+        "shoes": "nude flat leather loafers"
+      },
+      "stylistNote": {
+        "ar": "تناغم ترابي لطيف يريح العين ويناسب كل مكان.",
+        "en": "Effortless cream and mocha suit almost any casual plan."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "e303a3f72d1f1448e96a7d434aca15487dbec6b35ba8584b961d3fc22267d492"
+    },
+    {
+      "id": "H065",
+      "photo": "images/outfits/H065.webp",
+      "occasion": "casual",
+      "season": "spring_summer",
+      "mood": "warm",
+      "ar": "تونيك مرجاني وجينز فاتح",
+      "en": "Coral Tunic & Light Denim",
+      "paletteName": {
+        "ar": "بهجة يومية",
+        "en": "Sunny Coral"
+      },
+      "colors": [
+        "#D9C8B5",
+        "#D99583",
+        "#949497",
+        "#A5A5A0"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D9C8B5"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#D99583"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#949497"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#A5A5A0"
+        }
+      ],
+      "garments": {
+        "hijab": "warm ivory cotton hijab",
+        "top": "soft coral modest cotton peplum tunic",
+        "bottom": "wide-leg light blue modest jeans",
+        "shoes": "white canvas sneakers"
+      },
+      "stylistNote": {
+        "ar": "اختيار مرح ومشرق للنزهات والحدائق.",
+        "en": "Joyful coral brightens classic denim for park walks."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "e522beca2d7556cd2878eb8b9e8552c39556f4eafdd77261ded8663d4d171442"
+    },
+    {
+      "id": "H066",
+      "photo": "images/outfits/H066.webp",
+      "occasion": "casual",
+      "season": "spring_summer",
+      "mood": "light",
+      "ar": "فستان أزرق مزهر هادئ",
+      "en": "Floral Sky Maxi Dress",
+      "paletteName": {
+        "ar": "حديقة الصيف",
+        "en": "Meadow Dress"
+      },
+      "colors": [
+        "#D7C9B7",
+        "#ABB3BA",
+        "#A8ABAF",
+        "#ADA195"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D7C9B7"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#ABB3BA"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#A8ABAF"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#ADA195"
+        }
+      ],
+      "garments": {
+        "hijab": "white chiffon hijab",
+        "top": "modest long-sleeve light blue small floral maxi dress",
+        "bottom": "airy matching ruffled hem",
+        "shoes": "cream flat sandals"
+      },
+      "stylistNote": {
+        "ar": "نقشة زهور دقيقة غير مزدحمة تحافظ على هدوء الإطلالة.",
+        "en": "Dainty florals on sky blue keep styling light and sweet."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "a64bf213b6e512c3b4e4bb58bd494710026508c855386cf740b509596e8bac6e"
+    },
+    {
+      "id": "H067",
+      "photo": "images/outfits/H067.webp",
+      "occasion": "casual",
+      "season": "spring_summer",
+      "mood": "deep",
+      "ar": "كحلي وأخضر زيتوني",
+      "en": "Navy Tunic & Olive Pants",
+      "paletteName": {
+        "ar": "تباين أنيق",
+        "en": "Earth Navy"
+      },
+      "colors": [
+        "#D8C7B3",
+        "#2B2D3C",
+        "#676057",
+        "#A08E74"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D8C7B3"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#2B2D3C"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#676057"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#A08E74"
+        }
+      ],
+      "garments": {
+        "hijab": "warm cream modal hijab",
+        "top": "relaxed navy cotton long tunic",
+        "bottom": "loose olive green wide-leg trousers",
+        "shoes": "tan leather loafers"
+      },
+      "stylistNote": {
+        "ar": "جمع متزن بين لونين عميقين مع طرحة فاتحة تضيء الوجه.",
+        "en": "Two deep classics brightened gently with a cream hijab."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "95c1a2eef7291ae4c88b88e4afd5b3972a74cedfc4f2fc77ff519cdee4410679"
+    },
+    {
+      "id": "H068",
+      "photo": "images/outfits/H068.webp",
+      "occasion": "casual",
+      "season": "spring_summer",
+      "mood": "neutral",
+      "ar": "طقم قطني رمادي لؤلؤي",
+      "en": "Pearl Grey Cozy Set",
+      "paletteName": {
+        "ar": "يوم هادئ",
+        "en": "Mist Lounge"
+      },
+      "colors": [
+        "#D7C8B8",
+        "#BFB9B3",
+        "#BCB0A5",
+        "#C4BAAC"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D7C8B8"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#BFB9B3"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#BCB0A5"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#C4BAAC"
+        }
+      ],
+      "garments": {
+        "hijab": "white jersey hijab",
+        "top": "relaxed pearl grey long modest tunic",
+        "bottom": "matching wide-leg pearl grey cotton pants",
+        "shoes": "white clean sneakers"
+      },
+      "stylistNote": {
+        "ar": "مرونة عالية ومظهر مرتب تمامًا للتنقل اليومي.",
+        "en": "Soft tonal grey keeps relaxed errands looking refined."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "0bf9e871b67924c23f526868b7e9de4f57df1e6dd761c1ac64ec8f89428ee7a1"
+    },
+    {
+      "id": "H069",
+      "photo": "images/outfits/H069.webp",
+      "occasion": "casual",
+      "season": "spring_summer",
+      "mood": "warm",
+      "ar": "خردلي مطفأ وبني فاتح",
+      "en": "Ochre Tunic & Warm Tan",
+      "paletteName": {
+        "ar": "لمسة ريفية",
+        "en": "Ochre Field"
+      },
+      "colors": [
+        "#D7C6B2",
+        "#CDA971",
+        "#AA876D",
+        "#AF9178"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D7C6B2"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#CDA971"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#AA876D"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#AF9178"
+        }
+      ],
+      "garments": {
+        "hijab": "cream cotton hijab",
+        "top": "muted ochre loose modest cotton blouse",
+        "bottom": "light brown flowing maxi skirt",
+        "shoes": "tan flat sandals"
+      },
+      "stylistNote": {
+        "ar": "ألوان طبيعية دافئة تناسب التصوير والخروجات النهارية.",
+        "en": "Earthy ochre brings sunlit charm to casual strolls."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "36f0836dfdf3d33e6ce10bf4795ee289683aa865f57b50588fcc158654945fb0"
+    },
+    {
+      "id": "H070",
+      "photo": "images/outfits/H070.webp",
+      "occasion": "casual",
+      "season": "spring_summer",
+      "mood": "light",
+      "ar": "فستان بيج مزهر ناعم",
+      "en": "Soft Beige Floral Dress",
+      "paletteName": {
+        "ar": "صباح هادئ",
+        "en": "Linen Blossom"
+      },
+      "colors": [
+        "#D2BFAB",
+        "#CEBCA9",
+        "#C7B29C",
+        "#BBA289"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D2BFAB"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#CEBCA9"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#C7B29C"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#BBA289"
+        }
+      ],
+      "garments": {
+        "hijab": "beige chiffon hijab",
+        "top": "modest ivory-beige maxi dress with subtle botanical print",
+        "bottom": "loose puffed wrist cuffs",
+        "shoes": "nude flat ballet shoes"
+      },
+      "stylistNote": {
+        "ar": "فستان خفيف يحقق التوازن بين الرقة والاحتشام التام.",
+        "en": "Gentle botanical prints offer timeless weekend grace."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "137b2c0c07f617f9b7ad3e45781396058b3a2a4920264cc5aba2820d573bd797"
+    },
+    {
+      "id": "H071",
+      "photo": "images/outfits/H071.webp",
+      "occasion": "evening",
+      "season": "all_season",
+      "mood": "deep",
+      "ar": "فستان سهرة كحلي مطرز",
+      "en": "Midnight Navy Embroidered Gown",
+      "paletteName": {
+        "ar": "ليلة مرصّعة",
+        "en": "Starlit Navy"
+      },
+      "colors": [
+        "#B9AB9E",
+        "#2F3446",
+        "#36363F",
+        "#4C494A"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#B9AB9E"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#2F3446"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#36363F"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#4C494A"
+        }
+      ],
+      "garments": {
+        "hijab": "navy matte silk hijab",
+        "top": "modest midnight navy flowing maxi evening gown with delicate silver sleeve trim",
+        "bottom": "floor-length pleated navy satin drape",
+        "shoes": "silver flat evening mules"
+      },
+      "stylistNote": {
+        "ar": "فخامة كلاسيكية راقية تناسب السهرات وحفلات العشاء.",
+        "en": "Refined midnight satin with restrained shimmer for evenings."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "f6f4d21b6d41776125028536df8c4b994d58c5e558bbf348c42d0e38bd5287e2"
+    },
+    {
+      "id": "H072",
+      "photo": "images/outfits/H072.webp",
+      "occasion": "evening",
+      "season": "all_season",
+      "mood": "light",
+      "ar": "عباية عاجية مطرزة بالذهبي",
+      "en": "Ivory & Gold Trim Abaya",
+      "paletteName": {
+        "ar": "نور القمر",
+        "en": "Moonlit Ivory"
+      },
+      "colors": [
+        "#D6C5B1",
+        "#DED5C6",
+        "#D2C2AF",
+        "#C2AD94"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D6C5B1"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#DED5C6"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#D2C2AF"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#C2AD94"
+        }
+      ],
+      "garments": {
+        "hijab": "ivory silk-matte hijab",
+        "top": "flowing ivory modest evening abaya with delicate champagne gold piping",
+        "bottom": "matching cream satin inner maxi dress",
+        "shoes": "gold flat evening loafers"
+      },
+      "stylistNote": {
+        "ar": "طلة احتفالية ناعمة ومضيئة للسهرات العائلية والأعياد.",
+        "en": "Luminous ivory and soft gold for festive gatherings."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "0baf90bc871a3ec4eadfa218d6dad7d0efe282a3735fa0336979f73403631fb5"
+    },
+    {
+      "id": "H073",
+      "photo": "images/outfits/H073.webp",
+      "occasion": "evening",
+      "season": "all_season",
+      "mood": "deep",
+      "ar": "زمردي ملكي وحقيبة ذهبية",
+      "en": "Emerald Satin Evening Gown",
+      "paletteName": {
+        "ar": "أناقة الزمرد",
+        "en": "Royal Emerald"
+      },
+      "colors": [
+        "#CBBEAD",
+        "#34514C",
+        "#3C4D45",
+        "#68695A"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#CBBEAD"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#34514C"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#3C4D45"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#68695A"
+        }
+      ],
+      "garments": {
+        "hijab": "deep emerald silk-matte hijab",
+        "top": "modest emerald green flowing satin maxi gown",
+        "bottom": "delicate matching waist sash",
+        "shoes": "gold flat pointed evening shoes"
+      },
+      "stylistNote": {
+        "ar": "لون الزمرد يمنح حضورًا ملوكيًا دافئًا بدون مبالغة.",
+        "en": "Lustrous emerald delivers regal poise with modest drape."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "8a11985e835f6be1c0510d42691d72ba783cfd1eb2339f654a440c9bbcfc3490"
+    },
+    {
+      "id": "H074",
+      "photo": "images/outfits/H074.webp",
+      "occasion": "evening",
+      "season": "all_season",
+      "mood": "light",
+      "ar": "وردي شمبانيا انسيابي",
+      "en": "Champagne Rose Evening Dress",
+      "paletteName": {
+        "ar": "لمسة الحرير",
+        "en": "Rose Champagne"
+      },
+      "colors": [
+        "#DCC8B5",
+        "#CCAA9C",
+        "#C09B8A",
+        "#B99782"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#DCC8B5"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#CCAA9C"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#C09B8A"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#B99782"
+        }
+      ],
+      "garments": {
+        "hijab": "champagne rose silk hijab",
+        "top": "modest dusty champagne-pink pleated maxi evening dress",
+        "bottom": "delicate tonal flowing sleeves",
+        "shoes": "nude satin flat shoes"
+      },
+      "stylistNote": {
+        "ar": "نعومة الحرير الوردي تضفي إشراقة حالمة على المناسبات.",
+        "en": "Soft rose champagne glows gently under warm evening light."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "2f5b104e710018c88333510c9d6f83b37f66ef9a477eb98eb4610b753e78632c"
+    },
+    {
+      "id": "H075",
+      "photo": "images/outfits/H075.webp",
+      "occasion": "evening",
+      "season": "all_season",
+      "mood": "deep",
+      "ar": "نبيتي مخملي فاخر",
+      "en": "Velvet Burgundy Gown",
+      "paletteName": {
+        "ar": "خمري الليل",
+        "en": "Velvet Berry"
+      },
+      "colors": [
+        "#D1BAAA",
+        "#672D33",
+        "#693537",
+        "#7A5952"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D1BAAA"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#672D33"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#693537"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#7A5952"
+        }
+      ],
+      "garments": {
+        "hijab": "burgundy silk-matte hijab",
+        "top": "modest deep burgundy flowing evening gown",
+        "bottom": "soft tonal satin cuff detailing",
+        "shoes": "black flat pointed evening mules"
+      },
+      "stylistNote": {
+        "ar": "مثالي لسهرات الشتاء والخريف بإحساس دافئ وفخم.",
+        "en": "Rich berry drape designed for poised autumn evenings."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "21a08e1aa19834ed7f6803b3122ae3f11ee2e033d6ed5d72f1bae4545cafc9e7"
+    },
+    {
+      "id": "H076",
+      "photo": "images/outfits/H076.webp",
+      "occasion": "evening",
+      "season": "all_season",
+      "mood": "neutral",
+      "ar": "فضي ضبابي وطرحة عاجية",
+      "en": "Mist Silver Pleated Gown",
+      "paletteName": {
+        "ar": "بريق هادئ",
+        "en": "Silver Dew"
+      },
+      "colors": [
+        "#DBCAB9",
+        "#C2BBB7",
+        "#BCAFA8",
+        "#B3A396"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#DBCAB9"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#C2BBB7"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#BCAFA8"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#B3A396"
+        }
+      ],
+      "garments": {
+        "hijab": "soft pearl silver silk hijab",
+        "top": "modest pale silver-grey pleated chiffon maxi gown",
+        "bottom": "subtle beaded neckline trim",
+        "shoes": "silver flat ballet shoes"
+      },
+      "stylistNote": {
+        "ar": "لمعة هادئة ومصقولة تليق بحفلات الخطوبة والعشاء.",
+        "en": "Understated silver pleats offer serene formal radiance."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "63295775802c3cb4e73dba5d6f4eab14c7845e01ce9872e071c35ecd2c64b2e3"
+    },
+    {
+      "id": "H077",
+      "photo": "images/outfits/H077.webp",
+      "occasion": "evening",
+      "season": "all_season",
+      "mood": "deep",
+      "ar": "أسود ملكي ولمسة ذهبية",
+      "en": "Noir Gold-Trimmed Abaya",
+      "paletteName": {
+        "ar": "فخامة الليل",
+        "en": "Gilded Noir"
+      },
+      "colors": [
+        "#B6A696",
+        "#21201F",
+        "#322E29",
+        "#453D33"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#B6A696"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#21201F"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#322E29"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#453D33"
+        }
+      ],
+      "garments": {
+        "hijab": "black silk-matte hijab",
+        "top": "flowing black modest evening abaya with understated gold border cuffs",
+        "bottom": "matching black matte satin inner dress",
+        "shoes": "gold flat pointed evening shoes"
+      },
+      "stylistNote": {
+        "ar": "أيقونة أناقة السهرة التي تجمع البساطة والفخامة.",
+        "en": "Minimalist black elevated with quiet gold detailing."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "a178a47d08a8f6d80d20bda995350b59e1e8bd280d2efb14b1ccfd26dcfe6d57"
+    },
+    {
+      "id": "H078",
+      "photo": "images/outfits/H078.webp",
+      "occasion": "evening",
+      "season": "all_season",
+      "mood": "warm",
+      "ar": "برونزي دافئ وكريمي",
+      "en": "Warm Bronze Satin Dress",
+      "paletteName": {
+        "ar": "توهج الغروب",
+        "en": "Bronze Glow"
+      },
+      "colors": [
+        "#D6C0AB",
+        "#A6826C",
+        "#9B765F",
+        "#95725B"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D6C0AB"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#A6826C"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#9B765F"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#95725B"
+        }
+      ],
+      "garments": {
+        "hijab": "warm champagne chiffon hijab",
+        "top": "modest muted bronze flowing satin maxi dress",
+        "bottom": "gentle wide bell cuffs",
+        "shoes": "tan metallic flat sandals"
+      },
+      "stylistNote": {
+        "ar": "درجة دافئة راقية تبرز الإطلالة تحت الإضاءة المسائية.",
+        "en": "Muted bronze reflects evening lighting with quiet grace."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "cd30a6dfb33499ba7cae054086fbe45bf83fd866e2283587a44f4466442f0fde"
+    },
+    {
+      "id": "H079",
+      "photo": "images/outfits/H079.webp",
+      "occasion": "evening",
+      "season": "all_season",
+      "mood": "light",
+      "ar": "أزرق سماوي ساتان",
+      "en": "Serene Ice-Blue Gown",
+      "paletteName": {
+        "ar": "سماء المساء",
+        "en": "Ice Satin"
+      },
+      "colors": [
+        "#DBCAB8",
+        "#C4C7C9",
+        "#BAB8B7",
+        "#ADA8A1"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#DBCAB8"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#C4C7C9"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#BAB8B7"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#ADA8A1"
+        }
+      ],
+      "garments": {
+        "hijab": "pearl white silk hijab",
+        "top": "modest pale ice-blue flowing satin maxi evening dress",
+        "bottom": "subtle pleated bodice drape",
+        "shoes": "silver flat evening shoes"
+      },
+      "stylistNote": {
+        "ar": "رقة سماوية هادئة مثالية لحفلات النهار والمساء المبكر.",
+        "en": "Delicate ice blue suits daytime receptions effortlessly."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "28b2e5bae062187c38f1466fd63145f971389983312c3387c2a1ed856972063c"
+    },
+    {
+      "id": "H080",
+      "photo": "images/outfits/H080.webp",
+      "occasion": "evening",
+      "season": "all_season",
+      "mood": "deep",
+      "ar": "بنفسجي باذنجاني فاخر",
+      "en": "Deep Aubergine Gown",
+      "paletteName": {
+        "ar": "ملكية المساء",
+        "en": "Royal Plum"
+      },
+      "colors": [
+        "#D3BDAC",
+        "#462B38",
+        "#472C35",
+        "#735A54"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D3BDAC"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#462B38"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#472C35"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#735A54"
+        }
+      ],
+      "garments": {
+        "hijab": "soft mauve silk hijab",
+        "top": "modest deep aubergine flowing chiffon evening dress",
+        "bottom": "long layered matching drape sleeves",
+        "shoes": "nude flat pointed mules"
+      },
+      "stylistNote": {
+        "ar": "درجة عميقة غير تقليدية تعكس ذوقًا فنيًا هادئًا.",
+        "en": "Deep aubergine offers timeless, distinctive evening charm."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "8e294a4e5afd1c801a257e0b4ca8eac851232da72a4026bfc85facef5b695b78"
+    },
+    {
+      "id": "H081",
+      "photo": "images/outfits/H081.webp",
+      "occasion": "evening",
+      "season": "all_season",
+      "mood": "neutral",
+      "ar": "رمادي دافئ ساتان وتطريز",
+      "en": "Warm Taupe Satin Gown",
+      "paletteName": {
+        "ar": "هدوء لؤلؤي",
+        "en": "Pearl Taupe"
+      },
+      "colors": [
+        "#CEBCAB",
+        "#B49D8D",
+        "#A88C78",
+        "#AA907B"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#CEBCAB"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#B49D8D"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#A88C78"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#AA907B"
+        }
+      ],
+      "garments": {
+        "hijab": "taupe silk-matte hijab",
+        "top": "modest warm taupe flowing satin maxi evening gown",
+        "bottom": "minimal tonal pearl cuff accents",
+        "shoes": "nude flat evening loafers"
+      },
+      "stylistNote": {
+        "ar": "فخامة صامتة وألوان راقية تمنح راحة وثقة عالية.",
+        "en": "Quiet-luxury taupe tones for effortless evening elegance."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "df0e1ccff4ecae6135fa66bdbc9d85f1381a9c0c844632c92c64b12332419aef"
+    },
+    {
+      "id": "H082",
+      "photo": "images/outfits/H082.webp",
+      "occasion": "evening",
+      "season": "all_season",
+      "mood": "light",
+      "ar": "أخضر فستقي حالم",
+      "en": "Pistachio Silk Evening Dress",
+      "paletteName": {
+        "ar": "ربيع المساء",
+        "en": "Pistachio Silk"
+      },
+      "colors": [
+        "#D8C8B5",
+        "#B2B59A",
+        "#B3B195",
+        "#AEA487"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D8C8B5"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#B2B59A"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#B3B195"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#AEA487"
+        }
+      ],
+      "garments": {
+        "hijab": "cream silk chiffon hijab",
+        "top": "modest soft pistachio green flowing maxi evening dress",
+        "bottom": "gentle draped sash belt",
+        "shoes": "gold flat ballet shoes"
+      },
+      "stylistNote": {
+        "ar": "لون منعش ناعم يبرز إشراقة الإطلالة في حفلات الصيف.",
+        "en": "Fresh pistachio silk shines brightly at spring celebrations."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "2f757d29affe82598336ffae1baa5362a299c76ed51a335b39910c613a265eb6"
+    },
+    {
+      "id": "H083",
+      "photo": "images/outfits/H083.webp",
+      "occasion": "evening",
+      "season": "all_season",
+      "mood": "warm",
+      "ar": "ذهبي مطفأ وعاجي",
+      "en": "Muted Champagne Gold Gown",
+      "paletteName": {
+        "ar": "ذهب هادئ",
+        "en": "Soft Gold"
+      },
+      "colors": [
+        "#D8C8B6",
+        "#CEBBA1",
+        "#C3A98B",
+        "#BDA389"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D8C8B6"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#CEBBA1"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#C3A98B"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#BDA389"
+        }
+      ],
+      "garments": {
+        "hijab": "ivory silk-matte hijab",
+        "top": "modest pale champagne-gold flowing pleated maxi dress",
+        "bottom": "clean minimalist wrist cuffs",
+        "shoes": "nude flat evening mules"
+      },
+      "stylistNote": {
+        "ar": "تألق ناعم غير لامع يليق بأجمل المناسبات الخاصة.",
+        "en": "Subtle champagne pleating feels festive yet composed."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "f5d189cfe4524f5c2d00dd2e6c084e834f26b4a056ee57b4b93b6b3f608da01f"
+    },
+    {
+      "id": "H084",
+      "photo": "images/outfits/H084.webp",
+      "occasion": "evening",
+      "season": "all_season",
+      "mood": "deep",
+      "ar": "بترولي مخملي مسائي",
+      "en": "Peacock Teal Evening Abaya",
+      "paletteName": {
+        "ar": "بريق البحر",
+        "en": "Evening Lagoon"
+      },
+      "colors": [
+        "#B5AEA3",
+        "#1F4354",
+        "#314952",
+        "#505B5B"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#B5AEA3"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#1F4354"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#314952"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#505B5B"
+        }
+      ],
+      "garments": {
+        "hijab": "deep teal silk hijab",
+        "top": "modest flowing deep teal evening abaya over satin inner gown",
+        "bottom": "delicate tonal braided sleeve trim",
+        "shoes": "silver flat pointed shoes"
+      },
+      "stylistNote": {
+        "ar": "انسيابية جميلة تعطي حضورًا هادئًا ولافتًا.",
+        "en": "Deep lagoon teal glows gracefully in soft lighting."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "30bbe94361aad83c69cddb7f70053a6822f1f4bf44f46d51931d142eaac64057"
+    },
+    {
+      "id": "H085",
+      "photo": "images/outfits/H085.webp",
+      "occasion": "evening",
+      "season": "all_season",
+      "mood": "light",
+      "ar": "خوخي وردي لؤلؤي",
+      "en": "Pearl Peach Evening Dress",
+      "paletteName": {
+        "ar": "فجر الحرير",
+        "en": "Peach Silk"
+      },
+      "colors": [
+        "#DED3C6",
+        "#DFC3B1",
+        "#D9B9A4",
+        "#D4C0AE"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#DED3C6"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#DFC3B1"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#D9B9A4"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#D4C0AE"
+        }
+      ],
+      "garments": {
+        "hijab": "ivory silk chiffon hijab",
+        "top": "modest pastel peach flowing layered evening maxi dress",
+        "bottom": "soft tonal satin ribbon waist",
+        "shoes": "cream flat evening shoes"
+      },
+      "stylistNote": {
+        "ar": "نعومة ساحرة مثالية للأعياد والاجتماعات الاحتفالية.",
+        "en": "Airy peach silk tailored for joyful evening gatherings."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "56859a8f034c39ef6c623d3846e623122f640ef5509436299b15aaedbf5fa5af"
+    },
+    {
+      "id": "H086",
+      "photo": "images/outfits/H086.webp",
+      "occasion": "autumn",
+      "season": "autumn_winter",
+      "mood": "warm",
+      "ar": "معطف جملي وكريمي صوف",
+      "en": "Camel Wool Coat & Cream",
+      "paletteName": {
+        "ar": "كلاسيك الشتاء",
+        "en": "Winter Camel"
+      },
+      "colors": [
+        "#DDD1C3",
+        "#B6977A",
+        "#B6987D",
+        "#CDBEAF"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#DDD1C3"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#B6977A"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#B6987D"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#CDBEAF"
+        }
+      ],
+      "garments": {
+        "hijab": "warm cream wool-blend hijab",
+        "top": "long tailored camel wool trench coat over cream turtleneck tunic",
+        "bottom": "wide-leg ivory wool trousers",
+        "shoes": "brown flat leather ankle boots"
+      },
+      "stylistNote": {
+        "ar": "أيقونة الشتاء الأنيقة التي تجمع الدفء بالبساطة.",
+        "en": "The quintessential winter coat layered over luminous ivory."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "65f8c409562e92fef287b3cf272d65fc60b73a34f071f41e84dcbec753d669ea"
+    },
+    {
+      "id": "H087",
+      "photo": "images/outfits/H087.webp",
+      "occasion": "autumn",
+      "season": "autumn_winter",
+      "mood": "neutral",
+      "ar": "معطف رمادي فحمي ووشاح بيج",
+      "en": "Charcoal Coat & Beige Knit",
+      "paletteName": {
+        "ar": "دفء المدينة",
+        "en": "Urban Wool"
+      },
+      "colors": [
+        "#DED2C4",
+        "#837E75",
+        "#5C5852",
+        "#B4ADA2"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#DED2C4"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#837E75"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#5C5852"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#B4ADA2"
+        }
+      ],
+      "garments": {
+        "hijab": "soft beige knit hijab",
+        "top": "long charcoal wool modest coat over cream ribbed sweater",
+        "bottom": "loose black tailored winter trousers",
+        "shoes": "black flat chelsea boots"
+      },
+      "stylistNote": {
+        "ar": "طبقات عملية دافئة تناسب الرياح وأيام العمل الباردة.",
+        "en": "Structured charcoal wool built for crisp winter commutes."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "0e2548f40d215b2ed9bd35f2e3bcfb254e0092261c8c54b8aac2431659f34ee9"
+    },
+    {
+      "id": "H088",
+      "photo": "images/outfits/H088.webp",
+      "occasion": "autumn",
+      "season": "autumn_winter",
+      "mood": "deep",
+      "ar": "معطف بني شوكولاتة وعاجي",
+      "en": "Chocolate Coat & Ivory",
+      "paletteName": {
+        "ar": "كاكاو الشتاء",
+        "en": "Cocoa Winter"
+      },
+      "colors": [
+        "#DED3C5",
+        "#6A584B",
+        "#827062",
+        "#C6BAAC"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#DED3C5"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#6A584B"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#827062"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#C6BAAC"
+        }
+      ],
+      "garments": {
+        "hijab": "ivory cashmere-feel hijab",
+        "top": "long espresso brown wool coat over beige knit tunic",
+        "bottom": "cream wide-leg corduroy trousers",
+        "shoes": "dark brown flat ankle boots"
+      },
+      "stylistNote": {
+        "ar": "دفء بصري غني يليق بأمسيات الخريف والشتاء.",
+        "en": "Rich chocolate wool balanced with soft corduroy neutrals."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "905e27edede3a43f88d034c5613a76ddaf86da31a872a31f6881440537bc1d30"
+    },
+    {
+      "id": "H089",
+      "photo": "images/outfits/H089.webp",
+      "occasion": "autumn",
+      "season": "autumn_winter",
+      "mood": "warm",
+      "ar": "ترنش كوت بيج وسكني",
+      "en": "Beige Trench & Espresso",
+      "paletteName": {
+        "ar": "أمطار الخريف",
+        "en": "Autumn Trench"
+      },
+      "colors": [
+        "#CFBDAE",
+        "#B79E85",
+        "#B9A087",
+        "#CAB8A3"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#CFBDAE"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#B79E85"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#B9A087"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#CAB8A3"
+        }
+      ],
+      "garments": {
+        "hijab": "warm taupe modal hijab",
+        "top": "classic long beige modest trench coat over brown ribbed knit",
+        "bottom": "wide-leg cream winter trousers",
+        "shoes": "tan flat ankle boots"
+      },
+      "stylistNote": {
+        "ar": "خيار مثالي لأيام الخريف المتقلبة والأمطار الخفيفة.",
+        "en": "Timeless trench tailoring suited for breezy autumn days."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "66a5bc4b3327b7a1e07c5c2cf79c6f00195f2ae8f9fee4bdcb26a29724e3c16f"
+    },
+    {
+      "id": "H090",
+      "photo": "images/outfits/H090.webp",
+      "occasion": "autumn",
+      "season": "autumn_winter",
+      "mood": "deep",
+      "ar": "معطف زيتوني طويل وأسود",
+      "en": "Olive Long Coat & Black",
+      "paletteName": {
+        "ar": "غابة الخريف",
+        "en": "Olive Winter"
+      },
+      "colors": [
+        "#D5C5B5",
+        "#5B5440",
+        "#584F3D",
+        "#827C72"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D5C5B5"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#5B5440"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#584F3D"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#827C72"
+        }
+      ],
+      "garments": {
+        "hijab": "soft sand knit hijab",
+        "top": "long olive green wool modest coat over white turtleneck",
+        "bottom": "loose black wide-leg winter pants",
+        "shoes": "black flat leather boots"
+      },
+      "stylistNote": {
+        "ar": "طول محتشم ودافئ يحافظ على أناقة الحركة بالشتاء.",
+        "en": "Earthy olive wool over monochrome layers feels polished."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "cf755e4ce14827bcbee7d316f66ab9b662f5feb354c9a8f26d4126402a515109"
+    },
+    {
+      "id": "H091",
+      "photo": "images/outfits/H091.webp",
+      "occasion": "autumn",
+      "season": "autumn_winter",
+      "mood": "neutral",
+      "ar": "كنزة صوف شوفان وتنورة بني",
+      "en": "Oatmeal Sweater & Brown Skirt",
+      "paletteName": {
+        "ar": "دفء القهوة",
+        "en": "Latte Knit"
+      },
+      "colors": [
+        "#DBCCBD",
+        "#C6B4A1",
+        "#937662",
+        "#B19B87"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#DBCCBD"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#C6B4A1"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#937662"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#B19B87"
+        }
+      ],
+      "garments": {
+        "hijab": "cream cotton-wool hijab",
+        "top": "chunky oatmeal long modest knit sweater",
+        "bottom": "ankle-length soft brown wool pleated skirt",
+        "shoes": "tan flat ankle boots"
+      },
+      "stylistNote": {
+        "ar": "خامات شتوية ناعمة تمنح مظهرًا دافئًا ومريحًا.",
+        "en": "Cozy knitwear meets graceful wool pleats for chilly days."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "6395cd26f5e6e206ed268a332d533043ce050107c4156c5553fdcb43f97988c1"
+    },
+    {
+      "id": "H092",
+      "photo": "images/outfits/H092.webp",
+      "occasion": "autumn",
+      "season": "autumn_winter",
+      "mood": "deep",
+      "ar": "معطف نبيتي طويل وكريمي",
+      "en": "Burgundy Wool Coat & Cream",
+      "paletteName": {
+        "ar": "خريف دافئ",
+        "en": "Berry Coat"
+      },
+      "colors": [
+        "#D1BFAF",
+        "#603C3A",
+        "#785650",
+        "#C0AD9A"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D1BFAF"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#603C3A"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#785650"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#C0AD9A"
+        }
+      ],
+      "garments": {
+        "hijab": "warm beige wool hijab",
+        "top": "long burgundy tailored modest coat over ivory sweater",
+        "bottom": "cream straight wide-leg winter trousers",
+        "shoes": "brown flat chelsea boots"
+      },
+      "stylistNote": {
+        "ar": "إضافة لونية غنية تكسر رتابة معاطف الشتاء الداكنة.",
+        "en": "Deep berry outerwear brightens winter neutral staples."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "fbe723e9a7832a43d86941d71982943429ad5681c0b2803a80f750c4c8f3c3b3"
+    },
+    {
+      "id": "H093",
+      "photo": "images/outfits/H093.webp",
+      "occasion": "autumn",
+      "season": "autumn_winter",
+      "mood": "warm",
+      "ar": "معطف كاروهات بني وبيج",
+      "en": "Plaid Wool Coat & Beige",
+      "paletteName": {
+        "ar": "سحر الخريف",
+        "en": "Heritage Plaid"
+      },
+      "colors": [
+        "#D9C6B3",
+        "#97806F",
+        "#8A705E",
+        "#BFA68F"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D9C6B3"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#97806F"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#8A705E"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#BFA68F"
+        }
+      ],
+      "garments": {
+        "hijab": "soft cream modal hijab",
+        "top": "long brown-and-beige subtle plaid wool coat over cream tunic",
+        "bottom": "beige wide-leg winter trousers",
+        "shoes": "cognac flat ankle boots"
+      },
+      "stylistNote": {
+        "ar": "نقشة الكاروهات الهادئة تمنح طابعًا كلاسيكيًا محببًا.",
+        "en": "Subtle heritage plaid adds cozy seasonal character."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "45e7ff4c7089d191e50a1d6e393db46bfe96322c85936d607dad886045f38f61"
+    },
+    {
+      "id": "H094",
+      "photo": "images/outfits/H094.webp",
+      "occasion": "autumn",
+      "season": "autumn_winter",
+      "mood": "light",
+      "ar": "معطف كريمي طويل ورمادي",
+      "en": "Winter Cream Coat & Grey",
+      "paletteName": {
+        "ar": "ثلج دافئ",
+        "en": "Snow Cream"
+      },
+      "colors": [
+        "#D2C0AE",
+        "#D0C2B0",
+        "#C6B5A2",
+        "#AD9D8D"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D2C0AE"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#D0C2B0"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#C6B5A2"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#AD9D8D"
+        }
+      ],
+      "garments": {
+        "hijab": "light grey wool-blend hijab",
+        "top": "long ivory-cream belted wool coat over soft grey knit",
+        "bottom": "wide-leg dove-grey winter trousers",
+        "shoes": "taupe flat ankle boots"
+      },
+      "stylistNote": {
+        "ar": "إطلالة شتوية مضيئة تبرز جمال الألوان الفاتحة في البرد.",
+        "en": "Luminous winter white brings serenity to overcast days."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "c438582ff256d5a3fe3ec033d42ba3f93f12e9239eb4ca719e9cdbd66a9b52bf"
+    },
+    {
+      "id": "H095",
+      "photo": "images/outfits/H095.webp",
+      "occasion": "autumn",
+      "season": "autumn_winter",
+      "mood": "deep",
+      "ar": "معطف كحلي طويل وبني",
+      "en": "Navy Wool Coat & Camel",
+      "paletteName": {
+        "ar": "رصانة الشتاء",
+        "en": "Navy Camel"
+      },
+      "colors": [
+        "#CEB8A3",
+        "#565251",
+        "#594C45",
+        "#B39880"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#CEB8A3"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#565251"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#594C45"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#B39880"
+        }
+      ],
+      "garments": {
+        "hijab": "warm camel knit hijab",
+        "top": "long navy blue tailored wool coat over ivory sweater",
+        "bottom": "wide-leg camel corduroy trousers",
+        "shoes": "dark brown flat boots"
+      },
+      "stylistNote": {
+        "ar": "دمج الكحلي بالجملي يمنح فخامة كلاسيكية متوازنة.",
+        "en": "Navy and camel pair harmoniously through every cold spell."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "c1b7b1880b9901c0b8c1cc099e9e8a770fed8adb4cfcac2e660b22522ef21f23"
+    },
+    {
+      "id": "H096",
+      "photo": "images/outfits/H096.webp",
+      "occasion": "autumn",
+      "season": "autumn_winter",
+      "mood": "warm",
+      "ar": "بلوفر تيراكوتا وتنورة كوردروي",
+      "en": "Rust Knit & Corduroy Skirt",
+      "paletteName": {
+        "ar": "أوراق الخريف",
+        "en": "Autumn Rust"
+      },
+      "colors": [
+        "#D5C1AC",
+        "#874433",
+        "#CEB8A3",
+        "#C0A68D"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D5C1AC"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#874433"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#CEB8A3"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#C0A68D"
+        }
+      ],
+      "garments": {
+        "hijab": "beige modal hijab",
+        "top": "long loose rust-terracotta modest wool sweater",
+        "bottom": "cream wide-leg corduroy maxi skirt",
+        "shoes": "tan flat leather loafers"
+      },
+      "stylistNote": {
+        "ar": "ملمس الكوردروي مع الصوف يعطي عمقًا دافئًا ومحببًا.",
+        "en": "Rich autumn textures layer warmly without added bulk."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "2d4fe8efc2c42995e138329845e02df656b795b6bd2e966acf3d1eceabd6c3a5"
+    },
+    {
+      "id": "H097",
+      "photo": "images/outfits/H097.webp",
+      "occasion": "autumn",
+      "season": "autumn_winter",
+      "mood": "neutral",
+      "ar": "معطف تاوب وقميص أبيض",
+      "en": "Taupe Coat & Crisp White",
+      "paletteName": {
+        "ar": "ببساطة راقية",
+        "en": "Taupe Chill"
+      },
+      "colors": [
+        "#D7C7B5",
+        "#A89588",
+        "#867466",
+        "#B4A695"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D7C7B5"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#A89588"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#867466"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#B4A695"
+        }
+      ],
+      "garments": {
+        "hijab": "off-white chiffon-wool hijab",
+        "top": "long warm taupe belted modest coat over white tunic",
+        "bottom": "loose grey tailored winter pants",
+        "shoes": "taupe flat leather boots"
+      },
+      "stylistNote": {
+        "ar": "درجة التاوب الوسطية تليق بجميع الإكسسوارات والشتاء.",
+        "en": "Versatile taupe anchors both warm and cool winter layers."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "a6eaf4316c2c988c17e7acab9b214b0f630d6c230440b4a88c4ae962d36936c2"
+    },
+    {
+      "id": "H098",
+      "photo": "images/outfits/H098.webp",
+      "occasion": "autumn",
+      "season": "autumn_winter",
+      "mood": "deep",
+      "ar": "جاكيت جلد مطفي بني وتنورة",
+      "en": "Chocolate Coat & Plaid Skirt",
+      "paletteName": {
+        "ar": "طابع دافئ",
+        "en": "Cocoa Plaid"
+      },
+      "colors": [
+        "#D2BFAC",
+        "#796759",
+        "#857162",
+        "#A59584"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D2BFAC"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#796759"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#857162"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#A59584"
+        }
+      ],
+      "garments": {
+        "hijab": "soft sand modal hijab",
+        "top": "long modest dark-brown wool-tweed jacket over cream top",
+        "bottom": "brown-taupe subtle plaid A-line maxi skirt",
+        "shoes": "dark brown flat ankle boots"
+      },
+      "stylistNote": {
+        "ar": "مزيج متزن ومحتشم يعطي طابعًا عصريًا دافئًا للخريف.",
+        "en": "Tweed warmth and subtle pleats for crisp autumn outings."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "c0b4dcff1d8e02988aa9d26ade76ba939d2f89049b1e99c4d261463a44a313c3"
+    },
+    {
+      "id": "H099",
+      "photo": "images/outfits/H099.webp",
+      "occasion": "autumn",
+      "season": "autumn_winter",
+      "mood": "light",
+      "ar": "معطف أزرق جليدي وكريمي",
+      "en": "Dusty Blue Coat & Cream",
+      "paletteName": {
+        "ar": "نسيم الشتاء",
+        "en": "Frost Blue"
+      },
+      "colors": [
+        "#D7C9B7",
+        "#898F94",
+        "#848280",
+        "#CCBFAD"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D7C9B7"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#898F94"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#848280"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#CCBFAD"
+        }
+      ],
+      "garments": {
+        "hijab": "pearl white knit hijab",
+        "top": "long muted dusty-blue modest wool coat over white sweater",
+        "bottom": "cream wide-leg winter trousers",
+        "shoes": "light grey flat ankle boots"
+      },
+      "stylistNote": {
+        "ar": "الأزرق الشتوي الهادئ يمنح تميزًا ناعمًا في الأيام الباردة.",
+        "en": "Soft dusty blue refreshes classic cold-weather styling."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "d87ad271e2fd538211284d6e7bb4cc1c930d4a1fe51683ab9ecf1d4a4a4adee6"
+    },
+    {
+      "id": "H100",
+      "photo": "images/outfits/H100.webp",
+      "occasion": "autumn",
+      "season": "autumn_winter",
+      "mood": "warm",
+      "ar": "كارديجان قرفة طويل وكريمي",
+      "en": "Cinnamon Maxi Knit & Cream",
+      "paletteName": {
+        "ar": "دفء القرفة",
+        "en": "Cinnamon Cozy"
+      },
+      "colors": [
+        "#D9C9B6",
+        "#9C7A63",
+        "#A0816A",
+        "#CEBDA7"
+      ],
+      "swatches": [
+        {
+          "part": "hijab",
+          "ar": "الحجاب",
+          "en": "Hijab",
+          "hex": "#D9C9B6"
+        },
+        {
+          "part": "top",
+          "ar": "العلوي",
+          "en": "Top",
+          "hex": "#9C7A63"
+        },
+        {
+          "part": "bottom",
+          "ar": "السفلي",
+          "en": "Bottom",
+          "hex": "#A0816A"
+        },
+        {
+          "part": "shoes",
+          "ar": "الحذاء",
+          "en": "Shoes",
+          "hex": "#CEBDA7"
+        }
+      ],
+      "garments": {
+        "hijab": "ivory cotton-wool hijab",
+        "top": "long cinnamon-brown belted modest knit cardigan over cream tunic",
+        "bottom": "wide-leg cream cotton-wool trousers",
+        "shoes": "tan suede flat ankle boots"
+      },
+      "stylistNote": {
+        "ar": "مثالي لأمسيات الخريف الهادئة وجلسات الشاي الدافئ.",
+        "en": "Cozy cinnamon knits made for quiet tea-filled evenings."
+      },
+      "source": "bloomday-studio-v10",
+      "license": "BloomDay Original Generated Asset",
+      "sha256": "c4976a4afacfd020b1547328608b23f4c650ad60639a599f7474ef5050da696d"
     }
   ]
 }

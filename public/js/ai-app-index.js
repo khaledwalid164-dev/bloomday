@@ -183,7 +183,7 @@ export async function searchAppKnowledge(prompt, { lang = 'ar', countryCode = ''
     for (const lk of matched) {
       hits.push({ route: `bloom://outfit/${lk.id}`, labelAr: `👗 ${lk.ar}`, labelEn: `👗 ${lk.en}`, kind: 'outfit', score: 3 });
     }
-    if (!matched.length) hits.push({ route: 'bloom://outfit', labelAr: '👗 تنسيقات محجبات (60 إطلالة)', labelEn: '👗 Modest Hijabi Lookbook (60 looks)', kind: 'outfit', score: 2 });
+    if (!matched.length) hits.push({ route: 'bloom://outfit', labelAr: '👗 تنسيقات محجبات (100 إطلالة)', labelEn: '👗 Modest Hijabi Lookbook (100 looks)', kind: 'outfit', score: 2 });
   }
 
   if (wantsHabits) {

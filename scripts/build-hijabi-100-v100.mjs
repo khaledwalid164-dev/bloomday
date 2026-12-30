@@ -5,13 +5,14 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const require = createRequire(import.meta.url);
 const sharp = require('E:/AI-Workspace/BloomDay-Lab/run-20261227/tmp/v81/node_modules/sharp');
 
-const ROOT = 'E:/AI-Workspace/BloomDay-Lab/run-20261227/worktree-v81';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_IMG_DIR = path.join(ROOT, 'public/images/outfits');
 const OUT_JSON = path.join(ROOT, 'public/data/outfits-v100.json');
 const TMP = 'E:/AI-Workspace/BloomDay-Lab/run-20261227/tmp/v100';

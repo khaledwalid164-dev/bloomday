@@ -15,6 +15,7 @@ import { mergeVaultStatesNonDestructive, buildAiContext, previewOutboundContext,
 import { buildHumanCompanionMessages } from '../worker/src/ai-engine.mjs';
 import { authorizedActions } from '../worker/src/ai-prompt-sanitizer.mjs';
 import { buildLocalAiFallback } from '../worker/src/classifier.mjs';
+import worker from '../worker/src/index.mjs';
 import { encryptVaultPayload, decryptVaultPayload } from '../public/js/vault-crypto.js';
 import { cleanAiDisplayText, parseAiDeepLinks, validateBloomRoute } from '../public/js/ai-app-index.js';
 import { evaluateOutfit, blurTopFaceRegionCanvas } from '../public/js/outfit-style.js';
@@ -202,6 +203,11 @@ test('Domain 3: Kitchen 170 Hearty Recipes, Per-Ingredient kcal, Arabic USDA & 6
     eq(scaled.servings, 2);
   }
   eq(imgShas.size, 170, 'all 170 dish photos unique SHA');
+  const ytRe = /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/;
+  const arVerified = recipes.filter(r => r.videoAr?.verified === true && ytRe.test(r.videoAr?.url || '')).length;
+  const enVerified = recipes.filter(r => r.videoEn?.verified === true && ytRe.test(r.videoEn?.url || '')).length;
+  eq(arVerified, 170, 'all 170 AR YouTube links verified');
+  eq(enVerified, 170, 'all 170 EN YouTube links verified');
   for (const pl of menus) {
     eq(pl.days.length, 7);
     for (const d of pl.days) {
@@ -251,9 +257,9 @@ test('Domain 4: Faith 604-Page Madani Mushaf, 100 Verbatim Hope Hadiths & Quran 
 });
 
 test('Domain 5: Hijabi 100, Travel 4 Regions, Play 100, Printable 6 A4, 64 Badges & Calm 30 Reframes', async () => {
-  // Style 60 verified studio hijabi looks
+  // Style 100 verified studio hijabi looks
   const outfits = readJson('data/outfits-v100.json');
-  eq(outfits.looks.length, 60);
+  eq(outfits.looks.length, 100);
   const lookShas = new Set();
   const occCounts = {};
   for (const lk of outfits.looks) {
@@ -266,7 +272,7 @@ test('Domain 5: Hijabi 100, Travel 4 Regions, Play 100, Printable 6 A4, 64 Badge
     for (const sw of lk.swatches) ok(/^#[0-9A-F]{6}$/.test(sw.hex));
     ok(lk.ar && lk.en && lk.stylistNote?.ar && lk.stylistNote?.en);
   }
-  eq(lookShas.size, 60);
+  eq(lookShas.size, 100);
   for (const occ of ['modest', 'work', 'campus', 'casual', 'evening', 'autumn']) {
     ok((occCounts[occ] || 0) >= 4, `occasion ${occ} has ${occCounts[occ] || 0} looks`);
   }
@@ -425,4 +431,100 @@ test('Domain 6: v10.0 Deep AI Personalization, add_habit Safety, BD-22 Allowlist
 
   console.log(`V10_MASTERPIECE_5000_TOTAL_ASSERTIONS=${totalAssertions}`);
   ok(totalAssertions >= 5000, `Expected >= 5000 assertions, got ${totalAssertions}`);
+});
+
+test('Domain 7: Worker Streaming Body Limit (413) & Atomic DB.batch Sync Ops', async () => {
+  const makeMockDb = () => {
+    const batchCalls = [];
+    const runCalls = [];
+    const db = {
+      async exec() {},
+      prepare(sql) {
+        const stmt = {
+          sql,
+          args: [],
+          bind(...args) { this.args = args; return this; },
+          async first() {
+            if (/SELECT revision/.test(sql)) return { revision: 1, updated_at: 1000, payload_json: JSON.stringify({ v: 2, days: {} }) };
+            return null;
+          },
+          async all() { return { results: [] }; },
+          async run() { runCalls.push(sql); return { success: true, meta: { changes: 1 } }; }
+        };
+        return stmt;
+      },
+      async batch(stmts) { batchCalls.push(stmts); return stmts.map(() => ({ success: true })); }
+    };
+    return { db, batchCalls, runCalls };
+  };
+
+  // 1. Streaming chunked body > 512 KB on /api/sync/push cancels early & returns 413
+  let cancelled = false;
+  let pulled = 0;
+  const bigChunk = new Uint8Array(200 * 1024).fill(97); // 'a'
+  const oversizedStream = new ReadableStream({
+    pull(ctrl) {
+      pulled++;
+      if (pulled > 10) { ctrl.close(); return; }
+      ctrl.enqueue(bigChunk);
+    },
+    cancel() { cancelled = true; }
+  });
+  const m1 = makeMockDb();
+  const pushReq = new Request('https://bloomday.test/api/sync/push', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: oversizedStream,
+    duplex: 'half'
+  });
+  const pushRes = await worker.fetch(pushReq, { DB: m1.db }, {});
+  eq(pushRes.status, 413, 'oversized streamed /api/sync/push must return 413');
+  eq(cancelled, true, 'oversized stream must be cancelled early');
+  ok(pulled <= 4, `stream should abort after crossing 512KB, pulled=${pulled}`);
+
+  // 2. Streaming chunked body > maxBatchBytes on /api/sync/ops returns 413
+  const m2 = makeMockDb();
+  let opsCancelled = false;
+  let opsPulled = 0;
+  const opsBigStream = new ReadableStream({
+    pull(ctrl) {
+      opsPulled++;
+      if (opsPulled > 10) { ctrl.close(); return; }
+      ctrl.enqueue(new Uint8Array(3000).fill(120));
+    },
+    cancel() { opsCancelled = true; }
+  });
+  const ops413Req = new Request('https://bloomday.test/api/sync/ops', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: opsBigStream,
+    duplex: 'half'
+  });
+  const ops413Res = await worker.fetch(ops413Req, { DB: m2.db, BLOOM_OPS_MAX_BYTES: '4096' }, {});
+  eq(ops413Res.status, 413, 'oversized streamed /api/sync/ops must return 413');
+  eq(opsCancelled, true, 'oversized ops stream must cancel early');
+
+  // 3. Valid /api/sync/ops executes 1 atomic DB.batch (1 + 2*N statements) with 0 direct .run() writes
+  const m3 = makeMockDb();
+  const opsOkReq = new Request('https://bloomday.test/api/sync/ops', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      syncId: 'BD-TEST-1001-ABCD',
+      expectedRevision: 1,
+      ops: [
+        { opId: 'op_1', entity: 'goal', entityId: 'g1', operation: 'upsert', dateKey: '2026-12-30', data: { id: 'g1', t: 'Walk' } },
+        { opId: 'op_2', entity: 'goal', entityId: 'g2', operation: 'upsert', dateKey: '2026-12-30', data: { id: 'g2', t: 'Water' } },
+        { opId: 'op_3', entity: 'goal', entityId: 'g3', operation: 'upsert', dateKey: '2026-12-30', data: { id: 'g3', t: 'Read' } }
+      ]
+    })
+  });
+  const opsOkRes = await worker.fetch(opsOkReq, { DB: m3.db }, {});
+  const opsOkBody = await opsOkRes.json();
+  eq(opsOkRes.status, 200, `expected 200, got ${opsOkRes.status}: ${JSON.stringify(opsOkBody)}`);
+  eq(opsOkBody.ok, true);
+  eq(m3.batchCalls.length, 1, 'must execute exactly 1 atomic DB.batch call');
+  eq(m3.batchCalls[0].length, 7, '1 state upsert + 2*3 op/change rows');
+  const writeRuns = m3.runCalls.filter(sql => /INSERT|UPDATE|DELETE/i.test(sql) && /user_states|applied_ops|sync_changes/i.test(sql));
+  eq(writeRuns.length, 0, `must not fall back to sequential .run() writes when DB.batch exists: ${writeRuns.join('; ')}`);
 });

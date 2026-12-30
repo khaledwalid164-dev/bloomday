@@ -431,8 +431,8 @@ async function exerciseStep(lang, phase, width, height) {
     await space('outfit');
     await get('.st-card img');
     const looksData = await (await fetch('./data/outfits-v100.json')).json();
-    check(looksData.looks.length===60,'60 hijabi outfit looks got '+looksData.looks.length);
-    check(looksData.looks.every(l=>/^images\/outfits\/H\d{3}\.webp$/.test(l.photo)),'H001..H060 paths');
+    check(looksData.looks.length===100,'100 hijabi outfit looks got '+looksData.looks.length);
+    check(looksData.looks.every(l=>/^images\/outfits\/H\d{3}\.webp$/.test(l.photo)),'H001..H100 paths');
     check(shown('.st-card').length>=12,'lookbook cards rendered');
     check(shown('.st-swatch').length>=24,'4-band color swatches rendered');
     noCredits('#spaceTool','style');

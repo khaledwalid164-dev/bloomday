@@ -2762,9 +2762,9 @@ import {
 } from '../public/js/ota-updater.js';
 import { buildOtaBundle } from '../scripts/build-ota-bundle.mjs';
 
-test('G8 OTA [01] APP_VERSION & NATIVE_VERSION_CODE match v10.0.0 / 1000', () => {
-  assert.equal(OTA_APP_VERSION, '10.0.0');
-  assert.equal(OTA_NATIVE_CODE, 1000);
+test('G8 OTA [01] APP_VERSION & NATIVE_VERSION_CODE match v10.0.1 / 1001', () => {
+  assert.equal(OTA_APP_VERSION, '10.0.1');
+  assert.equal(OTA_NATIVE_CODE, 1001);
 });
 
 test('G8 OTA [02] compareSemver handles equal, greater, lesser, and v-prefix', () => {
@@ -2924,7 +2924,7 @@ test('G8 OTA [15] GET /api/ota/manifest returns 200 with Cache-Control: no-store
 
 test('G8 OTA [16] buildOtaBundle creates valid non-recursive ZIP with matching SHA-256 manifest', () => {
   const manifest = buildOtaBundle();
-  assert.equal(manifest.version, '10.0.0');
+  assert.equal(manifest.version, '10.0.1');
   assert.equal(isValidSha256(manifest.sha256), true);
   assert.ok(manifest.sizeBytes > 100000);
   assert.ok(manifest.fileCount >= 30);

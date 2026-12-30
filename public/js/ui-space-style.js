@@ -67,7 +67,7 @@ export function renderStyleStudio(container, ctx) {
   root.className = 'bd-style-v10';
   root.dir = ar ? 'rtl' : 'ltr';
   root.innerHTML = `${styles}<nav class="st-tabs" role="tablist">
-    <button type="button" class="btn sm" role="tab" data-st-tab="lookbook" aria-pressed="true">${esc(t('إلهام محجبات (60 إطلالة)', '60 Modest Hijabi Looks'))}</button>
+    <button type="button" class="btn sm" role="tab" data-st-tab="lookbook" aria-pressed="true">${esc(t('إلهام محجبات (100 إطلالة)', '100 Modest Hijabi Looks'))}</button>
     <button type="button" class="btn soft sm" role="tab" data-st-tab="evaluate" aria-pressed="false">${esc(t('تقييم إطلالتي', 'Evaluate Outfit'))}</button>
   </nav><div class="space-stack" id="stPanel"></div>`;
   container.replaceChildren(root);

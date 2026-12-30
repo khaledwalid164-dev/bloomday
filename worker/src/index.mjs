@@ -87,7 +87,7 @@ const V7_SCHEMA_DDL = [
   last_active_at INTEGER NOT NULL,
   is_online INTEGER NOT NULL DEFAULT 0,
   platform TEXT NOT NULL DEFAULT 'web',
-  app_version TEXT NOT NULL DEFAULT '10.0.0',
+  app_version TEXT NOT NULL DEFAULT '10.0.1',
   lang TEXT NOT NULL DEFAULT 'ar',
   updated_at INTEGER NOT NULL
 )`,
@@ -679,11 +679,46 @@ async function upsertUnderstanding(db, hash, u) {
   ).run();
 }
 
+async function readBoundedText(request, maxBytes) {
+  if (request.body && typeof request.body.getReader === 'function') {
+    const reader = request.body.getReader();
+    const chunks = [];
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value) continue;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          try { await reader.cancel(); } catch { /* ignore */ }
+          return { tooLarge: true, bytes: total, text: '' };
+        }
+        chunks.push(value);
+      }
+    } catch {
+      return { badBody: true, bytes: total, text: '' };
+    }
+    const merged = new Uint8Array(total);
+    let off = 0;
+    for (const c of chunks) { merged.set(c, off); off += c.byteLength; }
+    return { tooLarge: false, bytes: total, text: new TextDecoder().decode(merged) };
+  }
+  try {
+    const raw = await request.text();
+    const bytes = new TextEncoder().encode(raw).byteLength;
+    if (bytes > maxBytes) return { tooLarge: true, bytes, text: '' };
+    return { tooLarge: false, bytes, text: raw };
+  } catch {
+    return { badBody: true, bytes: 0, text: '' };
+  }
+}
+
 async function handleSyncPush(request, env) {
   await ensureExtendedSchema(env.DB);
-  let raw = '';
-  try { raw = await request.text(); } catch { return json({ ok: false, error: 'Bad body' }, 400); }
-  if (new TextEncoder().encode(raw).byteLength > MAX_SYNC_BYTES) {
+  const bodyRead = await readBoundedText(request, MAX_SYNC_BYTES);
+  if (bodyRead.badBody) return json({ ok: false, error: 'Bad body' }, 400);
+  if (bodyRead.tooLarge) {
     return json({
       ok: false,
       error: 'Payload too large (max 512 KB)',
@@ -691,6 +726,7 @@ async function handleSyncPush(request, env) {
       suggestedChunkOps: 25
     }, 413);
   }
+  const raw = bodyRead.text;
   let body;
   try { body = JSON.parse(raw); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
 
@@ -979,11 +1015,10 @@ function applySingleOpToState(state, op) {
  */
 async function handleSyncOps(request, env) {
   await ensureExtendedSchema(env.DB);
-  let raw = '';
-  try { raw = await request.text(); } catch { return json({ ok: false, error: 'Bad body' }, 400); }
   const maxBatchBytes = Math.max(4096, Math.floor(parseStrictNumber(env?.BLOOM_OPS_MAX_BYTES, MAX_OPS_BATCH_BYTES)));
-  const rawBytes = new TextEncoder().encode(raw).byteLength;
-  if (rawBytes > maxBatchBytes) {
+  const bodyRead = await readBoundedText(request, maxBatchBytes);
+  if (bodyRead.badBody) return json({ ok: false, error: 'Bad body' }, 400);
+  if (bodyRead.tooLarge) {
     return json({
       ok: false,
       error: `Batch too large (max ${maxBatchBytes} bytes)`,
@@ -991,6 +1026,7 @@ async function handleSyncOps(request, env) {
       suggestedChunkOps: Math.max(1, Math.min(25, Math.floor(MAX_OPS_PER_BATCH / 2)))
     }, 413);
   }
+  const raw = bodyRead.text;
   let body;
   try { body = JSON.parse(raw); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
 
@@ -1091,31 +1127,41 @@ async function handleSyncOps(request, env) {
 
   const nextRev = currentRev + 1;
   const payloadJson = JSON.stringify(nextState);
-  await env.DB.prepare(
-    `INSERT INTO user_states (sync_id_hash, revision, updated_at, payload_json, lang, country_code, city)
-     VALUES (?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(sync_id_hash) DO UPDATE SET
-       revision = excluded.revision,
-       updated_at = excluded.updated_at,
-       payload_json = excluded.payload_json`
-  ).bind(
-    hash, nextRev, nowMs, payloadJson,
-    String(nextState.lang || 'ar').slice(0, 8),
-    String(nextState.profile?.countryCode || '').slice(0, 8),
-    String(nextState.profile?.city || '').slice(0, 80)
-  ).run();
+  const stmts = [
+    env.DB.prepare(
+      `INSERT INTO user_states (sync_id_hash, revision, updated_at, payload_json, lang, country_code, city)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(sync_id_hash) DO UPDATE SET
+         revision = excluded.revision,
+         updated_at = excluded.updated_at,
+         payload_json = excluded.payload_json`
+    ).bind(
+      hash, nextRev, nowMs, payloadJson,
+      String(nextState.lang || 'ar').slice(0, 8),
+      String(nextState.profile?.countryCode || '').slice(0, 8),
+      String(nextState.profile?.city || '').slice(0, 80)
+    )
+  ];
 
   for (const op of pendingOps) {
     const receiptJson = JSON.stringify({ opId: op.opId, batchId, revision: nextRev, appliedAt: nowMs });
-    await env.DB.prepare(
-      `INSERT OR IGNORE INTO applied_ops (sync_id_hash, op_id, batch_id, revision, receipt_json, applied_at)
-       VALUES (?, ?, ?, ?, ?, ?)`
-    ).bind(hash, op.opId, batchId, nextRev, receiptJson, nowMs).run();
-    await env.DB.prepare(
-      `INSERT OR IGNORE INTO sync_changes (sync_id_hash, revision, op_id, kind, body_json, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`
-    ).bind(hash, nextRev, op.opId, `${op.entity}:${op.operation}`, JSON.stringify(op), nowMs).run();
+    stmts.push(
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO applied_ops (sync_id_hash, op_id, batch_id, revision, receipt_json, applied_at)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      ).bind(hash, op.opId, batchId, nextRev, receiptJson, nowMs),
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO sync_changes (sync_id_hash, revision, op_id, kind, body_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      ).bind(hash, nextRev, op.opId, `${op.entity}:${op.operation}`, JSON.stringify(op), nowMs)
+    );
     appliedOpIds.push(op.opId);
+  }
+
+  if (typeof env.DB.batch === 'function') {
+    await env.DB.batch(stmts);
+  } else {
+    for (const st of stmts) await st.run();
   }
 
   return json({
@@ -2459,8 +2505,8 @@ async function handleOtaManifest(request, env) {
   const noStore = { 'Cache-Control': 'no-store, max-age=0' };
   const fallback = {
     schema: 1,
-    version: '10.0.0',
-    minNativeVersionCode: 1000,
+    version: '10.0.1',
+    minNativeVersionCode: 1001,
     bundleUrl: '',
     sha256: '',
     sizeBytes: 0,
