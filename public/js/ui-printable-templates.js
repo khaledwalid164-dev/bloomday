@@ -22,7 +22,7 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
  * @param {boolean} [ar]
  */
 export function buildProgressGraphSvg(days, values = [], ar = true) {
-  const W = 700, H = 190, pl = 42, pr = 14, pt = 14, pb = 28;
+  const W = 700, H = 172, pl = 40, pr = 12, pt = 12, pb = 24;
   const cw = W - pl - pr, ch = H - pt - pb;
   const yTicks = [0, 25, 50, 75, 100];
   const gridY = yTicks.map(v => {
@@ -45,9 +45,9 @@ export function buildProgressGraphSvg(days, values = [], ar = true) {
       validPts.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.8" fill="#D99AA8" stroke="#7B3F52" stroke-width="1"/>`).join('');
   }
   const title = ar ? 'منحنى نسبة الإنجاز اليومي (0% ← 100%)' : 'Daily Completion Curve (0% → 100%)';
-  return `<div style="margin-top:8px">
+  return `<div style="margin-top:6px">
     <div style="font-size:10px;font-weight:700;color:#7B3F52;margin-bottom:2px;text-align:center">${esc(title)}</div>
-    <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;border:1px solid #DFC4CC;border-radius:8px;background:#FFFDFD">
+    <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-height:172px;border:1px solid #DFC4CC;border-radius:8px;background:#FFFDFD">
       ${gridY}${gridX}
       <line x1="${pl}" y1="${pt}" x2="${pl}" y2="${pt + ch}" stroke="#7B3F52" stroke-width="1.4"/>
       ${line}
@@ -105,33 +105,39 @@ export function renderPrintableTemplateA4(opts) {
       ${buildProgressGraphSvg(7, opts.values, ar)}
     </div>`;
   } else {
-    const colW = days >= 28 ? '14px' : '24px';
-    const fontSize = days >= 28 ? '7.5px' : '9.5px';
-    const cells = Array.from({ length: days }, () => `<td style="border:1px solid #DFC4CC;text-align:center;width:${colW};height:20px;font-size:${fontSize}"></td>`).join('');
-    bodyHtml = `<table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:${fontSize}">
+    const isMonth = days >= 28;
+    const labelW = isMonth ? '18%' : '28%';
+    const pctW = '5%';
+    const dayW = `${((100 - (isMonth ? 23 : 33)) / days).toFixed(2)}%`;
+    const fontSize = isMonth ? '7px' : '9px';
+    const rowH = isMonth ? '17px' : '19px';
+    const cells = Array.from({ length: days }, () => `<td style="border:1px solid #DFC4CC;text-align:center;width:${dayW};height:${rowH};font-size:${fontSize};padding:0"></td>`).join('');
+    bodyHtml = `<table style="width:100%;table-layout:fixed;border-collapse:collapse;margin-top:6px;font-size:${fontSize}">
       <thead><tr style="background:#F7E5EA">
-        <th style="border:1px solid #DFC4CC;padding:5px;text-align:start;min-width:110px">${ar ? 'العادة / الهدف اليومي' : 'Daily Habit / Goal'}</th>
-        ${Array.from({ length: days }, (_, i) => `<th style="border:1px solid #DFC4CC;padding:2px;width:${colW}">${i + 1}</th>`).join('')}
-        <th style="border:1px solid #DFC4CC;padding:3px;width:32px">%</th>
+        <th style="border:1px solid #DFC4CC;padding:4px 5px;text-align:start;width:${labelW}">${ar ? 'العادة / الهدف اليومي' : 'Daily Habit / Goal'}</th>
+        ${Array.from({ length: days }, (_, i) => `<th style="border:1px solid #DFC4CC;padding:2px 0;width:${dayW}">${i + 1}</th>`).join('')}
+        <th style="border:1px solid #DFC4CC;padding:2px 0;width:${pctW}">%</th>
       </tr></thead>
       <tbody>
-        ${goals.map(g => `<tr><td style="border:1px solid #DFC4CC;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px">${esc(g)}</td>${cells}<td style="border:1px solid #DFC4CC"></td></tr>`).join('')}
-        <tr style="background:#FFF5F7;font-weight:700"><td style="border:1px solid #DFC4CC;padding:4px 6px">${ar ? 'نسبة اليوم %' : 'Day %'}</td>${Array.from({ length: days }, () => `<td style="border:1px solid #DFC4CC;height:18px"></td>`).join('')}<td style="border:1px solid #DFC4CC"></td></tr>
+        ${goals.map(g => `<tr><td style="border:1px solid #DFC4CC;padding:3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g)}</td>${cells}<td style="border:1px solid #DFC4CC"></td></tr>`).join('')}
+        <tr style="background:#FFF5F7;font-weight:700"><td style="border:1px solid #DFC4CC;padding:3px 5px">${ar ? 'نسبة اليوم %' : 'Day %'}</td>${Array.from({ length: days }, () => `<td style="border:1px solid #DFC4CC;height:16px"></td>`).join('')}<td style="border:1px solid #DFC4CC"></td></tr>
       </tbody>
     </table>
     ${buildProgressGraphSvg(days, opts.values, ar)}`;
   }
 
-  return `<div class="a4-v10-sheet" dir="${ar ? 'rtl' : 'ltr'}" style="width:210mm;min-height:290mm;max-height:296mm;padding:11mm;box-sizing:border-box;background:#fff;color:#3A232D;font-family:'Segoe UI','Noto Sans Arabic',Tahoma,sans-serif;overflow:hidden;border:1px solid #EAD6DC">
+  return `<div class="a4-v10-sheet" dir="${ar ? 'rtl' : 'ltr'}" style="width:194mm;max-width:100%;height:279mm;max-height:279mm;padding:8mm;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;background:#fff;color:#3A232D;font-family:'Segoe UI','Noto Sans Arabic',Tahoma,sans-serif;overflow:hidden;border:1px solid #EAD6DC;page-break-inside:avoid;break-inside:avoid">
+    <div>
     <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #D99AA8;padding-bottom:6px">
       <div>
-        <div style="font-size:16px;font-weight:800;color:#7B3F52">${esc(heading)}</div>
+        <div style="font-size:15px;font-weight:800;color:#7B3F52">${esc(heading)}</div>
         <div style="font-size:10px;color:#5E404B">${esc(opts.monthLabel || (ar ? 'الشهر / الأسبوع: ____________' : 'Month / Week: ____________'))}</div>
       </div>
       <div style="text-align:end;font-size:10px;color:#7B3F52"><b>BloomDay ♡</b><br>${ar ? 'صفحة A4 جاهزة للطباعة' : 'Print-ready A4'}</div>
     </div>
     ${bodyHtml}
-    <div style="margin-top:8px;font-size:8.5px;color:#5E404B;display:flex;justify-content:space-between">
+    </div>
+    <div style="margin-top:6px;font-size:8.5px;color:#5E404B;display:flex;justify-content:space-between">
       <span>${ar ? 'ملاحظات سريعة / مكافأة نهاية الفترة: ________________________' : 'Notes / Reward: ________________________'}</span>
       <span>${ar ? 'استمري بخطوات لطيفة كل يوم ♡' : 'Gentle progress every day ♡'}</span>
     </div>

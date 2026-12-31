@@ -22,7 +22,7 @@ export function openSelfCareCalmSheet(ctx) {
   } = ctx;
   const ar = L() === 'ar';
   const enabled = S.wellness?.cycleEnabled === true;
-  const art = `<div class="art-banner sm"><img src="./images/calm-sanctuary.webp" alt="${esc(ar ? 'ركن هادئ للتنفس والعناية' : 'Calm sanctuary for breathing and care')}" width="480" height="300" decoding="async"><span class="art-banner-badge">🫧 ${esc(ar ? 'العناية والهدوء' : 'Self-Care & Calm')}</span></div>`;
+  const art = `<div class="art-banner sm"><img src="./images/calm-sanctuary.webp" alt="${esc(ar ? 'ركن هادئ للتنفس والمنظور الأهدأ' : 'Calm sanctuary for breathing and a calmer perspective')}" width="480" height="300" decoding="async"><span class="art-banner-badge">🫧 ${esc(ar ? 'العناية ومنظور أهدأ' : 'Self-Care & Calmer Perspective')}</span></div>`;
   const careBlock = `<section class="module-card v9-care-box" style="margin-top:14px">
     <h3>${esc(ar ? 'العناية الشخصية' : 'Personal Care')}</h3>
     <p class="tiny muted">${esc(ar ? 'مساحة لطيفة لكِ — اختياراتكِ الخاصة تبقى على جهازكِ فقط ومغلقة افتراضيًا.' : 'A gentle space for you — private options stay local-only and off by default.')}</p>
@@ -60,6 +60,13 @@ export function openSelfCareCalmSheet(ctx) {
   });
 }
 
+const DNL_CATEGORY_LABELS = {
+  wellness: { ar: 'الصحة والراحة', en: 'Wellness' },
+  finance: { ar: 'المال والميزانية', en: 'Finance' },
+  faith: { ar: 'القارئ الإيماني', en: 'Faith Reader' },
+  private_chat: { ar: 'المحادثات الخاصة', en: 'Private Chat' }
+};
+
 /**
  * @param {any} ctx
  */
@@ -75,11 +82,59 @@ export function openPrivacyRemindersSheet(ctx) {
   const openAdvanced = new Set();
 
   const draw = (restoreScroll = 0) => {
-    const ps = S.pushSettings || { enabled: true, proactiveEnabled: true, quietStart: '23:00', quietEnd: '07:30', telegramChatId: '' };
+    const ps = (S.pushSettings && typeof S.pushSettings === 'object')
+      ? S.pushSettings
+      : { enabled: true, proactiveEnabled: true, quietStart: '23:00', quietEnd: '07:30', telegramChatId: '' };
     const perm = typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
     const dnl = getDoNotLearnCategories(S);
+    const dnlLabel = cat => DNL_CATEGORY_LABELS[cat]?.[ar ? 'ar' : 'en'] || cat;
     const sensitiveCycle = S.wellness?.cycleEnabled === true;
-    const syncOn = S.consent?.sync !== false && S.localOnly !== true;
+    const localOnly = S.localOnly === true;
+    const syncOn = S.consent?.sync !== false && !localOnly;
+    const notifOn = ps.enabled !== false && S.consent?.push !== false;
+    const adultConfirmed = S.profile?.isAdult18Plus === true;
+    const backupStatusText = localOnly
+      ? (ar ? 'محفوظ تلقائيًا على هذا الجهاز فقط' : 'Auto-saved on this device only')
+      : syncOn && S.syncState === 'synced'
+        ? (ar ? '☁️ نسخ سحابي تلقائي مفعّل' : '☁️ Automatic Cloud Backup active')
+        : syncOn
+          ? (ar ? '☁️ نسخ سحابي تلقائي' : '☁️ Automatic Cloud Backup')
+          : (ar ? 'محفوظ تلقائيًا محليًا' : 'Auto-saved locally');
+
+    const syncSimpleHtml = `<section class="module-card v9-sync-simple">
+      <div class="card-h" style="gap:8px;flex-wrap:wrap">
+        <h3>${ico('s-sync')} ${esc(ar ? 'النسخ السحابي التلقائي' : 'Automatic Cloud Backup')}</h3>
+        <span class="badge sp-backup-badge">${esc(backupStatusText)}</span>
+      </div>
+      <p class="tiny muted">${esc(ar ? 'بياناتكِ محفوظة تلقائيًا وتنتقل معكِ بين أجهزتكِ باستخدام معرّفكِ الخاص فقط.' : 'Your data saves automatically and stays backed up across devices with your private Sync ID.')}</p>
+      <div class="sync-id-box">
+        <span class="sync-code" dir="ltr">${esc(S.syncId)}</span>
+        <button type="button" class="btn soft sm" id="setCopyId">${ico('s-copy')}${esc(tr('obCopyId'))}</button>
+      </div>
+      <div class="actionrow" style="margin-top:8px">
+        <button type="button" class="btn soft sm" id="setSyncNow">${ico('s-sync')}${esc(tr('setSyncNow'))}</button>
+      </div>
+    </section>`;
+
+    const notificationsHtml = `<section class="module-card v9-notif-card">
+      <div class="card-h"><h3>${ico('s-bell')} ${esc(ar ? 'الإشعارات والخصوصية' : 'Notifications & Privacy')}</h3></div>
+      <div class="push-box" style="margin-bottom:0">
+        <div class="toggle" style="margin:0">
+          <div><b id="pushBgSwLbl">${esc(tr('pushBgTitle'))}</b><div class="tiny muted">${esc(tr('pushBgSub'))}</div></div>
+          <button type="button" class="sw" role="switch" aria-labelledby="pushBgSwLbl" id="pushBgSw" aria-checked="${notifOn}"></button>
+        </div>
+        ${renderSwitchRow('custLockPrivSw', esc(tr('drawerLock')), S.settings?.lockScreenPrivacy !== false)}
+        <div class="quiet-row">
+          <span class="tiny muted">${esc(tr('pushQuietLabel'))}</span>
+          <input type="time" class="rem-time" id="quietStartIn" value="${esc(ps.quietStart || '23:00')}">
+          <span>–</span>
+          <input type="time" class="rem-time" id="quietEndIn" value="${esc(ps.quietEnd || '07:30')}">
+          <button type="button" class="btn soft sm" id="pushTestBtn" style="margin-inline-start:auto">${esc(tr('pushTestBtn'))}</button>
+        </div>
+        ${perm === 'granted' || perm === 'denied' ? `<div class="tiny muted">${esc(perm === 'granted' ? tr('remBrowserOn') : tr('remBrowserOff'))}</div>` : ''}
+        ${!isNativeApp() && notifOn && perm === 'default' ? `<button type="button" class="btn soft sm" id="pushPermArmBtn">${esc(ar ? 'تفعيل إذن إشعارات المتصفح' : 'Allow browser notifications')}</button>` : ''}
+      </div>
+    </section>`;
 
     const remindersHtml = `<section class="module-card v9-rem-section">
       <div class="card-h"><h3>${ico('s-bell')} ${esc(ar ? 'تذكيراتي' : 'My Reminders')}</h3></div>
@@ -103,67 +158,38 @@ export function openPrivacyRemindersSheet(ctx) {
       </div>
     </section>`;
 
-    const syncSimpleHtml = `<section class="module-card v9-sync-simple">
-      <h3>${ico('s-sync')} ${esc(ar ? 'المزامنة والخصوصية' : 'Sync & Privacy')}</h3>
-      <p class="tiny muted">${esc(ar ? 'بياناتكِ محفوظة تلقائيًا وتنتقل معكِ بين كل أجهزتكِ باستخدام معرّفكِ الخاص فقط.' : 'Your data saves automatically and stays synced across devices with your private Sync ID.')}</p>
-      <div class="sync-id-box">
-        <span class="sync-code" dir="ltr">${esc(S.syncId)}</span>
-        <button type="button" class="btn soft sm" id="setCopyId">${ico('s-copy')}${esc(tr('obCopyId'))}</button>
-      </div>
-      <div class="actionrow" style="margin-top:8px">
-        <button type="button" class="btn soft sm" id="setSyncNow">${ico('s-sync')}${esc(tr('setSyncNow'))}</button>
-      </div>
-      <div class="field" style="margin-top:8px">
-        <label for="setLinkIn">${esc(ar ? 'ربط جهاز آخر بمعرّف سابق' : 'Link another device with Sync ID')}</label>
-        <div class="ai-compose">
-          <input id="setLinkIn" class="inp" dir="ltr" placeholder="BD-XXXX-XXXX-XXXX">
-          <button type="button" class="btn soft sm" id="setLinkBtn">${esc(tr('setLinkBtn'))}</button>
-        </div>
-      </div>
-      <div style="margin-top:8px">
-        ${renderSwitchRow('spLocalSw', esc(ar ? 'حفظ على هذا الجهاز فقط' : 'This device only (offline)'), S.localOnly === true)}
-        ${renderSwitchRow('consent_sync', esc(ar ? 'مزامنة تلقائية مشفّرة' : 'Automatic encrypted sync'), syncOn && S.consent?.sync === true)}
-      </div>
-    </section>`;
-
-    const advancedHtml = `<details id="advPrivacyList" class="module-card" ${openAdvanced.has('advPrivacyList') ? 'open' : ''}>
-      <summary>${esc(ar ? 'خيارات متقدمة (النسخ، الإشعارات، الأمان والتراخيص)' : 'Advanced options (Backup, Push, Safety & Licenses)')}</summary>
+    const advancedHtml = `<details id="advPrivacyList" class="module-card sp-rare-drawer" ${openAdvanced.has('advPrivacyList') ? 'open' : ''}>
+      <summary>${esc(ar ? 'أدوات متقدمة للبيانات والخصوصية' : 'Advanced Data & Privacy Tools')}</summary>
       <div class="space-stack" style="margin-top:10px">
-        ${renderSwitchRow('consent_telemetry', esc(tr('drawerMetrics')), S.consent?.telemetry === true)}
-        <p class="tiny muted">${esc(tr('drawerTelemetryNote'))}</p>
-        ${sensitiveCycle ? renderSwitchRow('consent_sensitiveSync', esc(tr('drawerFieldCycleSync')), S.consent?.sensitiveSync === true) : ''}
-        ${renderSwitchRow('custLockPrivSw', esc(tr('drawerLock')), S.settings?.lockScreenPrivacy !== false)}
+        <div class="field" style="margin:0">
+          <label for="setLinkIn">${esc(ar ? 'ربط جهاز آخر بمعرّف سابق' : 'Link another device with Sync ID')}</label>
+          <div class="ai-compose">
+            <input id="setLinkIn" class="inp" dir="ltr" placeholder="BD-XXXX-XXXX-XXXX">
+            <button type="button" class="btn soft sm" id="setLinkBtn">${esc(tr('setLinkBtn'))}</button>
+          </div>
+        </div>
+        ${renderSwitchRow('spLocalSw', esc(ar ? 'حفظ على هذا الجهاز فقط' : 'This device only (offline)'), localOnly)}
+        ${renderSwitchRow('consent_sync', esc(ar ? 'مزامنة تلقائية مشفّرة' : 'Automatic encrypted sync'), syncOn)}
+
+        <div class="toggle" style="margin:0">
+          <div><b id="pushProSwLbl" style="font-size:.88rem">${esc(tr('pushProactiveTitle'))}</b><div class="tiny muted">${esc(tr('pushProactiveSub'))}</div></div>
+          <button type="button" class="sw" role="switch" aria-labelledby="pushProSwLbl" id="pushProSw" aria-checked="${ps.proactiveEnabled !== false}"></button>
+        </div>
         ${renderSwitchRow('v10ShowRemTextSw', esc(ar ? 'إظهار نص التذكير داخل الإشعار المحلي' : 'Show reminder message in local notifications'), S.settings?.showReminderText !== false)}
         ${renderSwitchRow('v10CheckinNudgeSw', esc(ar ? 'رسائل اطمئنان ودعم يومية لطيفة' : 'Daily gentle supportive check-ins'), S.settings?.checkinNudges !== false)}
-        ${renderSwitchRow('v10Adult18Sw', esc(ar ? 'عمري 18 سنة أو أكثر (تفعيل نماذج Gemini المتقدمة للذكاء والمذاكرة)' : 'I am 18+ (enable advanced Gemini AI & multimodal Study models)'), S.profile?.isAdult18Plus !== false)}
-        ${S.settings?.faithEnabled === true ? renderSwitchRow('v10FaithAiSw', esc(ar ? 'السماح للمساعد باختيار حديث/دعاء موثّق (نسخ حرفي) عند الحاجة' : 'Allow assistant to share verbatim verified Hadith/Dua cards when comforting'), S.settings?.faithAiSupport === true) : ''}
+        ${renderSwitchRow('consent_telemetry', esc(tr('drawerMetrics')), S.consent?.telemetry !== false)}
+        <p class="tiny muted">${esc(tr('drawerTelemetryNote'))}</p>
+        ${sensitiveCycle ? renderSwitchRow('consent_sensitiveSync', esc(tr('drawerFieldCycleSync')), S.consent?.sensitiveSync === true) : ''}
+        ${renderSwitchRow('v10Adult18Sw', esc(ar ? 'أؤكد أن عمري 18 سنة أو أكثر' : 'I confirm I am 18 or older'), adultConfirmed)}
+        <p class="tiny muted">${esc(ar ? 'تُفعَّل نماذج الذكاء المقيدة بالعمر فقط بعد تأكيدكِ الصريح.' : 'Age-gated AI models activate only after explicit confirmation.')}</p>
 
-        <div class="push-box">
-          <div class="toggle" style="margin:0">
-            <div><b id="pushBgSwLbl">${esc(tr('pushBgTitle'))}</b><div class="tiny muted">${esc(tr('pushBgSub'))}</div></div>
-            <button type="button" class="sw" role="switch" aria-labelledby="pushBgSwLbl" id="pushBgSw" aria-checked="${ps.enabled !== false}"></button>
+        <div class="module-card">
+          <b>${esc(tr('tgTitle'))}</b>
+          <p class="tiny muted" style="margin:2px 0 4px">${esc(tr('tgHint'))}</p>
+          <div class="ai-compose">
+            <input id="tgChatIn" class="inp" dir="ltr" placeholder="e.g. 123456789" value="${esc(ps.telegramChatId || '')}" style="min-height:38px;font-size:.88rem">
+            <button type="button" class="btn soft sm" id="tgSaveBtn">${esc(tr('tgSave'))}</button>
           </div>
-          <div class="toggle" style="margin:0">
-            <div><b id="pushProSwLbl" style="font-size:.88rem">${esc(tr('pushProactiveTitle'))}</b><div class="tiny muted">${esc(tr('pushProactiveSub'))}</div></div>
-            <button type="button" class="sw" role="switch" aria-labelledby="pushProSwLbl" id="pushProSw" aria-checked="${ps.proactiveEnabled !== false}"></button>
-          </div>
-          <div class="quiet-row">
-            <span class="tiny muted">${esc(tr('pushQuietLabel'))}</span>
-            <input type="time" class="rem-time" id="quietStartIn" value="${esc(ps.quietStart || '23:00')}">
-            <span>–</span>
-            <input type="time" class="rem-time" id="quietEndIn" value="${esc(ps.quietEnd || '07:30')}">
-            <button type="button" class="btn soft sm" id="pushTestBtn" style="margin-inline-start:auto">${esc(tr('pushTestBtn'))}</button>
-          </div>
-          <details class="tg-details">
-            <summary>${esc(tr('tgTitle'))}</summary>
-            <p class="tiny muted" style="margin:4px 0 6px">${esc(tr('tgHint'))}</p>
-            <div class="ai-compose">
-              <input id="tgChatIn" class="inp" dir="ltr" placeholder="e.g. 123456789" value="${esc(ps.telegramChatId || '')}" style="min-height:38px;font-size:.88rem">
-              <button type="button" class="btn soft sm" id="tgSaveBtn">${esc(tr('tgSave'))}</button>
-            </div>
-          </details>
-          <div class="tiny muted">${esc(perm === 'granted' ? tr('remBrowserOn') : perm === 'denied' ? tr('remBrowserOff') : '')}</div>
-          ${!isNativeApp() && ps.enabled !== false && perm === 'default' ? `<button type="button" class="btn soft sm" id="pushPermArmBtn">${esc(ar ? 'تفعيل إذن إشعارات المتصفح' : 'Allow browser notifications')}</button>` : ''}
         </div>
 
         <div class="actionrow">
@@ -179,8 +205,8 @@ export function openPrivacyRemindersSheet(ctx) {
             <input id="spHardDelInp" class="inp" placeholder="${esc(tr('drawerFieldPhrase'))}">
             <button type="button" class="btn danger sm" id="spHardDelBtn">${esc(tr('drawerFieldPurge'))}</button>
           </div>
-          <div class="tiny muted">${esc(ar ? `فئات ممنوعة من التعلّم: ${dnl.join(', ') || 'لا يوجد'}` : `Do-not-learn categories: ${dnl.join(', ') || 'none'}`)}</div>
-          <div class="btn-row-wrap">${['wellness', 'finance', 'faith', 'private_chat'].map(cat => `<button type="button" class="tab" data-dnl-cat="${cat}" aria-pressed="${dnl.includes(cat)}">${esc(cat)}</button>`).join('')}</div>
+          <div class="tiny muted">${esc(ar ? `فئات ممنوعة من التعلّم: ${dnl.map(dnlLabel).join('، ') || 'لا يوجد'}` : `Do-not-learn categories: ${dnl.map(dnlLabel).join(', ') || 'none'}`)}</div>
+          <div class="btn-row-wrap">${['wellness', 'finance', 'faith', 'private_chat'].map(cat => `<button type="button" class="tab" data-dnl-cat="${cat}" aria-pressed="${dnl.includes(cat)}">${esc(dnlLabel(cat))}</button>`).join('')}</div>
         </div>
 
         <div class="module-card">
@@ -201,7 +227,7 @@ export function openPrivacyRemindersSheet(ctx) {
     </details>`;
 
     setSheetBody(`<h2>${ico('s-shield')} ${esc(ar ? 'الخصوصية والتذكيرات' : 'Privacy & Reminders')}</h2>
-      <div class="space-stack">${syncSimpleHtml}${remindersHtml}${advancedHtml}
+      <div class="space-stack">${syncSimpleHtml}${notificationsHtml}${remindersHtml}${advancedHtml}
       <button type="button" class="btn" style="width:100%" data-act="close">${esc(tr('done'))}</button></div>`);
 
     const sheetBody = document.getElementById('sheetBody');
@@ -214,7 +240,7 @@ export function openPrivacyRemindersSheet(ctx) {
     };
 
     const syncPushPrefsIfActive = () => {
-      if (ps.enabled || ps.telegramChatId) {
+      if (notifOn || ps.telegramChatId) {
         updatePushPreferences({
           syncId: S.syncId, tz: tz(), lang: L(),
           city: S.profile.cityDisplay || S.profile.city || '',
@@ -231,23 +257,25 @@ export function openPrivacyRemindersSheet(ctx) {
     });
     sheetBody?.querySelector('#consent_sync')?.addEventListener('click', () => {
       S.consent ??= defaultConsent();
-      S.consent.sync = !S.consent.sync;
-      if (S.consent.sync && S.localOnly) { S._userSetLocalOnly = true; S.localOnly = false; }
+      const next = S.consent.sync === false;
+      S.consent.sync = next;
+      if (next && S.localOnly) { S._userSetLocalOnly = true; S.localOnly = false; }
       saveNow(); renderHero(); refresh();
     });
     sheetBody?.querySelector('#consent_telemetry')?.addEventListener('click', () => {
       S.consent ??= defaultConsent();
-      S.consent.telemetry = !S.consent.telemetry;
+      S.consent.telemetry = S.consent.telemetry === false;
       saveNow(); refresh();
     });
     if (sensitiveCycle) {
       sheetBody?.querySelector('#consent_sensitiveSync')?.addEventListener('click', () => {
         S.consent ??= defaultConsent();
-        S.consent.sensitiveSync = !S.consent.sensitiveSync;
+        S.consent.sensitiveSync = S.consent.sensitiveSync !== true;
         saveNow(); refresh();
       });
     }
     sheetBody?.querySelector('#custLockPrivSw')?.addEventListener('click', () => {
+      S.settings ??= {};
       S.settings.lockScreenPrivacy = S.settings.lockScreenPrivacy === false;
       saveNow(); refresh();
       if (isNativeApp()) reconcileOnLifecycleEvent('edit', S.reminders, L(), { privacyMode: S.settings.lockScreenPrivacy, tz: tz() });
@@ -259,10 +287,7 @@ export function openPrivacyRemindersSheet(ctx) {
       S.settings ??= {}; S.settings.checkinNudges = S.settings.checkinNudges === false; saveNow(); refresh();
     });
     sheetBody?.querySelector('#v10Adult18Sw')?.addEventListener('click', () => {
-      S.profile ??= {}; S.profile.isAdult18Plus = S.profile.isAdult18Plus === false; saveNow(); refresh();
-    });
-    sheetBody?.querySelector('#v10FaithAiSw')?.addEventListener('click', () => {
-      S.settings ??= {}; S.settings.faithAiSupport = S.settings.faithAiSupport !== true; saveNow(); refresh();
+      S.profile ??= {}; S.profile.isAdult18Plus = S.profile.isAdult18Plus !== true; saveNow(); refresh();
     });
 
     // Reminders bindings
@@ -315,29 +340,40 @@ export function openPrivacyRemindersSheet(ctx) {
 
     // Push bindings
     sheetBody?.querySelector('#pushBgSw')?.addEventListener('click', async () => {
-      S.pushSettings ??= ps;
-      if (S.pushSettings.enabled !== false) {
+      S.pushSettings = ps;
+      S.consent ??= defaultConsent();
+      if (notifOn) {
         S.pushSettings.enabled = false;
-        S.consent ??= defaultConsent(); S.consent.push = false; saveNow();
+        S.consent.push = false;
+        saveNow();
         await unsubscribeBackgroundPush({ syncId: S.syncId, endpoint: S.pushSettings.endpoint || '' }, getApiBase(), { state: S, consent: S.consent || {} });
       } else {
-        S.consent ??= defaultConsent(); S.consent.push = true;
+        S.pushSettings.enabled = true;
+        S.consent.push = true;
+        saveNow();
         await enableBackgroundPushFlow();
       }
       refresh();
     });
     sheetBody?.querySelector('#pushPermArmBtn')?.addEventListener('click', async () => {
-      S.consent ??= defaultConsent(); S.consent.push = true;
+      S.pushSettings = ps;
+      S.consent ??= defaultConsent();
+      S.pushSettings.enabled = true;
+      S.consent.push = true;
+      saveNow();
       await enableBackgroundPushFlow();
       refresh();
     });
     sheetBody?.querySelector('#pushProSw')?.addEventListener('click', () => {
+      S.pushSettings = ps;
       ps.proactiveEnabled = ps.proactiveEnabled === false; saveNow(); syncPushPrefsIfActive(); refresh();
     });
     sheetBody?.querySelector('#quietStartIn')?.addEventListener('change', e => {
+      S.pushSettings = ps;
       ps.quietStart = /** @type {HTMLInputElement} */ (e.target).value || '23:00'; saveNow(); syncPushPrefsIfActive();
     });
     sheetBody?.querySelector('#quietEndIn')?.addEventListener('change', e => {
+      S.pushSettings = ps;
       ps.quietEnd = /** @type {HTMLInputElement} */ (e.target).value || '07:30'; saveNow(); syncPushPrefsIfActive();
     });
     sheetBody?.querySelector('#pushTestBtn')?.addEventListener('click', async () => {
@@ -345,6 +381,7 @@ export function openPrivacyRemindersSheet(ctx) {
       toast(r.ok ? tr('pushTestOk') : tr('pushTestFail'));
     });
     sheetBody?.querySelector('#tgSaveBtn')?.addEventListener('click', async () => {
+      S.pushSettings = ps;
       const cid = (/** @type {HTMLInputElement|null} */ (sheetBody.querySelector('#tgChatIn'))?.value || '').trim();
       ps.telegramChatId = cid; saveNow();
       if (!cid) {

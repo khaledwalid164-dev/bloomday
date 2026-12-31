@@ -8,11 +8,81 @@ export const CURRENCY_DECIMALS = Object.freeze({
   INR: 2, NGN: 2, SGD: 2, CHF: 2, TRY: 2, ZAR: 2, BRL: 2, BDT: 2
 });
 
+const ARABIC_INDIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const EASTERN_ARABIC_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+const BIDI_MARKS_RE = /[\u200E\u200F\u061C\u202A-\u202E\u2066-\u2069]/g;
+
+/**
+ * Normalize Arabic-Indic (٠-٩), Eastern Arabic/Persian (۰-۹),
+ * Arabic decimal separator (٫ U+066B -> '.'), Arabic thousands (٬ U+066C -> ','),
+ * and Unicode minus signs to ASCII equivalents.
+ * @param {string|number|null|undefined} input
+ * @returns {string}
+ */
+export function normalizeDigits(input) {
+  return String(input ?? '')
+    .replace(BIDI_MARKS_RE, '')
+    .replace(/[٠-٩]/g, ch => String(ARABIC_INDIC_DIGITS.indexOf(ch)))
+    .replace(/[۰-۹]/g, ch => String(EASTERN_ARABIC_DIGITS.indexOf(ch)))
+    .replace(/\u066B/g, '.')
+    .replace(/\u066C/g, ',')
+    .replace(/[\u2212\u2013\u2014]/g, '-');
+}
+
+/**
+ * Disambiguate localized comma/dot separators into a canonical ASCII decimal string.
+ * Handles 1,234.50, ١٬٢٣٤٫٥٠, 1.234,50, ١٢٫٥٠, ١٠٫٢٥, 1,234, 1.234.567, 0,125.
+ * @param {string|number|null|undefined} input
+ * @returns {string|null}
+ */
+export function normalizeDecimalString(input) {
+  if (input == null) return null;
+  let raw = normalizeDigits(input).trim().replace(/[\s\u00A0\u202F_]+/g, '');
+  if (!raw || raw.length > 400) return null;
+  const sign = raw[0] === '-' || raw[0] === '+' ? raw[0] : '';
+  if (sign) raw = raw.slice(1);
+  if (!raw || !/^[\d.,]+(?:e[+-]?\d+)?$/i.test(raw)) return null;
+
+  const expMatch = /(e[+-]?\d+)$/i.exec(raw);
+  const expPart = expMatch ? expMatch[1] : '';
+  let mant = expMatch ? raw.slice(0, -expPart.length) : raw;
+
+  const hasComma = mant.includes(',');
+  const hasDot = mant.includes('.');
+  if (hasComma && hasDot) {
+    if (mant.lastIndexOf(',') > mant.lastIndexOf('.')) {
+      mant = mant.replace(/\./g, '').replace(',', '.');
+    } else {
+      mant = mant.replace(/,/g, '');
+    }
+  } else if (hasComma) {
+    const commas = (mant.match(/,/g) || []).length;
+    if (commas > 1) {
+      if (/^\d{1,3}(?:,\d{3})+$/.test(mant)) mant = mant.replace(/,/g, '');
+      else return null;
+    } else if (/^[1-9]\d{0,2},\d{3}$/.test(mant)) {
+      mant = mant.replace(/,/g, '');
+    } else {
+      mant = mant.replace(',', '.');
+    }
+  } else if (hasDot) {
+    const dots = (mant.match(/\./g) || []).length;
+    if (dots > 1) {
+      if (/^\d{1,3}(?:\.\d{3})+$/.test(mant)) mant = mant.replace(/\./g, '');
+      else return null;
+    }
+  }
+
+  const out = sign + mant + expPart;
+  return /^([+-]?)(\d*)\.?(\d*)(?:e([+-]?\d+))?$/i.test(out) ? out : null;
+}
+
 /** @typedef {number|string} Decimal */
 /** Parse decimal and scientific notation without rounding through a float.
  * @param {Decimal|null|undefined} value */
 function fraction(value) {
-  const raw = String(value).trim();
+  const raw = normalizeDecimalString(value);
+  if (!raw) return null;
   const match = /^([+-]?)(\d*)\.?(\d*)(?:e([+-]?\d+))?$/i.exec(raw);
   if (!match || !(match[2] || match[3]) || raw.length > 400 || !Number.isFinite(Number(raw))) return null;
   const scale = match[3].length - Number(match[4] || 0);
@@ -21,6 +91,42 @@ function fraction(value) {
     n: BigInt(match[1] + match[2] + match[3]) * 10n ** BigInt(Math.max(0, -scale)),
     d: 10n ** BigInt(Math.max(0, scale))
   };
+}
+
+/**
+ * Exact BigInt reciprocal of a positive FX rate, formatted cleanly to `sigDigits` significant digits.
+ * Example: invertRate('50') -> '0.02', invertRate('0.02') -> '50'.
+ * @param {Decimal|null|undefined} rateInput
+ * @param {number} [sigDigits]
+ * @returns {string|null}
+ */
+export function invertRate(rateInput, sigDigits = 12) {
+  const f = fraction(rateInput);
+  if (!f || f.n <= 0n || f.d <= 0n) return null;
+  const num = f.d;
+  const den = f.n;
+  const intPart = num / den;
+  const rem = num % den;
+  if (rem === 0n) return intPart.toString();
+
+  let fracPlaces;
+  if (intPart > 0n) {
+    fracPlaces = Math.max(2, sigDigits - intPart.toString().length);
+  } else {
+    let leadingZeros = 0;
+    let probe = rem * 10n;
+    while (probe < den && leadingZeros < 24) {
+      leadingZeros++;
+      probe *= 10n;
+    }
+    fracPlaces = leadingZeros + sigDigits;
+  }
+
+  const scale = 10n ** BigInt(fracPlaces);
+  let scaled = (num * scale + den / 2n) / den;
+  const outInt = scaled / scale;
+  const outFrac = (scaled % scale).toString().padStart(fracPlaces, '0').replace(/0+$/, '');
+  return outFrac ? `${outInt}.${outFrac}` : outInt.toString();
 }
 
 /** @param {{amount:Decimal, from:string, to:string, rates?:Record<string,Decimal|null>,
@@ -39,7 +145,9 @@ export function convertCurrencyExact({ amount, from, to, rates = {}, baseCurrenc
   const src = same || manualRate !== null || source === base ? 1 : rates?.[source];
   const dst = same ? 1 : manualRate ?? (target === base ? 1 : rates?.[target]);
   const a = fraction(amount), s = fraction(src), t = fraction(dst);
-  const rate = Number(dst) / Number(src);
+  const sNum = s ? Number(normalizeDecimalString(src)) : NaN;
+  const tNum = t ? Number(normalizeDecimalString(dst)) : NaN;
+  const rate = tNum / sNum;
   if (!a || !s || !t || s.n <= 0n || t.n <= 0n || !Number.isFinite(rate) || rate <= 0) return unavailable;
 
   // Round once, half away from zero, after applying the full cross rate.
@@ -51,8 +159,69 @@ export function convertCurrencyExact({ amount, from, to, rates = {}, baseCurrenc
   return { ok: true, unavailable: false, convertedMinor, converted: convertedMinor / Number(unit), rate, stale };
 }
 
-const FX_CACHE_KEY = 'bloomday.fx.cache.v1';
-const FX_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+/**
+ * Swap currency conversion direction while properly inverting any manual rate.
+ * Preserves exact original pair (`exactManualPair`) to avoid repeating-decimal drift on swap-back.
+ * @param {{
+ *   from:string, to:string, manualRate?:Decimal|null,
+ *   rates?:Record<string,Decimal|null>, baseCurrency?:string,
+ *   amount?:Decimal|null,
+ *   exactManualPair?:{from:string,to:string,rate:string}|null
+ * }} input
+ */
+export function swapFxPair({ from, to, manualRate = null, rates = {}, baseCurrency = 'USD', amount = null, exactManualPair = null }) {
+  const prevFrom = String(from || '').trim().toUpperCase();
+  const prevTo = String(to || '').trim().toUpperCase();
+  const nextFrom = prevTo;
+  const nextTo = prevFrom;
+  const normManual = manualRate != null && String(manualRate).trim() !== ''
+    ? normalizeDecimalString(manualRate)
+    : null;
+
+  /** @type {string} */
+  let nextManualRate = '';
+  /** @type {{from:string,to:string,rate:string}|null} */
+  let nextExactPair = null;
+  /** @type {Record<string, Decimal|null>} */
+  let convRates = rates || {};
+  let convBase = baseCurrency || 'USD';
+  /** @type {Decimal|null} */
+  let convManual = null;
+
+  if (exactManualPair && exactManualPair.from === nextFrom && exactManualPair.to === nextTo) {
+    nextManualRate = exactManualPair.rate;
+    nextExactPair = exactManualPair;
+    convManual = exactManualPair.rate;
+  } else if (exactManualPair && exactManualPair.from === prevFrom && exactManualPair.to === prevTo) {
+    nextManualRate = invertRate(exactManualPair.rate) || '';
+    nextExactPair = exactManualPair;
+    convRates = { [nextFrom]: exactManualPair.rate, [nextTo]: 1 };
+    convBase = nextTo;
+  } else if (normManual && Number(normManual) > 0) {
+    const inverted = invertRate(normManual);
+    if (inverted) {
+      nextManualRate = inverted;
+      nextExactPair = { from: prevFrom, to: prevTo, rate: normManual };
+      convRates = { [nextFrom]: normManual, [nextTo]: 1 };
+      convBase = nextTo;
+    }
+  }
+
+  const preview = amount != null && String(amount).trim() !== ''
+    ? convertCurrencyExact({ amount, from: nextFrom, to: nextTo, rates: convRates, baseCurrency: convBase, manualRate: convManual })
+    : { ok: false, unavailable: true, convertedMinor: null, converted: null, rate: null, stale: false };
+
+  return {
+    from: nextFrom,
+    to: nextTo,
+    manualRate: nextManualRate,
+    exactManualPair: nextExactPair,
+    ...preview
+  };
+}
+
+export const FX_CACHE_KEY = 'bloomday.fx.cache.v1';
+export const FX_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const fxMemCache = new Map();
 
 function readFxCache(key) {

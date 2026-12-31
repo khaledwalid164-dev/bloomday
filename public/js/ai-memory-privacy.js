@@ -2,6 +2,7 @@
 // Explicit AI Chat & Memory Deletion Controls (BD-20) & Privacy-Respecting Multi-Session AI Context (X17 & BD-22).
 import { readFeelings } from './i18n.js';
 import { isOutboundAllowed } from './feature-flags.js';
+import { validateBloomRoute } from './ai-app-index.js';
 import {
   SENSITIVE_ENTITY_TYPES,
   TOOL_CONTEXT_ALLOWLIST,
@@ -560,10 +561,10 @@ export function buildAiContext(state, weather = null, nowInfo = {}, consent = un
     };
   }
 
-  if (allowlist.has('energy') && (!hasConsentObj || consent.shareMood !== false || rawPurpose === 'chat')) {
+  if (allowlist.has('energy') && (!hasConsentObj || (consent.moodSharing === true || (consent.moodSharing === undefined && consent.shareMood !== false && rawPurpose === 'chat')))) {
     ctx.energy = day.mood?.morning || null;
   }
-  if (allowlist.has('moodTrend') && (!hasConsentObj || consent.shareMood !== false)) {
+  if (allowlist.has('moodTrend') && (!hasConsentObj || consent.moodSharing === true || (consent.moodSharing === undefined && consent.shareMood === true))) {
     const dayKeys = Object.keys(s.days || {}).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-7);
     const vals = [];
     for (const dk of dayKeys) {
@@ -599,10 +600,17 @@ export function buildAiContext(state, weather = null, nowInfo = {}, consent = un
     if (unlocked > 0) ctx.achievements = { unlocked, total: 64 };
   }
   if (allowlist.has('dietPref')) {
-    const dietMap = { sport: 'active', active: 'active', lose: 'light', light: 'light', gain: 'gain', clean: 'balanced', balanced: 'balanced', explore: 'explore' };
-    const mapped = dietMap[String(s.kitchenDiet?.goal || s.dietGoal || '').trim().toLowerCase()];
+    const dietMap = { sport: 'active', active: 'active', lose: 'light', light: 'light', gain: 'gain', clean: 'balanced', balanced: 'balanced', maintain: 'balanced', maintenance: 'balanced', explore: 'explore' };
+    const rawDietGoal = String(s.dietPlan?.goalId || s.kitchenDiet?.goal || s.dietGoal || '').trim().toLowerCase();
+    const mapped = dietMap[rawDietGoal];
     if (mapped) ctx.dietPref = { goal: mapped };
   }
+  try {
+    if (allowlist.has('dietPref') || allowlist.has('goals')) {
+      const tp = buildUserTasteProfile(s);
+      if (tp && Object.keys(tp).length) ctx.tasteProfile = tp;
+    }
+  } catch { /* non-fatal taste profile */ }
   if (allowlist.has('streak')) ctx.streak = Number(nowInfo.streak || 0);
 
   // X17: Strict multi-session partitioning for memories and chat history
@@ -662,8 +670,8 @@ export function buildAiContext(state, weather = null, nowInfo = {}, consent = un
 
   if (allowlist.has('appMatches') && Array.isArray(nowInfo?.appMatches) && nowInfo.appMatches.length) {
     ctx.appMatches = nowInfo.appMatches.slice(0, 5)
-      .filter(m => m && typeof m.route === 'string' && /^bloom:\/\/[a-z]+(?:\/[A-Za-z0-9_-]{1,40})?$/.test(m.route))
-      .map(m => ({ route: m.route, title: String(m.title || '').slice(0, 80) }));
+      .filter(m => m && typeof m.route === 'string' && validateBloomRoute(m.route) !== null)
+      .map(m => ({ route: validateBloomRoute(m.route).route, title: String(m.title || '').slice(0, 80) }));
   }
 
   if (allowlist.has('studySummary') && (!hasConsentObj || consent.includeStudy !== false)) {
@@ -826,13 +834,172 @@ function localCompanionReply(prompt, ctx) {
 
   const joined = parts.join('\n');
   const linkBits = (Array.isArray(ctx.appMatches) ? ctx.appMatches.slice(0, 2) : [])
-    .filter(m => m && /^bloom:\/\/[a-z]+(?:\/[A-Za-z0-9_-]{1,40})?$/.test(m.route) && !joined.includes(m.route))
-    .map(m => `[${String(m.title || m.route).slice(0, 60)}](${m.route})`);
+    .filter(m => m && validateBloomRoute(m.route) !== null && !joined.includes(m.route))
+    .map(m => `[${String(m.title || m.route).slice(0, 60)}](${validateBloomRoute(m.route).route})`);
   if (linkBits.length) {
     parts.push(isAr ? `روابط قد تفيدكِ: ${linkBits.join(' · ')}` : `Helpful quick jumps: ${linkBits.join(' · ')}`);
   }
 
   return parts.join('\n\n');
+}
+
+const PRIVATE_FINANCE_RE = /(?:دفعت|صرفت|مصروفي|مصروف|مصاريف|راتبي|راتب|مرتبي|مرتب|دخلي|دخل|ميزانيتي|ميزانية|ادخار|مدخرات|بنك|بنكي|حسابي\s+البنكي|قرض|ديون|دين|مديون|تقسيط|قسط|فاتور[ةه]|إيجار|ايجار|رصيدي|سداد|سلف|استثمار|فيزا|ماستركارد|\b(?:paid|spent|expense|expenses|budget|salary|wage|paycheck|income|bank|banking|debt|loan|mortgage|credit\s+card|debit\s+card|iban|cvv|balance|savings|rent|bill|bills|invoice|tax|taxes|installment|owed|owe|allowance|stipend|money)\b|(?:^|\s)\d+(?:[.,]\d+)?\s*(?:جنيه|ريال|درهم|دينار|دولار|يورو|روبي[ةه]|تاكا|egp|dzd|inr|bdt|usd|eur|sar|aed)\b|[$€£¥]\s?\d+)/i;
+
+/**
+ * Classifies a chat message's data sensitivity class.
+ * Strictly returns `'private_finance'` for expense/budget/salary/bank/debt/money messages (never `'public'`).
+ * @param {string} text
+ * @returns {'private_finance' | 'public'}
+ */
+export function classifyChatDataClass(text) {
+  const s = String(text || '').trim();
+  if (!s) return 'public';
+  // Pure public FX rate lookup without personal spending/account markers stays public.
+  const isPureFxQuestion = /(?:سعر\s+(?:الدولار|اليورو|الصرف|العمل[ةه])|تحويل\s+عمل[ةه]|exchange\s+rate|\b(?:usd|eur|egp|dzd|inr|bdt)\s+to\s+(?:usd|eur|egp|dzd|inr|bdt)\b)/i.test(s)
+    && !/(?:دفعت|صرفت|راتبي|مرتبي|دخلي|ميزانيتي|مصروفي|بنك|دين|قرض|paid|spent|salary|income|budget|expense|bank|debt|loan)/i.test(s);
+  if (!isPureFxQuestion && PRIVATE_FINANCE_RE.test(s)) return 'private_finance';
+  return 'public';
+}
+
+function cleanTasteList(rawList, forgottenNorms, limit = 8) {
+  const out = [];
+  const seen = new Set();
+  for (const item of Array.isArray(rawList) ? rawList : []) {
+    const val = typeof item === 'string' ? item : (item?.title || item?.name || item?.id || '');
+    const clean = String(val || '').trim().slice(0, 80);
+    if (!clean || seen.has(clean) || matchesForgotten(clean, forgottenNorms)) continue;
+    seen.add(clean);
+    out.push(clean);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+/**
+ * Builds a privacy-respecting User Taste Graph from local BloomDay state.
+ * Strictly honors `forgottenTopics` and `doNotLearnCategories` (`wellness`, `finance`, `faith`, `private_chat`),
+ * NEVER reads wellness/cycle, finance, or private_chat data, and includes `mushafProgress` ONLY when
+ * `settings.faithEnabled === true` (and faith is not blocked). Never triggers AI hadith.
+ * @param {Record<string, any>} state
+ */
+export function buildUserTasteProfile(state) {
+  const s = state || {};
+  const blocked = new Set((Array.isArray(s.doNotLearnCategories) ? s.doNotLearnCategories : []).map(x => String(x || '').trim().toLowerCase()));
+  const forgottenNorms = new Set((Array.isArray(s.forgottenTopics) ? s.forgottenTopics : []).map(normTopic).filter(Boolean));
+  const dietMap = { sport: 'active', active: 'active', lose: 'light', light: 'light', gain: 'gain', clean: 'balanced', balanced: 'balanced', maintain: 'balanced', maintenance: 'balanced', explore: 'explore' };
+  const profile = /** @type {Record<string, any>} */ ({});
+
+  if (!blocked.has('play') && s.entertainmentState && typeof s.entertainmentState === 'object') {
+    const ent = s.entertainmentState;
+    profile.movies = {
+      preferredGenres: cleanTasteList(ent.preferredGenres || ent.genres, forgottenNorms, 6),
+      watchlist: cleanTasteList(ent.watchlist, forgottenNorms, 10),
+      watched: cleanTasteList(ent.watched, forgottenNorms, 10)
+    };
+  }
+
+  if (!blocked.has('kitchen')) {
+    const rawDiet = String(s.dietPlan?.goalId || s.kitchenDiet?.goal || s.dietGoal || '').trim().toLowerCase();
+    const dietGoal = dietMap[rawDiet] || '';
+    const ks = s.kitchenState && typeof s.kitchenState === 'object' ? s.kitchenState : {};
+    const savedRecipes = cleanTasteList(ks.savedRecipes || ks.favorites || ks.savedIds, forgottenNorms, 10);
+    const cookedRecipes = cleanTasteList(ks.cookedRecipes || ks.cookedIds || ks.cooked, forgottenNorms, 10);
+    if (dietGoal || savedRecipes.length || cookedRecipes.length) {
+      profile.kitchen = { ...(dietGoal ? { dietGoal } : {}), savedRecipes, cookedRecipes };
+    }
+  }
+
+  if (!blocked.has('outfit') && s.outfitState && typeof s.outfitState === 'object') {
+    const os = s.outfitState;
+    profile.outfits = {
+      preferredOccasions: cleanTasteList(os.preferredOccasions || os.occasions || (os.occasion ? [os.occasion] : []), forgottenNorms, 6),
+      preferredMoods: cleanTasteList(os.preferredMoods || os.moods || (os.mood ? [os.mood] : []), forgottenNorms, 6),
+      savedLookIds: cleanTasteList(os.savedLookIds || os.favorites || os.savedIds || os.saved, forgottenNorms, 8)
+    };
+  }
+
+  if (!blocked.has('play') && s.playState && typeof s.playState === 'object') {
+    const ps = s.playState;
+    const playCounts = ps.playCounts && typeof ps.playCounts === 'object' ? ps.playCounts : (ps.gamesPlayed && typeof ps.gamesPlayed === 'object' ? ps.gamesPlayed : {});
+    const mostPlayed = Object.entries(playCounts)
+      .filter(([id, n]) => Number(n) > 0 && !matchesForgotten(id, forgottenNorms))
+      .sort((a, b) => Number(b[1]) - Number(a[1]))
+      .slice(0, 5)
+      .map(([id, count]) => ({ id, count: Number(count) }));
+    const quizMap = ps.quizStats && typeof ps.quizStats === 'object' ? ps.quizStats : (ps.quizScores && typeof ps.quizScores === 'object' ? ps.quizScores : {});
+    let totalCorrect = 0, totalAsked = 0;
+    const strengths = [], weaknesses = [];
+    for (const [topic, rec] of Object.entries(quizMap)) {
+      if (matchesForgotten(topic, forgottenNorms)) continue;
+      const c = Number(rec?.correct || 0), tot = Number(rec?.total || 0);
+      if (!Number.isFinite(c) || !Number.isFinite(tot) || tot <= 0) continue;
+      totalCorrect += c; totalAsked += tot;
+      const pct = Math.round((c / tot) * 100);
+      if (pct >= 75) strengths.push(topic);
+      else if (pct < 60) weaknesses.push(topic);
+    }
+    profile.games = {
+      mostPlayed,
+      quizAccuracy: {
+        tracked: totalAsked,
+        overallPct: totalAsked > 0 ? Math.round((totalCorrect / totalAsked) * 100) : null,
+        strengths: strengths.slice(0, 5),
+        weaknesses: weaknesses.slice(0, 5)
+      }
+    };
+  }
+
+  if (!blocked.has('habits')) {
+    const hTomb = new Set([
+      ...(Array.isArray(s.deletedHabitRuleIds) ? s.deletedHabitRuleIds : []),
+      ...(Array.isArray(s.habitTombstones) ? s.habitTombstones.map(t => (typeof t === 'string' ? t : t?.id)).filter(Boolean) : [])
+    ]);
+    const activeHabits = (Array.isArray(s.habitRules) ? s.habitRules : [])
+      .filter(h => h && h.id && !hTomb.has(h.id) && !matchesForgotten(h.title || h.t || '', forgottenNorms));
+    const events = Array.isArray(s.habitEvents) ? s.habitEvents : [];
+    const done7d = events.filter(ev => ev && (ev.done === true || ev.type === 'complete')).length;
+    profile.habits = {
+      activeCount: activeHabits.length,
+      titles: activeHabits.slice(0, 8).map(h => String(h.title || h.t || '').trim().slice(0, 60)).filter(Boolean),
+      rhythm: {
+        dailyCount: activeHabits.filter(h => !h.recurrence?.type || h.recurrence.type === 'daily').length,
+        recentCompletions: done7d
+      }
+    };
+  }
+
+  if (!blocked.has('study')) {
+    const nbTomb = new Set(Array.isArray(s.deletedNotebookIds) ? s.deletedNotebookIds : []);
+    const activeNbs = (Array.isArray(s.studyNotebooks) ? s.studyNotebooks : [])
+      .filter(nb => nb && nb.id && !nbTomb.has(nb.id) && !matchesForgotten(nb.title || nb.subject || '', forgottenNorms));
+    if (activeNbs.length) {
+      profile.study = {
+        notebookCount: activeNbs.length,
+        subjects: cleanTasteList(activeNbs.map(nb => nb.subject || nb.title), forgottenNorms, 6)
+      };
+    }
+  }
+
+  if (!blocked.has('travel')) {
+    const cc = String(s.profile?.countryCode || '').trim().toUpperCase();
+    const savedTrips = cleanTasteList(s.travelState?.savedTrips || s.savedTrips, forgottenNorms, 6);
+    if (cc || savedTrips.length) {
+      profile.travel = { ...(cc ? { countryCode: cc } : {}), savedTrips };
+    }
+  }
+
+  // Strictly opt-in Mushaf progress ONLY — never triggers AI hadith and never emitted when disabled/blocked.
+  if (s.settings?.faithEnabled === true && !blocked.has('faith') && s.mushafBookmark && typeof s.mushafBookmark === 'object') {
+    const page = Number(s.mushafBookmark.page);
+    if (Number.isFinite(page) && page >= 1 && page <= 604) {
+      profile.mushafProgress = {
+        page: Math.round(page),
+        ...(s.mushafBookmark.surah ? { surah: String(s.mushafBookmark.surah).slice(0, 40) } : {})
+      };
+    }
+  }
+
+  return profile;
 }
 
 /** @param {unknown} value @returns {boolean} */
@@ -845,10 +1012,13 @@ function hasSensitiveValue(value) {
 
 /** @typedef {Record<string, boolean>} OutboundConsent */
 /**
- * @param {{category?: string, state?: {localOnly?: boolean, profile?: {isAdult18Plus?: boolean}, consent?: OutboundConsent}, context?: Record<string, unknown> | null, consent?: OutboundConsent}} [options]
+ * @param {{category?: string, state?: {localOnly?: boolean, profile?: {isAdult18Plus?: boolean}, consent?: OutboundConsent}, context?: Record<string, unknown> | null, consent?: OutboundConsent, prompt?: string}} [options]
  */
-export function classifyOutboundPayload({ category, state, context, consent } = {}) {
-  const audienceAge = state?.profile?.isAdult18Plus === true ? 'adult_18_plus' : 'minor_or_unknown';
+export function classifyOutboundPayload({ category, state, context, consent, prompt } = {}) {
+  const ageFlag = state?.profile?.isAdult18Plus;
+  const audienceAge = ageFlag === true
+    ? 'adult_18_plus'
+    : (ageFlag === false ? 'minor_or_unknown' : 'unconfirmed');
   const effConsent = consent ?? state?.consent ?? {};
   let allowed = false;
   switch (category) {
@@ -859,7 +1029,8 @@ export function classifyOutboundPayload({ category, state, context, consent } = 
     case 'tts': allowed = Boolean(effConsent.tts || effConsent.voice); break;
   }
   const sensitive = ['cycle', 'faith', 'finance', 'privateChats', 'privateChat', 'wellness']
-    .some(key => hasSensitiveValue(context?.[key]));
+    .some(key => hasSensitiveValue(context?.[key]))
+    || (typeof prompt === 'string' && classifyChatDataClass(prompt) !== 'public');
   return { dataClass: state?.localOnly === false && allowed && !sensitive ? 'public' : 'private', audienceAge };
 }
 
@@ -895,13 +1066,17 @@ export async function askAiCompanion(prompt, state, weather = null, nowInfo = {}
     };
   }
 
+  const chatDataClass = classifyChatDataClass(cleanPrompt);
+  const outboundMeta = classifyOutboundPayload({ category: 'ai', state, context, consent: opts?.consent, prompt: cleanPrompt });
   try {
     const res = await fetch(`${apiBase}/api/ai`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         syncId: state?.syncId || '',
-        ...classifyOutboundPayload({ category: 'ai', state, context, consent: opts?.consent }),
+        ...outboundMeta,
+        chatDataClass,
+        consent: { moodSharing: consent?.moodSharing === true },
         prompt: cleanPrompt,
         context,
         lang,

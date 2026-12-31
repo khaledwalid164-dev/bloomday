@@ -6,9 +6,59 @@ import {
 } from './provider-registry.mjs';
 
 export const VOICE_CATALOG = {
-  female: ['Kore', 'Aoede', 'Leda'],
-  male: ['Charon', 'Puck', 'Fenrir']
+  female: ['Kore', 'Aoede', 'Leda', 'Zephyr', 'Autonoe'],
+  male: ['Charon', 'Puck', 'Fenrir', 'Orus', 'Algenib']
 };
+
+export const GROQ_VOICE_CATALOG = {
+  female: {
+    ar: {
+      orpheus: ['noura', 'lulwa', 'aisha'],
+      playai: ['Amira-PlayAI']
+    },
+    en: {
+      orpheus: ['autumn', 'diana', 'hannah'],
+      playai: ['Celeste-PlayAI']
+    }
+  },
+  male: {
+    ar: {
+      orpheus: ['fahad', 'sultan'],
+      playai: ['Ahmad-PlayAI']
+    },
+    en: {
+      orpheus: ['troy', 'austin', 'daniel'],
+      playai: ['Fritz-PlayAI']
+    }
+  }
+};
+
+const GEMINI_TO_GROQ_ORPHEUS = {
+  female: {
+    ar: { Kore: 'noura', Aoede: 'lulwa', Leda: 'aisha', Zephyr: 'lulwa', Autonoe: 'noura' },
+    en: { Kore: 'autumn', Aoede: 'diana', Leda: 'hannah', Zephyr: 'diana', Autonoe: 'autumn' }
+  },
+  male: {
+    ar: { Charon: 'fahad', Puck: 'sultan', Fenrir: 'sultan', Orus: 'fahad', Algenib: 'fahad' },
+    en: { Charon: 'daniel', Puck: 'austin', Fenrir: 'troy', Orus: 'daniel', Algenib: 'troy' }
+  }
+};
+
+export function isVoiceAllowedForGender(gender, voiceName) {
+  const g = normalizeCompanionGender(gender);
+  const target = String(voiceName || '').trim().toLowerCase();
+  if (!target) return false;
+  const geminiList = VOICE_CATALOG[g];
+  const groq = GROQ_VOICE_CATALOG[g];
+  const allAllowed = [
+    ...geminiList,
+    ...groq.ar.orpheus,
+    ...groq.ar.playai,
+    ...groq.en.orpheus,
+    ...groq.en.playai
+  ];
+  return allAllowed.some(v => v.toLowerCase() === target);
+}
 
 const GEMINI_TTS_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-2.5-flash-preview-tts'];
 
@@ -168,13 +218,23 @@ function speechPlans(text, gender, lang, voiceName, gemini, groq) {
     }
   }
   if (groq) {
-    const male = gender === 'male';
-    const voices = lang === 'ar'
-      ? [['canopylabs/orpheus-arabic-saudi', male ? 'fahad' : 'noura'],
-         ['playai-tts-arabic', male ? 'Ahmad-PlayAI' : 'Amira-PlayAI']]
-      : [['canopylabs/orpheus-v1-english', male ? 'troy' : 'autumn'],
-         ['playai-tts', male ? 'Fritz-PlayAI' : 'Celeste-PlayAI']];
+    const safeGender = normalizeCompanionGender(gender);
+    const bucket = lang === 'ar' ? 'ar' : 'en';
+    const orpheusModel = bucket === 'ar' ? 'canopylabs/orpheus-arabic-saudi' : 'canopylabs/orpheus-v1-english';
+    const playaiModel = bucket === 'ar' ? 'playai-tts-arabic' : 'playai-tts';
+    const allowedOrpheus = GROQ_VOICE_CATALOG[safeGender][bucket].orpheus;
+    const allowedPlayai = GROQ_VOICE_CATALOG[safeGender][bucket].playai;
+    const mappedOrpheus = GEMINI_TO_GROQ_ORPHEUS[safeGender][bucket][voiceName];
+    const orpheusVoice = mappedOrpheus && allowedOrpheus.includes(mappedOrpheus)
+      ? mappedOrpheus
+      : allowedOrpheus[0];
+    const playaiVoice = allowedPlayai[0];
+    const voices = [
+      [orpheusModel, orpheusVoice],
+      [playaiModel, playaiVoice]
+    ];
     for (const [model, voice] of voices) {
+      if (!isVoiceAllowedForGender(safeGender, voice)) continue;
       plans.push({
         provider: 'groq', model, voice,
         source: model.startsWith('canopylabs/') ? 'groq-orpheus' : 'groq-playai',

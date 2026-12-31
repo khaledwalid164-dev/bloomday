@@ -9,20 +9,49 @@ import { downloadICS } from './wellness.js';
 import { APP_VERSION } from './ota-updater.js';
 import { normalizeWeekStart } from './habits-engine.js';
 
+const VOICE_TONE_CATALOG = {
+  female: [
+    { id: 'Kore', ar: 'دافئة وهادئة', en: 'Warm & Calm' },
+    { id: 'Aoede', ar: 'مشرقة ومرحة', en: 'Bright & Cheerful' },
+    { id: 'Leda', ar: 'ناعمة ولطيفة', en: 'Soft & Gentle' },
+    { id: 'Zephyr', ar: 'حيوية وواضحة', en: 'Crisp & Energetic' },
+    { id: 'Autonoe', ar: 'رصينة ومشجعة', en: 'Steady & Reassuring' }
+  ],
+  male: [
+    { id: 'Charon', ar: 'هادئ وعميق', en: 'Calm & Deep' },
+    { id: 'Puck', ar: 'ودود وحيوي', en: 'Friendly & Upbeat' },
+    { id: 'Fenrir', ar: 'واثق وواضح', en: 'Confident & Clear' },
+    { id: 'Orus', ar: 'رصين وداعم', en: 'Steady & Supportive' },
+    { id: 'Algenib', ar: 'دافئ ومتزن', en: 'Warm & Balanced' }
+  ]
+};
+
+function pickToneForGender(gender, requested = '') {
+  const list = VOICE_TONE_CATALOG[gender === 'male' ? 'male' : 'female'];
+  const req = String(requested || '').trim().toLowerCase();
+  const match = req ? list.find(v => v.id.toLowerCase() === req) : null;
+  return match ? match.id : list[0].id;
+}
+
 export function createSettingsPrivacyController(_bdCtx) {
-  const { $, $$, esc, ico, uid, L, tr, tz, tKey, VOICE_PRESETS, ui, pullProfile, safeFlagHTML, syncCompanionAvatar, ensureVoicePreset, defaultConsent, downloadBlobFile, migrate, save, saveNow, doSyncPush, verifyUpdateBackup, switchLanguage, applyStaticLang, renderHero, renderMsg, toast, openSheet, setSheetBody, closeSheet, stopActiveAudio, speakText, openCalmSheet, enableBackgroundPushFlow, openOwnerInsightsSheet, openLocationSheet, openStagedLinkModal, openDeleteChoiceModal, renderTab, applyTheme, runUpdateCheck } = _bdCtx;
+  const { $, $$, esc, ico, uid, L, tr, tz, tKey, ui, pullProfile, safeFlagHTML, syncCompanionAvatar, defaultConsent, downloadBlobFile, migrate, save, saveNow, doSyncPush, verifyUpdateBackup, switchLanguage, applyStaticLang, renderHero, renderMsg, toast, openSheet, setSheetBody, closeSheet, stopActiveAudio, speakText, openCalmSheet, enableBackgroundPushFlow, openOwnerInsightsSheet, openLocationSheet, openStagedLinkModal, openDeleteChoiceModal, renderTab, applyTheme, runUpdateCheck } = _bdCtx;
 
 function openSettings() {
+  _bdCtx.S.settings ??= {};
   const th = _bdCtx.S.settings?.theme || 'light';
   const compGender = _bdCtx.S.settings?.companionGender === 'male' ? 'male' : 'female';
-  const voiceGender = _bdCtx.S.settings?.voiceGender === 'male' ? 'male' : 'female';
-  const voiceName = ensureVoicePreset(voiceGender);
+  const voiceGender = compGender;
+  const tones = VOICE_TONE_CATALOG[voiceGender];
+  const voiceName = pickToneForGender(voiceGender, _bdCtx.S.settings?.voiceName);
   const cObj = findCountry(_bdCtx.S.profile.countryCode, L());
   const locHtml = `${cObj ? safeFlagHTML(cObj.code, cObj.name) : ''} <span>${esc(_bdCtx.S.profile.cityDisplay || _bdCtx.S.profile.city)}${cObj ? ', ' + esc(cObj.name) : ''}</span>`;
   const ws = normalizeWeekStart(_bdCtx.S.settings.weekStart ?? 6);
   const isAr = L() === 'ar';
+  const personaLabel = g => g === 'male'
+    ? (isAr ? 'رفيق (رجالي)' : 'Male Companion')
+    : (isAr ? 'رفيقة (أنثوي)' : 'Female Companion');
   const shortcuts = [
-    [isAr ? '🫧 العناية والهدوء' : '🫧 Self-Care & Calm', openCalmSheet],
+    [isAr ? '🫧 العناية ومنظور أهدأ' : '🫧 Self-Care & Calm', openCalmSheet],
     [isAr ? '🔔 الخصوصية والتذكيرات' : '🔔 Privacy & Reminders', openPrivacy]
   ];
   openSheet(` <h2>${esc(tr('setTitle'))}</h2> <div class="actionrow v9-set-top" id="menuShortcuts">${shortcuts.map(([label]) => `<button class="btn soft sm" type="button">${esc(label)}</button>`).join('')}</div>
@@ -36,11 +65,9 @@ function openSettings() {
     <div class="field"><label>${esc(tr('setTheme'))}</label>
       <div class="seg" id="setThemeSeg">${[['light', tr('themeLight')], ['auto', tr('themeAuto')], ['dark', tr('themeDark')]].map(([v, n]) => `<button type="button" data-th="${v}" aria-selected="${th === v}">${esc(n)}</button>`).join('')}</div>
     </div> <details><summary>${esc(tr('companionSettingsTitle'))}</summary> <label>${esc(tr('companionStyleLabel'))}</label>
-      <div class="comp-choice-grid">${['female','male'].map(g => `<button type="button" class="comp-choice" data-comp-gender="${g}" aria-pressed="${compGender===g}"><img src="./images/${g==='male'?'companion-male':'bloomie-avatar'}.webp" alt="" width="30" height="30">${esc(tr(g==='male'?'voiceMale':'voiceFemale'))}</button>`).join('')}</div>
-      <label>${esc(tr('voiceGenderLabel'))}</label>
-      <div class="seg">${['female','male'].map(g=>`<button type="button" data-voice-gender="${g}" aria-selected="${voiceGender===g}">${esc(tr(g==='male'?'voiceMale':'voiceFemale'))}</button>`).join('')}</div>
-      <label for="setVoiceName">${esc(tr('voicePresetLabel'))}</label>
-      <div class="ai-compose"><select id="setVoiceName" class="inp">${VOICE_PRESETS[voiceGender].map(v => `<option ${voiceName===v?'selected':''}>${esc(v)}</option>`).join('')}</select>
+      <div class="comp-choice-grid">${['female','male'].map(g => `<button type="button" class="comp-choice" data-comp-gender="${g}" aria-pressed="${compGender===g}"><img src="./images/${g==='male'?'companion-male':'bloomie-avatar'}.webp" alt="" width="30" height="30">${esc(personaLabel(g))}</button>`).join('')}</div>
+      <label for="setVoiceName">${esc(isAr ? 'نبرة الصوت' : 'Voice tone')}</label>
+      <div class="ai-compose"><select id="setVoiceName" class="inp">${tones.map(v => `<option value="${esc(v.id)}" ${voiceName===v.id?'selected':''}>${esc(`${v.id} — ${isAr ? v.ar : v.en}`)}</option>`).join('')}</select>
         <button class="btn soft sm" id="setVoiceTestBtn" data-lbl-idle="${esc(tr('voiceTestBtn'))}" data-lbl-stop="${esc(tr('voiceStop'))}">${esc(tr('voiceTestBtn'))}</button></div>
       <span class="tiny muted">${esc(tr('voiceFallbackNote'))}</span> </details> <div class="field"> <div class="field" style="margin:0"><label for="custTone">${esc(tr('drawerFieldTone'))}</label>
     <select id="custTone" class="inp">${[['gentle', tr('drawerFieldGentle')], ['concise', tr('drawerFieldConcise')], ['coach', tr('drawerFieldCoach')]].map(([v, l]) => `<option value="${v}" ${(_bdCtx.S.settings?.aiTone || 'gentle') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
@@ -69,15 +96,29 @@ function openSettings() {
   };
   _bdCtx.sheetCleanup = () => stopActiveAudio();
   $$('[data-comp-gender]').forEach(b => { b.onclick = () => {
-    _bdCtx.S.settings.companionGender = b.dataset.compGender; syncCompanionAvatar(); save();
-    $$('[data-comp-gender]').forEach(x => x.setAttribute('aria-pressed',x===b));
+    const nextGender = b.dataset.compGender === 'male' ? 'male' : 'female';
+    _bdCtx.S.settings ??= {};
+    _bdCtx.S.settings.companionGender = nextGender;
+    _bdCtx.S.settings.voiceGender = nextGender;
+    _bdCtx.S.settings.voiceName = pickToneForGender(nextGender, _bdCtx.S.settings.voiceName);
+    syncCompanionAvatar();
+    stopActiveAudio();
+    save();
+    openSettings();
   }; });
-  $$('[data-voice-gender]').forEach(b => { b.onclick = () => {
-    _bdCtx.S.settings.voiceGender = b.dataset.voiceGender; _bdCtx.S.settings.voiceName = ensureVoicePreset(_bdCtx.S.settings.voiceGender);
-    stopActiveAudio(); save(); openSettings();
-  }; });
-  $('#setVoiceName').onchange = e => { _bdCtx.S.settings.voiceName = e.target.value; stopActiveAudio(); save(); };
-  $('#setVoiceTestBtn').onclick = e => speakText(tr('drawerVoice'),e.currentTarget);
+  $('#setVoiceName').onchange = e => {
+    _bdCtx.S.settings ??= {};
+    _bdCtx.S.settings.voiceGender = compGender;
+    _bdCtx.S.settings.voiceName = pickToneForGender(compGender, e.target.value);
+    stopActiveAudio();
+    save();
+  };
+  $('#setVoiceTestBtn').onclick = e => {
+    _bdCtx.S.settings ??= {};
+    _bdCtx.S.settings.voiceGender = compGender;
+    _bdCtx.S.settings.voiceName = pickToneForGender(compGender, _bdCtx.S.settings.voiceName);
+    speakText(tr('drawerVoice'), e.currentTarget);
+  };
   $('#setOwnerBtn').onclick = openOwnerInsightsSheet;
   const cuBtn = $('#setCheckUpdateBtn');
   if (cuBtn) cuBtn.onclick = () => runUpdateCheck({ manual: true });
@@ -112,7 +153,6 @@ function openPrivacy() {
         try { await navigator.clipboard.writeText(_bdCtx.S.syncId); toast(tr('obCopied')); } catch { toast(tr('drawerFieldCopyError')); }
       });
       $('#setSyncNow')?.addEventListener('click', async () => {
-        if (_bdCtx.S._syncConflict) { closeSheet(); return; }
         const p = await doSyncPush();
         toast(p.ok ? tr('setSyncOk') : tr('setSyncFail'));
         renderTab(ui.tab);
@@ -122,7 +162,8 @@ function openPrivacy() {
         if (!isValidSyncId(nid)) { toast(tr('setBadId')); return; }
         const btn = $('#setLinkBtn');
         if (btn) btn.disabled = true;
-        const r = await pullProfile(nid, getApiBase(), { state: { ...S, localOnly: false }, consent: { ...S.consent, sync: true } });
+        const curState = _bdCtx.S || {};
+        const r = await pullProfile(nid, getApiBase(), { state: { ...curState, localOnly: false }, consent: { ...(curState.consent || {}), sync: true } });
         if (btn) btn.disabled = false;
         if (r.ok && r.found && r.state) { openStagedLinkModal(nid, r.state, { revision: r.revision }); } else { toast(r.revoked ? tr('drawerFieldRevoked') : tr('setSyncFail')); }
       });
@@ -138,9 +179,17 @@ function openPrivacy() {
         try {
           const raw = JSON.parse(await file.text()), data = raw?.scrubbed ? raw.data : raw;
           if (!data?.days || typeof data.days !== 'object' || Array.isArray(data.days)) throw new Error('invalid');
-          const merged = mergeStates(_bdCtx.S, data);
-          _bdCtx.S = migrate({ ...merged, syncId: _bdCtx.S.syncId, deviceId: _bdCtx.S.deviceId, consent: _bdCtx.S.consent, localOnly: _bdCtx.S.localOnly,
-            wellness: _bdCtx.S.wellness, settings: { ...merged.settings, faithEnabled: _bdCtx.S.settings.faithEnabled } });
+          const curState = _bdCtx.S || {};
+          const merged = mergeStates(curState, data);
+          _bdCtx.S = migrate({
+            ...merged,
+            syncId: curState.syncId,
+            deviceId: curState.deviceId,
+            consent: curState.consent,
+            localOnly: curState.localOnly,
+            wellness: curState.wellness,
+            settings: { ...(merged.settings || {}), faithEnabled: curState.settings?.faithEnabled === true }
+          });
           await saveNow(); applyTheme(); applyStaticLang(); closeSheet(); renderTab(ui.tab);
           toast(_bdCtx.storageOK ? tr('setSyncOk') : tr('storage_full'));
         } catch { toast(tr('drawerFieldInvalidFile')); }

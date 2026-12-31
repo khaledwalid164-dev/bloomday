@@ -194,6 +194,8 @@ export function buildOtaBundle({ dryRun = false } = {}) {
   // Keep the shared walker inclusive for offline Windows packages.
   let files = walkFiles(PUBLIC_DIR).filter(({ rel, full }) =>
     !rel.startsWith('images/media1100/') &&
+    // Curated photos remain in full native/desktop installs and load on demand in OTA.
+    !rel.startsWith('images/curated/') &&
     !rel.startsWith('images/gallery/') &&
     !rel.startsWith('images/dishes/') &&
     !rel.startsWith('images/covers/') &&
@@ -202,6 +204,7 @@ export function buildOtaBundle({ dryRun = false } = {}) {
     !rel.startsWith('images/posters/') &&
     !rel.startsWith('images/travel/') &&
     !rel.startsWith('images/apps/') &&
+    !rel.startsWith('data/games/') &&
     !rel.startsWith('data/mushaf/') &&
     rel !== 'data/entertainment-v90.json' &&
     rel !== 'data/entertainment-v100.json' &&
@@ -216,7 +219,7 @@ export function buildOtaBundle({ dryRun = false } = {}) {
     files = files.filter(({ rel }) => rel !== 'data/media-1100.json');
     zipBuf = buildZipBuffer(files);
   }
-  if (zipBuf.length >= 3_800_000) throw new Error('Core OTA exceeds size limit');
+  if (zipBuf.length > 3_750_000) throw new Error('Core OTA exceeds size limit');
   const zipPath = path.join(OTA_DIR, BUNDLE_NAME);
 
   const sha256 = crypto.createHash('sha256').update(zipBuf).digest('hex');

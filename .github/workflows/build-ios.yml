@@ -20,8 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           npm ci
-          npx cap sync ios
-          rm -rf ios/App/App/public/ota
+          npm run sync -- ios
           if [[ -f ios/App/Podfile ]]; then
             (cd ios/App && pod install)
           fi

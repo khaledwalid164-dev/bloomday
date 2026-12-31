@@ -3,6 +3,7 @@
 // 1. 100 full head-to-toe modest hijabi outfits (H001..H100, 600x840 5:7 WebP) with wide 4-band color palette bar & deep stylist notes.
 // 2. Delegates Tab 2 ("تقييم إطلالتي") cleanly to ui-style-evaluator.js (emojis, HEX bars, bottom Color Wheel, SVG patterns, weather sync, local band extractor).
 import { mountStyleEvaluator } from './ui-style-evaluator.js';
+import { resolveMediaUrl } from './asset-url.js';
 
 /** @typedef {{hex:string,ar:string,en:string,part?:string}} Swatch
  * @typedef {{id:string,photo:string,occasion:string,season?:string,mood:string,ar:string,en:string,paletteName?:{ar:string,en:string},colors:string[],swatches?:Swatch[],stylistNote?:{ar:string,en:string}}} Look
@@ -113,7 +114,7 @@ export function renderStyleStudio(container, ctx) {
           <span class="st-sw-hex">${esc(s.hex)}</span>
         </div>`).join('');
         return `<article class="st-card ${picked === lk.id ? 'st-picked' : ''}" data-look-id="${esc(lk.id)}">
-          <img class="st-photo" src="./${esc(lk.photo)}" alt="${esc(ar ? lk.ar : lk.en)}" width="600" height="840" loading="lazy" decoding="async">
+          <img class="st-photo" src="${esc(resolveMediaUrl(lk.photo))}" alt="${esc(ar ? lk.ar : lk.en)}" width="600" height="840" loading="lazy" decoding="async">
           <div class="st-body">
             <div class="st-meta"><span class="st-badge">${esc(occLbl)}</span><span class="tiny muted">${esc(lk.id)}</span></div>
             <h3>${esc(ar ? lk.ar : lk.en)}</h3>
@@ -147,5 +148,5 @@ export async function pickSpotlightStyleCard(lang) {
   if (!looks.length) return { id: 'H001', title: ar ? 'تنسيقات محجبات' : 'Modest Looks', subtitle: '', photoSrc: 'images/covers/outfit.webp', photoAlt: ar ? 'إطلالتي' : 'Style' };
   const now = new Date();
   const lk = looks[(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000) % looks.length];
-  return { id: lk.id, title: ar ? lk.ar : lk.en, subtitle: (lk.colors || []).join(' · '), photoSrc: lk.photo, photoAlt: ar ? lk.ar : lk.en };
+  return { id: lk.id, title: ar ? lk.ar : lk.en, subtitle: (lk.colors || []).join(' · '), photoSrc: resolveMediaUrl(lk.photo), photoAlt: ar ? lk.ar : lk.en };
 }

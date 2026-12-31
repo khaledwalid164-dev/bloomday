@@ -98,9 +98,7 @@ jobs:
       - name: Sync bundled offline web assets into Android (exclude recursive ota/)
         if: github.event_name != 'push' || steps.changes.outputs.should_build == 'true'
         working-directory: mobile
-        run: |
-          npx cap sync android
-          rm -rf android/app/src/main/assets/public/ota
+        run: npm run sync -- android
 
       - name: Build Debug APK only (never bundleRelease / never store artifact)
         if: github.event_name != 'push' || steps.changes.outputs.should_build == 'true'
@@ -239,9 +237,7 @@ jobs:
 
       - name: Sync bundled offline web assets into Android (exclude recursive ota/)
         working-directory: mobile
-        run: |
-          npx cap sync android
-          rm -rf android/app/src/main/assets/public/ota
+        run: npm run sync -- android
 
       - name: Build signed release AAB & APK
         working-directory: mobile/android

@@ -2066,11 +2066,15 @@ for (let day = 1; day <= 45; day++) {
     const w = logPeriodStart({ ...defWellness(), cycleEnabled: true, cycleLength: 45, periodLength: 5 }, '2026-11-01');
     const dateKey = new Date(Date.UTC(2026, 10, 1 + (day - 1))).toISOString().slice(0, 10);
     const st = getCycleStatus(w, dateKey, day % 2 === 0 ? 'en' : 'ar');
-    assert.equal(st.day, day);
-    assert.ok(['menstrual', 'follicular', 'mid_cycle', 'luteal'].includes(st.phase));
+    if (day <= 35) {
+      assert.equal(st.day, day);
+      assert.ok(['menstrual', 'follicular', 'mid_cycle', 'luteal'].includes(st.phase));
+      assert.ok(st.daysUntilNext >= 0 && st.daysUntilNext <= 35);
+    } else {
+      assert.ok(['overdue_needs_confirm', 'luteal', 'follicular'].includes(st.phase));
+    }
     assert.notEqual(st.phase, 'ovulatory');
     assert.ok(st.phaseLabel && st.tip && st.scheduleAdvice);
-    assert.ok(st.daysUntilNext >= 0 && st.daysUntilNext <= 45);
   });
 }
 for (let i = 0; i < 15; i++) {

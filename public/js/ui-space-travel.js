@@ -1,7 +1,7 @@
 // @ts-check
-// BloomDay v9.0 — Travel Studio (Strictly gated to EG, DZ, IN, BD — 0 fetches for other countries!)
-// 82 cities (22 EG, 20 DZ, 20 IN, 20 BD), 142 unique programs (60 multi-city 5-7d 10-15 stop loops),
-// zero credit links under photos, rich stop guidance, and full-day Google Maps routes.
+// BloomDay v11.0 — Travel Studio (Strictly gated to EG, DZ, IN, BD — 0 fetches for other countries!)
+// 66 verified regional hubs, 200 physics-audited tour-guide programs (1-7 days, realistic 2026 local+USD budgets),
+// zero credit links under photos, verified landmark hours (St. Catherine, Taj Mahal, Red Fort), accurate Google Maps travel modes.
 import {
   filterTrips, buildMapsSearchUrl, buildDayDirectionsUrls, buildLegDirectionsUrl,
   buildPrintableTripSummary, formatStopTimeWindow
@@ -205,7 +205,17 @@ export async function renderTravelStudio(container, ctx) {
   const countEl = el('p', 'muted');
   countEl.setAttribute('role', 'status');
   const grid = el('div', 'grid');
-  const more = button(t('عرض المزيد', 'Show more'), () => { limit += 12; showResults(); });
+  let renderedCount = 0;
+  let lastFilteredTrips = [];
+  const more = button(t('عرض المزيد', 'Show more'), () => {
+    const prev = renderedCount;
+    limit += 12;
+    appendResults(prev);
+    const added = Math.min(limit, lastFilteredTrips.length) - prev;
+    if (added > 0 && typeof ctx?.toast === 'function') {
+      ctx.toast(t(`+${added} برنامجًا جديدًا`, `+${added} more trips loaded`));
+    }
+  });
 
   browse.append(
     el('h2', 'title', t(`استوديو السفر (${Object.keys(pack.hubs).length} مدينة سياحية · ${allTrips.length} برنامجًا)`, `Travel Studio (${Object.keys(pack.hubs).length} tourist cities · ${allTrips.length} trips)`)),
@@ -239,16 +249,30 @@ export async function renderTravelStudio(container, ctx) {
       return true;
     });
     countEl.textContent = `${t('البرامج المتاحة', 'Matching programs')} · ${trips.length}`;
+    lastFilteredTrips = trips;
+    renderedCount = 0;
     grid.replaceChildren();
-    for (const trip of trips.slice(0, limit)) {
-      const card = el('article', 'card');
+    appendResults(0);
+    if (!trips.length) grid.append(el('p', 'note', t('جرّبي مدينة أخرى أو إزالة التصفية.', 'Try another city or reset filters.')));
+  }
+
+  function appendResults(startIdx) {
+    const slice = lastFilteredTrips.slice(startIdx, limit);
+    for (const trip of slice) {
+      const card = el('article', startIdx > 0 ? 'card bd-reveal-in' : 'card');
       const open = button(t('افتحي البرنامج', 'Open program'), () => detail(trip, open));
       const coverSrc = trip.coverSrc || `images/travel/${trip.hub}.webp`;
-      card.append(safePhoto(coverSrc, titleOf(trip, ar)), badges(trip), el('h3', 'title', titleOf(trip, ar)), open);
+      const est = /** @type {any} */ (trip).budgetEstimate;
+      const budgetBadge = est?.usdApproxMin ? el('span', 'badge', ar ? `~$${est.usdApproxMin}–$${est.usdApproxMax}` : `~$${est.usdApproxMin}–$${est.usdApproxMax}`) : null;
+      const row = badges(trip);
+      if (budgetBadge) row.append(budgetBadge);
+      card.append(safePhoto(coverSrc, titleOf(trip, ar)), row, el('h3', 'title', titleOf(trip, ar)), open);
       grid.append(card);
     }
-    more.hidden = trips.length <= limit;
-    if (!trips.length) grid.append(el('p', 'note', t('جرّبي مدينة أخرى أو إزالة التصفية.', 'Try another city or reset filters.')));
+    renderedCount = Math.min(limit, lastFilteredTrips.length);
+    const left = Math.max(0, lastFilteredTrips.length - renderedCount);
+    more.hidden = left <= 0;
+    if (left > 0) more.textContent = t(`عرض المزيد (${left})`, `Show more (${left})`);
   }
 
   function refreshFilters() {
@@ -333,7 +357,7 @@ export async function renderTravelStudio(container, ctx) {
       });
       const routes = el('div', 'routes');
       if (places.length === 1) maps(routes, buildMapsSearchUrl(places[0], pack.hubs), t('محطة اليوم على الخريطة ↗', 'Stop on Google Maps ↗'));
-      buildDayDirectionsUrls(places, pack.hubs).forEach((url, i, arr) => {
+      buildDayDirectionsUrls(places, pack.hubs, day.recommendedTravelMode || '').forEach((url, i, arr) => {
         maps(routes, url, t('افتحي خط السير كاملًا على Google Maps', 'Full day route on Google Maps') + (arr.length > 1 ? ` (${i + 1})` : '') + ' ↗');
       });
       panel.append(strip, routes);

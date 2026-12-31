@@ -69,16 +69,40 @@ export function buildSafeDietPlan(opts) {
   const rawTarget = Math.round(((Number(opts.baseTdee) || 1900) * actMult) + goal.targetOffset);
   // Safe medical floor: never recommend starvation diets
   const dailyKcal = Math.max(goal.minKcal, Math.min(3200, rawTarget));
-  const excl = new Set(opts.excludeAllergens || []);
-  const safe = (opts.recipes || []).filter(r => !(r.allergenTags || []).some(a => excl.has(a)));
+  const excl = new Set((opts.excludeAllergens || []).map(x => String(x).toLowerCase()));
+  const allergenRegexes = {
+    milk: /milk|cheese|yogurt|butter|cream|ghee|whey|feta|cheddar|mozzarella|parmesan|labneh|حليب|لبن|جبن|زبادي|زبدة|كريمة|سمن|لبنة/,
+    egg: /\begg|eggs|mayo|بيض|مايونيز/,
+    eggs: /\begg|eggs|mayo|بيض|مايونيز/,
+    wheat: /wheat|flour|bread|pasta|noodle|semolina|couscous|bulgur|baguette|tortilla|قمح|دقيق|خبز|معكرونة|باستا|نودلز|سميد/,
+    gluten: /wheat|flour|bread|pasta|noodle|semolina|couscous|bulgur|baguette|tortilla|oat|barley|soy sauce|قمح|دقيق|خبز|معكرونة|باستا|نودلز|سميد|شوفان|شعير|صويا/,
+    oats: /\boat|oats|شوفان/,
+    sesame: /sesame|tahini|halva|سمسم|طحينة/,
+    peanuts: /peanut|فول سوداني|سوداني/,
+    tree_nuts: /almond|walnut|pistachio|cashew|hazelnut|pecan|pine nut|لوز|جوز|فستق|كاجو|بندق|صنوبر/,
+    almonds: /almond|لوز/,
+    fish: /salmon|tuna|cod|fish|sardine|tilapia|سلمون|تونة|سمك|سردين|بلطي/,
+    shellfish: /shrimp|prawn|crab|lobster|clam|mussel|squid|جمبري|روبيان|كابوريا|حبار/,
+    soy: /\bsoy|tofu|edamame|miso|صويا|توفو/,
+  };
+  const safe = (opts.recipes || []).filter(r => {
+    const tags = (r.allergenTags || []).map(a => String(a).toLowerCase());
+    if (tags.some(a => excl.has(a) || (excl.has('milk') && a === 'dairy') || (excl.has('egg') && a === 'eggs') || (excl.has('eggs') && a === 'egg') || (excl.has('wheat') && a === 'gluten'))) return false;
+    const ingTxt = (r.ingredients || []).map(i => `${i.name?.en || ''} ${i.name?.ar || ''} ${i.usdaDescription || ''}`).join(' ').toLowerCase();
+    for (const ex of excl) {
+      const re = allergenRegexes[ex];
+      if (re && re.test(ingTxt)) return false;
+    }
+    return true;
+  });
   const pickPool = (cats) => {
     const p = safe.filter(r => cats.includes(r.mealCategory));
     return p.length ? p : safe;
   };
   const bPool = pickPool(['breakfast']);
-  const lPool = pickPool(goal.id === 'lose' ? ['salads_soups', 'lunch'] : ['lunch']);
-  const dPool = pickPool(goal.id === 'lose' ? ['salads_soups', 'dinner'] : ['dinner']);
-  const sPool = pickPool(['snacks_sweets', 'drinks']);
+  const lPool = pickPool(goal.id === 'lose' ? ['salads_soups', 'healthy_protein', 'lunch', 'seafood'] : ['grills_roasts', 'stews_comfort', 'rice_pasta', 'asian_bowls', 'fast_food', 'lunch', 'seafood']);
+  const dPool = pickPool(goal.id === 'lose' ? ['salads_soups', 'healthy_protein', 'dinner', 'seafood'] : ['grills_roasts', 'stews_comfort', 'rice_pasta', 'dinner', 'healthy_protein']);
+  const sPool = pickPool(['desserts_baking', 'snacks_sweets', 'drinks']);
   const mealsN = Math.min(4, Math.max(3, Number(opts.mealsPerDay) || 3));
 
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -87,14 +111,29 @@ export function buildSafeDietPlan(opts) {
     const lunch = pick(lPool, 1);
     const dinner = pick(dPool, 2);
     const snack = mealsN >= 4 ? pick(sPool, 0) : null;
+    const rawSlots = [
+      { slot: 'breakfast', time: '08:30', rec: breakfast },
+      { slot: 'lunch', time: '14:00', rec: lunch },
+      { slot: 'dinner', time: '19:30', rec: dinner },
+      ...(snack ? [{ slot: 'snack', time: '16:30', rec: snack }] : [])
+    ];
+    const baseSum = rawSlots.reduce((s, x) => s + Math.max(0, Number(x.rec?.perServing?.kcal) || 0), 0);
+    const mult = baseSum > 0 ? Math.max(0.6, Math.min(2.2, dailyKcal / baseSum)) : 1;
+    const scale = Math.round(mult * 20) / 20;
+    const slots = rawSlots.map(x => {
+      const k = Math.max(0, Number(x.rec?.perServing?.kcal) || 0);
+      return {
+        slot: x.slot, time: x.time,
+        recipeId: x.rec?.recipeId || '', title: x.rec?.title || null,
+        servingScale: scale,
+        kcal: Math.round(k * scale)
+      };
+    });
     return {
       day: i + 1,
-      slots: [
-        { slot: 'breakfast', time: '08:30', recipeId: breakfast?.recipeId || '', title: breakfast?.title || null, kcal: breakfast?.perServing?.kcal || 0 },
-        { slot: 'lunch', time: '14:00', recipeId: lunch?.recipeId || '', title: lunch?.title || null, kcal: lunch?.perServing?.kcal || 0 },
-        { slot: 'dinner', time: '19:30', recipeId: dinner?.recipeId || '', title: dinner?.title || null, kcal: dinner?.perServing?.kcal || 0 },
-        ...(snack ? [{ slot: 'snack', time: '16:30', recipeId: snack?.recipeId || '', title: snack?.title || null, kcal: snack?.perServing?.kcal || 0 }] : [])
-      ]
+      totalKcal: slots.reduce((s, x) => s + x.kcal, 0),
+      targetKcal: dailyKcal,
+      slots
     };
   });
 
@@ -144,6 +183,7 @@ export async function renderArabicUsdaTab(host, ctx) {
 
   const resHost = /** @type {HTMLElement} */ (host.querySelector('#uaResults'));
 
+  let uaLimit = 24;
   const drawResults = () => {
     const q = query.trim().toLowerCase();
     const factor = Math.max(1, Math.min(2000, grams)) / 100;
@@ -155,7 +195,7 @@ export async function renderArabicUsdaTab(host, ctx) {
     });
 
     /** @type {{id:number, title:string, sub:string, kcal:number|null, p:number|null, c:number|null, f:number|null, fb:number|null}[]} */
-    const rows = curated.slice(0, 24).map(it => {
+    const rows = curated.map(it => {
       const r = byFdc.get(Number(it.fdcId));
       return {
         id: Number(it.fdcId),
@@ -173,7 +213,7 @@ export async function renderArabicUsdaTab(host, ctx) {
         if (q.includes(arKey)) { enQ = String(enVal); break; }
       }
       const seen = new Set(rows.map(x => x.id));
-      for (const r of searchUsdaFoods(ctx.index, enQ, { limit: 16, offset: 0 }).rows || []) {
+      for (const r of searchUsdaFoods(ctx.index, enQ, { limit: 48, offset: 0 }).rows || []) {
         if (seen.has(r[0])) continue;
         seen.add(r[0]);
         rows.push({
@@ -186,7 +226,8 @@ export async function renderArabicUsdaTab(host, ctx) {
     }
 
     const fmt = (v) => (v == null ? '—' : String(Math.round(Number(v) * factor * 10) / 10));
-    resHost.innerHTML = rows.slice(0, 24).map(item => {
+    const shownRows = rows.slice(0, uaLimit);
+    resHost.innerHTML = shownRows.map(item => {
       const p = Number(item.p || 0) * factor, c = Number(item.c || 0) * factor, f = Number(item.f || 0) * factor;
       const sum = Math.max(1, p + c + f);
       return `<article class="k-box" style="gap:8px;padding:12px">
@@ -201,7 +242,9 @@ export async function renderArabicUsdaTab(host, ctx) {
         <div class="tiny muted">${esc(t('بروتين', 'Protein'))} ${fmt(item.p)}g · ${esc(t('نشويات', 'Carbs'))} ${fmt(item.c)}g · ${esc(t('دهون', 'Fat'))} ${fmt(item.f)}g</div>
         <button type="button" class="btn soft sm" data-ua-log="${esc(item.title)}" data-ua-kcal="${item.kcal == null ? 0 : Math.round(Number(item.kcal) * factor)}">${esc(t('+ سجّلها في يومي', '+ Log to today'))}</button>
       </article>`;
-    }).join('') || `<p class="tiny muted">${esc(t('لا توجد نتائج مطابقة — جرّبي كلمة أبسط مثل: بيض أو دجاج أو تفاح.', 'No matches found — try a simpler word like egg, chicken, or apple.'))}</p>`;
+    }).join('') + (rows.length > uaLimit ? `<button type="button" class="btn soft" id="uaMoreBtn" style="grid-column:1/-1">${esc(t(`عرض المزيد (${rows.length - uaLimit})`, `Show more (${rows.length - uaLimit})`))}</button>` : '') || `<p class="tiny muted">${esc(t('لا توجد نتائج مطابقة — جرّبي كلمة أبسط مثل: بيض أو دجاج أو تفاح.', 'No matches found — try a simpler word like egg, chicken, or apple.'))}</p>`;
+
+    resHost.querySelector('#uaMoreBtn')?.addEventListener('click', () => { uaLimit += 24; drawResults(); ctx.toast?.(t('+24 صنفًا جديدًا', '+24 more foods loaded')); });
 
     resHost.querySelectorAll('[data-ua-log]').forEach(b => b.addEventListener('click', () => {
       const ks = ctx.state.kitchenState ??= {};
@@ -243,7 +286,7 @@ export function renderDietBuilderTab(host, ctx) {
     const slotName = { breakfast: t('الإفطار', 'Breakfast'), lunch: t('الغداء', 'Lunch'), dinner: t('العشاء', 'Dinner'), snack: t('سناك / تحلية', 'Snack / Dessert') };
     host.innerHTML = `<section class="k-box" style="display:grid;gap:10px">
       <h3>${esc(t('صمّمي نظامكِ الغذائي الشخصي', 'Personal Diet Plan Builder'))}</h3>
-      <p class="tiny muted">${esc(t('اختاري هدفكِ وسنرتّب لكِ جدول وجبات 7 أيام متوازنًا وآمنًا من وصفات المطبخ (170 وصفة).', 'Pick your goal to build a safe, balanced 7-day plan from our 170 recipes.'))}</p>
+      <p class="tiny muted">${esc(t(`اختاري هدفكِ وسنرتّب لكِ جدول وجبات 7 أيام متوازنًا وآمنًا من وصفات المطبخ (${(ctx.recipes || []).length} وصفة).`, `Pick your goal to build a safe, balanced 7-day plan from our ${(ctx.recipes || []).length} recipes.`))}</p>
       <div class="k-row" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px">
         ${DIET_GOALS.map(g => `<button type="button" data-dp-goal="${g.id}" aria-pressed="${goalId === g.id}" style="display:grid;gap:4px;text-align:start;height:auto;padding:10px"><b>${g.icon} ${esc(ar ? g.ar : g.en)}</b><small class="tiny" style="opacity:.8">${esc(ar ? g.descAr : g.descEn)}</small></button>`).join('')}
       </div>
@@ -266,7 +309,7 @@ export function renderDietBuilderTab(host, ctx) {
       <div class="tiny muted">${esc(t('بروتين', 'Protein'))}: <b>${plan.proteinG}g</b> · ${esc(t('نشويات', 'Carbs'))}: <b>${plan.carbsG}g</b> · ${esc(t('دهون', 'Fat'))}: <b>${plan.fatG}g</b></div>
       <div class="k-grid">${plan.days.map(d => `<article class="k-box" style="padding:10px;gap:6px">
         <h4>${esc(t('اليوم', 'Day'))} ${d.day}</h4>
-        ${d.slots.map(s => `<button type="button" class="k-line" style="width:100%;border:0;background:transparent;text-align:start;min-height:36px" data-dp-open="${esc(s.recipeId)}"><span><b>${esc(slotName[s.slot] || s.slot)}</b> · <small class="muted">${esc(s.time)}</small><br>${esc(s.title?.[ctx.lang] || '')}</span><small dir="ltr">${s.kcal ? Math.round(s.kcal) + ' kcal' : ''}</small></button>`).join('')}
+        ${d.slots.map(s => `<button type="button" class="k-line" style="width:100%;border:0;background:transparent;text-align:start;min-height:36px" data-dp-open="${esc(s.recipeId)}"><span><b>${esc(slotName[s.slot] || s.slot)}</b> · <small class="muted">${esc(s.time)}${s.servingScale && s.servingScale !== 1 ? ` · ${s.servingScale}×` : ''}</small><br>${esc(s.title?.[ctx.lang] || '')}</span><small dir="ltr">${s.kcal ? Math.round(s.kcal) + ' kcal' : ''}</small></button>`).join('')}
       </article>`).join('')}</div>
     </section>` : ''}`;
 

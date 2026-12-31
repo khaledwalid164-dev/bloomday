@@ -1,12 +1,12 @@
 // @ts-check
 /**
  * @typedef {<T extends object>(value:T|null) => value is T} Present
- * @typedef {{text?:string, t?:string, title?:string, label?:string, done?:boolean, source?:string, time?:string, start?:string, end?:string, kind?:string, date?:string, rep?:unknown, id?:string, rid?:string}} PlanItem
+ * @typedef {{text?:string, t?:string, title?:string, label?:string, done?:boolean, source?:string, time?:string, atTime?:string, start?:string, startTime?:string, end?:string, endTime?:string, kind?:string, date?:string, rep?:unknown, id?:string, rid?:string, enabled?:boolean, paused?:boolean, archived?:boolean}} PlanItem
  * @typedef {PlanItem|string|number} ItemInput
  * @typedef {{priorities?:ItemInput[], blocks?:ItemInput[], habits?:ItemInput[]}} PlanLists
  * @typedef {{includeWater?:boolean, includeMood?:boolean, includeGratitude?:boolean, includeWeather?:boolean, includeCycle?:boolean}} PrintFlags
  * @typedef {PrintFlags & PlanLists & {title?:string, subtitle?:string, theme?:string, layout?:string, quote?:string, overflow?:Partial<Record<keyof PlanLists,number>>, syncedForDate?:string, notesHint?:string, updatedAt?:number}} Printable
- * @typedef {{printable?:Printable, days?:Record<string,{goals?:PlanItem[], appointments?:PlanItem[]}>, appointments?:PlanItem[]|Record<string,PlanItem[]>, repeats?:PlanItem[]}} Planner
+ * @typedef {{printable?:Printable, days?:Record<string,{goals?:PlanItem[], appointments?:PlanItem[], notes?:string, note?:string, journal?:string, brainDump?:string}>, appointments?:PlanItem[]|Record<string,PlanItem[]>, repeats?:PlanItem[], habitRules?:PlanItem[], habits?:PlanItem[]}} Planner
  * @typedef {{lang?:string, dateKey?:string, name?:string, dateText?:string, locationText?:string, flagHtml?:string, weather?:{current:{code:number,isDay:boolean,temp:number}}, cycle?:{day?:number,phaseLabel?:string,scheduleAdvice?:string,tip?:string}}} PrintContext
  */
 
@@ -310,21 +310,21 @@ export function syncPrintableFromState(state, _weather, todayK, lang = 'ar', opt
   for (const appt of [...dayAppts, ...rootAppts]) {
     if (!appt || typeof appt !== 'object') continue;
     const text = safeStr(appt.title ?? appt.text ?? appt.t ?? '', 90);
-    const time = normalizeTime(appt.start ?? appt.time ?? '');
-    const end = normalizeTime(appt.end ?? '');
+    const time = normalizeTime(appt.startTime ?? appt.start ?? appt.time ?? '');
+    const end = normalizeTime(appt.endTime ?? appt.end ?? '');
     if (!text && !time) continue;
     rawBlocks.push({ time, end, text, kind: 'appt', done: Boolean(appt.done), source: 'derived' });
   }
 
   for (const g of goals) {
     if (!g || typeof g !== 'object') continue;
-    const rawTime = g.start ?? g.time ?? '';
+    const rawTime = g.atTime ?? g.start ?? g.time ?? '';
     if (!rawTime) continue;
     const text = safeStr(g.t ?? g.text ?? g.title ?? '', 90);
     if (!text) continue;
     rawBlocks.push({
       time: normalizeTime(rawTime),
-      end: normalizeTime(g.end ?? ''),
+      end: normalizeTime(g.endTime ?? g.end ?? ''),
       text,
       kind: 'goal',
       done: Boolean(g.done),
@@ -367,24 +367,33 @@ export function syncPrintableFromState(state, _weather, todayK, lang = 'ar', opt
     if (nameKey) goalDoneByName.set(nameKey, Boolean(g.done));
   }
 
+  const liveHabitRules = Array.isArray(state?.habitRules)
+    ? state.habitRules.filter(r => r && r.enabled !== false && r.paused !== true && r.archived !== true)
+    : [];
+  const legacyHabits = Array.isArray(state?.habits)
+    ? state.habits.filter(h => h && h.enabled !== false && h.paused !== true && h.archived !== true)
+    : [];
   const hasRepeats = Array.isArray(state?.repeats) && state.repeats.length > 0;
-  const repeatSources = hasRepeats
-    ? /** @type {PlanItem[]} */ (state.repeats)
-    : goals.filter(g => g && g.rep);
+  const repeatSources = /** @type {PlanItem[]} */ ([
+    ...liveHabitRules,
+    ...legacyHabits,
+    ...(hasRepeats ? /** @type {PlanItem[]} */ (state.repeats) : []),
+    ...goals.filter(g => g && g.rep)
+  ]);
 
   const seenHabits = new Set();
   const allHabits = [];
   for (const r of repeatSources) {
     if (!r || typeof r !== 'object') continue;
-    const text = safeStr(r.t ?? r.text ?? r.title ?? '', 70);
+    const text = safeStr(r.t ?? r.text ?? r.title ?? r.label ?? '', 70);
     if (!text) continue;
     const key = safeKeyNorm(text);
     if (seenHabits.has(key)) continue;
     seenHabits.add(key);
     const done = (r.id && goalDoneByRid.has(String(r.id)))
       ? goalDoneByRid.get(String(r.id))
-      : Boolean(goalDoneByName.get(key));
-    allHabits.push({ text, done, source: hasRepeats ? 'rule' : 'derived' });
+      : Boolean(r.done || goalDoneByName.get(key));
+    allHabits.push({ text, done, source: (liveHabitRules.length || hasRepeats) ? 'rule' : 'derived' });
   }
   if (Array.isArray(ruleProj?.habits)) {
     for (const rh of ruleProj.habits) {
@@ -407,12 +416,15 @@ export function syncPrintableFromState(state, _weather, todayK, lang = 'ar', opt
   }
   const habits = allHabits.slice(0, MAX_HABITS);
 
+  const liveDayNote = safeStr(day.notes ?? day.note ?? day.journal ?? day.brainDump ?? '', 140);
+
   // BD-35: Never bleed yesterday's completed/manual blocks into an empty or new day.
   return {
     ...base,
     priorities,
     blocks,
     habits,
+    ...(liveDayNote ? { notesHint: liveDayNote } : {}),
     overflow: {
       priorities: Math.max(0, allPriorities.length - priorities.length),
       blocks: Math.max(0, allBlocks.length - blocks.length),

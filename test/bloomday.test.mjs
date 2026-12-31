@@ -458,10 +458,16 @@ test('v3 HTTP routes: understanding learning, permanent forget, push subscriptio
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ syncId, state })
     });
-    await fetch(`${srv.url}/api/checkins/emotion`, {
+    const blockedEmo = await fetch(`${srv.url}/api/checkins/emotion`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ syncId, dayKey: '2026-12-26', emotion: 'tired', intensity: 4, energy: 2 })
     });
+    assert.equal(blockedEmo.status, 403, 'emotion checkin must require explicit consent.moodSharing === true');
+    const okEmo = await fetch(`${srv.url}/api/checkins/emotion`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ syncId, dayKey: '2026-12-26', emotion: 'tired', intensity: 4, energy: 2, consent: { moodSharing: true } })
+    });
+    assert.equal(okEmo.status, 201);
 
     const u1 = await fetch(`${srv.url}/api/profile/understanding?id=${encodeURIComponent(syncId)}`).then(r => r.json());
     assert.equal(u1.ok, true);

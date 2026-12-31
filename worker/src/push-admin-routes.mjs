@@ -249,6 +249,16 @@ export async function handleEmotionCheckin(request, env) {
   try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
   const syncId = String(body?.syncId || '').trim();
   if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
+  // Hard privacy gate: zero D1 writes when explicit consent.moodSharing !== true
+  if (body?.consent?.moodSharing !== true) {
+    return json({
+      ok: false,
+      blocked: true,
+      stored: false,
+      error: 'Explicit consent.moodSharing === true is required',
+      reason: 'consent_required',
+    }, 403);
+  }
   const hash = await hashSyncId(syncId);
 
   const emotion = String(body?.emotion || 'steady').trim().toLowerCase().slice(0, 24);
@@ -469,44 +479,129 @@ export async function handleFeedback(request, env) {
   return json({ ok: true, id, category, themes: encodedThemes, rating, surface, sentiment }, 201);
 }
 
+async function queryFeedbackAggregates(db) {
+  let total = 0;
+  let ratedCount = 0;
+  let avgRating = null;
+  const byCategory = {};
+  const sentimentBreakdown = { positive: 0, neutral: 0, negative: 0 };
+  const topThemes = [];
+
+  try {
+    const catRes = await db.prepare(
+      'SELECT category, COUNT(*) AS cnt FROM feedback_items GROUP BY category ORDER BY cnt DESC, category ASC',
+    ).all();
+    for (const r of (catRes?.results || [])) {
+      const cat = String(r.category || 'other').trim().toLowerCase() || 'other';
+      const cnt = Number(r.cnt || 0);
+      byCategory[cat] = (byCategory[cat] || 0) + cnt;
+      total += cnt;
+    }
+  } catch { /* non-fatal */ }
+
+  try {
+    const rateRow = await db.prepare(
+      `SELECT COUNT(*) AS rated_count, AVG(CAST(SUBSTR(j.value, 8) AS REAL)) AS avg_rating
+       FROM feedback_items,
+            json_each(CASE WHEN json_valid(themes_json) THEN themes_json ELSE '[]' END) AS j
+       WHERE typeof(j.value) = 'text'
+         AND j.value LIKE 'rating:%'
+         AND CAST(SUBSTR(j.value, 8) AS INTEGER) BETWEEN 1 AND 5`,
+    ).first();
+    ratedCount = Number(rateRow?.rated_count || 0);
+    avgRating = ratedCount > 0 && Number.isFinite(Number(rateRow?.avg_rating))
+      ? Math.round(Number(rateRow.avg_rating) * 100) / 100
+      : null;
+  } catch {
+    try {
+      const allThemes = await db.prepare('SELECT themes_json FROM feedback_items').all();
+      let sum = 0;
+      for (const row of (allThemes?.results || [])) {
+        const tags = parseJsonSafe(row.themes_json, []);
+        if (!Array.isArray(tags)) continue;
+        for (const tag of tags) {
+          const s = String(tag || '');
+          if (s.startsWith('rating:')) {
+            const n = Number(s.slice(7));
+            if (Number.isInteger(n) && n >= 1 && n <= 5) { sum += n; ratedCount++; }
+          }
+        }
+      }
+      avgRating = ratedCount > 0 ? Math.round((sum / ratedCount) * 100) / 100 : null;
+    } catch { /* non-fatal */ }
+  }
+
+  try {
+    const sentRes = await db.prepare(
+      `SELECT LOWER(SUBSTR(j.value, 11)) AS sent, COUNT(*) AS cnt
+       FROM feedback_items,
+            json_each(CASE WHEN json_valid(themes_json) THEN themes_json ELSE '[]' END) AS j
+       WHERE typeof(j.value) = 'text'
+         AND LOWER(j.value) IN ('sentiment:positive', 'sentiment:neutral', 'sentiment:negative')
+       GROUP BY LOWER(SUBSTR(j.value, 11))`,
+    ).all();
+    for (const r of (sentRes?.results || [])) {
+      const sent = String(r.sent || '');
+      if (sent === 'positive' || sent === 'neutral' || sent === 'negative') {
+        sentimentBreakdown[sent] = Number(r.cnt || 0);
+      }
+    }
+  } catch { /* non-fatal */ }
+
+  try {
+    const themeRes = await db.prepare(
+      `SELECT j.value AS theme, COUNT(*) AS cnt
+       FROM feedback_items,
+            json_each(CASE WHEN json_valid(themes_json) THEN themes_json ELSE '[]' END) AS j
+       WHERE typeof(j.value) = 'text'
+         AND j.value != ''
+         AND j.value NOT LIKE 'rating:%'
+         AND j.value NOT LIKE 'surface:%'
+         AND j.value NOT LIKE 'sentiment:%'
+       GROUP BY j.value
+       ORDER BY cnt DESC, j.value ASC
+       LIMIT 10`,
+    ).all();
+    for (const r of (themeRes?.results || [])) {
+      if (r.theme) topThemes.push({ theme: String(r.theme), count: Number(r.cnt || 0) });
+    }
+  } catch { /* non-fatal */ }
+
+  return { total, ratedCount, avgRating, byCategory, sentimentBreakdown, topThemes };
+}
+
 export async function handleAdminFeedbackSummary(request, env) {
   const configured = String(env.BLOOMDAY_ADMIN_TOKEN || '').trim();
   const provided = extractAdminToken(request);
   if (!configured || !safeEqual(configured, provided)) {
     return json({ ok: false, error: 'Unauthorized' }, 401);
   }
+  const agg = await queryFeedbackAggregates(env.DB);
   const res = await env.DB.prepare(
-    'SELECT id, lang, category, themes_json, message, created_at FROM feedback_items ORDER BY created_at DESC LIMIT 500',
+    'SELECT id, lang, category, themes_json, message, created_at FROM feedback_items ORDER BY created_at DESC LIMIT 50',
   ).all();
-  const rows = res?.results || [];
-  const summary = summarizeFeedbackRows(rows);
-
-  let ratingSum = 0;
-  let ratedCount = 0;
-  const sentimentBreakdown = { positive: 0, neutral: 0, negative: 0 };
-  for (const row of rows) {
-    const tags = parseJsonSafe(row.themes_json, []);
-    const tagList = Array.isArray(tags) ? tags : [];
-    let rowRating = null;
-    let rowSentiment = '';
-    for (const tag of tagList) {
-      const s = String(tag || '');
-      if (s.startsWith('rating:')) {
-        const n = Number(s.slice(7));
-        if (Number.isInteger(n) && n >= 1 && n <= 5) rowRating = n;
-      } else if (s.startsWith('sentiment:')) {
-        const sent = s.slice(10).toLowerCase();
-        if (sent === 'positive' || sent === 'neutral' || sent === 'negative') rowSentiment = sent;
-      }
+  const recentRows = res?.results || [];
+  const recentSummary = summarizeFeedbackRows(recentRows);
+  const total = agg.total > 0 ? agg.total : recentSummary.total;
+  const categories = Object.entries(agg.byCategory).length > 0
+    ? Object.entries(agg.byCategory)
+      .map(([category, count]) => ({
+        category,
+        count,
+        pct: total > 0 ? Math.round((count / total) * 1000) / 10 : 0,
+      }))
+      .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category))
+    : recentSummary.categories;
+  const topThemes = agg.topThemes.length > 0 ? agg.topThemes : recentSummary.topThemes;
+  const taggedSentTotal = agg.sentimentBreakdown.positive + agg.sentimentBreakdown.neutral + agg.sentimentBreakdown.negative;
+  let sentimentBreakdown = agg.sentimentBreakdown;
+  if (taggedSentTotal === 0 && recentRows.length > 0) {
+    sentimentBreakdown = { positive: 0, neutral: 0, negative: 0 };
+    for (const row of recentRows) {
+      const sent = classifySentiment(row.message || '', null);
+      sentimentBreakdown[sent] = (sentimentBreakdown[sent] || 0) + 1;
     }
-    if (rowRating != null) {
-      ratingSum += rowRating;
-      ratedCount++;
-    }
-    const finalSentiment = rowSentiment || classifySentiment(row.message || '', rowRating);
-    sentimentBreakdown[finalSentiment] = (sentimentBreakdown[finalSentiment] || 0) + 1;
   }
-  const avgRating = ratedCount > 0 ? Math.round((ratingSum / ratedCount) * 100) / 100 : null;
 
   const users = {
     totalSynced: 0,
@@ -518,68 +613,83 @@ export async function handleAdminFeedbackSummary(request, env) {
     printableUsers: 0,
   };
   try {
-    const uRes = await env.DB.prepare(
-      'SELECT lang, country_code, city, payload_json FROM user_states LIMIT 250',
-    ).all();
-    const uRows = uRes?.results || [];
-    users.totalSynced = uRows.length;
-    const countryCounts = {};
-    const cityCounts = {};
-    for (const u of uRows) {
-      const l = String(u.lang || 'ar').slice(0, 8).toLowerCase() || 'ar';
-      users.byLang[l] = (users.byLang[l] || 0) + 1;
-      const cc = String(u.country_code || '').trim().toUpperCase().slice(0, 4);
-      if (cc) countryCounts[cc] = (countryCounts[cc] || 0) + 1;
-      const city = String(u.city || '').trim().slice(0, 60);
-      if (city) cityCounts[city] = (cityCounts[city] || 0) + 1;
-      const rawPayload = typeof u.payload_json === 'string' ? u.payload_json : '';
-      const needsParse = rawPayload.includes('voiceGender')
-        || rawPayload.includes('companionGender')
-        || rawPayload.includes('studyNotebooks')
-        || rawPayload.includes('study')
-        || rawPayload.includes('printable');
-      const state = needsParse ? parseJsonSafe(rawPayload, null) : null;
-      if (state && typeof state === 'object') {
-        const vg = String(
-          state.settings?.voiceGender
-          || state.settings?.companionGender
-          || state.voiceGender
-          || state.companionGender
-          || state.profile?.voiceGender
-          || state.profile?.companionGender
-          || '',
-        ).trim().toLowerCase();
-        if (vg === 'male') users.voiceGenderPref.male++;
-        else if (vg === 'female') users.voiceGenderPref.female++;
-        else users.voiceGenderPref.unset++;
-        const hasStudy = (Array.isArray(state.studyNotebooks) && state.studyNotebooks.length > 0)
-          || (Array.isArray(state.study?.notebooks) && state.study.notebooks.length > 0);
-        if (hasStudy) users.studyUsers++;
-        if (state.printable && typeof state.printable === 'object' && Object.keys(state.printable).length > 0) {
-          users.printableUsers++;
-        }
-      } else {
-        users.voiceGenderPref.unset++;
-      }
+    const totalsRow = await env.DB.prepare(
+      `SELECT
+        COUNT(*) AS total_synced,
+        COALESCE(SUM(CASE WHEN json_valid(payload_json) AND LOWER(TRIM(COALESCE(
+          NULLIF(json_extract(payload_json, '$.settings.voiceGender'), ''),
+          NULLIF(json_extract(payload_json, '$.settings.companionGender'), ''),
+          NULLIF(json_extract(payload_json, '$.voiceGender'), ''),
+          NULLIF(json_extract(payload_json, '$.companionGender'), ''),
+          NULLIF(json_extract(payload_json, '$.profile.voiceGender'), ''),
+          NULLIF(json_extract(payload_json, '$.profile.companionGender'), ''),
+          ''
+        ))) = 'male' THEN 1 ELSE 0 END), 0) AS voice_male,
+        COALESCE(SUM(CASE WHEN json_valid(payload_json) AND LOWER(TRIM(COALESCE(
+          NULLIF(json_extract(payload_json, '$.settings.voiceGender'), ''),
+          NULLIF(json_extract(payload_json, '$.settings.companionGender'), ''),
+          NULLIF(json_extract(payload_json, '$.voiceGender'), ''),
+          NULLIF(json_extract(payload_json, '$.companionGender'), ''),
+          NULLIF(json_extract(payload_json, '$.profile.voiceGender'), ''),
+          NULLIF(json_extract(payload_json, '$.profile.companionGender'), ''),
+          ''
+        ))) = 'female' THEN 1 ELSE 0 END), 0) AS voice_female,
+        COALESCE(SUM(CASE WHEN json_valid(payload_json) AND (
+          (json_type(payload_json, '$.studyNotebooks') = 'array' AND json_array_length(payload_json, '$.studyNotebooks') > 0)
+          OR (json_type(payload_json, '$.study.notebooks') = 'array' AND json_array_length(payload_json, '$.study.notebooks') > 0)
+        ) THEN 1 ELSE 0 END), 0) AS study_users,
+        COALESCE(SUM(CASE WHEN json_valid(payload_json) THEN
+          CASE WHEN json_type(payload_json, '$.printable') = 'object'
+            AND EXISTS (SELECT 1 FROM json_each(payload_json, '$.printable'))
+          THEN 1 ELSE 0 END
+        ELSE 0 END), 0) AS printable_users
+       FROM user_states`,
+    ).first();
+    const totalSynced = Number(totalsRow?.total_synced || 0);
+    const voiceMale = Number(totalsRow?.voice_male || 0);
+    const voiceFemale = Number(totalsRow?.voice_female || 0);
+    users.totalSynced = totalSynced;
+    users.voiceGenderPref = {
+      female: voiceFemale,
+      male: voiceMale,
+      unset: Math.max(0, totalSynced - voiceMale - voiceFemale),
+    };
+    users.studyUsers = Number(totalsRow?.study_users || 0);
+    users.printableUsers = Number(totalsRow?.printable_users || 0);
+
+    const [langRes, countryRes, cityRes] = typeof env.DB.batch === 'function'
+      ? await env.DB.batch([
+        env.DB.prepare("SELECT COALESCE(NULLIF(LOWER(TRIM(lang)), ''), 'ar') AS lang, COUNT(*) AS cnt FROM user_states GROUP BY COALESCE(NULLIF(LOWER(TRIM(lang)), ''), 'ar')"),
+        env.DB.prepare("SELECT UPPER(TRIM(country_code)) AS country_code, COUNT(*) AS cnt FROM user_states WHERE TRIM(COALESCE(country_code, '')) != '' GROUP BY UPPER(TRIM(country_code)) ORDER BY cnt DESC, country_code ASC LIMIT 10"),
+        env.DB.prepare("SELECT TRIM(city) AS city, COUNT(*) AS cnt FROM user_states WHERE TRIM(COALESCE(city, '')) != '' GROUP BY TRIM(city) ORDER BY cnt DESC, city ASC LIMIT 10"),
+      ])
+      : [
+        await env.DB.prepare("SELECT COALESCE(NULLIF(LOWER(TRIM(lang)), ''), 'ar') AS lang, COUNT(*) AS cnt FROM user_states GROUP BY COALESCE(NULLIF(LOWER(TRIM(lang)), ''), 'ar')").all(),
+        await env.DB.prepare("SELECT UPPER(TRIM(country_code)) AS country_code, COUNT(*) AS cnt FROM user_states WHERE TRIM(COALESCE(country_code, '')) != '' GROUP BY UPPER(TRIM(country_code)) ORDER BY cnt DESC, country_code ASC LIMIT 10").all(),
+        await env.DB.prepare("SELECT TRIM(city) AS city, COUNT(*) AS cnt FROM user_states WHERE TRIM(COALESCE(city, '')) != '' GROUP BY TRIM(city) ORDER BY cnt DESC, city ASC LIMIT 10").all(),
+      ];
+    for (const r of (langRes?.results || [])) {
+      const l = String(r.lang || 'ar').slice(0, 8);
+      users.byLang[l] = (users.byLang[l] || 0) + Number(r.cnt || 0);
     }
-    users.topCountries = Object.entries(countryCounts)
-      .map(([countryCode, count]) => ({ countryCode, count }))
-      .sort((a, b) => b.count - a.count || a.countryCode.localeCompare(b.countryCode))
-      .slice(0, 10);
-    users.topCities = Object.entries(cityCounts)
-      .map(([city, count]) => ({ city, count }))
-      .sort((a, b) => b.count - a.count || a.city.localeCompare(b.city))
-      .slice(0, 10);
+    users.topCountries = (countryRes?.results || []).map(r => ({
+      countryCode: String(r.country_code || '').slice(0, 4),
+      count: Number(r.cnt || 0),
+    }));
+    users.topCities = (cityRes?.results || []).map(r => ({
+      city: String(r.city || '').slice(0, 60),
+      count: Number(r.cnt || 0),
+    }));
   } catch { /* non-fatal aggregation fallback */ }
 
   const emotionPulse = {};
   try {
     const eRes = await env.DB.prepare(
-      'SELECT emotion FROM emotional_checkins ORDER BY created_at DESC LIMIT 500',
+      "SELECT LOWER(TRIM(COALESCE(NULLIF(emotion, ''), 'steady'))) AS emotion, COUNT(*) AS cnt FROM emotional_checkins GROUP BY LOWER(TRIM(COALESCE(NULLIF(emotion, ''), 'steady')))",
     ).all();
     for (const row of (eRes?.results || [])) {
-      const em = String(row.emotion || 'steady').trim().toLowerCase().slice(0, 24);
-      if (em) emotionPulse[em] = (emotionPulse[em] || 0) + 1;
+      const em = String(row.emotion || 'steady').slice(0, 24);
+      if (em) emotionPulse[em] = Number(row.cnt || 0);
     }
   } catch { /* non-fatal */ }
 
@@ -594,10 +704,13 @@ export async function handleAdminFeedbackSummary(request, env) {
 
   return json({
     ok: true,
-    ...summary,
+    total,
+    categories,
+    topThemes,
+    recent: recentSummary.recent,
     overview: {
-      avgRating,
-      ratedCount,
+      avgRating: agg.avgRating,
+      ratedCount: agg.ratedCount,
       sentimentBreakdown,
       users,
       emotionPulse,
@@ -629,14 +742,88 @@ export async function developerOverview(request, env) {
   const token = String(env.BLOOMDAY_ADMIN_TOKEN || '').trim();
   if (!token || !safeEqual(token, extractAdminToken(request))) return json({ ok: false, error: 'Unauthorized' }, 401);
   await ensureExtendedSchema(env.DB);
-  const { results } = await env.DB.prepare(
-    `SELECT short_id, display_name, country_code, section_seconds_json,
-     last_active_at, platform, app_version, lang FROM developer_telemetry ORDER BY last_active_at DESC LIMIT 250`,
-  ).all();
   const cutoff = Date.now() - 180000;
+
+  // Full-table SQL aggregates (zero 250-user / 500-complaint truncation).
+  const totalsSql = `SELECT COUNT(*) AS total_users,
+    COALESCE(SUM(CASE WHEN last_active_at >= ? THEN 1 ELSE 0 END), 0) AS online_now,
+    COALESCE(SUM(CASE WHEN json_valid(section_seconds_json)
+      THEN COALESCE(CAST(json_extract(section_seconds_json, '$.study') AS INTEGER), 0)
+      ELSE 0 END), 0) AS study_seconds
+    FROM developer_telemetry`;
+  const countrySql = `SELECT COALESCE(NULLIF(UPPER(TRIM(country_code)), ''), 'unknown') AS country_code,
+    COUNT(*) AS cnt FROM developer_telemetry
+    GROUP BY COALESCE(NULLIF(UPPER(TRIM(country_code)), ''), 'unknown')
+    ORDER BY cnt DESC, country_code ASC`;
+  const sectionsSql = `SELECT j.key AS section,
+    COALESCE(SUM(CASE WHEN CAST(j.value AS INTEGER) > 0 THEN CAST(j.value AS INTEGER) ELSE 0 END), 0) AS total_seconds
+    FROM developer_telemetry,
+         json_each(CASE WHEN json_valid(section_seconds_json) THEN section_seconds_json ELSE '{}' END) AS j
+    WHERE typeof(j.value) IN ('integer', 'real')
+    GROUP BY j.key`;
+  const usersSql = `SELECT short_id, display_name, country_code, section_seconds_json,
+    last_active_at, platform, app_version, lang FROM developer_telemetry ORDER BY last_active_at DESC LIMIT 250`;
+
+  let totalsRow = null;
+  let countryRows = [];
+  let sectionRows = null;
+  let recentRows = [];
+
+  if (typeof env.DB.batch === 'function') {
+    try {
+      const [totRes, cRes, sRes, uRes] = await env.DB.batch([
+        env.DB.prepare(totalsSql).bind(cutoff),
+        env.DB.prepare(countrySql),
+        env.DB.prepare(sectionsSql),
+        env.DB.prepare(usersSql),
+      ]);
+      totalsRow = totRes?.results?.[0] ?? null;
+      countryRows = cRes?.results || [];
+      sectionRows = sRes?.results || [];
+      recentRows = uRes?.results || [];
+    } catch {
+      totalsRow = await env.DB.prepare(totalsSql).bind(cutoff).first().catch(() => null);
+      countryRows = (await env.DB.prepare(countrySql).all().catch(() => ({ results: [] })))?.results || [];
+      sectionRows = (await env.DB.prepare(sectionsSql).all().catch(() => null))?.results ?? null;
+      recentRows = (await env.DB.prepare(usersSql).all().catch(() => ({ results: [] })))?.results || [];
+    }
+  } else {
+    totalsRow = await env.DB.prepare(totalsSql).bind(cutoff).first().catch(() => null);
+    countryRows = (await env.DB.prepare(countrySql).all().catch(() => ({ results: [] })))?.results || [];
+    sectionRows = (await env.DB.prepare(sectionsSql).all().catch(() => null))?.results ?? null;
+    recentRows = (await env.DB.prepare(usersSql).all().catch(() => ({ results: [] })))?.results || [];
+  }
+
   const byCountry = Object.create(null);
+  for (const r of countryRows) {
+    const country = String(r.country_code || 'unknown');
+    byCountry[country] = Number(r.cnt || 0);
+  }
+
   const aggregateSectionSeconds = {};
-  const users = results.map(row => {
+  if (Array.isArray(sectionRows)) {
+    for (const r of sectionRows) {
+      const key = String(r.section || '');
+      if (!ALLOWED_TELEMETRY_SECTIONS.has(key)) continue;
+      aggregateSectionSeconds[key] = Math.max(0, Math.trunc(Number(r.total_seconds || 0)));
+    }
+  } else {
+    // Fallback for SQLite mocks without json_each: scan section JSON only (no LIMIT 250).
+    const allSecs = await env.DB.prepare('SELECT section_seconds_json FROM developer_telemetry').all().catch(() => ({ results: [] }));
+    for (const row of (allSecs?.results || [])) {
+      const parsed = parseJsonSafe(row.section_seconds_json, {});
+      for (const key of ALLOWED_TELEMETRY_SECTIONS) {
+        const val = parsed?.[key];
+        if (Number.isFinite(val) && val > 0) {
+          aggregateSectionSeconds[key] = (aggregateSectionSeconds[key] || 0) + Math.min(2147483647, Math.trunc(val));
+        }
+      }
+    }
+  }
+
+  // Strictly scoped user rows: Name, Sync ID, Country, Language, Active status, per-section durations.
+  // Never returns chat messages, cycle data, private notes, or raw sync_id_hash.
+  const users = recentRows.map(row => {
     const fields = telemetryFields({
       displayName: row.display_name,
       countryCode: row.country_code,
@@ -645,30 +832,39 @@ export async function developerOverview(request, env) {
       appVersion: row.app_version,
       lang: row.lang,
     });
-    const country = fields.countryCode || 'unknown';
-    byCountry[country] = (byCountry[country] || 0) + 1;
-    for (const [key, seconds] of Object.entries(fields.sectionSeconds)) {
-      aggregateSectionSeconds[key] = (aggregateSectionSeconds[key] || 0) + seconds;
-    }
     return {
       shortId: row.short_id,
       displayName: fields.displayName,
       countryCode: fields.countryCode,
       sectionSeconds: fields.sectionSeconds,
-      onlineNow: row.last_active_at >= cutoff,
-      lastActiveAt: row.last_active_at,
+      onlineNow: Number(row.last_active_at || 0) >= cutoff,
+      lastActiveAt: Number(row.last_active_at || 0),
       platform: fields.platform,
       appVersion: fields.appVersion,
       lang: fields.lang,
     };
   });
+
+  const fbAgg = await queryFeedbackAggregates(env.DB);
+  const totalUsers = totalsRow ? Number(totalsRow.total_users || 0) : users.length;
+  const onlineNow = totalsRow ? Number(totalsRow.online_now || 0) : users.filter(u => u.onlineNow).length;
+  const totalStudySeconds = Number(aggregateSectionSeconds.study ?? totalsRow?.study_seconds ?? 0);
+
   return json(
     {
       ok: true,
-      totalUsers: users.length,
-      onlineNow: users.filter(u => u.onlineNow).length,
+      totalUsers,
+      onlineNow,
+      usersTruncated: totalUsers > users.length,
       byCountry,
+      totalStudySeconds,
       aggregateSectionSeconds,
+      feedbackSummary: {
+        total: fbAgg.total,
+        ratedCount: fbAgg.ratedCount,
+        avgRating: fbAgg.avgRating,
+        byCategory: fbAgg.byCategory,
+      },
       users,
     },
     200,

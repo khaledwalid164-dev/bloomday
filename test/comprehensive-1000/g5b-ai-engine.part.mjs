@@ -16,8 +16,8 @@ import {
 
 // 5B. 36 worker/src/ai-engine.mjs tests
 test('G5 ai-engine [1] VOICE_CATALOG provides female & male presets', () => {
-  assert.deepEqual(VOICE_CATALOG.female, ['Kore', 'Aoede', 'Leda']);
-  assert.deepEqual(VOICE_CATALOG.male, ['Charon', 'Puck', 'Fenrir']);
+  assert.deepEqual(VOICE_CATALOG.female, ['Kore', 'Aoede', 'Leda', 'Zephyr', 'Autonoe']);
+  assert.deepEqual(VOICE_CATALOG.male, ['Charon', 'Puck', 'Fenrir', 'Orus', 'Algenib']);
   assert.ok(STUDY_ALLOWED_MIMES.has('application/pdf'));
 });
 
@@ -121,7 +121,7 @@ test('G5 ai-engine [9] synthesizeSpeechCascade Groq Orpheus EN male uses troy', 
   const r = await synthesizeSpeechCascade({ text: 'Good morning', gender: 'male', lang: 'en', env: { GROQ_API_KEY: 'qk' }, unsafeUnitTestCompat: true, fetchImpl: mockFetch });
   assert.equal(r.ok, true);
   assert.equal(reqBody.model, 'canopylabs/orpheus-v1-english');
-  assert.equal(reqBody.voice, 'troy');
+  assert.ok(['troy', 'daniel', 'austin'].includes(reqBody.voice), `expected EN male voice, got ${reqBody.voice}`);
 });
 
 test('G5 ai-engine [10] synthesizeSpeechCascade Groq Orpheus AR male uses fahad', async () => {

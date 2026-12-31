@@ -760,15 +760,25 @@ export function resumeGameSession(raw) {
   return next;
 }
 
-/* ============ 2. Ten Curated 5-Minute Hobbies (Verified BD###) ============ */
+/* ============ 2. 26 Curated 5-Minute Hobbies (v11 Expanded) ============ */
 
 /**
- * Exactly 10 curated 5-minute hobbies mapped to verified BD### image IDs from
- * `public/data/image-catalog.json` — zero infinite scroll, full alt text & attribution.
+ * 26 curated 5-minute hobbies: preserves original 10 verified BD### image entries
+ * and adds 16 new tactile/mindful crafts — zero infinite scroll, AR/EN parity,
+ * expressive emoji + thumbnail paths (`images/hobbies/{id}.webp`) + step lists.
  */
 export const FIVE_MINUTE_HOBBIES = Object.freeze([
   Object.freeze({
     id: 'watercolor_mini',
+    emoji: '🎨',
+    thumbnail: 'images/hobbies/watercolor_mini.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'هادئة', en: 'Calm' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['بلّلي مساحة مستطيلة صغيرة بماء صافٍ.', 'ضعي مسحة لون مركّز عند إحدى الحافات.', 'اسحبي اللون بفرشاة مبلّلة تدريجيًا نحو الفاتح.', 'اتركيه يجفّ وتأمّلي النعومة.']),
+      en: Object.freeze(['Wet a small rectangle with clean water.', 'Touch concentrated pigment along one edge.', 'Pull the shade smoothly outward with a damp brush.', 'Let it dry and notice the soft blend.'])
+    }),
     imageId: 'BD205',
     imagePath: 'images/curated/BD205.webp',
     attribution: Object.freeze({
@@ -791,6 +801,15 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
   }),
   Object.freeze({
     id: 'colored_pencil_shade',
+    emoji: '🖍️',
+    thumbnail: 'images/hobbies/colored_pencil_shade.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'هادئة', en: 'Calm' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['ارسمي دائرة صغيرة بقلم خفيف.', 'لوني النصف الأول بضغط ناعم متدرج.', 'ادخلي باللون الثاني من الحافة المقابلة.', 'امزجي المنتصف بحركات دائرية لطيفة.']),
+      en: Object.freeze(['Sketch a small circle lightly.', 'Shade one half with soft layered strokes.', 'Work the second hue in from the opposite edge.', 'Blend the center with tiny circular motions.'])
+    }),
     imageId: 'BD211',
     imagePath: 'images/curated/BD211.webp',
     attribution: Object.freeze({
@@ -813,6 +832,15 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
   }),
   Object.freeze({
     id: 'fountain_pen_notes',
+    emoji: '🖋️',
+    thumbnail: 'images/hobbies/fountain_pen_notes.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'هادئة', en: 'Calm' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['ارسمي سطرين من الأقواس والخطوط المائلة لإرخاء اليد.', 'اختاري جملة دافئة من 5 إلى 7 كلمات.', 'اكتبيها ببطء مع مسافة متساوية بين الحروف.', 'أعيدي أجمل كلمة مرة أخرى بعناية.']),
+      en: Object.freeze(['Warm up with two lines of gentle loops and strokes.', 'Pick one calm sentence of 5 to 7 words.', 'Write slowly keeping even space between letters.', 'Rewrite your favorite word once more with care.'])
+    }),
     imageId: 'BD165',
     imagePath: 'images/curated/BD165.webp',
     attribution: Object.freeze({
@@ -822,7 +850,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
       licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
       sourcePage: 'https://commons.wikimedia.org/wiki/File:Fountain_pen_writing_(literacy).jpg'
     }),
-    title: Object.freeze({ ar: 'كتابة بطيئة وسطر جميل', en: 'Slow Pen Lettering' }),
+    title: Object.freeze({ ar: 'خط يد وكتابة بطيئة', en: 'Calligraphy & Slow Lettering' }),
     alt: Object.freeze({ ar: 'سنّ قلم حبر معدني فوق سطور مكتوبة باليد', en: 'Metal fountain pen nib resting over handwritten lines' }),
     durationMin: 5,
     experienceLevel: 'beginner',
@@ -835,6 +863,15 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
   }),
   Object.freeze({
     id: 'origami_fold',
+    emoji: '🦢',
+    thumbnail: 'images/hobbies/origami_fold.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'تركيز لطيف', en: 'Gentle focus' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['جهّزي ورقة مربعة نظيفة.', 'اطويها قطريًا ثم افتحيها لصنع خط وسط واضح.', 'قرّبي الزوايا نحو المنتصف بحواف دقيقة.', 'أكملي شكل القارب أو الفاصل الورقي وتأملي التناظر.']),
+      en: Object.freeze(['Start with a crisp square sheet of paper.', 'Fold diagonally and reopen to mark the center.', 'Align edges neatly toward the crease.', 'Finish a boat or bookmark and admire the symmetry.'])
+    }),
     imageId: 'BD215',
     imagePath: 'images/curated/BD215.webp',
     attribution: Object.freeze({
@@ -857,6 +894,15 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
   }),
   Object.freeze({
     id: 'clay_pinch',
+    emoji: '🏺',
+    thumbnail: 'images/hobbies/clay_pinch.webp',
+    thumbnailAvailable: false,
+    energy: 'medium',
+    energyLabel: Object.freeze({ ar: 'حسّي وممتع', en: 'Tactile' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['دوّري قطعة الصلصال بين راحتي يديك لتدفئتها.', 'اضغطي الإبهام بلطف في المركز.', 'أديري القطعة ببطء لتوسيع الحافة بتساوٍ.', 'نعّمي السطح بأصابعك وأضيفي لمسة نقش.']),
+      en: Object.freeze(['Roll a small lump between your palms to soften it.', 'Press your thumb gently into the center.', 'Turn slowly while pinching even walls upward.', 'Smooth the rim and press a tiny pattern.'])
+    }),
     imageId: 'BD214',
     imagePath: 'images/curated/BD214.webp',
     attribution: Object.freeze({
@@ -879,6 +925,15 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
   }),
   Object.freeze({
     id: 'knitting_swatch',
+    emoji: '🧶',
+    thumbnail: 'images/hobbies/knitting_swatch.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'إيقاع هادئ', en: 'Rhythmic' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['تحققي من استرخاء الكتفين واليدين.', 'عدّي الغرز الموجودة على الإبرة بهدوء.', 'حيكي صفًا واحدًا دون استعجال.', 'توقفي عند نهاية الصف ولاحظي اتساقه.']),
+      en: Object.freeze(['Drop your shoulders and loosen your grip.', 'Count the live stitches on your needle.', 'Work one unhurried, even row.', 'Pause at the end and notice the neat texture.'])
+    }),
     imageId: 'BD222',
     imagePath: 'images/curated/BD222.webp',
     attribution: Object.freeze({
@@ -901,6 +956,15 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
   }),
   Object.freeze({
     id: 'crochet_stitch',
+    emoji: '🪡',
+    thumbnail: 'images/hobbies/crochet_stitch.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'إيقاع هادئ', en: 'Rhythmic' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['اربطي عقدة البداية برفق.', 'اصنعي سلسلة من 10 غرز متساوية.', 'ارجعي بصف حشو بسيط مع عدّ كل غرزة.', 'افردي العينة بأصابعك وتفقدي الحواف.']),
+      en: Object.freeze(['Tie a loose slip knot onto the hook.', 'Chain 10 balanced loops.', 'Work one calm return row of single crochet.', 'Lay the swatch flat and admire the edges.'])
+    }),
     imageId: 'BD217',
     imagePath: 'images/curated/BD217.webp',
     attribution: Object.freeze({
@@ -923,6 +987,15 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
   }),
   Object.freeze({
     id: 'photo_framing',
+    emoji: '📷',
+    thumbnail: 'images/hobbies/photo_framing.webp',
+    thumbnailAvailable: false,
+    energy: 'medium',
+    energyLabel: Object.freeze({ ar: 'ملاحظة بصرية', en: 'Visual' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['اختاري غرضًا بسيطًا قرب نافذة مضيئة.', 'التقطي صورة أولى من مستوى العين.', 'تحركي خطوة وجرّبي زاوية أعلى أو أقرب.', 'قارني بين توزيع الضوء والظل في اللقطتين.']),
+      en: Object.freeze(['Pick one everyday object near natural window light.', 'Take the first photo at eye level.', 'Shift angles slightly higher or closer for shot two.', 'Compare how shadow and balance changed.'])
+    }),
     imageId: 'BD239',
     imagePath: 'images/curated/BD239.webp',
     attribution: Object.freeze({
@@ -932,7 +1005,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
       licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
       sourcePage: 'https://commons.wikimedia.org/wiki/File:Cascada_Dynjandi,_Vestfir%C3%B0ir,_Islandia,_2014-08-14,_DD_136-138_HDR.JPG'
     }),
-    title: Object.freeze({ ar: 'لقطة ضوء وتأطير', en: 'Light & Framing Shot' }),
+    title: Object.freeze({ ar: 'لقطة ضوء وتأطير', en: 'Photography Framing' }),
     alt: Object.freeze({ ar: 'شلال متدرج يمر بين صخور داكنة وطحالب خضراء', en: 'A waterfall cascading between dark rocks and green moss' }),
     durationMin: 5,
     experienceLevel: 'beginner',
@@ -945,6 +1018,15 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
   }),
   Object.freeze({
     id: 'jigsaw_pause',
+    emoji: '🧩',
+    thumbnail: 'images/hobbies/jigsaw_pause.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'هادئة', en: 'Calm' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['اجمعي 5 إلى 8 قطع بلون متشابه.', 'اقلبيها كلها للأعلى بهدوء.', 'جرّبي مطابقة قطعتين حسب الشكل واللون.', 'توقفي راضية بعد أول تطابق لطيف.']),
+      en: Object.freeze(['Pull aside 5 to 8 pieces sharing one hue.', 'Turn them all picture-side up.', 'Match shapes gently until two snap together.', 'Pause happily after a tiny win.'])
+    }),
     imageId: 'BD222',
     imagePath: 'images/curated/BD222.webp',
     attribution: Object.freeze({
@@ -954,7 +1036,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
       licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0',
       sourcePage: 'https://commons.wikimedia.org/wiki/File:Jigsaw_puzzle_01_by_Scouten.jpg'
     }),
-    title: Object.freeze({ ar: 'استراحة أحجية قصيرة', en: 'Mini Jigsaw Pause' }),
+    title: Object.freeze({ ar: 'استراحة أحجية سريعة', en: 'Puzzle Micro-Sprint' }),
     alt: Object.freeze({ ar: 'يد تركّب قطع أحجية زرقاء وذهبية فوق طاولة', en: 'Hand fitting blue and gold jigsaw puzzle pieces on a table' }),
     durationMin: 5,
     experienceLevel: 'beginner',
@@ -967,6 +1049,15 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
   }),
   Object.freeze({
     id: 'five_min_reading',
+    emoji: '📖',
+    thumbnail: 'images/hobbies/five_min_reading.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'راحة ذهنية', en: 'Restful' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['أبعدي الهاتف على مسافة ذراع.', 'افتحي الفاصل واقرئي صفحتين فقط بهدوء.', 'علّمي جملة واحدة لامستك إن رغبتِ.', 'أغلقي الكتاب مع نفس عميق.']),
+      en: Object.freeze(['Set your phone just out of reach.', 'Open your bookmark and read two quiet pages.', 'Highlight one sentence if it sparks thought.', 'Close the book with one steady breath.'])
+    }),
     imageId: 'BD163',
     imagePath: 'images/curated/BD163.webp',
     attribution: Object.freeze({
@@ -984,6 +1075,406 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     exercise: Object.freeze({ ar: 'اقرئي صفحتين فقط دون تلخيص إلزامي أو تشتيت.', en: 'Read just two pages with no required notes or phone checks.' }),
     optionalReview: Object.freeze({ ar: 'هل هناك فكرة واحدة علقت بذهنك؟', en: 'Did one line or idea stay with you?' }),
     nextAttempt: Object.freeze({ ar: 'ابدئي من نفس الفاصل غدًا.', en: 'Continue from the same bookmark tomorrow.' }),
+    requiresApprovalToLog: true,
+    infiniteScroll: false
+  }),
+  Object.freeze({
+    id: 'botanical_sketch',
+    emoji: '🌿',
+    thumbnail: 'images/hobbies/botanical_sketch.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'هادئة', en: 'Calm' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['اختاري ورقة نبات أو غصنًا صغيرًا أمامك.', 'ارسمي خط الوسط المنحني أولًا.', 'أضيفي محيط الورقة دون رفع القلم كثيرًا.', 'ضعي 3 خطوط ظل ناعمة لإبراز العمق.']),
+      en: Object.freeze(['Place one leaf or sprig right in front of you.', 'Trace its curved center vein first.', 'Draw the outer contour slowly without rushing.', 'Add three soft vein or shadow strokes for depth.'])
+    }),
+    imageId: 'BD209',
+    imagePath: 'images/hobbies/botanical_sketch.webp',
+    attribution: Object.freeze({ id: 'botanical_sketch', credit: 'BloomDay Hobbies', license: 'Original / Pending Media', licenseUrl: '', sourcePage: '' }),
+    title: Object.freeze({ ar: 'رسم نباتي سريع', en: 'Botanical Sketching' }),
+    alt: Object.freeze({ ar: 'رسم بسيط لورقة نبات وتفاصيل عروقها بقلم رصاص', en: 'Minimal pencil sketch showing a single botanical leaf and veins' }),
+    durationMin: 5,
+    experienceLevel: 'beginner',
+    tools: Object.freeze({ ar: ['قلم رصاص', 'ورقة أو دفتر رسم'], en: ['Pencil', 'Sketch sheet'] }),
+    exercise: Object.freeze({ ar: 'ارسمي ورقة نبات واحدة كما ترينها فعلًا مع عرقها الأوسط فقط.', en: 'Sketch a single real leaf focusing cleanly on contour and center vein.' }),
+    optionalReview: Object.freeze({ ar: 'هل لاحظتِ تفاصيل لم تنتبهي إليها من قبل؟', en: 'Did you notice a leaf curve you had missed before?' }),
+    nextAttempt: Object.freeze({ ar: 'ارسمي نفس الغصن بعد يومين لمقارنة التغير.', en: 'Sketch the same sprig again in a few days.' }),
+    requiresApprovalToLog: true,
+    infiniteScroll: false
+  }),
+  Object.freeze({
+    id: 'embroidery_motif',
+    emoji: '🧵',
+    thumbnail: 'images/hobbies/embroidery_motif.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'إيقاع هادئ', en: 'Rhythmic' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['ارسمي بقلم خفيف ورقة شجر صغيرة أو نجمة.', 'أدخلي الإبرة بخيط ملوّن واحد.', 'نفّذي 5 غرز سراجة أو ساق متساوية.', 'اربطي عقدة ثابتة خلف القماش.']),
+      en: Object.freeze(['Lightly mark one tiny star or leaf dot.', 'Thread a single contrasting color.', 'Stitch 5 neat running or stem stitches.', 'Tie a soft knot cleanly on the reverse side.'])
+    }),
+    imageId: 'embroidery_motif',
+    imagePath: 'images/hobbies/embroidery_motif.webp',
+    attribution: Object.freeze({ id: 'embroidery_motif', credit: 'BloomDay Hobbies', license: 'Original / Pending Media', licenseUrl: '', sourcePage: '' }),
+    title: Object.freeze({ ar: 'غرزة تطريز صغيرة', en: 'Embroidery Motif' }),
+    alt: Object.freeze({ ar: 'نموذج تطريز يدوي بسيط بخيط ملون على قماش قطني', en: 'Hand embroidery stitch motif on natural cotton fabric' }),
+    durationMin: 5,
+    experienceLevel: 'intermediate',
+    tools: Object.freeze({ ar: ['إبرة تطريز', 'خيط ملون', 'قطعة قماش'], en: ['Embroidery needle', 'Thread', 'Fabric scrap'] }),
+    exercise: Object.freeze({ ar: 'طرّزي نجمة أو برعم زهرة صغيرًا من 5 إلى 8 غرز فقط.', en: 'Embroider a tiny star or bud using just 5 to 8 calm stitches.' }),
+    optionalReview: Object.freeze({ ar: 'أي شدّ للخيط أعطاكِ أجمل ملمس؟', en: 'Which thread tension created the cleanest stitch?' }),
+    nextAttempt: Object.freeze({ ar: 'أضيفي لونًا أخضر صغيرًا بجانب الزهرة.', en: 'Add one tiny leaf beside your motif.' }),
+    requiresApprovalToLog: true,
+    infiniteScroll: false
+  }),
+  Object.freeze({
+    id: 'gratitude_journaling',
+    emoji: '📓',
+    thumbnail: 'images/hobbies/gratitude_journaling.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'دافئة', en: 'Warm' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['افتحي صفحة فارغة دون تصحيح لغوي.', 'دوّني 3 تفاصيل صغيرة أسعدتك اليوم.', 'أضيفي جملة واحدة عمّا تتمنين حمايته غدًا.', 'أغلقي الدفتر بابتسامة هادئة.']),
+      en: Object.freeze(['Open a blank page with zero pressure to be poetic.', 'List 3 tiny honest details from today.', 'Add one sentence naming what matters tomorrow.', 'Close the notebook quietly.'])
+    }),
+    imageId: 'gratitude_journaling',
+    imagePath: 'images/hobbies/gratitude_journaling.webp',
+    attribution: Object.freeze({ id: 'gratitude_journaling', credit: 'BloomDay Hobbies', license: 'Original / Pending Media', licenseUrl: '', sourcePage: '' }),
+    title: Object.freeze({ ar: 'تدوين تأملي سريع', en: 'Reflective Journaling' }),
+    alt: Object.freeze({ ar: 'دفتر تدوين مفتوح مع قلم على مكتب هادئ', en: 'Open journal notebook resting beside a pen on a calm desk' }),
+    durationMin: 5,
+    experienceLevel: 'beginner',
+    tools: Object.freeze({ ar: ['دفتر يوميات', 'قلم'], en: ['Notebook', 'Pen'] }),
+    exercise: Object.freeze({ ar: 'اكتبي ثلاث لحظات صادقة من يومك ونية واحدة للغد.', en: 'Write three honest bright moments from today and one intention for tomorrow.' }),
+    optionalReview: Object.freeze({ ar: 'هل خفّت الفوضى الذهنية بعد الكتابة؟', en: 'Did putting words on paper clear your mind?' }),
+    nextAttempt: Object.freeze({ ar: 'أضيفي عنوانًا صغيرًا من كلمتين ليومك.', en: 'Give today a gentle two-word title.' }),
+    requiresApprovalToLog: true,
+    infiniteScroll: false
+  }),
+  Object.freeze({
+    id: 'shadow_drawing',
+    emoji: '🌤️',
+    thumbnail: 'images/hobbies/shadow_drawing.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'مرحة وهادئة', en: 'Playful' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['ضعي كوبًا أو نبتة على ورقة تحت ضوء الشمس أو مصباح.', 'تتبّعي حدود الظل الخارجي فقط بقلم خفيف.', 'أبعدي الغرض وتأملي الشكل التجريدي.', 'ظلّلي جزءًا واحدًا فقط لإضفاء طابع فني.']),
+      en: Object.freeze(['Set a mug or plant on paper in sunlight or lamp glow.', 'Trace only the outer shadow contour lightly.', 'Lift the object away and enjoy the abstract silhouette.', 'Shade one single region for crisp contrast.'])
+    }),
+    imageId: 'shadow_drawing',
+    imagePath: 'images/hobbies/shadow_drawing.webp',
+    attribution: Object.freeze({ id: 'shadow_drawing', credit: 'BloomDay Hobbies', license: 'Original / Pending Media', licenseUrl: '', sourcePage: '' }),
+    title: Object.freeze({ ar: 'تتبّع الظلال بالضوء', en: 'Shadow Drawing' }),
+    alt: Object.freeze({ ar: 'ظل ناعم لورقة شجر على ورقة بيضاء جاهزة للرسم', en: 'Soft plant shadow cast across crisp drawing paper' }),
+    durationMin: 5,
+    experienceLevel: 'beginner',
+    tools: Object.freeze({ ar: ['ورقة بيضاء', 'قلم', 'مصدر ضوء وغرض صغير'], en: ['White paper', 'Pencil', 'Light source & small object'] }),
+    exercise: Object.freeze({ ar: 'تتبّعي حدود ظل كوب أو نبتة على الورقة دون رسم التفاصيل الداخلية.', en: 'Trace the silhouette shadow of a cup or plant on your paper.' }),
+    optionalReview: Object.freeze({ ar: 'هل فاجأكِ جمال الشكل الناتج؟', en: 'Did the shadow silhouette surprise you?' }),
+    nextAttempt: Object.freeze({ ar: 'جرّبي رسم نفس الظل في ساعة مختلفة من اليوم.', en: 'Trace it again at a different hour to compare angles.' }),
+    requiresApprovalToLog: true,
+    infiniteScroll: false
+  }),
+  Object.freeze({
+    id: 'stargazing_basics',
+    emoji: '🌌',
+    thumbnail: 'images/hobbies/stargazing_basics.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'تأملية', en: 'Wonder' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['اطفئي أضواء الغرفة دقيقة لتتكيّف عيناك.', 'انظري من النافذة أو الشرفة نحو أصفى جزء من السماء.', 'ميّزي ألمع 3 نقاط ضوء ولاحظي ألوانها (أبيض/ذهبي/مزرق).', 'ارسمي مواقعها بثلاث نقاط في دفترك.']),
+      en: Object.freeze(['Dim indoor lights for a minute so your eyes adjust.', 'Look out toward the clearest patch of night sky.', 'Spot the 3 brightest points and notice subtle tints.', 'Dot their relative triangle inside a tiny notebook box.'])
+    }),
+    imageId: 'stargazing_basics',
+    imagePath: 'images/hobbies/stargazing_basics.webp',
+    attribution: Object.freeze({ id: 'stargazing_basics', credit: 'BloomDay Hobbies', license: 'Original / Pending Media', licenseUrl: '', sourcePage: '' }),
+    title: Object.freeze({ ar: 'أساسيات تأمّل النجوم', en: 'Stargazing Basics' }),
+    alt: Object.freeze({ ar: 'سماء ليلية صافية تتلألأ فيها النجوم والكوكبات', en: 'Clear dark night sky speckled with crisp stars' }),
+    durationMin: 5,
+    experienceLevel: 'beginner',
+    tools: Object.freeze({ ar: ['نافذة أو شرفة مسائية', 'ورقة صغيرة (اختياري)'], en: ['Window or balcony at night', 'Small note card (optional)'] }),
+    exercise: Object.freeze({ ar: 'حدّدي ألمع ثلاث نقاط ضوء في السماء وارسمي المثلث بينها في دفترك.', en: 'Find the three brightest sky points tonight and map their triangle.' }),
+    optionalReview: Object.freeze({ ar: 'هل لاحظتِ فرقًا بين لمعان الكواكب ووميض النجوم؟', en: 'Could you spot steady planetary glow vs. twinkling stars?' }),
+    nextAttempt: Object.freeze({ ar: 'ابحثي عن شكل الهلال أو مجموعة الدب الأكبر غدًا.', en: 'Try identifying the moon phase or Big Dipper tomorrow.' }),
+    requiresApprovalToLog: true,
+    infiniteScroll: false
+  }),
+  Object.freeze({
+    id: 'knot_tying',
+    emoji: '🪢',
+    thumbnail: 'images/hobbies/knot_tying.webp',
+    thumbnailAvailable: false,
+    energy: 'medium',
+    energyLabel: Object.freeze({ ar: 'مهارة يدوية', en: 'Hands-on' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['أمسكي طرفي حبل أو شريط قماشي.', 'نفّذي عقدة المربّع (يمين فوق يسار ثم يسار فوق يمين).', 'اسحبي الطرفين برفق لتثبيتها وتأكدي من توازنها.', 'فكّيها وأعيديها مرتين حتى تحفظها يداك.']),
+      en: Object.freeze(['Hold both ends of a short cord or ribbon.', 'Tie a square knot: right over left, then left over right.', 'Pull gently snug and inspect the flat symmetrical loops.', 'Untie and repeat twice so your hands remember.'])
+    }),
+    imageId: 'knot_tying',
+    imagePath: 'images/hobbies/knot_tying.webp',
+    attribution: Object.freeze({ id: 'knot_tying', credit: 'BloomDay Hobbies', license: 'Original / Pending Media', licenseUrl: '', sourcePage: '' }),
+    title: Object.freeze({ ar: 'تعلّم عقدة يدوية مفيدة', en: 'Knot Tying Practice' }),
+    alt: Object.freeze({ ar: 'حبل طبيعي معقود بإتقان في عقدة بحرية كلاسيكية', en: 'Neatly tied classic nautical rope knot on wood' }),
+    durationMin: 5,
+    experienceLevel: 'beginner',
+    tools: Object.freeze({ ar: ['حبل قطني قصير أو شريط هدايا'], en: ['Short cord or ribbon'] }),
+    exercise: Object.freeze({ ar: 'تدرّبي على ربط وفك عقدة المربع أو عقدة الرقم 8 ثلاث مرات متقنة.', en: 'Practice tying and untying a neat square knot or figure-eight three times.' }),
+    optionalReview: Object.freeze({ ar: 'أيهما كانت أسرع للفك بعد الشدّ؟', en: 'Which knot released cleanly without jamming?' }),
+    nextAttempt: Object.freeze({ ar: 'تعلّمي عقدة البولاين (Bowline) في المرة القادمة.', en: 'Try the dependable bowline loop next time.' }),
+    requiresApprovalToLog: true,
+    infiniteScroll: false
+  }),
+  Object.freeze({
+    id: 'paper_quilling',
+    emoji: '🌀',
+    thumbnail: 'images/hobbies/paper_quilling.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'دقة لطيفة', en: 'Delicate' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['قصّي شريطًا رفيعًا من ورقة ملونة أو بيضاء.', 'لفّيه بإحكام حول عود أسنان أو قلم رفيع.', 'أفلتيه بلطف ليأخذ شكل حلزون ناعم.', 'اضغطي طرفًا واحدًا لتكوين شكل بتلة أو دمعة.']),
+      en: Object.freeze(['Snip one thin strip of paper.', 'Coil it snugly around a toothpick or thin pen.', 'Release gently so it relaxes into a spiral.', 'Pinch one edge firmly to form a teardrop petal.'])
+    }),
+    imageId: 'paper_quilling',
+    imagePath: 'images/hobbies/paper_quilling.webp',
+    attribution: Object.freeze({ id: 'paper_quilling', credit: 'BloomDay Hobbies', license: 'Original / Pending Media', licenseUrl: '', sourcePage: '' }),
+    title: Object.freeze({ ar: 'لفّ شرائط الورق (كويلينغ)', en: 'Paper Quilling' }),
+    alt: Object.freeze({ ar: 'لفائف ورقية ملونة مشكلة على هيئة بتلات وزهور', en: 'Coiled paper quilling spirals shaped into delicate petals' }),
+    durationMin: 5,
+    experienceLevel: 'intermediate',
+    tools: Object.freeze({ ar: ['شريط ورقي رفيع', 'عود خشبي أو قلم'], en: ['Thin paper strip', 'Toothpick or pencil'] }),
+    exercise: Object.freeze({ ar: 'اصنعي حلزونتين ورقيتين وشكّلي إحداهما على هيئة بتلة دمعة.', en: 'Roll two paper coils and pinch one gently into a crisp teardrop.' }),
+    optionalReview: Object.freeze({ ar: 'أي درجة شدّ صنعت أنعم حلزون؟', en: 'Which rolling tension made the smoothest spiral?' }),
+    nextAttempt: Object.freeze({ ar: 'اجمعي 5 بتلات لاحقًا لصنع زهرة مصغّرة.', en: 'Pair five petals later into a tiny paper flower.' }),
+    requiresApprovalToLog: true,
+    infiniteScroll: false
+  }),
+  Object.freeze({
+    id: 'pressed_flowers',
+    emoji: '🌸',
+    thumbnail: 'images/hobbies/pressed_flowers.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'هادئة', en: 'Calm' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['التقطي زهرة ساقطة أو ورقة شجر جافة نظيفة.', 'افردي بتلاتها بعناية بين ورقتي نشاف أو منديل.', 'ضعيها وسط كتاب ثقيل وأغلقي الغلاف بهدوء.', 'دوّني التاريخ والمكان على زاوية الورقة.']),
+      en: Object.freeze(['Pick one fallen petal or small clean leaf.', 'Arrange it flat between two plain tissues.', 'Tuck it gently inside a heavy book.', 'Jot the date and spot on a tiny corner slip.'])
+    }),
+    imageId: 'pressed_flowers',
+    imagePath: 'images/hobbies/pressed_flowers.webp',
+    attribution: Object.freeze({ id: 'pressed_flowers', credit: 'BloomDay Hobbies', license: 'Original / Pending Media', licenseUrl: '', sourcePage: '' }),
+    title: Object.freeze({ ar: 'تجفيف وضغط الزهور', en: 'Pressed Flowers' }),
+    alt: Object.freeze({ ar: 'بتلات وزهور مضغوطة ومرتبة على ورق طبيعي فاتح', en: 'Delicate pressed botanical blooms arranged on cream paper' }),
+    durationMin: 5,
+    experienceLevel: 'beginner',
+    tools: Object.freeze({ ar: ['ورقة أو زهرة ساقطة', 'كتاب ثقيل', 'مناديل ورقية'], en: ['Fallen flower or leaf', 'Heavy book', 'Paper tissue'] }),
+    exercise: Object.freeze({ ar: 'رتّبي زهرة صغيرة أو ورقة شجر بدقة بين ورقتين واضغطيها لحفظها.', en: 'Flatten one tiny leaf or fallen flower carefully between book pages.' }),
+    optionalReview: Object.freeze({ ar: 'كيف تختارين ذكرى صغيرة لتمثّل فصل هذا الشهر؟', en: 'What tiny botanical memory sums up this season?' }),
+    nextAttempt: Object.freeze({ ar: 'افحصي الورقة بعد أسبوع لتصنعي منها فاصل كتاب.', en: 'Check it next week to craft a pressed bookmark.' }),
+    requiresApprovalToLog: true,
+    infiniteScroll: false
+  }),
+  Object.freeze({
+    id: 'bullet_doodling',
+    emoji: '✏️',
+    thumbnail: 'images/hobbies/bullet_doodling.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'مرحة وخفيفة', en: 'Light' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['ارسمي شريطًا أفقيًا من النقاط أو المربعات.', 'حوّلي كل مربع إلى رمز صغير: كوب، غيمة، نجمة، ورقة.', 'جرّبي فاصل سطر مزخرف من اختيارك.', 'اختاري أجمل أيقونة لتستخدميها في دفترك.']),
+      en: Object.freeze(['Draw a row of four tiny squares.', 'Turn each into a cozy icon: mug, cloud, leaf, star.', 'Sketch one wavy divider banner beneath them.', 'Circle your favorite mini doodle for your planner.'])
+    }),
+    imageId: 'bullet_doodling',
+    imagePath: 'images/hobbies/bullet_doodling.webp',
+    attribution: Object.freeze({ id: 'bullet_doodling', credit: 'BloomDay Hobbies', license: 'Original / Pending Media', licenseUrl: '', sourcePage: '' }),
+    title: Object.freeze({ ar: 'خربشات أيقونات الدفتر', en: 'Bullet Doodling' }),
+    alt: Object.freeze({ ar: 'رسومات أيقونات صغيرة بسيطة وفواصل لطيفة في دفتر منقّط', en: 'Cute minimal planner doodles and dividers on dot-grid paper' }),
+    durationMin: 5,
+    experienceLevel: 'beginner',
+    tools: Object.freeze({ ar: ['قلم حبر رفيع', 'صفحة منقّطة أو عادية'], en: ['Fineliner pen', 'Dot-grid or blank paper'] }),
+    exercise: Object.freeze({ ar: 'ارسمي 4 أيقونات صغيرة تمثل يومك الهادئ وفاصل سطر مزخرف.', en: 'Draw four mini icons representing calm moments plus one simple banner.' }),
+    optionalReview: Object.freeze({ ar: 'هل كانت الأشكال البسيطة ممتعة بدون مثالية؟', en: 'Did simple playful icons feel refreshing?' }),
+    nextAttempt: Object.freeze({ ar: 'اصنعي لوحة من 6 إطارات عناوين صغيرة.', en: 'Try six tiny header borders next session.' }),
+    requiresApprovalToLog: true,
+    infiniteScroll: false
+  }),
+  Object.freeze({
+    id: 'tea_blending',
+    emoji: '🍵',
+    thumbnail: 'images/hobbies/tea_blending.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'مهدّئة وحسية', en: 'Soothing' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['اختاري أساسًا دافئًا مثل نعناع أو بابونج أو شاي أخضر.', 'أضيفي لمسة واحدة فقط: قشر ليمون أو هيل أو عود قرفة.', 'انقعي المشروب لدقائق ولاحظي تغيّر اللون والرائحة.', 'دوّني تقييمك من 1 إلى 5 للخلطة.']),
+      en: Object.freeze(['Pick one calm base like chamomile, mint, or green tea.', 'Pair just one aromatic accent: lemon peel, cardamom, or cinnamon.', 'Steep quietly while watching the color deepen.', 'Rate your custom blend for next time.'])
+    }),
+    imageId: 'tea_blending',
+    imagePath: 'images/hobbies/tea_blending.webp',
+    attribution: Object.freeze({ id: 'tea_blending', credit: 'BloomDay Hobbies', license: 'Original / Pending Media', licenseUrl: '', sourcePage: '' }),
+    title: Object.freeze({ ar: 'ابتكار خلطة شاي منزلية', en: 'Tea Blending' }),
+    alt: Object.freeze({ ar: 'كوب شاي دافئ محاط بأوراق نعناع وزهور بابونج جافة', en: 'Warm glass teacup surrounded by dried herbs and botanicals' }),
+    durationMin: 5,
+    experienceLevel: 'beginner',
+    tools: Object.freeze({ ar: ['ماء ساخن', 'شاي أو أعشاب متوفرة', 'منكه طبيعي واحد'], en: ['Hot water', 'Herbal or tea base', 'One natural accent'] }),
+    exercise: Object.freeze({ ar: 'جرّبي مزج نوع شاي واحد مع مكوّن عطري واحد واكتشفي النكهة بتركيز.', en: 'Brew one familiar base with one new fragrant accent and sip mindfully.' }),
+    optionalReview: Object.freeze({ ar: 'أي نكهة ظهرت أولًا وأيها بقيت آخرًا؟', en: 'Which note stood out first and lingered longest?' }),
+    nextAttempt: Object.freeze({ ar: 'احفظي نسبتك المفضلة كاسم خلطة خاصة بك.', en: 'Name your favorite ratio as your house blend.' }),
+    requiresApprovalToLog: true,
+    infiniteScroll: false
+  }),
+  Object.freeze({
+    id: 'spice_sniffing',
+    emoji: '🫚',
+    thumbnail: 'images/hobbies/spice_sniffing.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'يقظة حسّية', en: 'Sensory' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['أحضري علبتي توابل من مطبخك (مثل هيل وقرفة أو كمون وقرنفل).', 'أغمضي عينيك وشمّي كل علبة برفق لثوانٍ.', 'صفي الرائحة بكلمتين مثل: دافئة، حادة، خشبية، منعشة.', 'فكّري في طبق واحد تودين إضافتها إليه.']),
+      en: Object.freeze(['Grab two spice jars from your kitchen shelf.', 'Close your eyes and gently inhale each aroma.', 'Describe each in two words: warm, citrus, woody, sweet.', 'Imagine one simple dish it could brighten.'])
+    }),
+    imageId: 'spice_sniffing',
+    imagePath: 'images/hobbies/spice_sniffing.webp',
+    attribution: Object.freeze({ id: 'spice_sniffing', credit: 'BloomDay Hobbies', license: 'Original / Pending Media', licenseUrl: '', sourcePage: '' }),
+    title: Object.freeze({ ar: 'استكشاف روائح التوابل', en: 'Spice Aroma Notes' }),
+    alt: Object.freeze({ ar: 'أوانٍ خشبية صغيرة مليئة بتوابل عطرية متنوعة الألوان', en: 'Small bowls filled with colorful whole aromatic spices' }),
+    durationMin: 5,
+    experienceLevel: 'beginner',
+    tools: Object.freeze({ ar: ['علبتا بهارات من المطبخ'], en: ['Two pantry spice jars'] }),
+    exercise: Object.freeze({ ar: 'شمّي توابل مألوفة ببطء واختاري كلمتين غير مكررتين لوصف كل رائحة.', en: 'Compare two familiar spices slowly and invent two vivid scent words each.' }),
+    optionalReview: Object.freeze({ ar: 'هل أعادت لكِ الرائحة ذكرى لطيفة؟', en: 'Did either scent spark a cozy memory?' }),
+    nextAttempt: Object.freeze({ ar: 'جرّبي ثلاث بهارات جديدة الأسبوع القادم.', en: 'Sample three different spices next week.' }),
+    requiresApprovalToLog: true,
+    infiniteScroll: false
+  }),
+  Object.freeze({
+    id: 'gentle_stretching',
+    emoji: '🧘',
+    thumbnail: 'images/hobbies/gentle_stretching.webp',
+    thumbnailAvailable: false,
+    energy: 'medium',
+    energyLabel: Object.freeze({ ar: 'تجديد نشاط', en: 'Refreshing' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['أرخي كتفيك وأديريهما للخلف 5 مرات ببطء.', 'أمِيلي الرقبة برفق لليمين ثم لليسار مع تنفس هادئ.', 'ارفعي ذراعيك للأعلى وتمدّدي نحو السقف 15 ثانية.', 'اختمي بمدّ خفيف لأصابع اليدين والقدمين.']),
+      en: Object.freeze(['Roll both shoulders back slowly five times.', 'Tilt your neck gently side to side while breathing steadily.', 'Reach arms overhead for a soft 15-second stretch.', 'Unclench fingers, wrists, and ankles slowly.'])
+    }),
+    imageId: 'gentle_stretching',
+    imagePath: 'images/hobbies/gentle_stretching.webp',
+    attribution: Object.freeze({ id: 'gentle_stretching', credit: 'BloomDay Hobbies', license: 'Original / Pending Media', licenseUrl: '', sourcePage: '' }),
+    title: Object.freeze({ ar: 'إطالات لطيفة للجسم', en: 'Gentle Stretching' }),
+    alt: Object.freeze({ ar: 'مساحة هادئة مضاءة بنور الشمس لممارسة إطالة خفيفة', en: 'Sunlit peaceful corner prepared for gentle stretching' }),
+    durationMin: 5,
+    experienceLevel: 'beginner',
+    tools: Object.freeze({ ar: ['لا أدوات مطلوبة'], en: ['No tools needed'] }),
+    exercise: Object.freeze({ ar: 'حرّكي الكتفين والرقبة والمعصمين بإطالات مريحة دون أي ألم.', en: 'Loosen shoulders, neck, back, and wrists with pain-free gentle stretches.' }),
+    optionalReview: Object.freeze({ ar: 'أي منطقة شعرتِ أنها ارتاحت أكثر؟', en: 'Which area released the most tension?' }),
+    nextAttempt: Object.freeze({ ar: 'أضيفي 5 أنفاس عميقة مع فتح الصدر غدًا.', en: 'Add five chest-opening breaths tomorrow.' }),
+    requiresApprovalToLog: true,
+    infiniteScroll: false
+  }),
+  Object.freeze({
+    id: 'rhythm_tapping',
+    emoji: '🥁',
+    thumbnail: 'images/hobbies/rhythm_tapping.webp',
+    thumbnailAvailable: false,
+    energy: 'medium',
+    energyLabel: Object.freeze({ ar: 'طاقة لطيفة', en: 'Playful' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['عدّي بصوت خافت: 1 - 2 - 3 - 4 بإيقاع ثابت.', 'انقري برفق على الطاولة عند الأرقام 1 و 3.', 'أضيفي نقرة أخف باليد الأخرى عند 2 و 4.', 'بدّلي السرعة إلى أبطأ أو أسرع وجربي الانتقال بسلاسة.']),
+      en: Object.freeze(['Count softly: 1 - 2 - 3 - 4 at a steady tempo.', 'Tap lightly on the table on beats 1 and 3.', 'Layer a softer opposite-hand tap on 2 and 4.', 'Shift gently slower, then slightly quicker while staying even.'])
+    }),
+    imageId: 'rhythm_tapping',
+    imagePath: 'images/hobbies/rhythm_tapping.webp',
+    attribution: Object.freeze({ id: 'rhythm_tapping', credit: 'BloomDay Hobbies', license: 'Original / Pending Media', licenseUrl: '', sourcePage: '' }),
+    title: Object.freeze({ ar: 'تمارين إيقاع بالأصابع', en: 'Rhythm Tapping' }),
+    alt: Object.freeze({ ar: 'يدان تعزفان إيقاعًا هادئًا بأطراف الأصابع على سطح خشبي', en: 'Hands tapping a steady gentle rhythm across a wooden surface' }),
+    durationMin: 5,
+    experienceLevel: 'beginner',
+    tools: Object.freeze({ ar: ['طاولة خشبية أو ركبتيك'], en: ['Wooden tabletop or your lap'] }),
+    exercise: Object.freeze({ ar: 'نفّذي نمطًا إيقاعيًا رباعيًا ثابتًا باليدين مع إبطاء وتسريع متزن.', en: 'Practice a steady four-beat alternating tap pattern with smooth tempo shifts.' }),
+    optionalReview: Object.freeze({ ar: 'هل ساعدكِ التركيز الإيقاعي على تحسين مزاجك؟', en: 'Did following a simple beat sharpen your mood?' }),
+    nextAttempt: Object.freeze({ ar: 'جرّبي إيقاعًا ثلاثيًا (1-2-3) في المرة القادمة.', en: 'Try a gentle waltz beat (1-2-3) next time.' }),
+    requiresApprovalToLog: true,
+    infiniteScroll: false
+  }),
+  Object.freeze({
+    id: 'mental_map_sketch',
+    emoji: '🗺️',
+    thumbnail: 'images/hobbies/mental_map_sketch.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'تركيز إبداعي', en: 'Creative' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['ضعي دائرة في وسط الصفحة تمثل مكانك المفضل أو مشروعًا.', 'أخرجي منها 3 فروع رئيسية فقط.', 'أضيفي فرعين فرعيين صغيرين لكل فكرة.', 'ضعي نجمة بجانب أول خطوة ممتعة يمكنك البدء بها.']),
+      en: Object.freeze(['Draw a center circle naming one idea or favorite place.', 'Branch out three main spokes only.', 'Add two tiny sub-twigs under each spoke.', 'Star the single liveliest idea you feel curious about.'])
+    }),
+    imageId: 'mental_map_sketch',
+    imagePath: 'images/hobbies/mental_map_sketch.webp',
+    attribution: Object.freeze({ id: 'mental_map_sketch', credit: 'BloomDay Hobbies', license: 'Original / Pending Media', licenseUrl: '', sourcePage: '' }),
+    title: Object.freeze({ ar: 'رسم خريطة ذهنية مصغّرة', en: 'Mental Map Sketching' }),
+    alt: Object.freeze({ ar: 'خريطة ذهنية بسيطة مرسومة بخط اليد وفروع مرتبة', en: 'Hand-drawn minimal mind map branching across clean paper' }),
+    durationMin: 5,
+    experienceLevel: 'beginner',
+    tools: Object.freeze({ ar: ['ورقة غير مسطّرة', 'قلم'], en: ['Unlined sheet', 'Pen'] }),
+    exercise: Object.freeze({ ar: 'ارسمي خريطة ذهنية سريعة من الذاكرة لحيّك أو لفكرة في رأسك.', en: 'Sketch a memory map of a cozy place or branch out one swirling idea.' }),
+    optionalReview: Object.freeze({ ar: 'هل اتضحت الصورة حين خرجت على الورق؟', en: 'Did seeing ideas spatially reveal something clear?' }),
+    nextAttempt: Object.freeze({ ar: 'استخدمي لونين فقط للفصل بين الفروع.', en: 'Use two ink colors next time to group branches.' }),
+    requiresApprovalToLog: true,
+    infiniteScroll: false
+  }),
+  Object.freeze({
+    id: 'poetry_haiku',
+    emoji: '🪶',
+    thumbnail: 'images/hobbies/poetry_haiku.webp',
+    thumbnailAvailable: false,
+    energy: 'low',
+    energyLabel: Object.freeze({ ar: 'شاعرية', en: 'Poetic' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['اختاري لحظة بسيطة: مطر، قهوة دافئة، أو ضوء شباك.', 'السطر الأول: صورة قصيرة للمكان (5 مقاطع).', 'السطر الثاني: حركة أو صوت (7 مقاطع).', 'السطر الثالث: إحساس خفيف أو مفاجأة لطيفة (5 مقاطع).']),
+      en: Object.freeze(['Pick one tiny image: rain, warm mug, or morning light.', 'Line 1 (5 syllables): set the quiet scene.', 'Line 2 (7 syllables): add motion or sound.', 'Line 3 (5 syllables): land on a gentle turn.'])
+    }),
+    imageId: 'poetry_haiku',
+    imagePath: 'images/hobbies/poetry_haiku.webp',
+    attribution: Object.freeze({ id: 'poetry_haiku', credit: 'BloomDay Hobbies', license: 'Original / Pending Media', licenseUrl: '', sourcePage: '' }),
+    title: Object.freeze({ ar: 'كتابة هايكو من 3 أسطر', en: 'Haiku Poetry' }),
+    alt: Object.freeze({ ar: 'ريشة وقلم حبر فوق بطاقة ورقية مزينة بسطور شعرية قصيرة', en: 'Short poetic lines written calmly on a crisp note card' }),
+    durationMin: 5,
+    experienceLevel: 'beginner',
+    tools: Object.freeze({ ar: ['بطاقة صغيرة', 'قلم'], en: ['Small note card', 'Pen'] }),
+    exercise: Object.freeze({ ar: 'اكتبي قصيدة هايكو من ثلاثة أسطر تصف لحظة واحدة من حولك.', en: 'Compose a three-line haiku capturing one real detail beside you.' }),
+    optionalReview: Object.freeze({ ar: 'أي كلمة اختصرت المشهد بصدق؟', en: 'Which single word held the whole mood best?' }),
+    nextAttempt: Object.freeze({ ar: 'علّقي البطاقة على مكتبك أو احفظيها في الدفتر.', en: 'Tuck the card beside your mug or journal.' }),
+    requiresApprovalToLog: true,
+    infiniteScroll: false
+  }),
+  Object.freeze({
+    id: 'mini_garden_potting',
+    emoji: '🪴',
+    thumbnail: 'images/hobbies/mini_garden_potting.webp',
+    thumbnailAvailable: false,
+    energy: 'medium',
+    energyLabel: Object.freeze({ ar: 'منعشة وحيوية', en: 'Grounding' }),
+    steps: Object.freeze({
+      ar: Object.freeze(['امسحي غبار ورقتين من نبتتك برفق بمنديل رطب.', 'افحصي رطوبة التربة بأصابعك قبل أي سقي.', 'ضعي بذرة أو عقلة نعناع صغيرة في أصيص صغير.', 'ضعيها قرب ضوء ناعم وتأكدي من نظافة الحافة.']),
+      en: Object.freeze(['Dust two leaves gently with a damp cloth.', 'Check soil moisture with your fingertip before watering.', 'Tuck one herb cutting or seed into a tiny pot.', 'Set it in gentle daylight and brush the rim clean.'])
+    }),
+    imageId: 'mini_garden_potting',
+    imagePath: 'images/hobbies/mini_garden_potting.webp',
+    attribution: Object.freeze({ id: 'mini_garden_potting', credit: 'BloomDay Hobbies', license: 'Original / Pending Media', licenseUrl: '', sourcePage: '' }),
+    title: Object.freeze({ ar: 'عناية سريعة بنبتة صغيرة', en: 'Mini-Garden Potting' }),
+    alt: Object.freeze({ ar: 'أصيص فخاري صغير فيه شتلة خضراء طازجة قرب ضوء نافذة', en: 'Small terracotta pot holding a fresh green seedling by a window' }),
+    durationMin: 5,
+    experienceLevel: 'beginner',
+    tools: Object.freeze({ ar: ['نبتة صغيرة أو بذرة', 'منديل رطب', 'تربة وأصيص صغير'], en: ['Small houseplant or seed', 'Damp cloth', 'Soil & tiny pot'] }),
+    exercise: Object.freeze({ ar: 'نظّفي أوراق نبتتك وافحصي تربتها أو ازرعي بذرة صغيرة في كوب فخاري.', en: 'Wipe plant leaves, check soil, or press one tiny seed into a starter pot.' }),
+    optionalReview: Object.freeze({ ar: 'كيف غيّرت ملامسة التربة والنبات طاقتك؟', en: 'How did touching leaves or soil ground your focus?' }),
+    nextAttempt: Object.freeze({ ar: 'تابعي أول ورقة جديدة خلال الأيام القادمة.', en: 'Watch for the first fresh leaf sprout this week.' }),
     requiresApprovalToLog: true,
     infiniteScroll: false
   })

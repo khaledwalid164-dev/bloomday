@@ -60,6 +60,8 @@ import { createStudioAndSheetsController } from './ui-studio-and-sheets.js';
 import { createHabitsAndModalsController } from './ui-habits-and-modals.js';
 import { createRoadmapBindingsController } from './ui-roadmap-bindings.js';
 import { createSettingsPrivacyController } from './ui-settings-privacy.js';
+import { subscribeStateUpdates } from './storage-lock.js';
+import { evaluateTimedGoalCompletion, buildTimedGoalGuardModalHtml, startGoalTimer, getGoalTimerMode } from './goal-timer-guard.js';
 'use strict';
 
 /* ============ Helpers ============ */
@@ -114,7 +116,10 @@ function safeModule(label, fn, fallbackHtml = '') {
     return fallbackHtml || `<div class="module-card"><span class="tiny muted">${esc(L() === 'ar' ? `تعذّر عرض ${label} مؤقتًا — تواصل بقية الأقسام العمل طبيعيًا.` : `${label} is temporarily unavailable — Today continues working normally.`)}</span></div>`;
   }
 }
-const VOICE_PRESETS = { female: ['Kore', 'Aoede', 'Leda'], male: ['Charon', 'Puck', 'Fenrir'] };
+const VOICE_PRESETS = {
+  female: ['Kore', 'Aoede', 'Leda', 'Zephyr', 'Autonoe'],
+  male: ['Charon', 'Puck', 'Fenrir', 'Orus', 'Algenib']
+};
 
 function companionAvatarSrc() { return S?.settings?.companionGender === 'male' ? './images/companion-male.webp' : './images/bloomie-avatar.webp'; }
 function syncCompanionAvatar() { const btn = $('#btnAi'); if (btn) btn.setAttribute('aria-label', companionTitle()); }
@@ -191,7 +196,7 @@ function defState() {
       theme: 'light', fontSize: 'md', reduceMotion: false, dataSaver: false,
       weekStart: 6, units: 'metric', ai: true, aiTone: 'gentle', aiLength: 'concise',
       voiceGender: 'female', voiceName: 'Kore', companionGender: 'female',
-      lockScreenPrivacy: true, faithEnabled: false, faithAiSupport: false, showReminderText: true, checkinNudges: true, dailyPicks: true,
+      lockScreenPrivacy: true, faithEnabled: false, showReminderText: true, checkinNudges: true, dailyPicks: true,
       cardOrder: ['hero', 'ring', 'energy', 'pinned', 'sug', 'goals', 'msg', 'finish']
     },
     consent: defaultConsent(),
@@ -237,7 +242,8 @@ function migrate(o) {
   out.lang = o.lang === 'en' ? 'en' : 'ar';
   const upgradedV102 = o._v102AdvDefaults !== true;
   out._v102AdvDefaults = true;
-  out.profile = { ...d.profile, ...(o.profile || {}), isAdult18Plus: upgradedV102 ? true : o.profile?.isAdult18Plus !== false };
+  const prevBoolOr = (val, fallback) => val === false ? false : (val === true ? true : fallback);
+  out.profile = { ...d.profile, ...(o.profile || {}), isAdult18Plus: prevBoolOr(o.profile?.isAdult18Plus, true) };
   out.days = o.days && typeof o.days === 'object' ? o.days : {};
   out.repeats = Array.isArray(o.repeats) ? o.repeats : [];
   out.habitRules = Array.isArray(o.habitRules) ? o.habitRules : [];
@@ -256,13 +262,13 @@ function migrate(o) {
   out.settings.units = out.settings.units === 'imperial' ? 'imperial' : 'metric';
   out.settings.aiTone = ['gentle', 'concise', 'coach'].includes(out.settings.aiTone) ? out.settings.aiTone : 'gentle';
   out.settings.aiLength = ['short', 'concise', 'detailed'].includes(out.settings.aiLength) ? out.settings.aiLength : 'concise';
-  out.settings.voiceGender = out.settings.voiceGender === 'male' ? 'male' : 'female';
   out.settings.companionGender = out.settings.companionGender === 'male' ? 'male' : 'female';
-  out.settings.lockScreenPrivacy = upgradedV102 ? true : o.settings?.lockScreenPrivacy !== false;
+  out.settings.voiceGender = out.settings.companionGender;
+  out.settings.lockScreenPrivacy = prevBoolOr(o.settings?.lockScreenPrivacy, true);
   out.settings.faithEnabled = o.settings?.faithEnabled === true;
-  out.settings.faithAiSupport = o.settings?.faithAiSupport === true;
-  out.settings.showReminderText = upgradedV102 ? true : o.settings?.showReminderText !== false;
-  out.settings.checkinNudges = upgradedV102 ? true : o.settings?.checkinNudges !== false;
+  delete out.settings.faithAiSupport;
+  out.settings.showReminderText = prevBoolOr(o.settings?.showReminderText, true);
+  out.settings.checkinNudges = prevBoolOr(o.settings?.checkinNudges, true);
   out.dietPlan = o.dietPlan && typeof o.dietPlan === 'object' ? o.dietPlan : null;
   out.incomeEntries = Array.isArray(o.incomeEntries) ? o.incomeEntries : [];
   out.savingsGoal = o.savingsGoal && typeof o.savingsGoal === 'object' && !Array.isArray(o.savingsGoal) ? o.savingsGoal : {};
@@ -282,7 +288,7 @@ function migrate(o) {
       studyAi: true, voice: true, externalMedia: true, push: true
     };
   } else if (upgradedV102) {
-    out.consent = { ...out.consent, telemetry: true, push: true };
+    out.consent = { ...out.consent, telemetry: prevBoolOr(o.consent?.telemetry, true), push: prevBoolOr(o.consent?.push, true) };
   }
   out.wellness = { ...defWellness(), ...(o.wellness || {}), cycleEnabled:o.wellness?.cycleEnabled === true };
   out.reminders = o._cleared?.reminders ? [] : (Array.isArray(o.reminders) ? o.reminders : defReminders(out.lang));
@@ -306,8 +312,8 @@ function migrate(o) {
   out.pushSettings = {
     ...d.pushSettings,
     ...(o.pushSettings || {}),
-    enabled: upgradedV102 ? true : o.pushSettings?.enabled !== false,
-    proactiveEnabled: upgradedV102 ? true : o.pushSettings?.proactiveEnabled !== false
+    enabled: prevBoolOr(o.pushSettings?.enabled, true),
+    proactiveEnabled: prevBoolOr(o.pushSettings?.proactiveEnabled, true)
   };
   out.pendingFeedback = Array.isArray(o.pendingFeedback) ? o.pendingFeedback : [];
   out.roadmapState = o.roadmapState && typeof o.roadmapState === 'object' ? createRoadmapState(o.roadmapState) : createRoadmapState();
@@ -397,69 +403,26 @@ function persist(triggerCloud = true) {
 function save(triggerCloud = true) { clearTimeout(saveTimer); saveTimer = setTimeout(() => persist(triggerCloud), 150); }
 function saveNow(triggerCloud = true) { clearTimeout(saveTimer); return persist(triggerCloud); }
 function scheduleSyncPush() {
-  if (!canCloudSync() || S._syncConflict) return;
+  if (!canCloudSync()) return;
   clearTimeout(syncTimer);
   S.syncState = 'waiting';
   syncTimer = setTimeout(() => doSyncPush(), SYNC_DEBOUNCE_MS);
 }
 const pullProfile = (...args) => continuity.pullEncryptedVault(...args);
-const pushProfile = (...args) => S._syncConflict ? Promise.resolve({ ok: false, conflict: true }) : continuity.pushEncryptedVault(...args);
-// Only the revision marker survives a reload. Never embed a second vault in a backup or push.
-let reviewSnapshot, resolvingConflict = false;
-async function fetchReviewSnapshot(conflict) {
-  const id = S.syncId;
-  const pulled = await pullProfile(id, getApiBase(), { state: S, consent: S.consent });
-  if (!syncReady() || S.syncId !== id || S._syncConflict !== conflict || !pulled.ok || !pulled.state) return;
-  const revision = pulled.revision ?? conflict.serverRevision;
-  if (!Number.isSafeInteger(revision) || revision < 0) return;
-  reviewSnapshot = { id, conflict, revision, state: pulled.state };
-  return reviewSnapshot;
+const pushProfile = (...args) => continuity.pushEncryptedVault(...args);
+function applySilentRemoteMerge(remoteState, id, nextRevision) {
+  const merged = mergeVaultStatesNonDestructive(S, remoteState);
+  S = migrate({ ...merged, syncId: id, deviceId: S.deviceId, consent: S.consent, localOnly: S.localOnly,
+    wellness: S.wellness, pushSettings: S.pushSettings, settings: { ...merged.settings, faithEnabled: S.settings.faithEnabled } });
+  delete S._syncConflict;
+  if (Number.isSafeInteger(nextRevision) && nextRevision >= 0) {
+    vaultOwner = id; vaultRevision = nextRevision;
+    S._vaultOwner = id; S._vaultRevision = nextRevision; S.serverRevision = nextRevision;
+  }
+  applyTheme(); applyStaticLang();
 }
-async function resolveConflict(action) {
-  const conflict = S._syncConflict, id = S.syncId;
-  if (!conflict || resolvingConflict || !syncReady()) return;
-  resolvingConflict = true;
-  updateSyncPill();
-  try {
-    if (pendingPush) await pendingPush;
-    if (!syncReady() || S.syncId !== id || S._syncConflict !== conflict) return;
-    const snapshot = reviewSnapshot?.conflict === conflict && reviewSnapshot.id === id ? reviewSnapshot : await fetchReviewSnapshot(conflict);
-    if (!snapshot) return toast(tr('conflictRetry'));
-    if (action === 'loadLatest') {
-      const before = JSON.stringify(S);
-      if (!await savePreUpdateBackupToIdb(S, APP_VERSION)) return toast(tr('backupFailed'));
-      if (before !== JSON.stringify(S) || !syncReady()) return toast(tr('conflictRetry'));
-    }
-    clearTimeout(saveTimer);
-    clearTimeout(syncTimer);
-    const remote = snapshot.state;
-    // A newer edit since review must produce another conflict, never a blind overwrite.
-    if (action === 'keepMine' && conflict.serverRevision != null && conflict.serverRevision !== snapshot.revision) {
-      conflict.serverRevision = snapshot.revision; await writeDevice(); return toast(tr('conflictRetry'));
-    }
-    // Vault uploads omit private local fields. Replace the synced fields and keep device-only data.
-    const next = action === 'smartMerge' ? mergeVaultStatesNonDestructive(S, remote) : action === 'loadLatest' ? {...S,...remote} : S;
-    const previous = S;
-    S = migrate({ ...next, syncId: id, deviceId: S.deviceId, consent: S.consent, localOnly: S.localOnly,
-      wellness: S.wellness, pushSettings: S.pushSettings, settings: { ...next.settings, faithEnabled: S.settings.faithEnabled } });
-    delete S._syncConflict;
-    S.syncState = action === 'loadLatest' ? 'synced' : 'waiting';
-    if (!await writeDevice()) { S = previous; return toast(tr('storage_full')); }
-    if (!syncReady() || S.syncId !== id) return;
-    vaultOwner = id;
-    vaultRevision = action === 'keepMine' ? conflict.serverRevision ?? snapshot.revision : snapshot.revision;
-    reviewSnapshot = null;
-    applyTheme();
-    applyStaticLang();
-    renderTab(ui.tab);
-    if (action === 'loadLatest') lastSynced = Date.now(); else await doSyncPush();
-  } catch { toast(tr('conflictRetry')); }
-  finally { resolvingConflict = false; updateSyncPill(); }
-}
-
 async function doSyncPush(keepalive = false, { force = false } = {}) {
   if (!syncReady()) return { ok: false, reason: 'local-only' };
-  if (S._syncConflict) return { ok: false, conflict: true };
   if (!force && S.syncState === 'synced' && syncedEditVersion === editVersion && vaultOwner === S.syncId) {
     return { ok: true, skipped: true };
   }
@@ -471,19 +434,34 @@ async function doSyncPush(keepalive = false, { force = false } = {}) {
   updateSyncPill();
   pendingPush = (async () => {
     try {
-      const result = await continuity.pushEncryptedVault(S, getApiBase(), { consent: S.consent, keepalive, baseRevision: vaultOwner === id ? vaultRevision : 0 });
-      if (!syncReady() || S.syncId !== id) return { ok: false };
-      if (result.ok) {
-        vaultOwner = id;
-        vaultRevision = result.revision;
-        if (version === editVersion) { syncedEditVersion = version; lastSynced = Date.now(); S.syncState = result.attachmentPending ? 'attachment_pending' : 'synced'; await writeDevice(); }
-      } else if (result.status === 409 || result.conflict) {
-        S.syncState = 'needs_review';
-        const conflict = S._syncConflict = { serverRevision: result.serverRevision, serverUpdatedAt: result.serverUpdatedAt };
-        reviewSnapshot = null;
-        await Promise.all([writeDevice(), fetchReviewSnapshot(conflict)]);
+      let baseRev = vaultOwner === id ? vaultRevision : (S._vaultOwner === id ? S._vaultRevision : 0);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const result = await continuity.pushEncryptedVault(S, getApiBase(), { consent: S.consent, keepalive, baseRevision: Number.isSafeInteger(baseRev) && baseRev >= 0 ? baseRev : 0 });
+        if (!syncReady() || S.syncId !== id) return { ok: false };
+        if (result.ok) {
+          vaultOwner = id; vaultRevision = result.revision;
+          S._vaultOwner = id; S._vaultRevision = result.revision; S.serverRevision = result.revision;
+          delete S._syncConflict;
+          if (version === editVersion || attempt > 0) {
+            syncedEditVersion = editVersion; lastSynced = Date.now();
+            S.syncState = result.attachmentPending ? 'attachment_pending' : 'synced';
+            await writeDevice();
+          }
+          return result;
+        }
+        if (result.status === 409 || result.conflict) {
+          // Silent lossless auto-merge: pull remote, merge without data loss, adopt revision, and retry.
+          const pulled = await pullProfile(id, getApiBase(), { state: S, consent: S.consent });
+          if (pulled.ok && pulled.state && syncReady() && S.syncId === id) {
+            baseRev = Number.isSafeInteger(pulled.revision) ? pulled.revision : (Number.isSafeInteger(result.serverRevision) ? result.serverRevision : baseRev);
+            applySilentRemoteMerge(pulled.state, id, baseRev);
+            await writeDevice();
+            continue;
+          }
+        }
+        return result;
       }
-      return result;
+      return { ok: false, reason: 'merge-retry-exhausted' };
     } catch { return { ok: false }; }
   })();
   const result = await pendingPush;
@@ -513,13 +491,8 @@ async function doSyncPull(merge = true) {
     return { ok: true, found: true, unchanged: true };
   }
   if (r.ok && r.found && r.state && merge) {
-    // The remote snapshot cannot grant consent or change the device identity.
-    const merged = mergeStates(S,r.state);
-    S = migrate({ ...merged, syncId:id, consent:S.consent, localOnly:S.localOnly, wellness:S.wellness,
-      settings:{...merged.settings,faithEnabled:S.settings.faithEnabled} });
-    if (Number.isFinite(Number(r.serverRevision))) S.serverRevision = Number(r.serverRevision);
-    applyTheme();
-    applyStaticLang();
+    // Silent lossless merge: remote snapshot cannot grant consent or change device identity.
+    applySilentRemoteMerge(r.state, id, r.revision ?? r.serverRevision);
     S.syncState = 'synced';
     lastSynced = Date.now();
     if (unsent || version !== editVersion || r.revision == null) scheduleSyncPush(); else syncedEditVersion = editVersion;
@@ -539,14 +512,12 @@ async function verifyUpdateBackup(...args) {
 }
 function syncLabel() {
   if (storageOK === false) return tr('storage_full');
-  if (S._syncConflict) return CONFLICT_MESSAGES[L()];
   if (storageOK == null) return '…';
   if (S.syncState === 'attachment_pending' || S.attachmentPending === true) return tr('attachment_pending');
   if (S.syncState === 'verified_backup' && Number.isFinite(S.verifiedBackupAt)) {
     return tr('verified_backup').replace(/التاريخ|date/, new Date(S.verifiedBackupAt).toLocaleDateString(L()));
   }
   if (!syncReady()) return tr('saved_local');
-  if (S.syncState === 'needs_review') return tr('needs_review');
   if (S.syncState === 'synced' && lastSynced) {
     return tr('syncedTime').replace(/الوقت|time/, new Date(lastSynced).toLocaleTimeString(L(), { hour: '2-digit', minute: '2-digit' }));
   }
@@ -557,18 +528,8 @@ function updateSyncPill() {
   if (el) el.textContent = syncLabel();
   const dot = $('#syncPillDot');
   if (dot) dot.className = 'badge-dot' + (storageOK && syncReady() && S.syncState === 'synced' ? '' : ' off');
-  const pill = $('#btnSyncPill'), banner = $('#syncConflictBanner');
-  if (pill) { pill.dataset.conflict = String(Boolean(S._syncConflict)); pill.onclick = openPrivacy; }
-  if (!banner) return;
-  banner.hidden = !S._syncConflict;
-  if (banner.hidden) return;
-  if (banner.lang !== L() || !banner.childElementCount) {
-    banner.lang = L();
-    banner.innerHTML = `<strong>${esc(CONFLICT_MESSAGES[L()])}</strong>` +
-      ['smartMerge', 'keepMine', 'loadLatest'].map(key => `<button type="button" class="btn" data-resolution="${key}">${esc(tr(key))}</button>`).join('');
-    for (const button of banner.querySelectorAll('button')) button.onclick = () => resolveConflict(button.dataset.resolution);
-  }
-  for (const button of banner.querySelectorAll('button')) button.disabled = resolvingConflict || !syncReady();
+  const pill = $('#btnSyncPill');
+  if (pill) { delete pill.dataset.conflict; pill.onclick = openPrivacy; }
 }
 
 function detectPlatform() {
@@ -1421,6 +1382,7 @@ function openAddSheet(k) {
   openSheet(` <h2>${esc(k === tKey() ? tr('newGoal') : fmtDateShort(k, L()))}</h2> <p class="muted tiny">${esc(tr('addGoalSheet'))}</p>
     <div class="field"><textarea id="goalIn" class="inp" rows="2" style="min-height:74px" placeholder="${esc(tr('addGoalPh'))}"></textarea></div> <div id="parsePrev">${parseHTML([])}</div>
     <div class="toggle" style="margin:10px 0"><span id="repSwLbl">${esc(tr('repeatDaily'))}</span><button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="repSwLbl" id="repSw"></button></div>
+    <div class="field" id="timerModeWrap" style="margin:6px 0" hidden><label class="tiny muted" for="goalTimerMode">${esc(L()==='ar'?'أسلوب الأهداف الزمنية':'Timed goal mode')}</label><select id="goalTimerMode" class="inp" style="min-height:38px"><option value="flexible">${esc(L()==='ar'?'مرن (موزّع على اليوم)':'Flexible (spread across day)')}</option><option value="countdown">${esc(L()==='ar'?'عدّاد متصل (إيقاف/استئناف)':'Countdown timer (pause/resume)')}</option></select></div>
     <div class="actionrow"><button type="button" class="btn" id="addBtn" disabled>${ico('s-plus')}${esc(tr('add'))}</button></div> <h3 style="margin:16px 0 6px;font-size:1.02rem">${esc(tr('readyTitle'))}</h3>
     <div class="tabs" id="libTabs">${[['__all__', tr('all')], ...groups.map(gn => [gn, gn])].map(([v, label]) => `<button type="button" class="tab" aria-pressed="${ui.addSel === v}" data-lib-tab="${esc(v)}">${esc(label)}</button>`).join('')}</div>
     <div class="chipgrid" id="libChips">${chipsHTML(ui.addSel)}</div> <div style="margin-top:16px"><button type="button" class="btn soft" style="width:100%" data-act="close">${esc(tr('done'))}</button></div> `, { type: 'add', k });
@@ -1445,6 +1407,7 @@ function openAddSheet(k) {
       ? quick.tasks
       : splitInput(inp.value).map(s => parseSmartTask(s, { lang: L() }) || parseGoal(s, L())).filter(Boolean);
     prev.innerHTML = parseHTML(cur);
+    const tmWrap = $('#timerModeWrap'); if (tmWrap) tmWrap.hidden = !cur.some(g => g?.kind === 'time');
     bindCandClicks();
     btn.disabled = !cur.length;
   };
@@ -1454,7 +1417,8 @@ function openAddSheet(k) {
   btn.onclick = () => {
     if (!cur.length) return;
     const rep = sw.getAttribute('aria-checked') === 'true';
-    cur.forEach(p => addGoalTo(k, p, rep));
+    const tMode = $('#goalTimerMode')?.value === 'countdown' ? 'countdown' : 'flexible';
+    cur.forEach(p => addGoalTo(k, p?.kind === 'time' ? { ...p, timerMode: tMode } : p, rep));
     closeSheet(); afterChange(k, { silent: true });
     toast(L() === 'ar' ? 'أُضيف الهدف بنجاح ♡' : 'Goal added ♡');
   };
@@ -1477,8 +1441,8 @@ function openGoalMenu(k, id) {
   openSheet(` <h2>${esc(g.t)}</h2> <p class="muted tiny">${esc([catName(g.cat), targetText(g, L())].filter(Boolean).join(' · '))}</p>
     <div class="field"><label for="gName">${esc(tr('goalName'))}</label><input id="gName" class="inp" value="${esc(g.t)}" maxlength="80"></div> ${g.kind !== 'check' ? `
       <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div class="field" style="margin:0"><label for="gTarget">${esc(tr('goalTarget'))}</label><input id="gTarget" class="inp num" type="number" min="1" max="999" value="${g.target}"></div>
-        <div class="field" style="margin:0"><label for="gCount">${esc(tr('goalDoneSoFar'))}</label><input id="gCount" class="inp num" type="number" min="0" max="999" value="${Math.floor(g.count || 0)}"></div> </div>` : ''}
+        <div class="field" style="margin:0"><label for="gTarget">${esc(tr('goalTarget'))}</label><input id="gTarget" class="inp num" type="number" step="any" min="0.1" max="999" value="${g.target}"></div>
+        <div class="field" style="margin:0"><label for="gCount">${esc(tr('goalDoneSoFar'))}</label><input id="gCount" class="inp num" type="number" step="any" min="0" max="999" value="${g.count || 0}"></div> </div>` : ''}
     <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"> <div class="field" style="margin:0"><label for="gTime">${esc(L() === 'ar' ? 'الفترة' : 'Time of day')}</label> <select id="gTime" class="inp">
           <option value="" ${!g.time ? 'selected' : ''}>${esc(tr('groupAnytime'))}</option> <option value="morning" ${g.time === 'morning' ? 'selected' : ''}>${esc(tr('groupMorning'))}</option>
           <option value="noon" ${g.time === 'noon' ? 'selected' : ''}>${esc(tr('groupNoon'))}</option> <option value="evening" ${g.time === 'evening' ? 'selected' : ''}>${esc(tr('groupEvening'))}</option> </select> </div>
@@ -1493,8 +1457,8 @@ function openGoalMenu(k, id) {
   $('#gSave').onclick = () => {
     const name = $('#gName').value.trim(); if (name) g.t = name;
     if (g.kind !== 'check') {
-      const tg = parseInt($('#gTarget').value, 10); if (tg > 0) g.target = tg;
-      const c = parseFloat($('#gCount').value); g.count = Number.isNaN(c) ? 0 : Math.max(0, c);
+      const tg = parseFloat($('#gTarget').value); if (Number.isFinite(tg) && tg > 0) g.target = Math.round(tg * 100) / 100;
+      const c = parseFloat($('#gCount').value); g.count = Number.isNaN(c) ? 0 : Math.max(0, Math.round(c * 100) / 100);
       if (g.count >= g.target) markDone(g, true); else if (g.done) { g.done = false; g.doneAt = null; }
     }
     g.time = $('#gTime').value || null;
@@ -1981,6 +1945,7 @@ function navigateBloomRoute(rawRoute) {
   if (section === 'privacy') { openPrivacy(); return true; }
   if (section === 'study') { openStudyStudio(); return true; }
   if (section === 'printable') { openPrintableStudio(); return true; }
+  if (section === 'play' && /^game\/[a-z0-9_-]+$/i.test(id)) { ui.initialGameId = id.split('/')[1]; goSpace('play', id); return true; }
   if (section === 'travel' && !isTravelSupported(S.profile?.countryCode)) { toast(L() === 'ar' ? 'السفر غير متاح لهذه الدولة حاليًا.' : 'Travel is not available for this country yet.'); return false; }
   goSpace(section, id || undefined); return true;
 }
@@ -2164,7 +2129,36 @@ function drawerSwitch(..._a) { return _ctrl_ui_settings_privacy_js.drawerSwitch(
 function openPrivacy(..._a) { return _ctrl_ui_settings_privacy_js.openPrivacy(..._a); }
 /* ============ Action Dispatcher ============ */
 const ACT = {
-  goalToggle(el) { const g = findGoal(el.dataset.k, el.dataset.id); if (!g) return; const on = !g.done; markDone(g, on); if (on) sparkFx(el); afterChange(el.dataset.k); },
+  goalToggle(el) {
+    const k = el.dataset.k, g = findGoal(k, el.dataset.id); if (!g) return;
+    const on = !g.done;
+    if (on && g.kind === 'time') {
+      const ev = evaluateTimedGoalCompletion(g, Date.now());
+      if (!ev.allowComplete) {
+        openSheet(buildTimedGoalGuardModalHtml(ev, L(), { goalTitle: g.t, goalId: g.id }), { type: 'goal-guard' });
+        const root = document.getElementById('sheetBody');
+        root?.querySelector('[data-goal-guard-act="resumeTimer"]')?.addEventListener('click', () => {
+          closeSheet();
+          if (!g.timer && getGoalTimerMode(g) === 'countdown') Object.assign(g, startGoalTimer(g, Date.now()), { updatedAt: Date.now() });
+          afterChange(k, { silent: true });
+        });
+        root?.querySelector('[data-goal-guard-act="savePartial"]')?.addEventListener('click', () => {
+          const mins = Math.max(0, parseFloat($('#goalGuardActualMin')?.value ?? ev.elapsedMin) || ev.elapsedMin);
+          g.count = Math.min(g.target, Math.round(mins * 10) / 10); g.timer = null; g.timerStartedAt = null; g.updatedAt = Date.now();
+          closeSheet(); afterChange(k, { silent: true });
+          toast(L()==='ar'?'تم حفظ التقدّم الجزئي بصدق ♡':'Partial progress saved honestly ♡');
+        });
+        root?.querySelector('[data-goal-guard-act="customMinutes"]')?.addEventListener('click', () => {
+          const mins = Math.max(0, parseFloat($('#goalGuardActualMin')?.value ?? g.target) || 0);
+          g.customActualMin = true; g.actualMinutes = mins; g.count = Math.round(mins * 10) / 10; g.timer = null; g.timerStartedAt = null; g.updatedAt = Date.now();
+          if (mins >= g.target * 0.9) markDone(g, true);
+          closeSheet(); if (g.done) sparkFx(el); afterChange(k);
+        });
+        return;
+      }
+    }
+    markDone(g, on); if (on) sparkFx(el); afterChange(k);
+  },
   goalPlus(el) { const g = findGoal(el.dataset.k, el.dataset.id); if (!g) return; g.count = Math.min(g.target, (g.count || 0) + stepOf(g)); g.updatedAt = Date.now(); sparkFx(el); if (g.count >= g.target) markDone(g, true); afterChange(el.dataset.k); },
   goalTimer(el) {
     const k = el.dataset.k, g = findGoal(k, el.dataset.id); if (!g) return;
@@ -2385,7 +2379,26 @@ async function init() {
   try { await continuity.requestPersistentStorage?.(); } catch { /* Storage may be denied. */ }
   const loaded = await loadLocalState(defState, migrate);
   S = migrate(loaded.state);
+  if (S._vaultOwner && Number.isSafeInteger(S._vaultRevision)) { vaultOwner = S._vaultOwner; vaultRevision = S._vaultRevision; }
   storageOK = loaded.storageOK;
+  subscribeStateUpdates(async () => {
+    try {
+      const fresh = await loadLocalState(defState, migrate);
+      if (fresh?.state && fresh.state.updatedAt > (S.updatedAt || 0)) {
+        const merged = mergeStates(S, fresh.state);
+        S = migrate({ ...merged, syncId: S.syncId, consent: S.consent, localOnly: S.localOnly, wellness: S.wellness });
+        if (S._vaultOwner && Number.isSafeInteger(S._vaultRevision)) { vaultOwner = S._vaultOwner; vaultRevision = S._vaultRevision; }
+        renderTab(ui.tab); updateSyncPill();
+      }
+    } catch { /* non-fatal cross-tab refresh */ }
+  });
+  document.addEventListener('pointerdown', (ev) => {
+    const btn = ev.target instanceof Element ? ev.target.closest('button,.btn,.tab,.qchip,.ai-chip,.ai-deeplink-pill,.chip') : null;
+    if (!btn || btn.disabled) return;
+    btn.classList.add('bd-tap-flash');
+    if (!reduceMotion()) { try { navigator.vibrate?.(10); } catch { /* ignore */ } }
+    setTimeout(() => btn.classList.remove('bd-tap-flash'), 170);
+  }, { passive: true });
   applyTheme();
   applyStaticLang();
   ensureToday();

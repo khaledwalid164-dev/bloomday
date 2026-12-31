@@ -181,6 +181,88 @@ export function removePeriodStart(wellness, dateKey) {
   return w;
 }
 
+/** @param {unknown} str */
+function escHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Compute personalized cycle length using a linearly weighted moving average
+ * across valid logged periodStarts (intervals 18–60 days).
+ * Default user cycleLength is clamped to ACOG/WHO typical adult range (21–35 days).
+ * Sets isIrregularPattern when recent intervals are consistently <21 or >35 days.
+ * @param {Wellness} wellness
+ * @param {string} [todayKeyStr]
+ */
+export function computeCycleStats(wellness, todayKeyStr) {
+  const typicalDefaultCycleLength = Math.max(21, Math.min(35, Math.round(Number(wellness?.cycleLength) || 28)));
+  const periodLength = Math.max(2, Math.min(10, Math.round(Number(wellness?.periodLength) || 5)));
+  const { valid: allValid } = partitionPeriodStarts(wellness?.periodStarts);
+  const eligibleStarts = todayKeyStr && isValidCalendarDate(String(todayKeyStr))
+    ? allValid.filter(d => d <= todayKeyStr)
+    : allValid;
+
+  /** @type {number[]} */
+  const allIntervals = [];
+  for (let i = 1; i < eligibleStarts.length; i++) {
+    const gap = diffDays(eligibleStarts[i], eligibleStarts[i - 1]);
+    if (gap > 0) allIntervals.push(gap);
+  }
+  const validIntervals = allIntervals.filter(gap => gap >= 18 && gap <= 60);
+  const recentForAvg = validIntervals.slice(-6);
+
+  /** @type {number|null} */
+  let weightedAverageCycleLength = null;
+  if (recentForAvg.length > 0) {
+    let weightedSum = 0;
+    let totalWeight = 0;
+    for (let i = 0; i < recentForAvg.length; i++) {
+      const w = i + 1;
+      weightedSum += recentForAvg[i] * w;
+      totalWeight += w;
+    }
+    weightedAverageCycleLength = Math.max(18, Math.min(60, Math.round(weightedSum / totalWeight)));
+  }
+
+  const recentForFlag = validIntervals.slice(-3);
+  const shortCount = recentForFlag.filter(gap => gap < 21).length;
+  const longCount = recentForFlag.filter(gap => gap > 35).length;
+  const outsideCount = shortCount + longCount;
+  const isIrregularPattern = recentForFlag.length >= 2 && (
+    shortCount >= 2 ||
+    longCount >= 2 ||
+    (recentForFlag.length === 2 && outsideCount === 2)
+  );
+  /** @type {'short_cycles'|'long_cycles'|'mixed_irregular'|null} */
+  const irregularReason = !isIrregularPattern
+    ? null
+    : shortCount >= 2 ? 'short_cycles' : longCount >= 2 ? 'long_cycles' : 'mixed_irregular';
+
+  const variabilityDays = recentForAvg.length >= 2
+    ? Math.max(...recentForAvg) - Math.min(...recentForAvg)
+    : 0;
+
+  return {
+    eligibleStarts,
+    allIntervals,
+    validIntervals,
+    intervalsCount: validIntervals.length,
+    typicalDefaultCycleLength,
+    weightedAverageCycleLength,
+    usedWeightedAverage: weightedAverageCycleLength !== null,
+    effectiveCycleLength: weightedAverageCycleLength ?? typicalDefaultCycleLength,
+    periodLength,
+    isIrregularPattern,
+    irregularReason,
+    variabilityDays
+  };
+}
+
 /**
  * @param {Wellness} wellness
  * @param {string} todayKeyStr
@@ -188,13 +270,32 @@ export function removePeriodStart(wellness, dateKey) {
 export function getCycleStatus(wellness, todayKeyStr, lang = 'ar') {
   if (!wellness || wellness.cycleEnabled !== true) return null;
   const isAr = lang !== 'en';
-  const cycleLength = Math.max(20, Math.min(45, Math.round(Number(wellness.cycleLength) || 28)));
-  const periodLength = Math.max(2, Math.min(10, Math.round(Number(wellness.periodLength) || 5)));
   const todayValid = isValidCalendarDate(String(todayKeyStr ?? ''));
+  const stats = computeCycleStats(wellness, todayValid ? todayKeyStr : undefined);
+  const {
+    effectiveCycleLength: cycleLength,
+    periodLength,
+    isIrregularPattern,
+    irregularReason,
+    usedWeightedAverage,
+    weightedAverageCycleLength,
+    typicalDefaultCycleLength,
+    intervalsCount,
+    variabilityDays
+  } = stats;
   const { valid: starts, invalid: invalidStarts } = partitionPeriodStarts(wellness.periodStarts);
   const prevQuarantined = Array.isArray(wellness.quarantinedPeriodStarts) ? wellness.quarantinedPeriodStarts.map(String) : [];
   const quarantinedDates = Array.from(new Set([...prevQuarantined, ...invalidStarts]));
   const todayLog = todayValid ? getTodayCycleLog(wellness, todayKeyStr) : { flow: '', symptoms: [] };
+  const statsMeta = {
+    isIrregularPattern,
+    irregularReason,
+    usedWeightedAverage,
+    weightedAverageCycleLength,
+    typicalDefaultCycleLength,
+    intervalsCount,
+    variabilityDays
+  };
 
   if (!todayValid) {
     const msg = isAr
@@ -215,6 +316,7 @@ export function getCycleStatus(wellness, todayKeyStr, lang = 'ar') {
       tip: msg,
       scheduleAdvice: isAr ? 'خططي يومكِ حسب راحتكِ اليومية المعتادة.' : 'Plan your day at your usual comfortable pace.',
       promptMessage: msg,
+      ...statsMeta,
       ...(quarantinedDates.length ? { quarantinedDates } : {}),
       todayLog
     };
@@ -240,6 +342,7 @@ export function getCycleStatus(wellness, todayKeyStr, lang = 'ar') {
       tip: msg,
       scheduleAdvice: isAr ? 'راجعي التواريخ المسجّلة أو أضيفي تاريخًا صحيحًا.' : 'Please review your logged dates or add a valid start date.',
       promptMessage: msg,
+      ...statsMeta,
       quarantinedDates,
       todayLog
     };
@@ -271,6 +374,7 @@ export function getCycleStatus(wellness, todayKeyStr, lang = 'ar') {
         ? 'لا يوجد يوم دورة نشط لأن التاريخ المسجّل مستقبلي.'
         : 'No active cycle day is shown because the logged date is in the future.',
       promptMessage: msg,
+      ...statsMeta,
       ...(quarantinedDates.length ? { quarantinedDates } : {}),
       todayLog
     };
@@ -301,6 +405,7 @@ export function getCycleStatus(wellness, todayKeyStr, lang = 'ar') {
       scheduleAdvice: isAr
         ? 'يمكنكِ تعديل مدة الكتل أو الاستراحات اليوم حسب راحتكِ الفعلية.'
         : 'Feel free to pace blocks and breaks according to how you feel today.',
+      ...statsMeta,
       ...(futureStarts.length ? { futureDatesIgnored: futureStarts } : {}),
       ...(quarantinedDates.length ? { quarantinedDates } : {}),
       todayLog
@@ -319,7 +424,7 @@ export function getCycleStatus(wellness, todayKeyStr, lang = 'ar') {
       day: actualDay,
       cycleLength,
       periodLength,
-      phase: 'overdue',
+      phase: 'overdue_needs_confirm',
       phaseLabel: isAr ? 'تقدير يحتاج تأكيدكِ' : 'Estimate — needs confirmation',
       nextPeriodKey,
       daysUntilNext: 0,
@@ -330,6 +435,7 @@ export function getCycleStatus(wellness, todayKeyStr, lang = 'ar') {
       scheduleAdvice: isAr
         ? 'تقدير يحتاج تأكيدكِ: رتّبي يومكِ حسب راحتكِ الحالية دون افتراض بداية جديدة.'
         : 'Estimate needs confirmation: plan around how you feel today without assuming a new cycle start.',
+      ...statsMeta,
       ...(futureStarts.length ? { futureDatesIgnored: futureStarts } : {}),
       ...(quarantinedDates.length ? { quarantinedDates } : {}),
       todayLog
@@ -348,8 +454,8 @@ export function getCycleStatus(wellness, todayKeyStr, lang = 'ar') {
     luteal: isAr ? 'تقدير · أواخر الدورة' : 'Estimate · late cycle'
   };
   const estTip = isAr
-    ? 'تقدير إرشادي مبني على طول الدورة المدخل فقط — وليس تشخيصًا أو مؤشرًا للخصوبة أو الطاقة. يمكنكِ التعديل في أي وقت.'
-    : 'Informational estimate based on your entered cycle length only — not a diagnosis, fertility indicator, or energy forecast.';
+    ? 'تقدير إرشادي مبني على سجلّكِ وطول الدورة فقط — وليس تشخيصًا أو مؤشرًا للخصوبة أو الطاقة. يمكنكِ التعديل في أي وقت.'
+    : 'Informational estimate based on your logged starts and cycle length only — not a diagnosis, fertility indicator, or energy forecast.';
   const estSchedule = isAr
     ? 'تقدير إرشادي فقط: رتّبي يومكِ حسب إحساسكِ الفعلي لا حسب اليوم التقديري.'
     : 'Estimate only: plan your day around how you actually feel rather than the estimated day.';
@@ -369,6 +475,7 @@ export function getCycleStatus(wellness, todayKeyStr, lang = 'ar') {
     anchorDate: anchor,
     tip: estTip,
     scheduleAdvice: estSchedule,
+    ...statsMeta,
     ...(futureStarts.length ? { futureDatesIgnored: futureStarts } : {}),
     ...(quarantinedDates.length ? { quarantinedDates } : {}),
     todayLog
@@ -396,11 +503,11 @@ export function isPeriodDay(wellness, dateKey) {
 export function isPredictedPeriodDay(wellness, dateKey) {
   if (!wellness || wellness.cycleEnabled !== true || !isValidCalendarDate(String(dateKey ?? ''))) return false;
   if (isPeriodDay(wellness, dateKey)) return false;
-  const starts = (Array.isArray(wellness.periodStarts) ? wellness.periodStarts : []).filter(isValidCalendarDate).sort();
+  const stats = computeCycleStats(wellness);
+  const starts = stats.eligibleStarts;
   if (!starts.length) return false;
   const latest = starts[starts.length - 1];
-  const cycleLength = Math.max(20, Math.min(45, Math.round(Number(wellness.cycleLength) || 28)));
-  const periodLength = Math.max(2, Math.min(10, Math.round(Number(wellness.periodLength) || 5)));
+  const { effectiveCycleLength: cycleLength, periodLength } = stats;
   for (let c = 1; c <= 3; c++) {
     const predStart = addDays(latest, c * cycleLength);
     const d = diffDays(dateKey, predStart);
@@ -662,125 +769,424 @@ export function downloadAppointmentICS(appt, dateKey, lang = 'ar') {
   return true;
 }
 
-/* ============ 3. Calm Breathing (4-4-6), 5-4-3-2-1 Rest & 30 Supportive Thought Reframes ============ */
+/* ============ 3. Evidence-Based Cycle Guidance, Tabbed Tracker, Calm Breathing & Calmer Perspective ============ */
 
 /**
- * Evidence-based educational menstrual cycle phase guidance (ACOG/NHS aligned, non-diagnostic).
- * @param {'menstrual'|'follicular'|'ovulatory'|'luteal'|string} phase
- * @param {string} [lang]
+ * Evidence-based educational menstrual cycle phase guidance aligned with ACOG, WHO, and NHS.
+ * Strictly keyed by canonical enum: 'menstrual' | 'follicular' | 'mid_cycle' | 'luteal' | 'overdue_needs_confirm'.
+ * @param {'menstrual'|'follicular'|'mid_cycle'|'luteal'|'overdue_needs_confirm'|string} phaseKey
+ * @param {string} [lang='ar']
+ * @param {{ isIrregularPattern?: boolean, irregularReason?: string|null, cycleLength?: number, daysOverdue?: number }} [opts={}]
  */
-export function getMedicalCycleGuidance(phase, lang = 'ar') {
+export function getMedicalCycleGuidance(phaseKey, lang = 'ar', opts = {}) {
   const ar = lang !== 'en';
-  const disclaimer = ar
-    ? 'معلومة تثقيفية عامة وليست تشخيصًا طبيًا. إذا كان الألم شديدًا يمنعكِ من يومكِ، أو النزيف غزير جدًا، أو الدورة غير منتظمة باستمرار، استشيري طبيبة نساء مختصة.'
-    : 'General educational guidance — not a medical diagnosis. Consult a gynecologist for severe pain, very heavy bleeding, or persistently irregular cycles.';
+  const sourceNote = ar
+    ? 'المصدر العلمي: إرشادات تثقيفية عامة متوافقة مع الكلية الأمريكية لأطباء النساء (ACOG)، منظمة الصحة العالمية (WHO)، وخدمة الصحة الوطنية البريطانية (NHS) — وليست تشخيصًا طبيًا.'
+    : 'Source: General educational facts aligned with ACOG, WHO, and NHS guidance — not medical advice or a diagnosis.';
+  const redFlags = ar
+    ? [
+      'نزيف غزير يستدعي تغيير الفوطة كل ساعة إلى ساعتين أو يستمر أكثر من 7–8 أيام.',
+      'ألم شديد يمنعكِ من الأنشطة اليومية أو لا يخفّ بالراحة والمسكنات المعتادة.',
+      'تكرّر دورات أقصر من 21 يومًا أو أطول من 35 يومًا (أو انقطاع غير مفسّر).',
+      'نزيف بين الدورات أو دوار وحرارة مرتفعة أو احتمال حمل.'
+    ]
+    : [
+      'Heavy bleeding soaking through a pad or tampon every 1–2 hours, or lasting over 7–8 days.',
+      'Severe pain disrupting daily life or unresponsive to gentle rest and OTC relief.',
+      'Repeated cycles shorter than 21 days or longer than 35 days (or unexplained missed periods).',
+      'Bleeding between periods, fever, dizziness/fainting, or a missed period with pregnancy possibility.'
+    ];
+
+  const irregularAlert = opts?.isIrregularPattern
+    ? (ar
+      ? (opts.irregularReason === 'short_cycles'
+        ? 'ملاحظة طبية هادئة: تظهر دوراتكِ الأخيرة أقصر من المعدل المعتاد (أقل من 21 يومًا، بينما المدى الشائع لدى البالغات 21–35 يومًا حسب ACOG/WHO). يستحق الأمر مراجعة طبيبة نساء للاطمئنان، خاصةً عند وجود إرهاق أو غزارة.'
+        : opts.irregularReason === 'long_cycles'
+          ? 'ملاحظة طبية هادئة: تظهر دوراتكِ الأخيرة أطول من المعدل المعتاد (أكثر من 35 يومًا، بينما المدى الشائع لدى البالغات 21–35 يومًا حسب ACOG/WHO). يُنصح بمناقشة النمط مع طبيبة نساء للاطمئنان.'
+          : 'ملاحظة طبية هادئة: توجد فروق متكررة خارج المدى المعتاد (21–35 يومًا حسب ACOG/WHO). يمكنكِ حفظ السجل ومشاركته مع طبيبة نساء لتقييم أدق.')
+      : (opts.irregularReason === 'short_cycles'
+        ? 'Calm clinical note: Your recent logged cycles are shorter than the typical 21–35 day adult range (ACOG/WHO). Worth mentioning to a clinician, especially if paired with fatigue or heavy flow.'
+        : opts.irregularReason === 'long_cycles'
+          ? 'Calm clinical note: Your recent logged cycles are longer than the typical 21–35 day adult range (ACOG/WHO). Consider sharing this log with a clinician.'
+          : 'Calm clinical note: Your recent logged intervals fall outside the typical 21–35 day range (ACOG/WHO). Sharing this log with a clinician can help clarify your pattern.'))
+    : '';
+
   const phases = {
     menstrual: {
-      days: ar ? 'تقريبًا الأيام 1–5' : 'Approx. Days 1–5',
-      hormones: ar ? 'الإستروجين والبروجسترون في أدنى مستوياتهما أثناء تخلّص الرحم من بطانته.' : 'Estrogen and progesterone are at their lowest while the uterine lining sheds.',
-      title: ar ? 'طور الحيض — طاقة هادئة وراحة' : 'Menstrual Phase — Rest & Replenish',
-      body: ar ? 'قد تشعرين بتعب أو مغص خفيف نتيجة انقباضات البروستاجلاندين. الدفء (قربة ماء دافئة)، شرب السوائل، المشي الخفيف أو التمدد، والأطعمة الغنية بالحديد مع فيتامين C (مثل العدس والسبانخ والليمون) تساعد جسمكِ بلطف.' : 'Lower energy or mild cramps are common due to prostaglandins. Gentle warmth, hydration, light stretching, and iron-rich foods paired with vitamin C (lentils, leafy greens, citrus) support your body comfortably.',
-      tips: ar ? ['أولوية النوم والراحة بدون تأنيب ضمير', 'ماء دافئ، أعشاب هادئة، وأطعمة غنية بالحديد', 'خفّفي التمارين العنيفة إلى مشي لطيف أو يوغا'] : ['Prioritize extra sleep and rest guilt-free', 'Warm fluids, gentle herbal tea, iron + vitamin C meals', 'Swap intense workouts for walking or soft stretching']
+      days: ar ? 'الأيام 1–5 تقريبًا' : 'Approx. days 1–5',
+      hormones: ar
+        ? 'الإستروجين والبروجسترون في أدنى مستوياتهما؛ ينقبض الرحم بفعل البروستاجلاندين لتجديد بطانته.'
+        : 'Estrogen and progesterone are lowest; prostaglandins gently contract the uterus to shed its lining.',
+      title: ar ? 'مرحلة الحيض — دفء وتعويض هادئ' : 'Menstrual Phase — Warmth & Replenishing',
+      body: ar
+        ? 'انخفاض النشاط أو المغص الخفيف والانتفاخ أمور فسيولوجية طبيعية. الحرارة الموضعية الدافئة، الترطيب، والحركة الخفيفة تخفّف التقلصات بفاعلية مثبتة.'
+        : 'Lower energy, mild cramping, and bloating are expected physiologic shifts. Local warmth, steady hydration, and gentle movement ease cramps.',
+      nutrition: ar
+        ? 'أطعمة غنية بالحديد مع فيتامين C لتعزيز الامتصاص (عدس، سبانخ، لحم خفيف، حمضيات)، وماء دافئ وشوربات.'
+        : 'Iron-rich foods paired with vitamin C (lentils, spinach, lean protein, citrus) plus warm hydrating soups and fluids.',
+      movementSleep: ar
+        ? 'مشي هادئ أو إطالة لطيفة عند الراحة، ونوم إضافي 30–60 دقيقة إن طلب جسمكِ ذلك.'
+        : 'Gentle walking or light stretching if comfortable, plus 30–60 extra minutes of sleep when fatigued.',
+      tips: ar
+        ? [
+          'قربة ماء دافئة على أسفل البطن أو الظهر لتهدئة التقلصات.',
+          'ركّزي على الحديد + فيتامين C والترطيب المستمر بالماء أو الأعشاب.',
+          'خفّفي التمارين الشاقة إلى مشي هادئ أو إطالة مريحة.'
+        ]
+        : [
+          'Use a warm pack on the lower abdomen or back to soothe cramps.',
+          'Pair iron-rich meals with vitamin C and steady fluids.',
+          'Favor gentle walking, light stretching, and guilt-free rest.'
+        ]
     },
     follicular: {
-      days: ar ? 'تقريبًا الأيام 6–13' : 'Approx. Days 6–13',
-      hormones: ar ? 'يرتفع هرمون الإستروجين تدريجيًا لتحفيز نضج البويضة وبناء بطانة الرحم.' : 'Estrogen rises steadily as ovarian follicles mature and the lining rebuilds.',
-      title: ar ? 'الطور الجريبي — صفاء وتجدّد الطاقة' : 'Follicular Phase — Renewed Clarity & Energy',
-      body: ar ? 'عادةً يتحسن المزاج والتركيز والقدرة على التعلّم وبدء مشاريع أو عادات جديدة. هذا وقت مناسب لتجربة مهام إبداعية، تمارين مقاومة أو كارديو معتدلة، ووجبات متوازنة بالبروتين والألياف والخضار الطازجة.' : 'Mood, focus, and motivation often rise naturally. Great window for learning, planning, creative work, moderate strength or cardio, and balanced meals rich in lean protein and fresh produce.',
-      tips: ar ? ['استغلي التركيز في المهام الصعبة أو المذاكرة', 'وجبات متوازنة ببروتين وخضروات طازجة', 'وقت ممتاز لبناء عادة أو تجربة تمرين جديد'] : ['Tackle deep study, planning, or new projects', 'Fresh, protein-balanced meals with leafy greens', 'Great time to try fresh workouts or build habits']
+      days: ar ? 'تقريبًا بعد الحيض وحتى ما قبل منتصف الدورة' : 'Approx. post-period until mid-cycle',
+      hormones: ar
+        ? 'يحفّز هرمون FSH نمو الجريبات المبيضية ويرتفع الإستروجين تدريجيًا لإعادة بناء بطانة الرحم.'
+        : 'FSH stimulates ovarian follicles while estrogen rises steadily to rebuild the uterine lining.',
+      title: ar ? 'المرحلة الجريبية — تعلّم ونشاط متجدّد' : 'Follicular Phase — Renewed Clarity',
+      body: ar
+        ? 'غالبًا يتحسّن الانتباه والمزاج والتحمّل البدني مع ارتفاع الإستروجين تدريجيًا، مع بقاء اختلاف التجربة طبيعيًا بين كل امرأة وأخرى.'
+        : 'Focus, mood, and physical stamina often climb as estrogen rises, though day-to-day experience varies naturally.',
+      nutrition: ar
+        ? 'بروتين متوازن، خضروات ورقية، ألياف، ودهون صحية لدعم الطاقة المستقرة وترميم مخزون الحديد بعد الحيض.'
+        : 'Balanced protein, leafy greens, fiber, and healthy fats to support steady energy and replenish post-period iron.',
+      movementSleep: ar
+        ? 'وقت ملائم لتمارين القوة أو الكارديو المعتدل والمذاكرة العميقة، مع نوم منتظم.'
+        : 'Good window for moderate strength or cardio and deep learning, supported by consistent sleep.',
+      tips: ar
+        ? [
+          'ابدئي المهام التي تتطلب تركيزًا أو بناء عادة جديدة وفق راحتكِ.',
+          'حافظي على وجبات غنية بالبروتين والألياف والماء.',
+          'أضيفي نشاطًا حركيًا متدرجًا يحافظ على نشاطكِ.'
+        ]
+        : [
+          'Schedule focused learning or habit-building as energy allows.',
+          'Keep meals steady with protein, fiber, and water.',
+          'Build progressive movement while honoring recovery.'
+        ]
     },
-    ovulatory: {
-      days: ar ? 'تقريبًا حول اليوم 14' : 'Approx. Around Day 14',
-      hormones: ar ? 'ذروة الإستروجين وارتفاع سريع في هرمون LH لإطلاق البويضة.' : 'Estrogen peaks and a surge in LH triggers ovulation.',
-      title: ar ? 'طور الإباضة — ذروة النشاط والتواصل' : 'Ovulatory Phase — Peak Energy & Connection',
-      body: ar ? 'كثير من الفتيات يلاحظن نشاطًا بدنيًا واجتماعيًا أعلى في هذه الأيام. حافظي على الترطيب الجيد، الألياف، ومضادات الأكسدة، واستمعي لجسمكِ إن شعرتِ بألم خفيف لحظي في أحد الجانبين.' : 'Energy, confidence, and social ease often peak briefly. Stay hydrated, keep meals colorful with antioxidants and fiber, and rest if you notice brief mild one-sided discomfort.',
-      tips: ar ? ['مناسب للقاءات المهمة والعروض والعمل الجماعي', 'أكثري من الماء والخضار والفواكه الملونة', 'حافظي على توازن النشاط مع نوم كافٍ'] : ['Great for presentations, teamwork, and social plans', 'Hydrate well and enjoy colorful antioxidant foods', 'Balance higher energy with steady sleep']
+    mid_cycle: {
+      days: ar ? 'تقريبًا منتصف الدورة (قد يختلف التوقيت)' : 'Approx. mid-cycle (timing varies)',
+      hormones: ar
+        ? 'يصل الإستروجين لذروته ثم يحدث ارتفاع سريع في هرمون LH يطلق البويضة. تقدير التقويم لا يؤكد الإباضة ولا يُستخدم لمنع الحمل.'
+        : 'Estrogen peaks and a rapid LH surge triggers ovulation. Calendar estimates cannot confirm ovulation or serve as contraception.',
+      title: ar ? 'منتصف الدورة — توازن وترطيب' : 'Mid-Cycle — Hydration & Balance',
+      body: ar
+        ? 'تشعر كثيرات بنشاط بدني واجتماعي أكبر، وقد يظهر ألم خفيف عابر في أحد جانبي أسفل البطن لبضع ساعات.'
+        : 'Many notice higher energy and sociability; a brief mild one-sided lower abdominal twinge can occur normally.',
+      nutrition: ar
+        ? 'ماء كافٍ وإلكتروليتات طبيعية، ألياف، وفواكه وخضروات ملونة غنية بمضادات الأكسدة.'
+        : 'Plenty of water, fiber, and colorful fruits and vegetables rich in antioxidants.',
+      movementSleep: ar
+        ? 'حافظي على الإحماء الجيد قبل أي تمرين نشيط، وامنحي نفسكِ نومًا هادئًا ثابتًا.'
+        : 'Warm up well before vigorous workouts and maintain steady, restful sleep.',
+      tips: ar
+        ? [
+          'تذكّري أن التقدير الزمني إرشادي فقط وليس مؤشر خصوبة دقيقًا.',
+          'أكثري من الماء والخضروات الطازجة والألياف.',
+          'إن ظهر ألم جانبي حاد أو مستمر، استشيري طبيبة مختصة.'
+        ]
+        : [
+          'Remember calendar estimates are informational, not fertility tracking.',
+          'Prioritize steady hydration, fiber, and colorful whole foods.',
+          'Seek medical care for sharp, persistent, or worsening pelvic pain.'
+        ]
     },
     luteal: {
-      days: ar ? 'تقريبًا الأيام 15–28' : 'Approx. Days 15–28',
-      hormones: ar ? 'يرتفع البروجسترون بعد الإباضة ثم ينخفض مع الإستروجين قبل الدورة التالية.' : 'Progesterone rises after ovulation, then both hormones dip before the next period.',
-      title: ar ? 'الطور الأصفري — تهدئة وتنظيم لطيف' : 'Luteal Phase — Slow Down & Nourish',
-      body: ar ? 'الزيادة الطفيفة في الشهية، الانتفاخ، حساسية المزاج، أو الحاجة لنوم أطول كلها استجابات هرمونية طبيعية جدًا قبل الدورة. الكربوهيدرات المعقدة (شوفان، بطاطا، حبوب كاملة)، المغنيسيوم (مكسرات، شوكولاتة داكنة)، وتقليل الملح والكافيين يخففان الأعراض.' : 'Mild cravings, bloating, mood sensitivity, or needing extra sleep are very common pre-period shifts. Complex carbs (oats, sweet potato, whole grains), magnesium (nuts, dark chocolate), and easing back on salt and caffeine help steadily.',
-      tips: ar ? ['قسّمي المهام الكبيرة إلى خطوات صغيرة ومرنة', 'تناولي كربوهيدرات معقدة ومغنيسيوم بدل الحرمان', 'امنحي نفسكِ مساحة هدوء قبل النوم وتنفس 4-4-6'] : ['Break big tasks into calm, manageable steps', 'Choose complex carbs and magnesium-rich snacks', 'Wind down early with gentle breathing before bed']
+      days: ar ? 'تقريبًا آخر 12–14 يومًا قبل الدورة التالية' : 'Approx. final 12–14 days before next period',
+      hormones: ar
+        ? 'يرتفع البروجسترون بعد الإباضة لتهيئة البطانة ثم ينخفض مع الإستروجين إذا لم يحدث حمل، ما يفسّر تغيّرات ما قبل الدورة.'
+        : 'Progesterone rises after ovulation, then both progesterone and estrogen fall if no pregnancy occurs, driving typical pre-period shifts.',
+      title: ar ? 'المرحلة الأصفرية — تهدئة ودعم المزاج' : 'Luteal Phase — Pace & Nourish',
+      body: ar
+        ? 'زيادة الشهية الخفيفة، احتباس السوائل، الصداع أو حساسية المزاج استجابات هرمونية شائعة جدًا (PMS). تنظيم الأكل والنوم يخفّف حدّتها بوضوح.'
+        : 'Mild cravings, water retention, headaches, or mood sensitivity are very common pre-period responses eased by steady nutrition and sleep.',
+      nutrition: ar
+        ? 'كربوهيدرات معقدة (شوفان، حبوب كاملة، بطاطا)، مغنيسيوم (مكسرات، بذور، شوكولاتة داكنة)، وتقليل الملح الزائد والكافيين.'
+        : 'Complex carbohydrates (oats, whole grains, sweet potato), magnesium (nuts, seeds, dark chocolate), and moderated salt and caffeine.',
+      movementSleep: ar
+        ? 'قسّمي المهام، مارسي حركة معتدلة كالمشي أو اليوغا، وثبّتي روتين تهدئة قبل النوم.'
+        : 'Keep workouts moderate (walking, mobility), break tasks smaller, and protect a calm bedtime wind-down.',
+      tips: ar
+        ? [
+          'تناولي كربوهيدرات معقدة ومصادر مغنيسيوم بدل تخطّي الوجبات.',
+          'خفّفي الملح والكافيين لتقليل الانتفاخ والأرق والتوتر.',
+          'استخدمي تنفس 4-4-6 أو راحة 5-4-3-2-1 عند حساسية المزاج.'
+        ]
+        : [
+          'Choose steady complex carbs and magnesium-rich foods instead of skipping meals.',
+          'Ease back on excess salt and caffeine to reduce bloating and restlessness.',
+          'Use calm breathing or grounding breaks if mood feels tender.'
+        ]
+    },
+    overdue_needs_confirm: {
+      days: ar ? 'تجاوز الموعد التقديري — يحتاج تأكيدكِ' : 'Past expected date — needs confirmation',
+      hormones: ar
+        ? 'يتغيّر توقيت الإباضة من شهر لآخر بسبب التوتر، قلة النوم، السفر، تغيّر الوزن أو التمارين، أو تغيّرات هرمونية — لذا لا نفترض بداية دورة تلقائيًا.'
+        : 'Ovulation timing shifts naturally with stress, sleep, travel, weight or exercise changes, or hormonal factors — so the app never auto-restarts at Day 1.',
+      title: ar ? 'الموعد التقديري مرّ — تأكّدي بلطف' : 'Expected Date Passed — Check In Gently',
+      body: ar
+        ? 'تأخر بضعة أيام عن التقدير أمر شائع جدًا. يمكنكِ تسجيل البداية الفعلية إن بدأت، أو الانتظار والمتابعة مع مراجعة العوامل اليومية كالنوم والتوتر.'
+        : 'A delay of several days is very common. Log the actual start date when it begins, or keep tracking calmly while noting sleep, stress, or routine shifts.',
+      nutrition: ar
+        ? 'وجبات منتظمة ومتوازنة، ترطيب جيد، وتقليل الكافيين الزائد لدعم التوازن الجسدي وتخفيف التوتر.'
+        : 'Regular balanced meals, hydration, and gentle caffeine moderation to support recovery from stress.',
+      movementSleep: ar
+        ? 'أعطي الأولوية لنوم منتظم (7–9 ساعات) وحركة لطيفة بدون إجهاد زائد.'
+        : 'Prioritize consistent sleep (7–9 hours) and low-stress movement.',
+      tips: ar
+        ? [
+          'سجّلي التاريخ الفعلي بمجرد بدء الدورة حتى تتحسّن الدقة تلقائيًا.',
+          'إن وُجد احتمال حمل وتأخرت الدورة، يُنصح بإجراء اختبار حمل.',
+          'إن تأخرت أكثر من المعتاد أو تكرّر الغياب، راجعي طبيبة نساء.'
+        ]
+        : [
+          'Log the actual start date when it arrives to recalibrate your weighted average.',
+          'If pregnancy is possible, consider a home pregnancy test.',
+          'Consult a clinician if delay persists or missed cycles repeat.'
+        ]
     }
   };
-  const key = phase in phases ? phase : 'follicular';
-  return { phase: key, ...phases[/** @type {keyof typeof phases} */ (key)], disclaimer };
+
+  /** @type {Record<string, keyof typeof phases>} */
+  const aliasMap = {
+    menstrual: 'menstrual',
+    follicular: 'follicular',
+    mid_cycle: 'mid_cycle',
+    ovulatory: 'mid_cycle',
+    luteal: 'luteal',
+    overdue_needs_confirm: 'overdue_needs_confirm',
+    overdue: 'overdue_needs_confirm'
+  };
+  const key = aliasMap[String(phaseKey || '').trim().toLowerCase()] || 'follicular';
+  const entry = phases[key];
+  return {
+    phase: key,
+    phaseKey: key,
+    ...entry,
+    redFlags,
+    irregularAlert,
+    sourceNote,
+    disclaimer: sourceNote
+  };
+}
+
+/**
+ * Render a clean 3-tab period tracker UI so the sheet stays calm and scannable:
+ * Tab 1: اليوم والمرحلة | Tab 2: تسجيل وتعديل | Tab 3: السجل الطبي
+ * @param {{
+ *   wellness: Wellness,
+ *   todayKey: string,
+ *   lang?: string,
+ *   activeTab?: 'today'|'log'|'history',
+ *   esc?: (s:any)=>string,
+ *   tr?: (k:string, vars?:Record<string,any>)=>string,
+ *   fmtDateShort?: (k:string, lang:string)=>string
+ * }} params
+ */
+export function renderPeriodTrackerTabbedHtml(params) {
+  const {
+    wellness,
+    todayKey,
+    lang = 'ar',
+    activeTab = 'today',
+    esc = escHtml,
+    tr = (k) => k,
+    fmtDateShort = (k) => String(k)
+  } = params;
+  const ar = lang !== 'en';
+  const cy = getCycleStatus(wellness, todayKey, lang);
+  const stats = computeCycleStats(wellness, isValidCalendarDate(String(todayKey)) ? todayKey : undefined);
+  const todayLog = cy?.todayLog || getTodayCycleLog(wellness, todayKey);
+  const starts = stats.eligibleStarts.slice().reverse();
+  const phaseKey = cy && ['menstrual', 'follicular', 'mid_cycle', 'luteal', 'overdue_needs_confirm'].includes(cy.phase)
+    ? cy.phase
+    : (cy?.status === 'overdue_needs_confirm' ? 'overdue_needs_confirm' : 'follicular');
+  const mg = getMedicalCycleGuidance(phaseKey, lang, {
+    isIrregularPattern: stats.isIrregularPattern,
+    irregularReason: stats.irregularReason,
+    cycleLength: stats.effectiveCycleLength,
+    daysOverdue: cy?.daysOverdue || 0
+  });
+  const symptomLogs = wellness?.symptomLogs && typeof wellness.symptomLogs === 'object' ? wellness.symptomLogs : {};
+  const recentSymDays = Object.keys(symptomLogs).filter(isValidCalendarDate).sort().reverse().slice(0, 6);
+  const flowLabel = (/** @type {string} */ fid) => CYCLE_FLOWS.find(f => f.id === fid)?.[ar ? 'ar' : 'en'] || fid;
+  const symLabel = (/** @type {string} */ sid) => {
+    const s = CYCLE_SYMPTOMS.find(x => x.id === sid);
+    return s ? `${s.icon} ${s[ar ? 'ar' : 'en']}` : sid;
+  };
+  const tab = ['today', 'log', 'history'].includes(activeTab) ? activeTab : 'today';
+
+  const statusBlock = cy ? (
+    cy.day == null
+      ? `<b style="font-size:1.05rem">${esc(cy.phaseLabel)}</b><p class="tiny" style="margin-top:6px">${esc(cy.promptMessage || cy.tip)}</p>`
+      : `<b style="font-size:1.1rem">${esc(tr('cycleDayBadge', { d: cy.day, p: cy.phaseLabel }))}</b>
+         ${cy.nextPeriodKey && cy.daysUntilNext != null ? `<p class="tiny muted" style="margin-top:4px">${esc(tr('cycleNext', { date: fmtDateShort(cy.nextPeriodKey, lang), n: cy.daysUntilNext }))}</p>` : ''}
+         <p class="tiny" style="margin-top:6px">${esc(cy.tip)}</p>`
+  ) : `<p class="tiny muted">${esc(tr('cycleEmpty'))}</p>`;
+
+  const avgNote = stats.usedWeightedAverage
+    ? (ar ? `متوسط مرجّح من ${stats.intervalsCount} دورات (${stats.effectiveCycleLength} يومًا)` : `Weighted average of ${stats.intervalsCount} cycles (${stats.effectiveCycleLength}d)`)
+    : (ar ? `القيمة الافتراضية المعتادة (${stats.effectiveCycleLength} يومًا)` : `Default baseline (${stats.effectiveCycleLength}d)`);
+
+  return `<div class="cycle-tabs-wrap">
+    <div class="seg" role="tablist" style="margin:10px 0 12px">
+      <button type="button" role="tab" data-pt-tab="today" aria-selected="${tab === 'today'}">${esc(ar ? 'اليوم والمرحلة' : 'Today & Phase')}</button>
+      <button type="button" role="tab" data-pt-tab="log" aria-selected="${tab === 'log'}">${esc(ar ? 'تسجيل وتعديل' : 'Log & Edit')}</button>
+      <button type="button" role="tab" data-pt-tab="history" aria-selected="${tab === 'history'}">${esc(ar ? 'السجل الطبي' : 'Medical Log')}</button>
+    </div>
+
+    <div data-pt-pane="today" ${tab !== 'today' ? 'hidden' : ''}>
+      <div class="cycle-card">${statusBlock}</div>
+      ${cy?.scheduleAdvice ? `<div class="period-schedule-box"><b>${esc(tr('periodScheduleLabel'))}:</b><br>${esc(cy.scheduleAdvice)}</div>` : ''}
+      ${mg.irregularAlert ? `<div class="module-card" style="margin:10px 0;border-color:color-mix(in srgb,#C96B84 55%,var(--line))"><p class="tiny" style="margin:0">${esc(mg.irregularAlert)}</p></div>` : ''}
+      <div class="module-card" id="medCycleGuide" style="margin:10px 0;display:grid;gap:6px">
+        <b>${esc(mg.title)} <span class="tiny muted">(${esc(mg.days)})</span></b>
+        <p class="tiny" style="margin:0"><b>${esc(ar ? 'الهرمونات:' : 'Hormones:')}</b> ${esc(mg.hormones)}</p>
+        <p class="tiny muted" style="margin:0">${esc(mg.body)}</p>
+        <p class="tiny" style="margin:0"><b>${esc(ar ? 'التغذية والترطيب:' : 'Nutrition & Hydration:')}</b> ${esc(mg.nutrition)}</p>
+        <p class="tiny" style="margin:0"><b>${esc(ar ? 'الحركة والنوم:' : 'Movement & Sleep:')}</b> ${esc(mg.movementSleep)}</p>
+        <ul style="margin:2px 0 0;padding-inline-start:1.2rem;font-size:.83rem">${mg.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+        <small class="tiny muted">${esc(mg.sourceNote)}</small>
+      </div>
+    </div>
+
+    <div data-pt-pane="log" ${tab !== 'log' ? 'hidden' : ''}>
+      <h3 style="margin:4px 0 6px;font-size:.96rem">${esc(tr('periodFlowTitle'))}</h3>
+      <div class="flow-seg">${CYCLE_FLOWS.map(fl => `<button type="button" data-cy-flow="${esc(fl.id)}" aria-pressed="${todayLog.flow === fl.id}">${esc(fl[ar ? 'ar' : 'en'])}</button>`).join('')}</div>
+      <h3 style="margin:12px 0 6px;font-size:.96rem">${esc(tr('periodSymptomsTitle'))}</h3>
+      <div class="sym-grid">${CYCLE_SYMPTOMS.map(sym => `<button type="button" class="sym-chip" data-cy-sym="${esc(sym.id)}" aria-pressed="${todayLog.symptoms.includes(sym.id)}"><span>${sym.icon}</span><span>${esc(sym[ar ? 'ar' : 'en'])}</span></button>`).join('')}</div>
+      <div class="actionrow" style="margin:12px 0">
+        <button type="button" class="btn sm" id="cyLogToday">${esc(tr('cycleLogToday'))}</button>
+        <input type="date" id="cyDateIn" class="rem-time" value="${esc(todayKey)}">
+        <button type="button" class="btn soft sm" id="cyLogBtn">${esc(tr('add'))}</button>
+      </div>
+      <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0">
+        <div class="field" style="margin:0"><label for="cyLen">${esc(tr('cycleLength'))}</label><input id="cyLen" class="inp num" type="number" min="21" max="35" value="${stats.typicalDefaultCycleLength}"></div>
+        <div class="field" style="margin:0"><label for="cyPLen">${esc(tr('periodLength'))}</label><input id="cyPLen" class="inp num" type="number" min="2" max="10" value="${stats.periodLength}"></div>
+      </div>
+      <p class="tiny muted" style="margin-top:4px">${esc(avgNote)}</p>
+    </div>
+
+    <div data-pt-pane="history" ${tab !== 'history' ? 'hidden' : ''}>
+      <div class="module-card" style="display:grid;gap:6px;margin-bottom:10px">
+        <b>${esc(ar ? 'ملخص النمط الطبي' : 'Clinical Pattern Summary')}</b>
+        <span class="tiny">${esc(avgNote)}</span>
+        <span class="tiny">${esc(ar ? `طول الحيض المعتاد: ${stats.periodLength} أيام · التفاوت: ${stats.variabilityDays} يومًا` : `Typical period: ${stats.periodLength}d · Variation: ${stats.variabilityDays}d`)}</span>
+        <span class="tiny">${esc(stats.isIrregularPattern ? (ar ? 'الحالة: يُنصح بمراجعة طبيبة لوجود تفاوت متكرر خارج 21–35 يومًا.' : 'Pattern: Outside typical 21–35d range — worth discussing with a clinician.') : (ar ? 'الحالة: ضمن النمط الشائع أو ما زالت البيانات قيد البناء.' : 'Pattern: Within typical range or gathering more logs.'))}</span>
+      </div>
+      <h3 style="margin:8px 0 6px;font-size:.95rem">${esc(tr('cycleHistory'))}</h3>
+      ${starts.length ? `<div class="mem-list">${starts.slice(0, 12).map(d => `<span class="mem-chip">${esc(d)}<button type="button" data-cy-rm="${esc(d)}">×</button></span>`).join('')}</div>` : `<p class="tiny muted">${esc(ar ? 'لا توجد تواريخ بداية مسجّلة بعد.' : 'No start dates logged yet.')}</p>`}
+      ${recentSymDays.length ? `<h3 style="margin:12px 0 6px;font-size:.95rem">${esc(ar ? 'آخر الأعراض المسجّلة' : 'Recent Symptom Logs')}</h3><div style="display:grid;gap:6px">${recentSymDays.map(dk => {
+        const entry = getTodayCycleLog(wellness, dk);
+        const parts = [];
+        if (entry.flow) parts.push(flowLabel(entry.flow));
+        if (entry.symptoms.length) parts.push(entry.symptoms.map(symLabel).join(' · '));
+        return parts.length ? `<div class="subtle-row"><b class="tiny">${esc(dk)}</b><span class="tiny muted">${esc(parts.join(' — '))}</span></div>` : '';
+      }).join('')}</div>` : ''}
+      <div class="module-card" style="margin-top:12px;display:grid;gap:6px">
+        <b>${esc(ar ? 'متى يُنصح باستشارة الطبيبة؟' : 'When to consult a clinician')}</b>
+        <ul style="margin:0;padding-inline-start:1.2rem;font-size:.82rem">${mg.redFlags.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+        <small class="tiny muted">${esc(mg.sourceNote)}</small>
+      </div>
+      <div class="actionrow" style="margin-top:12px"><button type="button" class="btn soft sm" id="cyAskAi">${esc(tr('periodAskAi'))}</button></div>
+    </div>
+  </div>`;
+}
+
+/**
+ * Mount interactive tab switching inside a period tracker container.
+ * @param {HTMLElement|null} rootEl
+ */
+export function mountPeriodTrackerTabs(rootEl) {
+  if (!rootEl) return;
+  const tabs = rootEl.querySelectorAll('[data-pt-tab]');
+  const panes = rootEl.querySelectorAll('[data-pt-pane]');
+  tabs.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = /** @type {HTMLElement} */ (btn).dataset.ptTab || 'today';
+      tabs.forEach(t => t.setAttribute('aria-selected', String(t === btn)));
+      panes.forEach(p => {
+        /** @type {HTMLElement} */ (p).hidden = /** @type {HTMLElement} */ (p).dataset.ptPane !== target;
+      });
+    });
+  });
 }
 
 export const REFRAME_CATEGORIES = [
   { id: 'anxious', ar: 'قلق وتوتر', en: 'Anxiety' },
-  { id: 'behind', ar: 'تأخر وضغط', en: 'Feeling Behind' },
-  { id: 'selfdoubt', ar: 'شك في النفس', en: 'Self-Doubt' },
-  { id: 'exhausted', ar: 'إرهاق وطاقة قليلة', en: 'Exhaustion' },
-  { id: 'social', ar: 'علاقات ومقارنة', en: 'Comparison' },
-  { id: 'hope', ar: 'أمل وطمأنينة', en: 'Hope & Reset' }
+  { id: 'behind', ar: 'ضغط وتأخر', en: 'Overwhelm' },
+  { id: 'selfdoubt', ar: 'لطف مع النفس', en: 'Self-Kindness' },
+  { id: 'exhausted', ar: 'إرهاق وراحة', en: 'Rest & Energy' },
+  { id: 'social', ar: 'مقارنة وحدود', en: 'Boundaries' },
+  { id: 'hope', ar: 'توازن وأمل', en: 'Grounding & Hope' }
 ];
 
 export const REFRAME_LIBRARY = [
   // anxious (5)
-  { id: 'r01', cat: 'anxious', ar: { t: 'حقيقة أم قلق؟', b: 'العقل المتعب يضخّم الاحتمالات الأسوأ. ما الدليل الفعلي الآن، وما الاحتمال الأهدأ والأقرب للواقع؟' }, en: { t: 'Fact or fear?', b: 'A tired mind loves worst-case stories. What is actually proven right now, and what is a calmer explanation?' } },
-  { id: 'r02', cat: 'anxious', ar: { t: 'هذا الشعور موجة وستمر', b: 'القلق ليس أمرًا دائمًا ولا نذير شر. هو موجة جسدية مؤقتة ترتفع ثم تهدأ عندما تتنفسين ببطء.' }, en: { t: 'This is a passing wave', b: 'Anxiety feels urgent, not permanent. Like a wave, it rises and settles when you slow your breathing.' } },
-  { id: 'r03', cat: 'anxious', ar: { t: 'ركّزي على هذه الساعة فقط', b: 'لستِ بحاجة لحل الأسبوع كله الآن. ما الذي يحتاجكِ في هذه الساعة وحدها؟ الباقي ينتظر.' }, en: { t: 'Just this hour', b: 'You do not need to solve the whole week tonight. Only this single hour matters right now.' } },
-  { id: 'r04', cat: 'anxious', ar: { t: 'عدم اليقين لا يعني الخطر', b: 'أن لا أعرف كل التفاصيل بعد أمر بشري طبيعي. ما زلتِ قادرة على التعامل مع كل خطوة في وقتها.' }, en: { t: 'Unknown ≠ unsafe', b: 'Not having every answer yet does not mean disaster. You have navigated uncertainty before and you will again.' } },
-  { id: 'r05', cat: 'anxious', ar: { t: 'أنتِ في أمان الآن', b: 'ضعي قدميكِ على الأرض وأرخي فكّكِ وكتفيكِ. في هذه اللحظة تحديدًا، أنتِ بخير وموجودة ومحمية.' }, en: { t: 'Safe right here', b: 'Rest both feet flat, unclench your jaw, drop your shoulders. In this exact moment, you are okay.' } },
+  { id: 'r01', cat: 'anxious', ar: { t: 'ماذا أعرف يقينًا الآن؟', b: 'التوتر يقدّم أسوأ احتمال وكأنه مؤكد. فرّقي بهدوء بين ما حدث فعلًا الآن وبين ما يتوقعه القلق فقط.' }, en: { t: 'What is true right now?', b: 'Anxiety presents the worst case as a certainty. Separate what is actually happening today from what worry is guessing.' } },
+  { id: 'r02', cat: 'anxious', ar: { t: 'المشاعر ترتفع ثم تهدأ', b: 'تسارع القلب والقلق استجابة جسدية مؤقتة وليست أمرًا دائمًا. زفير أبطأ من الشهيق يساعد الجهاز العصبي على الهدوء.' }, en: { t: 'Feelings crest and settle', b: 'A racing mind is a temporary body surge, not a permanent state. A longer, slower exhale signals safety.' } },
+  { id: 'r03', cat: 'anxious', ar: { t: 'لا داعي لحل الغد الليلة', b: 'المطلوب منكِ فقط ما يناسب هذه الساعة. القرارات المؤجلة ستكون أوضح وأهدأ بعد قسط من النوم.' }, en: { t: 'Tomorrow can wait until morning', b: 'You only need to handle this single hour. Pending decisions look clearer after real rest.' } },
+  { id: 'r04', cat: 'anxious', ar: { t: 'الغموض ليس خطرًا مؤكدًا', b: 'حين تغيب بعض التفاصيل، يملأ العقل الفراغ بالخوف. يكفي أن تعتمدي خطوة صغيرة تملكِينها الآن.' }, en: { t: 'Unanswered is not unsafe', b: 'When details are missing, the mind drafts scary endings. Anchor in one small step you actually control today.' } },
+  { id: 'r05', cat: 'anxious', ar: { t: 'أرخي جسدكِ أولًا', b: 'أسندي قدميكِ جيدًا على الأرض، أرخي فكّكِ وكتفيكِ، ثم أعيدي قراءة الموقف بنفس أهدأ.' }, en: { t: 'Steady the body first', b: 'Plant both feet, soften your jaw, lower your shoulders. The mind softens once the body feels supported.' } },
   // behind (5)
-  { id: 'r06', cat: 'behind', ar: { t: 'خطوة واحدة صغيرة تكفي', b: 'بدل قائمة من عشر مهام ثقيلة، اختاري أصغر خطوة مدتها 5 دقائق فقط — الزخم يولد بعد البدء.' }, en: { t: 'One tiny step', b: 'Instead of ten heavy tasks, pick one 5-minute action. Momentum follows starting softly.' } },
-  { id: 'r07', cat: 'behind', ar: { t: 'تأخرتِ على مَن؟', b: 'لكل إنسان توقيته وظروفه وطاقته. السباق الوحيد المفيد هو مقارنة نفسكِ بلطف بما يخدم صحتكِ.' }, en: { t: 'Behind whose timeline?', b: 'Everyone moves through different seasons. Your pace is allowed to protect your health.' } },
-  { id: 'r08', cat: 'behind', ar: { t: 'البداية الناقصة أفضل من الصفر', b: 'قراءة صفحة واحدة أو كتابة سطرين اليوم انتصار حقيقي على الشلل الذي يسببه الكمال.' }, en: { t: 'Done beats perfect', b: 'One page read or two lines written today beats waiting forever for a spotless mood.' } },
-  { id: 'r09', cat: 'behind', ar: { t: 'مسموح إعادة الترتيب', b: 'تغيير خطة اليوم لا يعني الفشل — يعني أنكِ ذكية ومرنة وتراعين واقعكِ الحالي.' }, en: { t: 'Adjusting is wisdom', b: 'Rescheduling a task is not failure. It is smart self-awareness fitting reality.' } },
-  { id: 'r10', cat: 'behind', ar: { t: 'يوم بطيء لا يهدم رحلتكِ', b: 'حتى الأنهار تهدأ في بعض المنعطفات وتظل تصل إلى البحر. خطوتكِ القادمة ما زالت متاحة.' }, en: { t: 'A slow day doesn’t erase progress', b: 'Even rivers bend slowly and still reach the sea. Tomorrow carries fresh momentum.' } },
+  { id: 'r06', cat: 'behind', ar: { t: 'أصغر بداية تفكّ الجمود', b: 'اختاري مهمة واحدة واضحة لخمس دقائق فقط؛ البدء بهدوء أيسر كثيرًا من محاولة إنهاء القائمة دفعة واحدة.' }, en: { t: 'Start with five gentle minutes', b: 'Pick one clear piece for five minutes. Motion is far easier than waiting to feel ready for the whole list.' } },
+  { id: 'r07', cat: 'behind', ar: { t: 'ليس كل موعد عاجلًا حقًا', b: 'اسألي نفسكِ بصدق: ما الذي يتضرر فعلًا لو تأجّل للغد؟ التخفيف الواعي يفتح مساحة للتنفس والإتقان.' }, en: { t: 'Sort urgent from noisy', b: 'Ask honestly what truly breaks if it moves to tomorrow. Choosing wisely saves room for what matters.' } },
+  { id: 'r08', cat: 'behind', ar: { t: 'المقدار المتاح اليوم يساوي إنجازًا', b: 'إنجاز 20% من خطة كبيرة يحفظ استمرارتكِ ويخفف ثقل الغد، بخلاف انتظار يوم مثالي قد يتأخر.' }, en: { t: 'Partial work still moves forward', b: 'Finishing twenty percent keeps your momentum alive and lightens tomorrow far more than waiting for perfection.' } },
+  { id: 'r09', cat: 'behind', ar: { t: 'تعديل الخطة قرار ناضج', b: 'إعادة جدولة مهامكِ لتناسب طاقتكِ وظروفكِ الحالية ليست فشلًا؛ إنها إدارة واقعية تحميكِ من الاحتراق.' }, en: { t: 'Re-planning is practical care', b: 'Adjusting a schedule to match real capacity is smart stewardship, not giving up.' } },
+  { id: 'r10', cat: 'behind', ar: { t: 'أوقاتكِ ليست نسخة من وقت غيركِ', b: 'تختلف الموارد والمسؤوليات من شخص لآخر. الوتيرة التي تحفظ سلامتكِ وعافيتكِ هي الوتيرة الصحيحة لكِ.' }, en: { t: 'Honor your real bandwidth', b: 'Responsibilities and energy differ widely. A pace that keeps you well is a sustainable pace.' } },
   // selfdoubt (5)
-  { id: 'r11', cat: 'selfdoubt', ar: { t: 'كلام الصديقة المخلصة', b: 'لو جاءتكِ أعز صديقة تقول لكِ نفس هذا النقد القاسي، ماذا كنتِ ستقولين لها؟ قولي ذلك لنفسكِ الآن.' }, en: { t: 'Kind-friend lens', b: 'If someone you love spoke this harshly about themselves, you would defend them gently. Give yourself that grace.' } },
-  { id: 'r12', cat: 'selfdoubt', ar: { t: 'أنتِ تتعلمين لا تفشلين', b: 'كل شخص متمكن اليوم كان يومًا يخطئ ويتعثر ويتساءل. التعثر دليل أنكِ تجربين وتكبرين.' }, en: { t: 'Learning, not failing', b: 'Everyone skilled today once stumbled through beginner days. Effort proves you are growing.' } },
-  { id: 'r13', cat: 'selfdoubt', ar: { t: 'الخطأ حدث وليس هويتكِ', b: 'غلطة أو يوم صعب لا يمحو قيمتكِ ولا طيبتكِ ولا كل الأشياء الصحيحة التي تنجزينها.' }, en: { t: 'Mistakes aren’t identity', b: 'A slip-up is a moment to learn from, never a verdict on your worth.' } },
-  { id: 'r14', cat: 'selfdoubt', ar: { t: 'اذكري 3 مرات تجاوزتِ فيها الصعب', b: 'قبل عام كان هناك شيء ظننتِ أنه أكبر منكِ، ومع ذلك تجاوزتِه. نفس القوة ما زالت بداخلكِ.' }, en: { t: 'Remember what you survived', b: 'You have already made it through days you once doubted you could handle. That strength is still yours.' } },
-  { id: 'r15', cat: 'selfdoubt', ar: { t: 'محاولتكِ الصادقة تكفي', b: 'الكمال وهم مرهق. وجودكِ بقلب صادق وسعي لطيف يستحق الفخر والتقدير اليوم.' }, en: { t: 'Honest effort is enough', b: 'Perfection is exhausting myth. Showing up earnestly today deserves real respect.' } },
+  { id: 'r11', cat: 'selfdoubt', ar: { t: 'تحدّثي مع نفسكِ بنبرة عادلة', b: 'هل كنتِ ستقولين هذه القسوة لصديقة تحبينها في نفس الموقف؟ التقدير والوضوح أصدق من اللوم.' }, en: { t: 'Speak with fair warmth', b: 'Would you judge a close friend this sharply for the same slip? Fair kindness guides better than shame.' } },
+  { id: 'r12', cat: 'selfdoubt', ar: { t: 'النقص في البداية أمر متوقع', b: 'كل مهارة أتقنتِها كانت غير مريحة في أولها. الارتباك الآن يعني أنكِ تبنين خبرة جديدة فعلًا.' }, en: { t: 'Awkwardness belongs to learning', b: 'Every skill you now do easily felt clumsy at first. Stumbling means you are actively building fluency.' } },
+  { id: 'r13', cat: 'selfdoubt', ar: { t: 'أنتِ أكبر من خطأ واحد', b: 'تصرف أو نتيجة لم تعجبكِ تعطي معلومة لتحسين القادم، ولا تلغي كل ما أحسنتِه سابقًا.' }, en: { t: 'One outcome is not your whole story', b: 'A disappointing result offers useful feedback without erasing your effort, care, or past wins.' } },
+  { id: 'r14', cat: 'selfdoubt', ar: { t: 'تذكّري صعوبة تجاوزتِها من قبل', b: 'فكّري بموقف قديم أقلقكِ كثيرًا ومع ذلك استطعتِ عبوره. هذه التجربة دليل عملي على قدرتكِ.' }, en: { t: 'Check your own track record', b: 'Recall a past season that once felt too heavy — yet you made it through. That resilience is still yours.' } },
+  { id: 'r15', cat: 'selfdoubt', ar: { t: 'الصرامة الزائدة تُتعب ولا تُطوّر', b: 'التركيز على التحسّن الهادئ يمنحكِ شجاعة لتكرار المحاولة، بينما جلد الذات يستهلك طاقتكِ.' }, en: { t: 'Harsh criticism drains energy', b: 'Calm curiosity helps you try again; constant self-blame only steals the strength you need.' } },
   // exhausted (5)
-  { id: 'r16', cat: 'exhausted', ar: { t: 'الراحة جزء من الإنجاز', b: 'البطارية لا تعمل إلى الأبد دون شحن. حين ترتاحين أنتِ تحمين إنتاجية الغد.' }, en: { t: 'Rest is productive', b: 'Even the strongest phone dies without charging. Resting now protects tomorrow’s strength.' } },
-  { id: 'r17', cat: 'exhausted', ar: { t: 'استمعي لرسالة جسدكِ', b: 'الإرهاق ليس كسلًا؛ هو إشارة صادقة بأنكِ حملتِ كثيرًا وتستحقين كوب ماء وهدوءًا ونومًا.' }, en: { t: 'Fatigue isn’t laziness', b: 'Exhaustion is a kind signal that you have carried a lot and deserve real recovery.' } },
-  { id: 'r18', cat: 'exhausted', ar: { t: 'اختاري الوضع الخفيف اليوم', b: 'هل هذا الشيء عاجل فعلًا؟ أجّلي غير الضروري واكتفي بأهم مهمة واحدة ثم استريحي.' }, en: { t: 'Switch to low-battery mode', b: 'Drop what is not truly urgent. One gentle essential task, then unplug guilt-free.' } },
-  { id: 'r19', cat: 'exhausted', ar: { t: 'الطاقة تتغير كالطقس', b: 'ليس من المفترض أن تكوني في قمة نشاطكِ كل يوم. اليوم الغائم لا يمنع الشمس من العودة.' }, en: { t: 'Energy shifts like weather', b: 'You are not a machine meant for peak output every day. Cloudy days pass.' } },
-  { id: 'r20', cat: 'exhausted', ar: { t: 'يكفي أن تعتني بنفسكِ اليوم', b: 'لو لم تفعلي اليوم سوى وجبة دافئة، ماء كافٍ، ونوم مريح — فهذا يوم ناجح تمامًا.' }, en: { t: 'Care counts as progress', b: 'If today is just a warm meal, steady water, and good sleep, that still counts as a good day.' } },
+  { id: 'r16', cat: 'exhausted', ar: { t: 'التعب رسالة احتياج حقيقية', b: 'الشعور بالإنهاك ليس تقصيرًا في الإرادة؛ هو إشارة طبيعية بأن جسمكِ أو ذهنكِ يحتاج ماءً وغذاءً ونومًا.' }, en: { t: 'Tiredness is a real signal', b: 'Fatigue is not a character flaw. It is a clear reminder that your body needs water, fuel, or sleep.' } },
+  { id: 'r17', cat: 'exhausted', ar: { t: 'اختصري يومكِ إلى الأساسيات', b: 'اختاري أولوية واحدة لا غنى عنها اليوم، وأجّلي الكماليات إلى يوم تكونين فيه أكثر راحة.' }, en: { t: 'Pare today down to essentials', b: 'Choose the single priority that genuinely matters today and leave optional extras for a rested day.' } },
+  { id: 'r18', cat: 'exhausted', ar: { t: 'الراحة المبكرة توفّر تعب الغد', b: 'أخذ استراحة قصيرة الآن أو النوم أبكر ساعة يمنحكِ تركيزًا أوضح ومزاجًا أهدأ غدًا.' }, en: { t: 'Early rest pays tomorrow back', b: 'Stopping to recharge now returns clearer focus and steadier energy tomorrow.' } },
+  { id: 'r19', cat: 'exhausted', ar: { t: 'الطاقة ليست خطًا ثابتًا', b: 'النوم والهرمونات والعمل والضغط النفسي تغيّر نشاطنا يوميًا. قبول الأيام الهادئة يحافظ على توازنكِ.' }, en: { t: 'Capacity fluctuates naturally', b: 'Sleep, stress, hormones, and workload shift energy daily. Planning softly on low days is realistic.' } },
+  { id: 'r20', cat: 'exhausted', ar: { t: 'العناية البسيطة تكفي هذا المساء', b: 'وجبة دافئة، رشفتا ماء، وترتيب نوم مريح ليست تفاصيل ثانوية — هي أساس تعافيكِ.' }, en: { t: 'Basics count as real care', b: 'A warm meal, steady water, and comfortable sleep are meaningful wins when you feel depleted.' } },
   // social (5)
-  { id: 'r21', cat: 'social', ar: { t: 'أنتِ ترين مقتطفات فقط', b: 'ما نراه لدى الآخرين هو لحظة مختارة بعد تعب طويل؛ لا تقارني كواليسكِ الحقيقية بلقطة مُلمّعة.' }, en: { t: 'Highlight reels aren’t full life', b: 'Never compare your full behind-the-scenes chapter to someone else’s edited snapshot.' } },
-  { id: 'r22', cat: 'social', ar: { t: 'نجاح غيركِ لا ينقص رزقكِ', b: 'العالم واسع والفرص ليست حصة واحدة. تمنّي الخير بقلب صافٍ يجلب السكينة لنفسكِ.' }, en: { t: 'Enough room to bloom', b: 'Another flower blooming does not steal light from your garden.' } },
-  { id: 'r23', cat: 'social', ar: { t: 'مساحتكِ وحدودكِ حقكِ', b: 'مسموح لكِ الاعتذار بلطف عن أي ضغط أو نقاش يستنزف سلامكِ النفسي.' }, en: { t: 'Boundaries protect peace', b: 'It is completely okay to say no gently to things that drain your calm.' } },
-  { id: 'r24', cat: 'social', ar: { t: 'توقّفي عند من يحترمونكِ', b: 'أنتِ تستحقين علاقات تسمعكِ بلطف لا تستدعي أن تشرحي قيمتكِ باستمرار.' }, en: { t: 'Choose warmth over proving', b: 'Your energy belongs with people who meet you with kindness, not constant judgment.' } },
-  { id: 'r25', cat: 'social', ar: { t: 'لا أحد يقرأ أفكاركِ', b: 'التعبير الهادئ عما تحتاجينه أو يضايقكِ أوضح وأرحم بقلبكِ من الكتمان والتخمين.' }, en: { t: 'Clarity over guessing', b: 'Expressing your needs calmly is kinder to both sides than silent worry.' } },
+  { id: 'r21', cat: 'social', ar: { t: 'لا تقارني يومكِ الكامل بلقطة منتقاة', b: 'ما يُعرض أمامكِ غالبًا لحظة منسّقة بعد جهد وتقلّبات لا ترينها. حياتكِ الواقعية لا تحتاج تجميلًا لتكون قيّمة.' }, en: { t: 'Skip unfair snapshots', b: 'People usually share polished moments, not the messy days behind them. Real life needs no highlight filter.' } },
+  { id: 'r22', cat: 'social', ar: { t: 'مساحات النجاح تتّسع للجميع', b: 'تقدّم شخص آخر لا يغلق فرصكِ ولا يقلّل من جهدكِ؛ كل مسار له وقته ومكانه.' }, en: { t: 'There is room for your path too', b: 'Someone else reaching a milestone does not narrow your own possibilities or diminish your work.' } },
+  { id: 'r23', cat: 'social', ar: { t: 'الرفض المهذّب يحفظ المودة والهدوء', b: 'يمكنكِ الاعتذار بلطف عمّا يفوق قدرتكِ الآن دون تبرير مطوّل أو شعور بالذنب.' }, en: { t: 'Kind limits protect relationships', b: 'A polite, brief no when you are stretched prevents resentment and protects your peace.' } },
+  { id: 'r24', cat: 'social', ar: { t: 'الوضوح أرحم من التوقّع الصامت', b: 'طلب المساعدة أو شرح ما أزعجكِ بكلمات هادئة يخفّف سوء الفهم أكثر من الاحتفاظ به وحدكِ.' }, en: { t: 'Clear words beat quiet guessing', b: 'Saying calmly what you need clears up misunderstandings faster than hoping others guess.' } },
+  { id: 'r25', cat: 'social', ar: { t: 'اختاري الرفقة التي تريح قلبكِ', b: 'ليست كل جلسة أو محادثة تستحق استنزافكِ؛ اقتربي ممّن يصغون باحترام ويحفظون حدودكِ.' }, en: { t: 'Invest where respect lives', b: 'Steady, caring connections refill you; step back calmly from interactions that leave you drained.' } },
   // hope (5)
-  { id: 'r26', cat: 'hope', ar: { t: 'الأبواب تُفتح بخطوات غير متوقعة', b: 'أحيانًا يتأخر شيء تمنيتِه ليأتي ما هو أوسع وألطف وأكثر ملاءمة لقلبكِ.' }, en: { t: 'Better doors open quietly', b: 'Sometimes a delay protects space for something kinder and better suited to you.' } },
-  { id: 'r27', cat: 'hope', ar: { t: 'غدًا فرصة جديدة تمامًا', b: 'مع كل صباح يبدأ حساب جديد نظيف بدون أعباء الأمس. تنفّسي واستقبلي النور.' }, en: { t: 'Tomorrow is a clean slate', b: 'Every morning resets the page gently. You are never trapped in yesterday.' } },
-  { id: 'r28', cat: 'hope', ar: { t: 'المطر يُنبت الزهور', b: 'الأيام الصعبة تعلّمنا عمقًا ورحمةً وصبرًا لا نكتسبها إلا منها — ثم يأتي الربيع.' }, en: { t: 'Rain feeds the garden', b: 'Difficult seasons quietly grow depth, compassion, and resilience before spring returns.' } },
-  { id: 'r29', cat: 'hope', ar: { t: 'لستِ وحدكِ أبدًا', b: 'في أصعب لحظة هناك رحمة تحيط بكِ وفرج قريب وقلوب صادقة تدعمكِ حتى لو لم تريها الآن.' }, en: { t: 'You are never truly alone', b: 'Even on the quietest night, mercy, support, and brighter days are closer than fear claims.' } },
-  { id: 'r30', cat: 'hope', ar: { t: 'اشكري نفسكِ على الصمود', b: 'أنتِ هنا الآن تحاولين، وتبحثين عن هدوءكِ وخيركِ. وهذا وحده سبب حقيقي للاطمئنان والفخر.' }, en: { t: 'Thank yourself for staying', b: 'You are here, caring about your peace and growth. That alone is real courage.' } }
+  { id: 'r26', cat: 'hope', ar: { t: 'الفصل الصعب لا يصف الكتاب كله', b: 'هذا اليوم ثقيل الآن، لكنكِ لستِ عالقة فيه؛ الظروف تتغيّر والخطوات الصغيرة تتراكم بهدوء.' }, en: { t: 'One hard chapter is not the book', b: 'Today feels heavy, yet seasons shift and small steady choices accumulate quietly.' } },
+  { id: 'r27', cat: 'hope', ar: { t: 'التقدّم الهادئ يدوم أطول', b: 'لا يلزم تغيير كل شيء بين ليلة وضحاها؛ عادة واحدة لطيفة متكرّرة أثرها أعمق من اندفاع مرهق.' }, en: { t: 'Quiet progress lasts longer', b: 'You do not need an overnight overhaul. One manageable habit kept softly outlasts exhausting bursts.' } },
+  { id: 'r28', cat: 'hope', ar: { t: 'يمكنكِ بدء الصفحة من جديد الآن', b: 'الفرصة الثانية لا تنتظر يوم الاثنين ولا بداية الشهر؛ نفس هادئ واحد الآن يكفي لبداية جديدة.' }, en: { t: 'You can reset mid-day', b: 'A fresh start does not wait for a new month. One slow breath right now begins again.' } },
+  { id: 'r29', cat: 'hope', ar: { t: 'مسموح طلب السند عند الحاجة', b: 'مشاركة ما تشعرين به مع شخص موثوق أو مختص خطوة شجاعة تخفف الحمل وتوسّع الرؤية.' }, en: { t: 'Support makes heavy loads lighter', b: 'Reaching out to someone you trust or a professional is practical strength, never weakness.' } },
+  { id: 'r30', cat: 'hope', ar: { t: 'امنحي نفسكِ لحظة تقدير صادقة', b: 'وقوفكِ الآن لترتيب أفكاركِ والبحث عن هدوئكِ دليل واضح أنكِ تعتنين بنفسكِ بوعي وصدق.' }, en: { t: 'Notice the care you already show', b: 'Pausing right now to calm your thoughts is proof that you are actively looking after yourself.' } }
 ];
 
 export function calmBreathingHTML(lang = 'ar') {
   const isAr = lang !== 'en';
   const restSteps = isAr
     ? [
-      ['5', 'أرخي 5 عضلات مشدودة في جسمكِ (الجبين، الفك، الكتفين، اليدين، البطن)'],
-      ['4', 'خذي 4 أنفاس بطيئة من البطن: شهيق هادئ ثم زفير أطول'],
-      ['3', 'اتركي الشاشة 3 دقائق وانظري لأبعد نقطة مريحة في الغرفة أو من الشباك'],
-      ['2', 'اشربي رشفتَي ماء وحرّكي كتفيكِ دائريًا للخلف مرتين'],
-      ['1', 'قولي لنفسكِ جملة واحدة دافئة واختاري أصغر خطوة لطيفة بعد الراحة']
+      ['5', 'أرخي 5 مناطق مشدودة في جسمكِ (الجبين، الفك، الكتفين، اليدين، البطن).'],
+      ['4', 'خذي 4 أنفاس بطيئة من البطن: شهيق هادئ ثم زفير أطول.'],
+      ['3', 'اتركي الشاشة 3 دقائق وانظري لأبعد نقطة مريحة في الغرفة أو من الشباك.'],
+      ['2', 'اشربي رشفتَي ماء وحرّكي كتفيكِ دائريًا للخلف مرتين.'],
+      ['1', 'قولي لنفسكِ جملة واحدة دافئة واختاري أصغر خطوة لطيفة بعد الراحة.']
     ]
     : [
-      ['5', 'Release 5 tense spots (forehead, jaw, shoulders, hands, belly)'],
-      ['4', 'Take 4 slow belly breaths: gentle inhale, longer relaxed exhale'],
-      ['3', 'Step away from screens for 3 minutes and rest your eyes on something far'],
-      ['2', 'Take 2 sips of water and roll both shoulders back twice'],
-      ['1', 'Give yourself 1 kind reminder, then pick just the smallest next step']
+      ['5', 'Release 5 tense spots (forehead, jaw, shoulders, hands, belly).'],
+      ['4', 'Take 4 slow belly breaths: gentle inhale, longer relaxed exhale.'],
+      ['3', 'Step away from screens for 3 minutes and rest your eyes on something far.'],
+      ['2', 'Take 2 sips of water and roll both shoulders back twice.'],
+      ['1', 'Give yourself 1 kind reminder, then pick just the smallest next step.']
     ];
 
   return `
     <h2>${isAr ? 'دقيقتان من الهدوء ♡' : '2 Minutes of Calm ♡'}</h2>
     <p class="muted tiny">${isAr ? 'تمارين عملية بسيطة لتخفيف التوتر واستعادة نشاطكِ بلطف.' : 'Practical, gentle steps to release tension and reset your energy.'}</p>
     <div class="seg" style="margin:14px 0" role="tablist">
-      <button type="button" role="tab" data-calm-tab="breath" aria-selected="true">${isAr ? 'تنفس 4-4-6' : '4-4-6 Breath'}</button>
-      <button type="button" role="tab" data-calm-tab="ground" aria-selected="false">${isAr ? 'راحة 5-4-3-2-1' : '5-4-3-2-1 Rest'}</button>
-      <button type="button" role="tab" data-calm-tab="reframe" aria-selected="false">${isAr ? 'إعادة صياغة (30)' : 'Thought Reframe (30)'}</button>
+      <button type="button" role="tab" data-calm-tab="breath" aria-selected="true">${isAr ? 'تنفس <bdi dir="ltr">4-4-6</bdi>' : '<bdi dir="ltr">4-4-6 Breath</bdi>'}</button>
+      <button type="button" role="tab" data-calm-tab="ground" aria-selected="false">${isAr ? 'راحة <bdi dir="ltr">5-4-3-2-1</bdi>' : '<bdi dir="ltr">5-4-3-2-1 Rest</bdi>'}</button>
+      <button type="button" role="tab" data-calm-tab="reframe" aria-selected="false">${isAr ? 'تهدئة الأفكار' : 'Calmer Perspective'}</button>
     </div>
     <div id="calmPaneBreath">
       <div class="calm-wrap">
@@ -802,25 +1208,36 @@ export function calmBreathingHTML(lang = 'ar') {
     </div>
     <div id="calmPaneReframe" hidden>
       <div class="reframe-wrap">
+        <h3 style="margin:0 0 2px;font-size:1.05rem">${isAr ? 'تهدئة الأفكار' : 'Calmer Perspective'}</h3>
+        <p class="tiny muted" style="margin:0 0 6px">${isAr ? 'اختاري فكرةً تشغل بالكِ لتظهر لكِ صياغة أهدأ وأقرب للواقع فورًا.' : 'Pick a card to bring a calmer, grounded perspective right into view.'}</p>
         <label class="tiny muted" for="calmThoughtInput">${isAr ? 'اكتبي الفكرة التي تضايقكِ الآن (اختياري):' : 'Write the thought weighing on you (optional):'}</label>
         <textarea id="calmThoughtInput" rows="2" maxlength="320" placeholder="${isAr ? 'مثال: أشعر أني متأخرة ولن أنجز كل شيء…' : 'e.g. I feel behind and overwhelmed…'}"></textarea>
-        <div class="chips" style="margin:8px 0" role="group" aria-label="${isAr ? 'نوع الشعور' : 'Feeling category'}">
-          <button type="button" class="tab" data-rf-cat="all" aria-pressed="true">${isAr ? 'الكل (30)' : 'All (30)'}</button>
-          ${REFRAME_CATEGORIES.map(c => `<button type="button" class="tab" data-rf-cat="${c.id}" aria-pressed="false">${isAr ? c.ar : c.en}</button>`).join('')}
+        <div class="chips reframe-chips" style="margin:8px 0" role="group" aria-label="${isAr ? 'تصنيف الأفكار' : 'Perspective category'}">
+          <button type="button" class="tab chip is-active" data-rf-cat="all" aria-pressed="true">${isAr ? 'الكل (30)' : 'All (30)'}</button>
+          <button type="button" class="tab chip" data-rf-cat="fav" aria-pressed="false" id="calmReframeFavTab">${isAr ? '★ المحفوظة (0)' : '★ Saved (0)'}</button>
+          ${REFRAME_CATEGORIES.map(c => `<button type="button" class="tab chip" data-rf-cat="${c.id}" aria-pressed="false">${isAr ? c.ar : c.en}</button>`).join('')}
         </div>
-        <div id="calmReframeList" style="display:grid;gap:8px;max-height:300px;overflow-y:auto"></div>
-        <div id="calmReframeOut" class="reframe-card" hidden style="margin-top:10px">
-          <b id="calmReframeTitle"></b>
+        <div id="calmReframeOut" class="reframe-card reframe-out" hidden aria-live="polite">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+            <strong id="calmReframeTitle"></strong>
+            <button type="button" class="reframe-fav-btn" id="calmReframeFavBtn" aria-pressed="false" aria-label="${isAr ? 'حفظ في المفضلة' : 'Save favorite'}">☆</button>
+          </div>
           <p id="calmReframeBody" style="margin:6px 0 4px"></p>
           <small class="muted" id="calmReframeEcho"></small>
         </div>
+        <div class="reframe-list" id="calmReframeList"></div>
       </div>
     </div>
   `;
 }
 
-/** @param {HTMLElement} rootEl */
-export function mountCalmBreathing(rootEl, lang = 'ar') {
+/**
+ * Mount Calm Breathing, 5-4-3-2-1 Grounding, and Calmer Perspective interactive controls.
+ * @param {HTMLElement} rootEl
+ * @param {string} [lang='ar']
+ * @param {{ state?: { reframeFavorites?: Array<string|number> }, onFavoriteChange?: (favs:string[])=>void }} [opts={}]
+ */
+export function mountCalmBreathing(rootEl, lang = 'ar', opts = {}) {
   if (!rootEl) return () => {};
   const isAr = lang !== 'en';
   const orb = rootEl.querySelector('#calmOrb');
@@ -842,6 +1259,8 @@ export function mountCalmBreathing(rootEl, lang = 'ar') {
   const reframeTitle = rootEl.querySelector('#calmReframeTitle');
   const reframeBody = rootEl.querySelector('#calmReframeBody');
   const reframeEcho = rootEl.querySelector('#calmReframeEcho');
+  const reframeFavBtn = /** @type {HTMLButtonElement|null} */ (rootEl.querySelector('#calmReframeFavBtn'));
+  const reframeFavTab = rootEl.querySelector('#calmReframeFavTab');
 
   // Interactive 5-4-3-2-1 Rest checklist
   const restProg = rootEl.querySelector('#restProgressTxt');
@@ -859,39 +1278,127 @@ export function mountCalmBreathing(rootEl, lang = 'ar') {
     });
   });
 
-  // 30 Categorized Thought Reframes
+  // Normalize state.reframeFavorites cleanly (handles legacy numeric indexes too)
+  const validIds = new Set(REFRAME_LIBRARY.map(x => x.id));
+  const normalizeFavs = (/** @type {unknown} */ raw) => {
+    /** @type {string[]} */
+    const out = [];
+    for (const item of (Array.isArray(raw) ? raw : [])) {
+      if (typeof item === 'string' && validIds.has(item)) out.push(item);
+      else if (typeof item === 'number' && REFRAME_LIBRARY[item]) out.push(REFRAME_LIBRARY[item].id);
+    }
+    return Array.from(new Set(out));
+  };
+  let favSet = new Set(normalizeFavs(opts?.state?.reframeFavorites));
   let activeRfCat = 'all';
+  let selectedRfId = '';
+
+  const persistFavs = () => {
+    const arr = Array.from(favSet);
+    if (opts?.state && typeof opts.state === 'object') {
+      opts.state.reframeFavorites = arr;
+    }
+    if (typeof opts?.onFavoriteChange === 'function') {
+      opts.onFavoriteChange(arr);
+    }
+    if (reframeFavTab) {
+      reframeFavTab.textContent = isAr ? `★ المحفوظة (${arr.length})` : `★ Saved (${arr.length})`;
+    }
+    if (reframeFavBtn && selectedRfId) {
+      const on = favSet.has(selectedRfId);
+      reframeFavBtn.setAttribute('aria-pressed', String(on));
+      reframeFavBtn.textContent = on ? '★' : '☆';
+    }
+  };
+  const toggleFav = (/** @type {string} */ id) => {
+    if (!validIds.has(id)) return;
+    if (favSet.has(id)) favSet.delete(id);
+    else favSet.add(id);
+    persistFavs();
+    renderReframes();
+  };
+
+  if (reframeFavBtn) {
+    reframeFavBtn.addEventListener('click', () => {
+      if (selectedRfId) toggleFav(selectedRfId);
+    });
+  }
+
+  const showReframe = (/** @type {string} */ id) => {
+    const entry = REFRAME_LIBRARY.find(x => x.id === id);
+    if (!entry || !reframeOut) return;
+    selectedRfId = entry.id;
+    const txt = entry[isAr ? 'ar' : 'en'];
+    if (reframeTitle) reframeTitle.textContent = txt.t;
+    if (reframeBody) reframeBody.textContent = txt.b;
+    const rawThought = String(thoughtInput?.value || '').trim().slice(0, 140);
+    if (reframeEcho) {
+      reframeEcho.textContent = rawThought
+        ? (isAr ? `الفكرة التي كتبتِها: «${rawThought}»` : `Your note: “${rawThought}”`)
+        : '';
+    }
+    if (reframeFavBtn) {
+      const on = favSet.has(entry.id);
+      reframeFavBtn.setAttribute('aria-pressed', String(on));
+      reframeFavBtn.textContent = on ? '★' : '☆';
+    }
+    reframeOut.hidden = false;
+    reframeList?.querySelectorAll('[data-rf-id]').forEach(b => {
+      const active = /** @type {HTMLElement} */ (b).dataset.rfId === entry.id;
+      b.setAttribute('aria-pressed', String(active));
+      b.classList.toggle('is-selected', active);
+    });
+  };
+
   const renderReframes = () => {
     if (!reframeList) return;
-    const rows = activeRfCat === 'all' ? REFRAME_LIBRARY : REFRAME_LIBRARY.filter(x => x.cat === activeRfCat);
+    const rows = activeRfCat === 'all'
+      ? REFRAME_LIBRARY
+      : activeRfCat === 'fav'
+        ? REFRAME_LIBRARY.filter(x => favSet.has(x.id))
+        : REFRAME_LIBRARY.filter(x => x.cat === activeRfCat);
+    if (!rows.length) {
+      reframeList.innerHTML = `<p class="tiny muted" style="text-align:center;padding:12px 6px">${escHtml(isAr ? 'لا توجد بطاقات محفوظة بعد — اضغطي النجمة ☆ على أي بطاقة لتبقى قريبة منكِ.' : 'No saved perspectives yet — tap ☆ on any card to keep it handy.')}</p>`;
+      return;
+    }
     reframeList.innerHTML = rows.map(r => {
       const txt = r[isAr ? 'ar' : 'en'];
-      return `<button type="button" class="chip" data-rf-id="${r.id}" style="text-align:start;justify-content:flex-start;padding:10px 12px;border-radius:14px;display:grid;gap:2px;height:auto;white-space:normal"><b>${txt.t}</b><span class="tiny muted">${txt.b}</span></button>`;
+      const isFav = favSet.has(r.id);
+      const isSel = selectedRfId === r.id;
+      const favAria = isAr ? (isFav ? 'إزالة من المفضلة' : 'حفظ في المفضلة') : (isFav ? 'Remove favorite' : 'Save favorite');
+      return `<div class="reframe-row">
+        <button type="button" class="reframe-card${isSel ? ' is-selected' : ''}" data-rf-id="${r.id}" aria-pressed="${isSel}">
+          <strong class="reframe-card-title">${escHtml(txt.t)}</strong>
+          <span class="reframe-card-preview">${escHtml(txt.b)}</span>
+        </button>
+        <button type="button" class="reframe-fav-btn" data-rf-fav="${r.id}" aria-pressed="${isFav}" aria-label="${escHtml(favAria)}">${isFav ? '★' : '☆'}</button>
+      </div>`;
     }).join('');
     reframeList.querySelectorAll('[data-rf-id]').forEach(btn => {
       btn.addEventListener('click', () => {
-        const entry = REFRAME_LIBRARY.find(x => x.id === /** @type {HTMLElement} */ (btn).dataset.rfId);
-        if (!entry || !reframeOut) return;
-        const txt = entry[isAr ? 'ar' : 'en'];
-        if (reframeTitle) reframeTitle.textContent = txt.t;
-        if (reframeBody) reframeBody.textContent = txt.b;
-        const rawThought = String(thoughtInput?.value || '').trim().slice(0, 140);
-        if (reframeEcho) {
-          reframeEcho.textContent = rawThought
-            ? (isAr ? `الفكرة التي سمعتها منكِ: «${rawThought}»` : `Thought heard: “${rawThought}”`)
-            : '';
-        }
-        reframeOut.hidden = false;
+        showReframe(/** @type {HTMLElement} */ (btn).dataset.rfId || '');
+      });
+    });
+    reframeList.querySelectorAll('[data-rf-fav]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        toggleFav(/** @type {HTMLElement} */ (btn).dataset.rfFav || '');
       });
     });
   };
   rootEl.querySelectorAll('[data-rf-cat]').forEach(btn => {
     btn.addEventListener('click', () => {
       activeRfCat = /** @type {HTMLElement} */ (btn).dataset.rfCat || 'all';
-      rootEl.querySelectorAll('[data-rf-cat]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      rootEl.querySelectorAll('[data-rf-cat]').forEach(b => {
+        const active = b === btn;
+        b.setAttribute('aria-pressed', String(active));
+        b.classList.toggle('is-active', active);
+      });
       renderReframes();
     });
   });
+  if (reframeFavTab) {
+    reframeFavTab.textContent = isAr ? `★ المحفوظة (${favSet.size})` : `★ Saved (${favSet.size})`;
+  }
   renderReframes();
 
   const steps = [

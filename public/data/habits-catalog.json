@@ -1,1 +1,2909 @@
-{"schema":"bloomday.habits-catalog.v1","categories":[{"id":"hydration","icon":"💧","ar":"الماء والترطيب","en":"Hydration"},{"id":"sleep","icon":"🌙","ar":"النوم والراحة","en":"Sleep & Rest"},{"id":"movement","icon":"🏃‍♀️","ar":"الحركة والنشاط","en":"Movement"},{"id":"study","icon":"📚","ar":"الدراسة والتركيز","en":"Study & Focus"},{"id":"selfcare","icon":"🧴","ar":"العناية الشخصية","en":"Self-Care"},{"id":"mind","icon":"🧘‍♀️","ar":"الهدوء والامتنان","en":"Calm & Mind"},{"id":"home","icon":"🏡","ar":"البيت والنظام","en":"Home & Tidy"},{"id":"social","icon":"💌","ar":"العلاقات واللطف","en":"Relationships"},{"id":"creative","icon":"🎨","ar":"الإبداع والهوايات","en":"Creativity"},{"id":"money","icon":"💰","ar":"المال والادخار","en":"Money & Saving"}],"habits":[{"id":"h_water_am","cat":"hydration","goalCat":"water","target":2,"unit":{"ar":"كوب","en":"cups"},"ar":"شرب كوبَي ماء فور الاستيقاظ","en":"Drink 2 cups of water after waking","freq":"daily","light":1},{"id":"h_water_8","cat":"hydration","goalCat":"water","target":8,"unit":{"ar":"كوب","en":"cups"},"ar":"شرب 8 أكواب ماء يوميًا","en":"Drink 8 cups of water daily","freq":"daily","light":4},{"id":"h_water_meal","cat":"hydration","goalCat":"water","target":3,"unit":{"ar":"كوب","en":"cups"},"ar":"كوب ماء قبل كل وجبة رئيسية","en":"One glass of water before each main meal","freq":"daily","light":1},{"id":"h_herbal_tea","cat":"hydration","goalCat":"health","target":1,"unit":{"ar":"كوب","en":"cup"},"ar":"كوب أعشاب دافئة بدون سكر","en":"Warm unsweetened herbal tea","freq":"daily","light":1},{"id":"h_lemon_water","cat":"hydration","goalCat":"water","target":1,"unit":{"ar":"كوب","en":"cup"},"ar":"ماء بالليمون أو النعناع للانتعاش","en":"Infused lemon or mint water","freq":"every_n_days","interval":2,"light":1},{"id":"h_bottle_desk","cat":"hydration","goalCat":"water","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"تعبئة زجاجة الماء بجانب المكتب","en":"Refill water bottle at your desk","freq":"daily","light":1},{"id":"h_sleep_early","cat":"sleep","goalCat":"sleep","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"النوم قبل الساعة 11:30 مساءً","en":"Lights out before 11:30 PM","freq":"daily","light":1},{"id":"h_no_screen","cat":"sleep","goalCat":"sleep","target":30,"unit":{"ar":"دقيقة","en":"min"},"ar":"إبعاد الهاتف 30 دقيقة قبل النوم","en":"Screen-free 30 minutes before bed","freq":"daily","light":10},{"id":"h_wake_steady","cat":"sleep","goalCat":"sleep","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"الاستيقاظ في موعد ثابت","en":"Wake up at a consistent time","freq":"daily","light":1},{"id":"h_sunlight_am","cat":"sleep","goalCat":"sleep","target":10,"unit":{"ar":"دقيقة","en":"min"},"ar":"التعرّض لضوء الصباح الطبيعي","en":"10 minutes of morning sunlight","freq":"daily","light":3},{"id":"h_power_nap","cat":"sleep","goalCat":"sleep","target":20,"unit":{"ar":"دقيقة","en":"min"},"ar":"قيلولة قصيرة لطيفة (20 دقيقة)","en":"Short gentle 20-minute nap","freq":"weekly_quota","count":3,"light":10},{"id":"h_make_bed","cat":"sleep","goalCat":"home","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"ترتيب السرير فور الاستيقاظ","en":"Make the bed right after waking","freq":"daily","light":1},{"id":"h_walk_20","cat":"movement","goalCat":"fitness","target":20,"unit":{"ar":"دقيقة","en":"min"},"ar":"مشي خفيف 20 دقيقة","en":"Light 20-minute walk","freq":"daily","light":5},{"id":"h_stretch_10","cat":"movement","goalCat":"fitness","target":10,"unit":{"ar":"دقيقة","en":"min"},"ar":"تمارين تمدّد وإطالة 10 دقائق","en":"10-minute gentle stretching","freq":"daily","light":3},{"id":"h_steps_6k","cat":"movement","goalCat":"fitness","target":6000,"unit":{"ar":"خطوة","en":"steps"},"ar":"6000 خطوة في اليوم","en":"Reach 6,000 daily steps","freq":"daily","light":2500},{"id":"h_home_workout","cat":"movement","goalCat":"fitness","target":20,"unit":{"ar":"دقيقة","en":"min"},"ar":"تمرين منزلي بدون أدوات","en":"20-minute bodyweight home workout","freq":"weekly_quota","count":4,"light":8},{"id":"h_posture","cat":"movement","goalCat":"health","target":3,"unit":{"ar":"مرة","en":"times"},"ar":"تصحيح جلسة الظهر وإرخاء الكتفين","en":"Posture check & shoulder roll","freq":"daily","light":1},{"id":"h_stairs","cat":"movement","goalCat":"fitness","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"اختيار السلالم بدلًا من المصعد مرة","en":"Take the stairs once today","freq":"weekdays","light":1},{"id":"h_yoga_15","cat":"movement","goalCat":"fitness","target":15,"unit":{"ar":"دقيقة","en":"min"},"ar":"يوغا مرونة وهدوء 15 دقيقة","en":"15-minute gentle mobility flow","freq":"weekly_quota","count":3,"light":5},{"id":"h_pomodoro","cat":"study","goalCat":"study","target":25,"unit":{"ar":"دقيقة","en":"min"},"ar":"جلسة تركيز عميق (25 دقيقة)","en":"Deep focus sprint (25 min)","freq":"daily","light":10},{"id":"h_read_15","cat":"study","goalCat":"read","target":15,"unit":{"ar":"صفحة","en":"pages"},"ar":"قراءة 15 صفحة من كتاب","en":"Read 15 pages of a book","freq":"daily","light":5},{"id":"h_review_notes","cat":"study","goalCat":"study","target":15,"unit":{"ar":"دقيقة","en":"min"},"ar":"مراجعة ملاحظات الدرس لمدة 15 دقيقة","en":"Review class notes for 15 minutes","freq":"weekdays","light":5},{"id":"h_flashcards","cat":"study","goalCat":"study","target":10,"unit":{"ar":"بطاقة","en":"cards"},"ar":"مراجعة 10 بطاقات استذكار","en":"Review 10 active-recall flashcards","freq":"daily","light":3},{"id":"h_vocab_5","cat":"study","goalCat":"study","target":5,"unit":{"ar":"كلمة","en":"words"},"ar":"تعلّم 5 كلمات جديدة بلغة أخرى","en":"Learn 5 new vocabulary words","freq":"daily","light":2},{"id":"h_plan_tomorrow","cat":"study","goalCat":"work","target":5,"unit":{"ar":"دقيقة","en":"min"},"ar":"تحديد أهم 3 مهام لليوم التالي","en":"Write top 3 priorities for tomorrow","freq":"daily","light":2},{"id":"h_one_summary","cat":"study","goalCat":"study","target":1,"unit":{"ar":"ملخص","en":"summary"},"ar":"تلخيص فكرة واحدة بكلماتكِ","en":"Summarize one concept in your own words","freq":"weekly_quota","count":4,"light":1},{"id":"h_skincare_am","cat":"selfcare","goalCat":"selfcare","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"روتين العناية بالبشرة + واقي شمس","en":"Morning skincare + sunscreen","freq":"daily","light":1},{"id":"h_skincare_pm","cat":"selfcare","goalCat":"selfcare","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"غسول ومرطّب البشرة المسائي","en":"Evening cleanser & moisturizer","freq":"daily","light":1},{"id":"h_hair_care","cat":"selfcare","goalCat":"selfcare","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"ترطيب أو ماسك للشعر","en":"Nourishing hair mask or oiling","freq":"weekly_quota","count":2,"light":1},{"id":"h_lip_hand","cat":"selfcare","goalCat":"selfcare","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"ترطيب اليدين والشفاه قبل النوم","en":"Hand cream & lip balm before bed","freq":"daily","light":1},{"id":"h_fruit_veg","cat":"selfcare","goalCat":"health","target":2,"unit":{"ar":"حصة","en":"servings"},"ar":"إضافة فاكهة أو خضار طازجة للوجبات","en":"Add 2 servings of fresh fruit or veg","freq":"daily","light":1},{"id":"h_nails_care","cat":"selfcare","goalCat":"selfcare","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"ترتيب وتنظيف الأظافر","en":"Tidy & moisturize nails","freq":"weekly_quota","count":1,"light":1},{"id":"h_dental_floss","cat":"selfcare","goalCat":"health","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"تنظيف الأسنان بالخيط مساءً","en":"Floss teeth before bed","freq":"daily","light":1},{"id":"h_breath_446","cat":"mind","goalCat":"selfcare","target":3,"unit":{"ar":"دقيقة","en":"min"},"ar":"تمرين تنفس هادئ (4-4-6)","en":"Calm 4-4-6 breathing pause","freq":"daily","light":1},{"id":"h_gratitude_3","cat":"mind","goalCat":"selfcare","target":3,"unit":{"ar":"نعم","en":"things"},"ar":"كتابة 3 أشياء ممتنة لها اليوم","en":"Write 3 things you are grateful for","freq":"daily","light":1},{"id":"h_journal_5","cat":"mind","goalCat":"creative","target":5,"unit":{"ar":"دقيقة","en":"min"},"ar":"تفريغ الأفكار والمشاعر بالكتابة","en":"5-minute brain dump journaling","freq":"daily","light":2},{"id":"h_kind_self","cat":"mind","goalCat":"selfcare","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"جملة لطف وتقدير لنفسكِ","en":"One kind affirmation to yourself","freq":"daily","light":1},{"id":"h_silent_tea","cat":"mind","goalCat":"selfcare","target":10,"unit":{"ar":"دقيقة","en":"min"},"ar":"10 دقائق هدوء بدون هاتف مع مشروب","en":"10 quiet phone-free tea minutes","freq":"daily","light":3},{"id":"h_digital_sunset","cat":"mind","goalCat":"selfcare","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"ساعة بدون سوشيال ميديا","en":"1 hour free of social scrolling","freq":"daily","light":1},{"id":"h_tidy_10","cat":"home","goalCat":"home","target":10,"unit":{"ar":"دقيقة","en":"min"},"ar":"ترتيب سريع للغرفة 10 دقائق","en":"10-minute room reset","freq":"daily","light":3},{"id":"h_desk_clear","cat":"home","goalCat":"home","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"تنظيف سطح المكتب في نهاية اليوم","en":"Clear your desk before ending the day","freq":"daily","light":1},{"id":"h_dishes_night","cat":"home","goalCat":"home","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"ترك المطبخ والحوض مرتبًا مساءً","en":"Leave the kitchen sink tidy at night","freq":"daily","light":1},{"id":"h_laundry","cat":"home","goalCat":"home","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"طي وترتيب الملابس أولًا بأول","en":"Fold and put away laundry","freq":"weekly_quota","count":2,"light":1},{"id":"h_pack_bag","cat":"home","goalCat":"home","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"تجهيز حقيبة وملابس الغد","en":"Prep bag and outfit for tomorrow","freq":"weekdays","light":1},{"id":"h_water_plants","cat":"home","goalCat":"home","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"سقي النباتات وتهوية الغرفة","en":"Water plants & air out the room","freq":"every_n_days","interval":3,"light":1},{"id":"h_msg_loved","cat":"social","goalCat":"social","target":1,"unit":{"ar":"رسالة","en":"msg"},"ar":"رسالة اطمئنان لصديقة أو قريبة","en":"Check-in message to a friend or family","freq":"daily","light":1},{"id":"h_call_family","cat":"social","goalCat":"social","target":1,"unit":{"ar":"مكالمة","en":"call"},"ar":"مكالمة دافئة مع العائلة","en":"Warm catch-up call with family","freq":"weekly_quota","count":3,"light":1},{"id":"h_compliment","cat":"social","goalCat":"social","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"قول كلمة شكر أو مدح صادقة لشخص","en":"Give one sincere thank-you or compliment","freq":"daily","light":1},{"id":"h_help_someone","cat":"social","goalCat":"social","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"فعل خير بسيط أو مساعدة لطيفة","en":"One small act of kindness","freq":"weekly_quota","count":3,"light":1},{"id":"h_quality_time","cat":"social","goalCat":"social","target":20,"unit":{"ar":"دقيقة","en":"min"},"ar":"وقت هادئ مع شخص تحبينه بدون هواتف","en":"20 min phone-free quality time","freq":"weekly_quota","count":3,"light":10},{"id":"h_boundary","cat":"social","goalCat":"selfcare","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"وضع حد لطيف يحفظ طاقتكِ","en":"Practice one kind personal boundary","freq":"weekly_quota","count":2,"light":1},{"id":"h_sketch_15","cat":"creative","goalCat":"creative","target":15,"unit":{"ar":"دقيقة","en":"min"},"ar":"رسم أو تلوين حر 15 دقيقة","en":"15 minutes of sketching or coloring","freq":"weekly_quota","count":3,"light":5},{"id":"h_photo_day","cat":"creative","goalCat":"creative","target":1,"unit":{"ar":"صورة","en":"photo"},"ar":"التقاط صورة لشيء جميل مرّ بيومكِ","en":"Capture one lovely photo from today","freq":"daily","light":1},{"id":"h_try_recipe","cat":"creative","goalCat":"creative","target":1,"unit":{"ar":"وصفة","en":"recipe"},"ar":"تجربة وصفة صحية أو لذيذة جديدة","en":"Try one new homemade recipe","freq":"weekly_quota","count":1,"light":1},{"id":"h_craft_10","cat":"creative","goalCat":"creative","target":10,"unit":{"ar":"دقيقة","en":"min"},"ar":"هواية يدوية (تطريز/أوريغامي/كروشيه)","en":"10 min craft (origami, crochet, DIY)","freq":"weekly_quota","count":3,"light":5},{"id":"h_watch_film","cat":"creative","goalCat":"creative","target":1,"unit":{"ar":"فيلم","en":"title"},"ar":"مشاهدة فيلم كرتون أو أنمي ملهم","en":"Watch an inspiring cartoon or anime","freq":"weekly_quota","count":1,"light":1},{"id":"h_learn_skill","cat":"creative","goalCat":"study","target":15,"unit":{"ar":"دقيقة","en":"min"},"ar":"تعلّم مهارة جديدة لمدة 15 دقيقة","en":"Practice a new skill for 15 minutes","freq":"weekly_quota","count":4,"light":5},{"id":"h_log_spend","cat":"money","goalCat":"money","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"تسجيل مصروفات اليوم بوضوح","en":"Log today’s expenses quickly","freq":"daily","light":1},{"id":"h_no_impulse","cat":"money","goalCat":"money","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"قاعدة الانتظار 24 ساعة قبل أي شراء","en":"Wait 24 hours before impulse buys","freq":"daily","light":1},{"id":"h_save_small","cat":"money","goalCat":"money","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"ادخار مبلغ بسيط في الحصالة","en":"Put a small amount aside in savings","freq":"weekly_quota","count":2,"light":1},{"id":"h_home_coffee","cat":"money","goalCat":"money","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"تحضير القهوة أو الغداء في البيت","en":"Make coffee or lunch at home","freq":"weekdays","light":1},{"id":"h_week_budget","cat":"money","goalCat":"money","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"مراجعة ميزانية الأسبوع في 5 دقائق","en":"5-minute weekly budget check-in","freq":"weekly_quota","count":1,"light":1},{"id":"h_wishlist","cat":"money","goalCat":"money","target":1,"unit":{"ar":"مرة","en":"time"},"ar":"تحديث قائمة الاحتياجات قبل التسوق","en":"Update shopping list before buying","freq":"weekly_quota","count":1,"light":1}],"routines":[{"id":"rt_morning","icon":"☀️","ar":"بداية صباح مشرقة","en":"Bright Morning Start","habitIds":["h_water_am","h_make_bed","h_skincare_am","h_sunlight_am"]},{"id":"rt_student","icon":"🎓","ar":"روتين المذاكرة الهادئ","en":"Calm Study Flow","habitIds":["h_pomodoro","h_review_notes","h_flashcards","h_water_meal"]},{"id":"rt_night","icon":"🌙","ar":"تهدئة قبل النوم","en":"Cozy Wind-Down","habitIds":["h_skincare_pm","h_no_screen","h_gratitude_3","h_sleep_early"]},{"id":"rt_health","icon":"💚","ar":"طاقة ونشاط يومي","en":"Daily Energy Boost","habitIds":["h_water_8","h_walk_20","h_stretch_10","h_fruit_veg"]},{"id":"rt_home","icon":"🏡","ar":"تنظيم البيت السريع","en":"10-Min Home Reset","habitIds":["h_tidy_10","h_desk_clear","h_dishes_night","h_pack_bag"]},{"id":"rt_money","icon":"💰","ar":"وعي مالي هادئ","en":"Mindful Money Week","habitIds":["h_log_spend","h_home_coffee","h_save_small","h_week_budget"]}]}
+{
+  "schema": "bloomday.habits-catalog.v1",
+  "categories": [
+    {
+      "id": "hydration",
+      "icon": "💧",
+      "ar": "الماء والترطيب",
+      "en": "Hydration"
+    },
+    {
+      "id": "sleep",
+      "icon": "🌙",
+      "ar": "النوم والراحة",
+      "en": "Sleep & Rest"
+    },
+    {
+      "id": "movement",
+      "icon": "🏃‍♀️",
+      "ar": "الحركة والنشاط",
+      "en": "Movement"
+    },
+    {
+      "id": "study",
+      "icon": "📚",
+      "ar": "الدراسة والتركيز",
+      "en": "Study & Learning"
+    },
+    {
+      "id": "selfcare",
+      "icon": "🧴",
+      "ar": "العناية الشخصية",
+      "en": "Self-Care"
+    },
+    {
+      "id": "mind",
+      "icon": "🧘‍♀️",
+      "ar": "الهدوء والامتنان",
+      "en": "Calm & Gratitude"
+    },
+    {
+      "id": "home",
+      "icon": "🏡",
+      "ar": "البيت والنظام",
+      "en": "Home & Organization"
+    },
+    {
+      "id": "social",
+      "icon": "💌",
+      "ar": "العلاقات واللطف",
+      "en": "Relationships & Family"
+    },
+    {
+      "id": "creative",
+      "icon": "🎨",
+      "ar": "الإبداع والهوايات",
+      "en": "Creativity & Hobbies"
+    },
+    {
+      "id": "money",
+      "icon": "💰",
+      "ar": "المال والادخار",
+      "en": "Money & Budget"
+    },
+    {
+      "id": "productivity",
+      "icon": "⚡",
+      "ar": "الإنتاجية والتركيز",
+      "en": "Focus & Productivity"
+    },
+    {
+      "id": "routines",
+      "icon": "🌅",
+      "ar": "الروتين الصباحي والمسائي",
+      "en": "Morning & Evening Routines"
+    }
+  ],
+  "habits": [
+    {
+      "id": "h_water_am",
+      "cat": "hydration",
+      "goalCat": "water",
+      "target": 2,
+      "unit": {
+        "ar": "كوب",
+        "en": "cups"
+      },
+      "ar": "شرب كوبَي ماء فور الاستيقاظ",
+      "en": "Drink 2 cups of water after waking",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_water_8",
+      "cat": "hydration",
+      "goalCat": "water",
+      "target": 8,
+      "unit": {
+        "ar": "كوب",
+        "en": "cups"
+      },
+      "ar": "شرب 8 أكواب ماء يوميًا",
+      "en": "Drink 8 cups of water daily",
+      "freq": "daily",
+      "light": 4
+    },
+    {
+      "id": "h_water_meal",
+      "cat": "hydration",
+      "goalCat": "water",
+      "target": 3,
+      "unit": {
+        "ar": "كوب",
+        "en": "cups"
+      },
+      "ar": "كوب ماء قبل كل وجبة رئيسية",
+      "en": "One glass of water before each main meal",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_herbal_tea",
+      "cat": "hydration",
+      "goalCat": "health",
+      "target": 1,
+      "unit": {
+        "ar": "كوب",
+        "en": "cup"
+      },
+      "ar": "كوب أعشاب دافئة بدون سكر",
+      "en": "Warm unsweetened herbal tea",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_lemon_water",
+      "cat": "hydration",
+      "goalCat": "water",
+      "target": 1,
+      "unit": {
+        "ar": "كوب",
+        "en": "cup"
+      },
+      "ar": "ماء بالليمون أو النعناع للانتعاش",
+      "en": "Infused lemon or mint water",
+      "freq": "every_n_days",
+      "interval": 2,
+      "light": 1
+    },
+    {
+      "id": "h_bottle_desk",
+      "cat": "hydration",
+      "goalCat": "water",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "تعبئة زجاجة الماء بجانب المكتب",
+      "en": "Refill water bottle at your desk",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_sleep_early",
+      "cat": "sleep",
+      "goalCat": "sleep",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "النوم قبل الساعة 11:30 مساءً",
+      "en": "Lights out before 11:30 PM",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_no_screen",
+      "cat": "sleep",
+      "goalCat": "sleep",
+      "target": 30,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "إبعاد الهاتف 30 دقيقة قبل النوم",
+      "en": "Screen-free 30 minutes before bed",
+      "freq": "daily",
+      "light": 10
+    },
+    {
+      "id": "h_wake_steady",
+      "cat": "sleep",
+      "goalCat": "sleep",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "الاستيقاظ في موعد ثابت",
+      "en": "Wake up at a consistent time",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_sunlight_am",
+      "cat": "sleep",
+      "goalCat": "sleep",
+      "target": 10,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "التعرّض لضوء الصباح الطبيعي",
+      "en": "10 minutes of morning sunlight",
+      "freq": "daily",
+      "light": 3
+    },
+    {
+      "id": "h_power_nap",
+      "cat": "sleep",
+      "goalCat": "sleep",
+      "target": 20,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "قيلولة قصيرة لطيفة (20 دقيقة)",
+      "en": "Short gentle 20-minute nap",
+      "freq": "weekly_quota",
+      "count": 3,
+      "light": 10
+    },
+    {
+      "id": "h_make_bed",
+      "cat": "sleep",
+      "goalCat": "home",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "ترتيب السرير فور الاستيقاظ",
+      "en": "Make the bed right after waking",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_walk_20",
+      "cat": "movement",
+      "goalCat": "fitness",
+      "target": 20,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "مشي خفيف 20 دقيقة",
+      "en": "Light 20-minute walk",
+      "freq": "daily",
+      "light": 5
+    },
+    {
+      "id": "h_stretch_10",
+      "cat": "movement",
+      "goalCat": "fitness",
+      "target": 10,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "تمارين تمدّد وإطالة 10 دقائق",
+      "en": "10-minute gentle stretching",
+      "freq": "daily",
+      "light": 3
+    },
+    {
+      "id": "h_steps_6k",
+      "cat": "movement",
+      "goalCat": "fitness",
+      "target": 6000,
+      "unit": {
+        "ar": "خطوة",
+        "en": "steps"
+      },
+      "ar": "6000 خطوة في اليوم",
+      "en": "Reach 6,000 daily steps",
+      "freq": "daily",
+      "light": 2500
+    },
+    {
+      "id": "h_home_workout",
+      "cat": "movement",
+      "goalCat": "fitness",
+      "target": 20,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "تمرين منزلي بدون أدوات",
+      "en": "20-minute bodyweight home workout",
+      "freq": "weekly_quota",
+      "count": 4,
+      "light": 8
+    },
+    {
+      "id": "h_posture",
+      "cat": "movement",
+      "goalCat": "health",
+      "target": 3,
+      "unit": {
+        "ar": "مرة",
+        "en": "times"
+      },
+      "ar": "تصحيح جلسة الظهر وإرخاء الكتفين",
+      "en": "Posture check & shoulder roll",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_stairs",
+      "cat": "movement",
+      "goalCat": "fitness",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "اختيار السلالم بدلًا من المصعد مرة",
+      "en": "Take the stairs once today",
+      "freq": "weekdays",
+      "light": 1
+    },
+    {
+      "id": "h_yoga_15",
+      "cat": "movement",
+      "goalCat": "fitness",
+      "target": 15,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "يوغا مرونة وهدوء 15 دقيقة",
+      "en": "15-minute gentle mobility flow",
+      "freq": "weekly_quota",
+      "count": 3,
+      "light": 5
+    },
+    {
+      "id": "h_pomodoro",
+      "cat": "study",
+      "goalCat": "study",
+      "target": 25,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "جلسة تركيز عميق (25 دقيقة)",
+      "en": "Deep focus sprint (25 min)",
+      "freq": "daily",
+      "light": 10
+    },
+    {
+      "id": "h_read_15",
+      "cat": "study",
+      "goalCat": "read",
+      "target": 15,
+      "unit": {
+        "ar": "صفحة",
+        "en": "pages"
+      },
+      "ar": "قراءة 15 صفحة من كتاب",
+      "en": "Read 15 pages of a book",
+      "freq": "daily",
+      "light": 5
+    },
+    {
+      "id": "h_review_notes",
+      "cat": "study",
+      "goalCat": "study",
+      "target": 15,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "مراجعة ملاحظات الدرس لمدة 15 دقيقة",
+      "en": "Review class notes for 15 minutes",
+      "freq": "weekdays",
+      "light": 5
+    },
+    {
+      "id": "h_flashcards",
+      "cat": "study",
+      "goalCat": "study",
+      "target": 10,
+      "unit": {
+        "ar": "بطاقة",
+        "en": "cards"
+      },
+      "ar": "مراجعة 10 بطاقات استذكار",
+      "en": "Review 10 active-recall flashcards",
+      "freq": "daily",
+      "light": 3
+    },
+    {
+      "id": "h_vocab_5",
+      "cat": "study",
+      "goalCat": "study",
+      "target": 5,
+      "unit": {
+        "ar": "كلمة",
+        "en": "words"
+      },
+      "ar": "تعلّم 5 كلمات جديدة بلغة أخرى",
+      "en": "Learn 5 new vocabulary words",
+      "freq": "daily",
+      "light": 2
+    },
+    {
+      "id": "h_plan_tomorrow",
+      "cat": "study",
+      "goalCat": "work",
+      "target": 5,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "تحديد أهم 3 مهام لليوم التالي",
+      "en": "Write top 3 priorities for tomorrow",
+      "freq": "daily",
+      "light": 2
+    },
+    {
+      "id": "h_one_summary",
+      "cat": "study",
+      "goalCat": "study",
+      "target": 1,
+      "unit": {
+        "ar": "ملخص",
+        "en": "summary"
+      },
+      "ar": "تلخيص فكرة واحدة بكلماتكِ",
+      "en": "Summarize one concept in your own words",
+      "freq": "weekly_quota",
+      "count": 4,
+      "light": 1
+    },
+    {
+      "id": "h_skincare_am",
+      "cat": "selfcare",
+      "goalCat": "selfcare",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "روتين العناية بالبشرة + واقي شمس",
+      "en": "Morning skincare + sunscreen",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_skincare_pm",
+      "cat": "selfcare",
+      "goalCat": "selfcare",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "غسول ومرطّب البشرة المسائي",
+      "en": "Evening cleanser & moisturizer",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_hair_care",
+      "cat": "selfcare",
+      "goalCat": "selfcare",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "ترطيب أو ماسك للشعر",
+      "en": "Nourishing hair mask or oiling",
+      "freq": "weekly_quota",
+      "count": 2,
+      "light": 1
+    },
+    {
+      "id": "h_lip_hand",
+      "cat": "selfcare",
+      "goalCat": "selfcare",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "ترطيب اليدين والشفاه قبل النوم",
+      "en": "Hand cream & lip balm before bed",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_fruit_veg",
+      "cat": "selfcare",
+      "goalCat": "health",
+      "target": 2,
+      "unit": {
+        "ar": "حصة",
+        "en": "servings"
+      },
+      "ar": "إضافة فاكهة أو خضار طازجة للوجبات",
+      "en": "Add 2 servings of fresh fruit or veg",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_nails_care",
+      "cat": "selfcare",
+      "goalCat": "selfcare",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "ترتيب وتنظيف الأظافر",
+      "en": "Tidy & moisturize nails",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 1
+    },
+    {
+      "id": "h_dental_floss",
+      "cat": "selfcare",
+      "goalCat": "health",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "تنظيف الأسنان بالخيط مساءً",
+      "en": "Floss teeth before bed",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_breath_446",
+      "cat": "mind",
+      "goalCat": "selfcare",
+      "target": 3,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "تمرين تنفس هادئ (4-4-6)",
+      "en": "Calm 4-4-6 breathing pause",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_gratitude_3",
+      "cat": "mind",
+      "goalCat": "selfcare",
+      "target": 3,
+      "unit": {
+        "ar": "نعم",
+        "en": "things"
+      },
+      "ar": "كتابة 3 أشياء ممتنة لها اليوم",
+      "en": "Write 3 things you are grateful for",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_journal_5",
+      "cat": "mind",
+      "goalCat": "creative",
+      "target": 5,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "تفريغ الأفكار والمشاعر بالكتابة",
+      "en": "5-minute brain dump journaling",
+      "freq": "daily",
+      "light": 2
+    },
+    {
+      "id": "h_kind_self",
+      "cat": "mind",
+      "goalCat": "selfcare",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "جملة لطف وتقدير لنفسكِ",
+      "en": "One kind affirmation to yourself",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_silent_tea",
+      "cat": "mind",
+      "goalCat": "selfcare",
+      "target": 10,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "10 دقائق هدوء بدون هاتف مع مشروب",
+      "en": "10 quiet phone-free tea minutes",
+      "freq": "daily",
+      "light": 3
+    },
+    {
+      "id": "h_digital_sunset",
+      "cat": "mind",
+      "goalCat": "selfcare",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "ساعة بدون سوشيال ميديا",
+      "en": "1 hour free of social scrolling",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_tidy_10",
+      "cat": "home",
+      "goalCat": "home",
+      "target": 10,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "ترتيب سريع للغرفة 10 دقائق",
+      "en": "10-minute room reset",
+      "freq": "daily",
+      "light": 3
+    },
+    {
+      "id": "h_desk_clear",
+      "cat": "home",
+      "goalCat": "home",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "تنظيف سطح المكتب في نهاية اليوم",
+      "en": "Clear your desk before ending the day",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_dishes_night",
+      "cat": "home",
+      "goalCat": "home",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "ترك المطبخ والحوض مرتبًا مساءً",
+      "en": "Leave the kitchen sink tidy at night",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_laundry",
+      "cat": "home",
+      "goalCat": "home",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "طي وترتيب الملابس أولًا بأول",
+      "en": "Fold and put away laundry",
+      "freq": "weekly_quota",
+      "count": 2,
+      "light": 1
+    },
+    {
+      "id": "h_pack_bag",
+      "cat": "home",
+      "goalCat": "home",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "تجهيز حقيبة وملابس الغد",
+      "en": "Prep bag and outfit for tomorrow",
+      "freq": "weekdays",
+      "light": 1
+    },
+    {
+      "id": "h_water_plants",
+      "cat": "home",
+      "goalCat": "home",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "سقي النباتات وتهوية الغرفة",
+      "en": "Water plants & air out the room",
+      "freq": "every_n_days",
+      "interval": 3,
+      "light": 1
+    },
+    {
+      "id": "h_msg_loved",
+      "cat": "social",
+      "goalCat": "social",
+      "target": 1,
+      "unit": {
+        "ar": "رسالة",
+        "en": "msg"
+      },
+      "ar": "رسالة اطمئنان لصديقة أو قريبة",
+      "en": "Check-in message to a friend or family",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_call_family",
+      "cat": "social",
+      "goalCat": "social",
+      "target": 1,
+      "unit": {
+        "ar": "مكالمة",
+        "en": "call"
+      },
+      "ar": "مكالمة دافئة مع العائلة",
+      "en": "Warm catch-up call with family",
+      "freq": "weekly_quota",
+      "count": 3,
+      "light": 1
+    },
+    {
+      "id": "h_compliment",
+      "cat": "social",
+      "goalCat": "social",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "قول كلمة شكر أو مدح صادقة لشخص",
+      "en": "Give one sincere thank-you or compliment",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_help_someone",
+      "cat": "social",
+      "goalCat": "social",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "فعل خير بسيط أو مساعدة لطيفة",
+      "en": "One small act of kindness",
+      "freq": "weekly_quota",
+      "count": 3,
+      "light": 1
+    },
+    {
+      "id": "h_quality_time",
+      "cat": "social",
+      "goalCat": "social",
+      "target": 20,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "وقت هادئ مع شخص تحبينه بدون هواتف",
+      "en": "20 min phone-free quality time",
+      "freq": "weekly_quota",
+      "count": 3,
+      "light": 10
+    },
+    {
+      "id": "h_boundary",
+      "cat": "social",
+      "goalCat": "selfcare",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "وضع حد لطيف يحفظ طاقتكِ",
+      "en": "Practice one kind personal boundary",
+      "freq": "weekly_quota",
+      "count": 2,
+      "light": 1
+    },
+    {
+      "id": "h_sketch_15",
+      "cat": "creative",
+      "goalCat": "creative",
+      "target": 15,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "رسم أو تلوين حر 15 دقيقة",
+      "en": "15 minutes of sketching or coloring",
+      "freq": "weekly_quota",
+      "count": 3,
+      "light": 5
+    },
+    {
+      "id": "h_photo_day",
+      "cat": "creative",
+      "goalCat": "creative",
+      "target": 1,
+      "unit": {
+        "ar": "صورة",
+        "en": "photo"
+      },
+      "ar": "التقاط صورة لشيء جميل مرّ بيومكِ",
+      "en": "Capture one lovely photo from today",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_try_recipe",
+      "cat": "creative",
+      "goalCat": "creative",
+      "target": 1,
+      "unit": {
+        "ar": "وصفة",
+        "en": "recipe"
+      },
+      "ar": "تجربة وصفة صحية أو لذيذة جديدة",
+      "en": "Try one new homemade recipe",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 1
+    },
+    {
+      "id": "h_craft_10",
+      "cat": "creative",
+      "goalCat": "creative",
+      "target": 10,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "هواية يدوية (تطريز/أوريغامي/كروشيه)",
+      "en": "10 min craft (origami, crochet, DIY)",
+      "freq": "weekly_quota",
+      "count": 3,
+      "light": 5
+    },
+    {
+      "id": "h_watch_film",
+      "cat": "creative",
+      "goalCat": "creative",
+      "target": 1,
+      "unit": {
+        "ar": "فيلم",
+        "en": "title"
+      },
+      "ar": "مشاهدة فيلم كرتون أو أنمي ملهم",
+      "en": "Watch an inspiring cartoon or anime",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 1
+    },
+    {
+      "id": "h_learn_skill",
+      "cat": "creative",
+      "goalCat": "study",
+      "target": 15,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "تعلّم مهارة جديدة لمدة 15 دقيقة",
+      "en": "Practice a new skill for 15 minutes",
+      "freq": "weekly_quota",
+      "count": 4,
+      "light": 5
+    },
+    {
+      "id": "h_log_spend",
+      "cat": "money",
+      "goalCat": "money",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "تسجيل مصروفات اليوم بوضوح",
+      "en": "Log today's expenses quickly",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_no_impulse",
+      "cat": "money",
+      "goalCat": "money",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "قاعدة الانتظار 24 ساعة قبل أي شراء",
+      "en": "Wait 24 hours before impulse buys",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_save_small",
+      "cat": "money",
+      "goalCat": "money",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "ادخار مبلغ بسيط في الحصالة",
+      "en": "Put a small amount aside in savings",
+      "freq": "weekly_quota",
+      "count": 2,
+      "light": 1
+    },
+    {
+      "id": "h_home_coffee",
+      "cat": "money",
+      "goalCat": "money",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "تحضير القهوة أو الغداء في البيت",
+      "en": "Make coffee or lunch at home",
+      "freq": "weekdays",
+      "light": 1
+    },
+    {
+      "id": "h_week_budget",
+      "cat": "money",
+      "goalCat": "money",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "مراجعة ميزانية الأسبوع في 5 دقائق",
+      "en": "5-minute weekly budget check-in",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 1
+    },
+    {
+      "id": "h_wishlist",
+      "cat": "money",
+      "goalCat": "money",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "تحديث قائمة الاحتياجات قبل التسوق",
+      "en": "Update shopping list before buying",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 1
+    },
+    {
+      "id": "h_water_break",
+      "cat": "hydration",
+      "goalCat": "water",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "أخذ استراحة شرب ماء كل ساعتين",
+      "en": "Water break every 2 hours",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_meditate_5",
+      "cat": "mind",
+      "goalCat": "selfcare",
+      "target": 5,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "تأمل قصير 5 دقائق",
+      "en": "5-minute meditation",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_gratitude_night",
+      "cat": "mind",
+      "goalCat": "selfcare",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "كتابة شيء ممتن له قبل النوم",
+      "en": "Write one thing you're grateful for before sleep",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_read_before_bed",
+      "cat": "study",
+      "goalCat": "read",
+      "target": 5,
+      "unit": {
+        "ar": "صفحة",
+        "en": "page"
+      },
+      "ar": "قراءة 5 صفحات قبل النوم",
+      "en": "Read 5 pages before bed",
+      "freq": "daily",
+      "light": 3
+    },
+    {
+      "id": "h_stretch_evening",
+      "cat": "movement",
+      "goalCat": "fitness",
+      "target": 10,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "تماريل استرخاء مسائية 10 دقائق",
+      "en": "10-minute evening stretch",
+      "freq": "daily",
+      "light": 2
+    },
+    {
+      "id": "h_prep_lunch",
+      "cat": "home",
+      "goalCat": "home",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "تحضير الغداء لليوم التالي",
+      "en": "Prepare lunch for tomorrow",
+      "freq": "weekdays",
+      "light": 1
+    },
+    {
+      "id": "h_reflect_week",
+      "cat": "mind",
+      "goalCat": "selfcare",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "تأمل أسبوعي في الانجازات",
+      "en": "Weekly reflection on achievements",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 1
+    },
+    {
+      "id": "h_weekly_review",
+      "cat": "mind",
+      "goalCat": "selfcare",
+      "target": 1,
+      "unit": {
+        "ar": "ساعة",
+        "en": "hour"
+      },
+      "ar": "مراجعة أسبوعية شاملة",
+      "en": "Comprehensive weekly review",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 5
+    },
+    {
+      "id": "h_daily_journal",
+      "cat": "mind",
+      "goalCat": "creative",
+      "target": 10,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "كتابة Journal يومي 10 دقائق",
+      "en": "Daily 10-minute journaling",
+      "freq": "daily",
+      "light": 2
+    },
+    {
+      "id": "h_learning_app",
+      "cat": "study",
+      "goalCat": "study",
+      "target": 15,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "استخدام تطبيق تعليمي 15 دقيقة",
+      "en": "15 minutes on learning app",
+      "freq": "daily",
+      "light": 3
+    },
+    {
+      "id": "h_language_10",
+      "cat": "study",
+      "goalCat": "study",
+      "target": 10,
+      "unit": {
+        "ar": "كلمة",
+        "en": "words"
+      },
+      "ar": "تعلم 10 جمل جديدة بلغة أجنبية",
+      "en": "Learn 10 new sentences in a foreign language",
+      "freq": "daily",
+      "light": 2
+    },
+    {
+      "id": "h_quick_task",
+      "cat": "productivity",
+      "goalCat": "work",
+      "target": 1,
+      "unit": {
+        "ar": "مهمة",
+        "en": "task"
+      },
+      "ar": "إنهاء مهمة سريعة",
+      "en": "Complete a quick task",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_priority_3",
+      "cat": "productivity",
+      "goalCat": "work",
+      "target": 3,
+      "unit": {
+        "ar": "مهمة",
+        "en": "task"
+      },
+      "ar": "تحديد 3 أولويات لليوم",
+      "en": "Set 3 priorities for the day",
+      "freq": "daily",
+      "light": 2
+    },
+    {
+      "id": "h_focus_25",
+      "cat": "productivity",
+      "goalCat": "work",
+      "target": 25,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "جلسة تركيز 25 دقيقة",
+      "en": "25-minute focus session",
+      "freq": "daily",
+      "light": 10
+    },
+    {
+      "id": "h_email_check",
+      "cat": "productivity",
+      "goalCat": "work",
+      "target": 2,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "فحص البريد الإلكتروني مرتين",
+      "en": "Check email twice a day",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_meeting_prep",
+      "cat": "productivity",
+      "goalCat": "work",
+      "target": 1,
+      "unit": {
+        "ar": "جلسة",
+        "en": "session"
+      },
+      "ar": "التهيؤ قبل اجتماع",
+      "en": "Prepare for a meeting",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 2
+    },
+    {
+      "id": "h_deadline_alert",
+      "cat": "productivity",
+      "goalCat": "work",
+      "target": 1,
+      "unit": {
+        "ar": "تنبيه",
+        "en": "alert"
+      },
+      "ar": "تنبيه موعد نهائي قبل 3 أيام",
+      "en": "Set deadline alert 3 days before",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 1
+    },
+    {
+      "id": "h_note_taking",
+      "cat": "study",
+      "goalCat": "read",
+      "target": 10,
+      "unit": {
+        "ar": "نقطة",
+        "en": "point"
+      },
+      "ar": "تدوين 10 نقاط خلال المحاضرة",
+      "en": "Take 10 notes during a lecture",
+      "freq": "daily",
+      "light": 3
+    },
+    {
+      "id": "h_organize_files",
+      "cat": "home",
+      "goalCat": "home",
+      "target": 1,
+      "unit": {
+        "ar": "مجلد",
+        "en": "folder"
+      },
+      "ar": "تنظيم ملفات الرقمية",
+      "en": "Organize digital files",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 1
+    },
+    {
+      "id": "h_budget_track",
+      "cat": "money",
+      "goalCat": "money",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "تتبع المصاريف الأسبوعية",
+      "en": "Track weekly expenses",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 1
+    },
+    {
+      "id": "h_gratitude_partner",
+      "cat": "social",
+      "goalCat": "social",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "مشاركة الامتنان مع شريك",
+      "en": "Share gratitude with partner",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 1
+    },
+    {
+      "id": "h_communicate_clear",
+      "cat": "social",
+      "goalCat": "social",
+      "target": 1,
+      "unit": {
+        "ar": "محادثة",
+        "en": "conversation"
+      },
+      "ar": "محادثة واضحة وصريحة مع proche",
+      "en": "Clear and honest conversation with a loved one",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 1
+    },
+    {
+      "id": "h_creative_hobby",
+      "cat": "creative",
+      "goalCat": "creative",
+      "target": 30,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "الهواية الإبداعية 30 دقيقة أسبوعياً",
+      "en": "30 minutes of creative hobby weekly",
+      "freq": "weekly_quota",
+      "count": 2,
+      "light": 5
+    },
+    {
+      "id": "h_gratitude_journal",
+      "cat": "mind",
+      "goalCat": "selfcare",
+      "target": 14,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "ar": "دفتر شكر أسبوعي 14 دقيقة",
+      "en": "Weekly gratitude journal 14 minutes",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 2
+    },
+    {
+      "id": "h_morning_page",
+      "cat": "routines",
+      "goalCat": "work",
+      "target": 3,
+      "unit": {
+        "ar": "صفحة",
+        "en": "page"
+      },
+      "ar": "صفحة الصباح الثلاث (Morning Pages)",
+      "en": "Morning Pages - 3 pages each morning",
+      "freq": "daily",
+      "light": 5
+    },
+    {
+      "id": "h_evening_reflect",
+      "cat": "routines",
+      "goalCat": "selfcare",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "التأ evening reflection",
+      "en": "Evening reflection",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_sleep_routine",
+      "cat": "routines",
+      "goalCat": "sleep",
+      "target": 1,
+      "unit": {
+        "ar": "روتين",
+        "en": "routine"
+      },
+      "ar": "طقس النوم الليلي",
+      "en": "Night sleep routine",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_morning_routine",
+      "cat": "routines",
+      "goalCat": "work",
+      "target": 1,
+      "unit": {
+        "ar": "روتين",
+        "en": "routine"
+      },
+      "en": "Morning routine",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_hydration_target",
+      "cat": "hydration",
+      "goalCat": "water",
+      "target": 6,
+      "unit": {
+        "ar": "كوب",
+        "en": "cups"
+      },
+      "ar": "شرب 6 أكواب ماء يومياً",
+      "en": "Drink 6 cups of water daily",
+      "freq": "daily",
+      "light": 2
+    },
+    {
+      "id": "h_veggie_meal",
+      "cat": "hydration",
+      "goalCat": "nutrition",
+      "target": 1,
+      "unit": {
+        "ar": "وجبة",
+        "en": "meal"
+      },
+      "ar": "وجبة خضروات يومية",
+      "en": "Daily vegetable meal",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_protein_meal",
+      "cat": "hydration",
+      "goalCat": "nutrition",
+      "target": 1,
+      "unit": {
+        "ar": "وجبة",
+        "en": "meal"
+      },
+      "en": "Daily protein meal",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_fiber_meal",
+      "cat": "hydration",
+      "goalCat": "nutrition",
+      "target": 1,
+      "unit": {
+        "ar": "وجبة",
+        "en": "meal"
+      },
+      "en": "Daily fiber-rich meal",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_sleep_no_caffeine",
+      "cat": "sleep",
+      "goalCat": "sleep",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "تجنب الكافيين بعد الساعة 4 مساءً",
+      "en": "Avoid caffeine after 4 PM",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_sleep_schedule",
+      "cat": "sleep",
+      "goalCat": "sleep",
+      "target": 1,
+      "unit": {
+        "ar": "روتين",
+        "en": "routine"
+      },
+      "en": "Sleep schedule consistency",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_study_session",
+      "cat": "study",
+      "goalCat": "study",
+      "target": 45,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "en": "45-minute study session",
+      "freq": "daily",
+      "light": 10
+    },
+    {
+      "id": "h_deep_work",
+      "cat": "productivity",
+      "goalCat": "work",
+      "target": 90,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "en": "90-minute deep work session",
+      "freq": "daily",
+      "light": 15
+    },
+    {
+      "id": "h_quick_break",
+      "cat": "productivity",
+      "goalCat": "work",
+      "target": 5,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "en": "5-minute quick break",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_priority_daily",
+      "cat": "productivity",
+      "goalCat": "work",
+      "target": 3,
+      "unit": {
+        "ar": "مهمة",
+        "en": "task"
+      },
+      "en": "Set 3 daily priorities",
+      "freq": "daily",
+      "light": 2
+    },
+    {
+      "id": "h_weekly_plan",
+      "cat": "productivity",
+      "goalCat": "work",
+      "target": 1,
+      "unit": {
+        "ar": "خطة",
+        "en": "plan"
+      },
+      "en": "Create weekly plan",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 3
+    },
+    {
+      "id": "h_finance_review",
+      "cat": "money",
+      "goalCat": "money",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "en": "Weekly finance review",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 1
+    },
+    {
+      "id": "h_savings_auto",
+      "cat": "money",
+      "goalCat": "money",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "en": "Automatic savings transfer",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 1
+    },
+    {
+      "id": "h_family_call",
+      "cat": "social",
+      "goalCat": "social",
+      "target": 1,
+      "unit": {
+        "ar": "مكالمة",
+        "en": "call"
+      },
+      "en": "Weekly family call",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 1
+    },
+    {
+      "id": "h_date_night",
+      "cat": "social",
+      "goalCat": "social",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "en": "Date night",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 1
+    },
+    {
+      "id": "h_learning_goal",
+      "cat": "study",
+      "goalCat": "study",
+      "target": 15,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "en": "15 minutes of language learning",
+      "freq": "daily",
+      "light": 3
+    },
+    {
+      "id": "h_mindful_eating",
+      "cat": "selfcare",
+      "goalCat": "health",
+      "target": 1,
+      "unit": {
+        "ar": " مرة",
+        "en": "time"
+      },
+      "en": "Mindful eating practice",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_tea_time",
+      "cat": "selfcare",
+      "goalCat": "selfcare",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "en": "Tea time ritual",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_reading_goal",
+      "cat": "study",
+      "goalCat": "read",
+      "target": 20,
+      "unit": {
+        "ar": "صفحة",
+        "en": "page"
+      },
+      "en": "Read 20 pages daily",
+      "freq": "daily",
+      "light": 5
+    },
+    {
+      "id": "h_photo_weekly",
+      "cat": "creative",
+      "goalCat": "creative",
+      "target": 7,
+      "unit": {
+        "ar": "صورة",
+        "en": "photo"
+      },
+      "en": "7 photos this week",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 1
+    },
+    {
+      "id": "h_craft_monthly",
+      "cat": "creative",
+      "goalCat": "creative",
+      "target": 1,
+      "unit": {
+        "ar": "مشروع",
+        "en": "project"
+      },
+      "en": "One craft project monthly",
+      "freq": "monthly_quota",
+      "count": 1,
+      "light": 1
+    },
+    {
+      "id": "h_fitness_challenge",
+      "cat": "movement",
+      "goalCat": "fitness",
+      "target": 30,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "en": "30-minute fitness challenge weekly",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 8
+    },
+    {
+      "id": "h_grateful_thoughts",
+      "cat": "mind",
+      "goalCat": "selfcare",
+      "target": 5,
+      "unit": {
+        "ar": "تفكير",
+        "en": "thought"
+      },
+      "en": "5 grateful thoughts daily",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_morning_light",
+      "cat": "sleep",
+      "goalCat": "sleep",
+      "target": 10,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "en": "10 minutes morning light exposure",
+      "freq": "daily",
+      "light": 3
+    },
+    {
+      "id": "h_evening_winddown",
+      "cat": "sleep",
+      "goalCat": "sleep",
+      "target": 30,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "en": "30-minute evening wind-down",
+      "freq": "daily",
+      "light": 3
+    },
+    {
+      "id": "h_study_goal_weekly",
+      "cat": "study",
+      "goalCat": "study",
+      "target": 3,
+      "unit": {
+        "ar": "هدف",
+        "en": "goal"
+      },
+      "en": "3 study goals per week",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 2
+    },
+    {
+      "id": "h_focus_goal_daily",
+      "cat": "productivity",
+      "goalCat": "work",
+      "target": 1,
+      "unit": {
+        "ar": "هدف",
+        "en": "goal"
+      },
+      "en": "Daily focus goal",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_water_with_meals",
+      "cat": "hydration",
+      "goalCat": "water",
+      "target": 3,
+      "unit": {
+        "ar": "كوب",
+        "en": "cups"
+      },
+      "en": "Water with each meal",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_fruit_snack",
+      "cat": "hydration",
+      "goalCat": "nutrition",
+      "target": 1,
+      "unit": {
+        "ar": "حصة",
+        "en": "serving"
+      },
+      "en": "Fruit snack daily",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_veg_snack",
+      "cat": "hydration",
+      "goalCat": "nutrition",
+      "target": 1,
+      "unit": {
+        "ar": "حصة",
+        "en": "serving"
+      },
+      "en": "Vegetable snack daily",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_daily_reflection",
+      "cat": "mind",
+      "goalCat": "selfcare",
+      "target": 5,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "min"
+      },
+      "en": "5-minute daily reflection",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "h_weekly_gratitude",
+      "cat": "mind",
+      "goalCat": "selfcare",
+      "target": 1,
+      "unit": {
+        "ar": "جلسة",
+        "en": "session"
+      },
+      "en": "Weekly gratitude session",
+      "freq": "weekly_quota",
+      "count": 1,
+      "light": 2
+    },
+    {
+      "id": null,
+      "cat": "routines",
+      "goalCat": "work",
+      "target": 1,
+      "unit": {
+        "ar": "روتين",
+        "en": "routine"
+      },
+      "ar": "روتين صباحي كامل",
+      "en": "Full morning routine",
+      "freq": "daily",
+      "light": 1,
+      "ORIGINGROUP": "new"
+    },
+    {
+      "id": null,
+      "cat": "routines",
+      "goalCat": "work",
+      "target": 1,
+      "unit": {
+        "ar": "روتين",
+        "en": "routine"
+      },
+      "en": "Full evening routine",
+      "freq": "daily",
+      "light": 1,
+      "ORIGINGROUP": "new"
+    },
+    {
+      "id": "hv11_cinnamon_water",
+      "cat": "hydration",
+      "goalCat": "water",
+      "target": 1,
+      "unit": {
+        "ar": "كوب",
+        "en": "cup"
+      },
+      "ar": "اشرب كوبًا من ماء القرفة الدافئ في الصباح",
+      "en": "Sip a cup of warm cinnamon water in the morning",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_leafy_dinner",
+      "cat": "routines",
+      "goalCat": "health",
+      "target": 1,
+      "unit": {
+        "ar": "حصة",
+        "en": "serving"
+      },
+      "ar": "أضف حصة واحدة من الخضار الورقية إلى العشاء",
+      "en": "Add one serving of leafy greens to dinner",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_cat_cow",
+      "cat": "movement",
+      "goalCat": "health",
+      "target": 5,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "قم بتمرين تمدد القطة‑البقرة الجالس لمدة ٥ دقائق",
+      "en": "Do a 5‑minute seated cat‑cow stretch",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_box_breathing",
+      "cat": "mind",
+      "goalCat": "care",
+      "target": 3,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "مارس تنفس الصندوق لمدة ٣ دقائق قبل العمل",
+      "en": "Practice 3‑minute box breathing before work",
+      "freq": "weekdays",
+      "light": 1
+    },
+    {
+      "id": "hv11_drawer_declutter",
+      "cat": "home",
+      "goalCat": "home",
+      "target": 5,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "اقضِ ٥ دقائق في ترتيب أحد الأدراج",
+      "en": "Spend 5 minutes decluttering a drawer",
+      "freq": "3x_week",
+      "light": 1
+    },
+    {
+      "id": "hv11_top_intention",
+      "cat": "productivity",
+      "goalCat": "work",
+      "target": 1,
+      "unit": {
+        "ar": "عنصر",
+        "en": "item"
+      },
+      "ar": "اكتب نية واحدة رئيسية للغد",
+      "en": "Write tomorrow's top one intention",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_lunch_breath",
+      "cat": "mind",
+      "goalCat": "care",
+      "target": 2,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "خذ استراحة تنفس واعية لمدة دقيقتين بعد الغداء",
+      "en": "Take a 2‑minute mindful breathing break after lunch",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_ankle_mobility",
+      "cat": "movement",
+      "goalCat": "health",
+      "target": 5,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "قم بروتين حركة الكاحل لمدة ٥ دقائق",
+      "en": "Do a 5‑minute ankle mobility routine",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_fruit_smoothie",
+      "cat": "routines",
+      "goalCat": "health",
+      "target": 1,
+      "unit": {
+        "ar": "سموثي",
+        "en": "smoothie"
+      },
+      "ar": "حضّر سموثي مكوّن من الفواكه للإفطار",
+      "en": "Prepare a fruit‑based smoothie for breakfast",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_001",
+      "cat": "mind",
+      "goalCat": "health",
+      "target": 5,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minute"
+      },
+      "ar": "تنفس عميق صباحي لمدة 5 دقائق",
+      "en": "Morning deep breathing for 5 minutes",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_002",
+      "cat": "mind",
+      "goalCat": "general",
+      "target": 3,
+      "unit": {
+        "ar": "ملاحظة",
+        "en": "note"
+      },
+      "ar": "كتابة 3 ملاحظات امتنان في المساء",
+      "en": "Write 3 gratitude notes in the evening journal",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_003",
+      "cat": "selfcare",
+      "goalCat": "health",
+      "target": 15,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minute"
+      },
+      "ar": "قيلولة خفيفة بعد الظهر لمدة 15 دقيقة",
+      "en": "Midday power nap for 15 minutes",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_004",
+      "cat": "movement",
+      "goalCat": "health",
+      "target": 10,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minute"
+      },
+      "ar": "تمدد قبل النوم لمدة 10 دقائق",
+      "en": "Pre‑sleep stretch for 10 minutes",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_005",
+      "cat": "routines",
+      "goalCat": "health",
+      "target": 30,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minute"
+      },
+      "ar": "إيقاف الشاشات 30 دقيقة قبل النوم",
+      "en": "Turn off screens 30 minutes before bed",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_006",
+      "cat": "movement",
+      "goalCat": "health",
+      "target": 10,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minute"
+      },
+      "ar": "التعرض لضوء الشمس الصباحي لمدة 10 دقائق",
+      "en": "Morning sunlight exposure for 10 minutes",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_007",
+      "cat": "selfcare",
+      "goalCat": "care",
+      "target": 5,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minute"
+      },
+      "ar": "طقس شاي مسائي مع وعي لمدة 5 دقائق",
+      "en": "Evening tea ritual with mindfulness for 5 minutes",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_008",
+      "cat": "productivity",
+      "goalCat": "general",
+      "target": 1,
+      "unit": {
+        "ar": "ساعة",
+        "en": "hour"
+      },
+      "ar": "إيقاف تصفح وسائل التواصل الاجتماعي لمدة ساعة واحدة في المساء (3 مرات أسبوعيًا)",
+      "en": "One hour of social‑media free time in the evening (3x_week)",
+      "freq": "3x_week",
+      "light": 1
+    },
+    {
+      "id": "hv11_009",
+      "cat": "study",
+      "goalCat": "reading",
+      "target": 10,
+      "unit": {
+        "ar": "صفحة",
+        "en": "page"
+      },
+      "ar": "قراءة 10 صفحات قبل النوم",
+      "en": "Read 10 pages before bed",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_010",
+      "cat": "movement",
+      "goalCat": "health",
+      "target": 5,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minute"
+      },
+      "ar": "مشية امتنان صباحية لمدة 5 دقائق",
+      "en": "Morning gratitude walk for 5 minutes",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_011",
+      "cat": "mind",
+      "goalCat": "care",
+      "target": 2,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minute"
+      },
+      "ar": "تأمل تنفس هادئ لمدة دقيقتين في المساء",
+      "en": "Evening calm breathing meditation for 2 minutes",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_012",
+      "cat": "home",
+      "goalCat": "home",
+      "target": 15,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minute"
+      },
+      "ar": "فرز الغسيل الأسبوعي لمدة 15 دقيقة (3 مرات أسبوعيًا)",
+      "en": "Weekly laundry sorting for 15 minutes (3x_week)",
+      "freq": "3x_week",
+      "light": 1
+    },
+    {
+      "id": "hv11_013",
+      "cat": "routines",
+      "goalCat": "general",
+      "target": 1,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minute"
+      },
+      "ar": "تنظيف وسادة السرير لمدة دقيقة واحدة كل صباح",
+      "en": "Fluff pillow for 1 minute each morning",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_014",
+      "cat": "hydration",
+      "goalCat": "water",
+      "target": 250,
+      "unit": {
+        "ar": "مل",
+        "en": "ml"
+      },
+      "ar": "شرب 250 مل من الماء عند الاستيقاظ",
+      "en": "Drink 250 ml of water upon waking",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_015",
+      "cat": "selfcare",
+      "goalCat": "health",
+      "target": 2,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minute"
+      },
+      "ar": "استخدام خيط الأسنان لمدة دقيقتين قبل النوم",
+      "en": "Floss teeth for 2 minutes before bed",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_016",
+      "cat": "movement",
+      "goalCat": "health",
+      "target": 5,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "فحص وضعية الجلوس 5 مرات خلال اليوم",
+      "en": "Posture check 5 times throughout the day",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_017",
+      "cat": "creative",
+      "goalCat": "creative",
+      "target": 10,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minute"
+      },
+      "ar": "رسم خفيف أو تخطيط إبداعي لمدة 10 دقائق (3 مرات أسبوعيًا)",
+      "en": "Light creative doodle for 10 minutes (3x_week)",
+      "freq": "3x_week",
+      "light": 1
+    },
+    {
+      "id": "hv11_018",
+      "cat": "mind",
+      "goalCat": "care",
+      "target": 3,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minute"
+      },
+      "ar": "إفراغ ذهنك لمدة 3 دقائق كل صباح",
+      "en": "Mind clearing for 3 minutes each morning",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_019",
+      "cat": "home",
+      "goalCat": "home",
+      "target": 5,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minute"
+      },
+      "ar": "إعادة ترتيب الغرفة لمدة 5 دقائق قبل النوم",
+      "en": "Nightly room reset for 5 minutes",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_020",
+      "cat": "mind",
+      "goalCat": "care",
+      "target": 3,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "تكرار تأكيد إيجابي لنفسك 3 مرات في الصباح",
+      "en": "Repeat a positive affirmation to yourself 3 times in the morning",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_flashcards",
+      "cat": "study",
+      "goalCat": "study",
+      "target": 10,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "استرجاع نشط مع 10 بطاقات تعليمية",
+      "en": "Active recall with 10 flashcards",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_vocab",
+      "cat": "study",
+      "goalCat": "study",
+      "target": 5,
+      "unit": {
+        "ar": "كلمة",
+        "en": "words"
+      },
+      "ar": "تعلم 5 كلمات جديدة",
+      "en": "Learn 5 new vocabulary words",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_summarize_concept",
+      "cat": "study",
+      "goalCat": "study",
+      "target": 1,
+      "unit": {
+        "ar": "مفهوم",
+        "en": "concept"
+      },
+      "ar": "تلخيص مفهوم واحد بكلماتك الخاصة",
+      "en": "Summarize one concept in your own words",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_priorities",
+      "cat": "productivity",
+      "goalCat": "work",
+      "target": 3,
+      "unit": {
+        "ar": "أولوية",
+        "en": "priorities"
+      },
+      "ar": "كتابة أهم 3 أولويات للغد",
+      "en": "Write top 3 priorities for tomorrow",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_focus_sprint",
+      "cat": "hydration",
+      "goalCat": "work",
+      "target": 25,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "جلسة تركيز عميق لمدة 25 دقيقة",
+      "en": "Deep focus sprint for 25 minutes",
+      "freq": "weekdays",
+      "light": 1
+    },
+    {
+      "id": "hv11_brain_dump",
+      "cat": "mind",
+      "goalCat": "general",
+      "target": 5,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "تدوين تفريغ دماغ لمدة 5 دقائق",
+      "en": "5‑minute brain dump journaling",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_gratitude",
+      "cat": "mind",
+      "goalCat": "general",
+      "target": 3,
+      "unit": {
+        "ar": "شيء",
+        "en": "things"
+      },
+      "ar": "اكتب 3 أشياء أنت ممتن لها",
+      "en": "Write 3 things you are grateful for",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_affirmation",
+      "cat": "mind",
+      "goalCat": "general",
+      "target": 1,
+      "unit": {
+        "ar": "تأكيد",
+        "en": "affirmation"
+      },
+      "ar": "قل تأكيد لطيف لنفسك",
+      "en": "Say one kind affirmation to yourself",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_phone_free",
+      "cat": "selfcare",
+      "goalCat": "care",
+      "target": 10,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "10 دقائق شاي هادئة بدون هاتف",
+      "en": "10 quiet phone‑free tea minutes",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_social_scroll",
+      "cat": "social",
+      "goalCat": "social",
+      "target": 60,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "ساعة واحدة خالية من تصفح وسائل التواصل",
+      "en": "1 hour free of social scrolling",
+      "freq": "weekdays",
+      "light": 0
+    },
+    {
+      "id": "hv11_room_reset",
+      "cat": "home",
+      "goalCat": "home",
+      "target": 10,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "إعادة ترتيب الغرفة لمدة 10 دقائق",
+      "en": "10‑minute room reset",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_mindful_breathing",
+      "cat": "mind",
+      "goalCat": "general",
+      "target": 4,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "تمرين تنفس 4‑4‑6",
+      "en": "4‑4‑6 breathing pause",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_creative_sketch",
+      "cat": "creative",
+      "goalCat": "creative",
+      "target": 15,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "جلسة رسم أو خربشة لمدة 15 دقيقة",
+      "en": "15‑minute sketch or doodle session",
+      "freq": "weekdays",
+      "light": 1
+    },
+    {
+      "id": "hv11_money_log",
+      "cat": "money",
+      "goalCat": "money",
+      "target": 1,
+      "unit": {
+        "ar": "سجل",
+        "en": "entry"
+      },
+      "ar": "تسجيل إدخال واحد للإنفاق أو الدخل",
+      "en": "Log one expense or income entry",
+      "freq": "daily",
+      "light": 0
+    },
+    {
+      "id": "hv11_study_break",
+      "cat": "study",
+      "goalCat": "study",
+      "target": 5,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "استراحة حركة لمدة 5 دقائق أثناء الدراسة",
+      "en": "5‑minute movement break during study",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_focus_meditation",
+      "cat": "mind",
+      "goalCat": "general",
+      "target": 5,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "تأمل تركيز لمدة 5 دقائق",
+      "en": "5‑minute focus meditation",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_read_summary",
+      "cat": "hydration",
+      "goalCat": "reading",
+      "target": 1,
+      "unit": {
+        "ar": "ملخص",
+        "en": "summary"
+      },
+      "ar": "اكتب ملخصًا من جملة واحدة لقراءة اليوم",
+      "en": "Write a one‑sentence summary of today’s reading",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_task_batch",
+      "cat": "productivity",
+      "goalCat": "work",
+      "target": 3,
+      "unit": {
+        "ar": "مهمة",
+        "en": "tasks"
+      },
+      "ar": "تجميع 3 مهام مشابهة معًا",
+      "en": "Batch 3 similar tasks together",
+      "freq": "weekdays",
+      "light": 0
+    },
+    {
+      "id": "hv11_home_dusting",
+      "cat": "home",
+      "goalCat": "home",
+      "target": 1,
+      "unit": {
+        "ar": "غرفة",
+        "en": "room"
+      },
+      "ar": "امسح الغبار عن أسطح غرفة واحدة",
+      "en": "Dust the surfaces in one room",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_home_plants",
+      "cat": "home",
+      "goalCat": "home",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "تفقد واقسُ على نباتات منزلك الداخلية",
+      "en": "Check and water your indoor plants",
+      "freq": "3x_week",
+      "light": 1
+    },
+    {
+      "id": "hv11_home_surfaces",
+      "cat": "home",
+      "goalCat": "home",
+      "target": 5,
+      "unit": {
+        "ar": "دقائق",
+        "en": "minutes"
+      },
+      "ar": "امسح طاولة المطبخ أو السفرة",
+      "en": "Wipe down the kitchen counters",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_home_entryway",
+      "cat": "home",
+      "goalCat": "home",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "رتب حذاء المدخل والجاكيتات المعلقة",
+      "en": "Organize shoes and jackets at the entryway",
+      "freq": "3x_week",
+      "light": 1
+    },
+    {
+      "id": "hv11_selfcare_massage",
+      "cat": "selfcare",
+      "goalCat": "care",
+      "target": 5,
+      "unit": {
+        "ar": "دقائق",
+        "en": "minutes"
+      },
+      "ar": "قومي بتدليك خفيف للوجه أو الرقبة",
+      "en": "Do a gentle facial or neck massage",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_selfcare_bath",
+      "cat": "selfcare",
+      "goalCat": "care",
+      "target": 15,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "خذ حماماً دافئاً للاسترخاء العضلي",
+      "en": "Take a warm relaxing bath",
+      "freq": "3x_week",
+      "light": 1
+    },
+    {
+      "id": "hv11_selfcare_eyes",
+      "cat": "selfcare",
+      "goalCat": "care",
+      "target": 3,
+      "unit": {
+        "ar": "دقائق",
+        "en": "minutes"
+      },
+      "ar": "استخدم كمادة دافئة أو باردة للعينين",
+      "en": "Use a warm or cool eye compress",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_selfcare_breathing",
+      "cat": "selfcare",
+      "goalCat": "care",
+      "target": 5,
+      "unit": {
+        "ar": "دقائق",
+        "en": "minutes"
+      },
+      "ar": "جلسة تنفس عميق مهدئة للأعصاب",
+      "en": "Calming deep breathing session",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_money_tracking",
+      "cat": "money",
+      "goalCat": "money",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "سجل مصروفات اليوم في تطبيق أو دفتر",
+      "en": "Log today's expenses in a tracker",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_money_subscriptions",
+      "cat": "money",
+      "goalCat": "money",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "راجع اشتراكاتك الرقمية الشهرية",
+      "en": "Review your monthly digital subscriptions",
+      "freq": "3x_week",
+      "light": 1
+    },
+    {
+      "id": "hv11_money_piggy",
+      "cat": "money",
+      "goalCat": "money",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "حول مبلغاً بسيطاً لحساب التوفير",
+      "en": "Transfer a small amount to savings",
+      "freq": "3x_week",
+      "light": 1
+    },
+    {
+      "id": "hv11_money_receipts",
+      "cat": "money",
+      "goalCat": "money",
+      "target": 5,
+      "unit": {
+        "ar": "دقائق",
+        "en": "minutes"
+      },
+      "ar": "نظف محفظتك من الإيصالات الورقية القديمة",
+      "en": "Clean out old receipts from your wallet",
+      "freq": "3x_week",
+      "light": 1
+    },
+    {
+      "id": "hv11_social_checkin",
+      "cat": "social",
+      "goalCat": "social",
+      "target": 1,
+      "unit": {
+        "ar": "شخص",
+        "en": "person"
+      },
+      "ar": "أرسل رسالة اطمئنان لصديق قديم",
+      "en": "Send a warm check-in text to an old friend",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_social_family_call",
+      "cat": "social",
+      "goalCat": "social",
+      "target": 10,
+      "unit": {
+        "ar": "دقائق",
+        "en": "minutes"
+      },
+      "ar": "مكالمة هاتفية قصيرة لأحد أفراد العائلة",
+      "en": "Short phone call to a family member",
+      "freq": "3x_week",
+      "light": 1
+    },
+    {
+      "id": "hv11_social_thank_you",
+      "cat": "social",
+      "goalCat": "social",
+      "target": 1,
+      "unit": {
+        "ar": "مرة",
+        "en": "time"
+      },
+      "ar": "قل شكراً بصيغة مميزة لشخص ساعدك",
+      "en": "Express sincere gratitude to someone who helped you",
+      "freq": "3x_week",
+      "light": 1
+    },
+    {
+      "id": "hv11_social_smile",
+      "cat": "social",
+      "goalCat": "social",
+      "target": 3,
+      "unit": {
+        "ar": "أشخاص",
+        "en": "people"
+      },
+      "ar": "تبادل ابتسامة لطيفة مع من تقابلهم اليوم",
+      "en": "Share a warm smile with people you meet today",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_creative_doodle",
+      "cat": "creative",
+      "goalCat": "creative",
+      "target": 10,
+      "unit": {
+        "ar": "دقائق",
+        "en": "minutes"
+      },
+      "ar": "ارسم خطوطاً عشوائية أو أشكالاً حرة",
+      "en": "Freehand doodling or sketching",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_creative_writing",
+      "cat": "creative",
+      "goalCat": "creative",
+      "target": 10,
+      "unit": {
+        "ar": "دقائق",
+        "en": "minutes"
+      },
+      "ar": "اكتب خواطر إبداعية حرة بلا قيود",
+      "en": "Write stream-of-consciousness creative thoughts",
+      "freq": "3x_week",
+      "light": 1
+    },
+    {
+      "id": "hv11_creative_photography",
+      "cat": "creative",
+      "goalCat": "creative",
+      "target": 1,
+      "unit": {
+        "ar": "صورة",
+        "en": "photo"
+      },
+      "ar": "التقط صورة فنية لشيء جميل حولك",
+      "en": "Capture an artistic photo of something nearby",
+      "freq": "3x_week",
+      "light": 1
+    },
+    {
+      "id": "hv11_creative_music",
+      "cat": "creative",
+      "goalCat": "creative",
+      "target": 15,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "استمع إلى مقطوعة موسيقية جديدة كلياً",
+      "en": "Listen to a completely new music genre",
+      "freq": "3x_week",
+      "light": 1
+    },
+    {
+      "id": "hv11_creative_craft",
+      "cat": "creative",
+      "goalCat": "creative",
+      "target": 20,
+      "unit": {
+        "ar": "دقيقة",
+        "en": "minutes"
+      },
+      "ar": "اعمل على مشروع يدوي أو حرفي صغير",
+      "en": "Work on a small DIY or craft project",
+      "freq": "3x_week",
+      "light": 1
+    },
+    {
+      "id": "hv11_home_fridge",
+      "cat": "home",
+      "goalCat": "home",
+      "target": 10,
+      "unit": {
+        "ar": "دقائق",
+        "en": "minutes"
+      },
+      "ar": "تخلص من الأطعمة منتهية الصلاحية في الثلاجة",
+      "en": "Discard expired items from the fridge",
+      "freq": "3x_week",
+      "light": 1
+    },
+    {
+      "id": "hv11_selfcare_posture",
+      "cat": "selfcare",
+      "goalCat": "care",
+      "target": 3,
+      "unit": {
+        "ar": "مرات",
+        "en": "times"
+      },
+      "ar": "اضبط استقامة ظهرك أثناء جلوسك",
+      "en": "Check and correct your seating posture",
+      "freq": "daily",
+      "light": 1
+    },
+    {
+      "id": "hv11_social_compliment",
+      "cat": "social",
+      "goalCat": "social",
+      "target": 1,
+      "unit": {
+        "ar": "شخص",
+        "en": "person"
+      },
+      "ar": "قدم مدحاً صادقاً ومميزاً لشخص ما",
+      "en": "Give a genuine compliment to someone",
+      "freq": "daily",
+      "light": 1
+    }
+  ],
+  "routines": [
+    {
+      "id": "rt_morning",
+      "icon": "☀️",
+      "ar": "بداية صباح مشرقة",
+      "en": "Bright Morning Start",
+      "habitIds": [
+        "h_water_am",
+        "h_make_bed",
+        "h_skincare_am",
+        "h_sunlight_am"
+      ]
+    },
+    {
+      "id": "rt_student",
+      "icon": "🎓",
+      "ar": "روتين المذاكرة الهادئ",
+      "en": "Calm Study Flow",
+      "habitIds": [
+        "h_pomodoro",
+        "h_review_notes",
+        "h_flashcards",
+        "h_water_meal"
+      ]
+    },
+    {
+      "id": "rt_night",
+      "icon": "🌙",
+      "ar": "تهدئة قبل النوم",
+      "en": "Cozy Wind-Down",
+      "habitIds": [
+        "h_skincare_pm",
+        "h_no_screen",
+        "h_gratitude_3",
+        "h_sleep_early"
+      ]
+    },
+    {
+      "id": "rt_health",
+      "icon": "💚",
+      "ar": "طاقة ونشاط يومي",
+      "en": "Daily Energy Boost",
+      "habitIds": [
+        "h_water_8",
+        "h_walk_20",
+        "h_stretch_10",
+        "h_fruit_veg"
+      ]
+    },
+    {
+      "id": "rt_home",
+      "icon": "🏡",
+      "ar": "تنظيم البيت السريع",
+      "en": "10-Min Home Reset",
+      "habitIds": [
+        "h_tidy_10",
+        "h_desk_clear",
+        "h_dishes_night",
+        "h_pack_bag"
+      ]
+    },
+    {
+      "id": "rt_money",
+      "icon": "💰",
+      "ar": "وعي مالي هادئ",
+      "en": "Mindful Money Week",
+      "habitIds": [
+        "h_log_spend",
+        "h_home_coffee",
+        "h_save_small",
+        "h_week_budget"
+      ]
+    }
+  ]
+}

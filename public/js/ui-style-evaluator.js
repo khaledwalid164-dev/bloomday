@@ -5,8 +5,9 @@
 // and local on-device canvas band-color extractor (STRICTLY AFTER mandatory top-28% band-blur succeeds!).
 import {
   blurTopFaceRegionCanvas, evaluateOutfit,
-  GARMENT_CATEGORIES, PATTERN_TYPES, OCCASION_PROFILES, COLOR_PALETTE
+  GARMENT_CATEGORIES, PATTERN_TYPES, OCCASION_PROFILES, COLOR_PALETTE, extractDominantGarmentColors
 } from './outfit-style.js';
+import { mountOutfitMannequin } from './ui-outfit-mannequin.js';
 
 const PIECE_META = {
   top: ['👚', 'بلوزة', 'Top'],
@@ -218,10 +219,12 @@ export function mountStyleEvaluator(panel, ctx) {
   const drawDetected = () => {
     detectedHost.innerHTML = detectedBands.length
       ? `<b class="tiny">${esc(t('الألوان المستخرجة تلقائيًا من الصورة:', 'Auto-extracted garment colors:'))}</b>
-         <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${detectedBands.map(b =>
+         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px">${detectedBands.map(b =>
            `<div style="text-align:center;font-size:.7rem"><span style="display:block;height:32px;border-radius:10px;background:${b.hex};border:1px solid var(--line)"></span><b>${esc(ar ? b.ar : b.en)}</b><div dir="ltr" style="font-family:monospace">${b.hex}</div></div>`).join('')}</div>`
-      : '';
+      : (preview.children.length ? `<p class="tiny muted">${esc(t('لم نتمكّن من رصد ملابس واضحة في هذه الصورة (قد تكون بيضاء أو شفافة) — جرّبي صورة بإضاءة وخلفية واضحة أو نسّقي الألوان على الماكيت.', 'No clear garments detected in this image (blank/transparent) — try a clearer photo or use the mannequin above.'))}</p>` : '');
   };
+  const mqHost = /** @type {HTMLElement|null} */ (panel.querySelector('#evMannequinHost'));
+  if (mqHost) mountOutfitMannequin(mqHost, { lang: ctx.lang, esc, toast: ctx.toast, initialColors: /** @type {any} */ (ctx).initialPalette || null, tempC: tempVal, rain: isRainy });
 
   const drawBar = () => {
     barHost.innerHTML = items.map((it, i) => {

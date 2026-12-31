@@ -1,10 +1,20 @@
 // @ts-check
-// BloomDay v9.0 — Categorized Habits Library (64 bilingual habits across 10 categories + 6 starter routines)
+// BloomDay v10.3 — Categorized Habits Library (120+ bilingual habits across 12 categories + starter routines + pagination)
+
+const PAGE_SIZE = 20;
 
 /** @type {Promise<any>|null} */
 let catalogPromise = null;
 /** @type {string} */
 let activeCat = 'all';
+/** @type {number} */
+let visibleCount = PAGE_SIZE;
+
+/** @param {unknown} v @param {number} fallback */
+function toPosFloat(v, fallback = 1) {
+  const n = parseFloat(String(v ?? ''));
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 1000) / 1000 : fallback;
+}
 
 export function loadHabitsCatalog() {
   catalogPromise ??= fetch('./data/habits-catalog.json')
@@ -16,6 +26,7 @@ export function loadHabitsCatalog() {
 /** @param {string} catId */
 export function setHabitsCatalogCategory(catId) {
   activeCat = catId || 'all';
+  visibleCount = PAGE_SIZE;
 }
 
 /**
@@ -45,20 +56,23 @@ function makeHabitRule(h, tk, ws, lang, uid) {
       : freq === 'weekly_quota'
         ? { type: 'weekly_quota', count: h.count || 3, flexible: true }
         : { type: 'daily' };
+  const target = toPosFloat(h.target, 1);
+  const light = toPosFloat(h.light, Math.min(1, target));
+  const isTimeUnit = /^(min|mins|minute|minutes|hr|hrs|hour|hours|دقيقة|دقائق|ساعة|ساعات)$/i.test(unit.trim());
   return {
     id: `hr_${uid()}`,
     catalogId: h.id,
     title,
     t: title,
     cat: h.goalCat || 'general',
-    kind: (h.target || 1) > 1 ? (unit === 'min' || unit === 'دقيقة' ? 'time' : 'count') : 'check',
-    target: h.target || 1,
+    kind: isTimeUnit ? 'time' : (target !== 1 ? 'count' : 'check'),
+    target,
     unit,
     startDate: tk,
     weekStart: ws,
     rev: 1,
     recurrence,
-    lightDayTarget: { target: h.light || 1, unit }
+    lightDayTarget: { target: light, unit }
   };
 }
 
@@ -69,7 +83,7 @@ export function renderHabitsCatalogSection(ctx) {
   const isAr = ctx.lang === 'ar';
   return `<section class="card" id="habCatalogCard">
     <div class="card-h">
-      <h3>${ctx.esc(isAr ? '✨ مكتبة العادات المقترحة (60+ عادة)' : '✨ Suggested Habits Library (60+ habits)')}</h3>
+      <h3 id="habCatalogHeading">${ctx.esc(isAr ? '✨ مكتبة العادات المقترحة (120+ عادة)' : '✨ Suggested Habits Library (120+ habits)')}</h3>
     </div>
     <p class="tiny muted">${ctx.esc(isAr ? 'أضيفي أي عادة بضغطة واحدة أو اختاري روتينًا جاهزًا.' : 'Add any habit with one tap or pick a ready starter routine.')}</p>
     <div id="habCatalogMount" style="margin-top:10px">${ctx.esc(isAr ? 'جارٍ تحميل الاقتراحات…' : 'Loading suggestions…')}</div>
@@ -83,7 +97,7 @@ export function renderHabitsCatalogSection(ctx) {
 export async function bindHabitsCatalog(page, ctx) {
   const mount = page.querySelector('#habCatalogMount');
   if (!mount) return;
-  if (ctx.initialCategory) activeCat = ctx.initialCategory;
+  if (ctx.initialCategory) { activeCat = ctx.initialCategory; visibleCount = PAGE_SIZE; }
   const data = await loadHabitsCatalog();
   if (!mount.isConnected || !data) {
     if (mount.isConnected) mount.textContent = ctx.lang === 'ar' ? 'تعذّر تحميل المكتبة.' : 'Library unavailable.';
@@ -91,10 +105,18 @@ export async function bindHabitsCatalog(page, ctx) {
   }
   const { lang, esc, S, tk, ws, uid, saveNow, toast, rerender } = ctx;
   const isAr = lang === 'ar';
+  const headingEl = page.querySelector('#habCatalogHeading');
+  if (headingEl && Array.isArray(data.habits)) {
+    headingEl.textContent = isAr
+      ? `✨ مكتبة العادات المقترحة (${data.habits.length} عادة)`
+      : `✨ Suggested Habits Library (${data.habits.length} habits)`;
+  }
 
   const draw = () => {
     const cats = [{ id: 'all', icon: '✨', ar: 'الكل', en: 'All' }, ...(data.categories || [])];
     const items = (data.habits || []).filter(h => activeCat === 'all' || h.cat === activeCat);
+    const shownItems = items.slice(0, visibleCount);
+    const remaining = Math.max(0, items.length - shownItems.length);
     const routines = data.routines || [];
     const routinesHtml = `<div class="hab-routines-wrap" style="margin-bottom:12px">
       <div class="tiny muted" style="margin-bottom:6px"><b>${esc(isAr ? 'روتينات جاهزة (إضافة دفعة واحدة)' : 'Starter Routines (1-tap pack)')}</b></div>
@@ -105,7 +127,11 @@ export async function bindHabitsCatalog(page, ctx) {
     const chipsHtml = `<div class="btn-row-wrap hab-cat-chips" style="margin-bottom:10px">${cats.map(c =>
       `<button type="button" class="tab ${activeCat === c.id ? 'active' : ''}" aria-pressed="${activeCat === c.id}" data-hab-cat="${esc(c.id)}">${esc(c.icon)} ${esc(c[lang])}</button>`
     ).join('')}</div>`;
-    const listHtml = `<div class="hab-catalog-grid">${items.map(h => {
+    const countBadgeHtml = `<div class="tiny muted" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <span class="pill" id="habCatalogCounter">${esc(isAr ? `عرض ${shownItems.length} من ${items.length}` : `Showing ${shownItems.length} of ${items.length}`)}</span>
+      ${visibleCount > PAGE_SIZE ? `<button type="button" class="tiny-link" data-hab-collapse="1">${esc(isAr ? 'طيّ القائمة' : 'Show less')}</button>` : ''}
+    </div>`;
+    const listHtml = `<div class="hab-catalog-grid">${shownItems.map(h => {
       const added = hasRule(S.habitRules, h[lang]) || (S.habitRules || []).some(r => r.catalogId === h.id);
       const badge = h.freq === 'daily' ? (isAr ? 'يومي' : 'Daily')
         : h.freq === 'weekdays' ? (isAr ? 'أيام العمل' : 'Weekdays')
@@ -114,19 +140,31 @@ export async function bindHabitsCatalog(page, ctx) {
       return `<article class="hab-cat-item ${added ? 'added' : ''}">
         <div class="hab-cat-info">
           <b>${esc(h[lang])}</b>
-          <small class="tiny muted">${esc(badge)}${h.target > 1 ? ` · ${h.target} ${esc(h.unit?.[lang] || '')}` : ''}</small>
+          <small class="tiny muted">${esc(badge)}${h.target !== 1 ? ` · <bdi>${h.target}</bdi> ${esc(h.unit?.[lang] || '')}` : ''}</small>
         </div>
         <button type="button" class="btn ${added ? 'ghost' : 'soft'} sm" data-hab-cat-add="${esc(h.id)}" ${added ? 'disabled' : ''}>${esc(added ? (isAr ? 'مضافة ✓' : 'Added ✓') : (isAr ? '+ أضيفي' : '+ Add'))}</button>
       </article>`;
     }).join('')}</div>`;
+    const moreHtml = remaining > 0
+      ? `<div style="text-align:center;margin-top:12px"><button type="button" class="btn soft sm" id="habCatalogShowMore">${esc(isAr ? `عرض المزيد (+${Math.min(PAGE_SIZE, remaining)} من أصل ${remaining})` : `Show More (+${Math.min(PAGE_SIZE, remaining)} of ${remaining} left)`)}</button></div>`
+      : '';
 
-    mount.innerHTML = routinesHtml + chipsHtml + listHtml;
+    mount.innerHTML = routinesHtml + chipsHtml + countBadgeHtml + listHtml + moreHtml;
 
     mount.querySelectorAll('[data-hab-cat]').forEach(btn => {
       btn.addEventListener('click', () => {
         activeCat = /** @type {HTMLElement} */ (btn).dataset.habCat || 'all';
+        visibleCount = PAGE_SIZE;
         draw();
       });
+    });
+    mount.querySelector('#habCatalogShowMore')?.addEventListener('click', () => {
+      visibleCount += PAGE_SIZE;
+      draw();
+    });
+    mount.querySelector('[data-hab-collapse]')?.addEventListener('click', () => {
+      visibleCount = PAGE_SIZE;
+      draw();
     });
 
     mount.querySelectorAll('[data-hab-cat-add]').forEach(btn => {
@@ -234,7 +272,8 @@ export function bindHabitComposer(page, ctx) {
     const p = parseSmart(raw);
     if (!p) { prev.textContent = ''; return; }
     const parts = [p.t || raw];
-    if (p.target > 1) parts.push(`${p.target} ${p.unit || ''}`.trim());
+    const pTarget = toPosFloat(p.target, 1);
+    if (pTarget !== 1) parts.push(`${pTarget} ${p.unit || ''}`.trim());
     prev.textContent = (ar ? '💡 سأضيف: ' : '💡 Will add: ') + parts.join(' · ');
   };
 
@@ -286,7 +325,7 @@ export function bindHabitComposer(page, ctx) {
     const raw = inp.value.trim();
     if (!raw) return;
     const p = parseSmart(raw);
-    const target = Math.max(1, Number(p?.target) || 1);
+    const target = toPosFloat(p?.target, 1);
     const recurrence = freq === 'every_n_days'
       ? { type: 'every_n_days', interval: intervalN, anchorDate: tk }
       : freq === 'weekdays'
@@ -298,11 +337,14 @@ export function bindHabitComposer(page, ctx) {
             : freq === 'cycle_on_rest'
               ? { type: 'cycle_on_rest', onDays, restDays, anchorDate: tk }
               : { type: 'daily' };
+    const unitStr = String(p?.unit || '');
+    const isTimeUnit = p?.kind === 'time' || /^(min|mins|minute|minutes|hr|hrs|hour|hours|دقيقة|دقائق|ساعة|ساعات)$/i.test(unitStr.trim());
+    const lightVal = target >= 1 ? Math.max(0.5, Math.round((target / 2) * 10) / 10) : Math.max(0.1, Math.round((target / 2) * 100) / 100);
     S.habitRules = [...(S.habitRules || []), {
       id: `hr_${uid()}`, title: p?.t || raw, t: p?.t || raw, cat: p?.cat || 'general',
-      kind: target > 1 ? (p?.kind === 'time' ? 'time' : 'count') : 'check',
-      target, unit: p?.unit || '', startDate: tk, weekStart: ws, rev: 1,
-      recurrence, lightDayTarget: { target: Math.max(1, Math.ceil(target / 2)), unit: p?.unit || '' }
+      kind: isTimeUnit ? 'time' : (target !== 1 ? 'count' : 'check'),
+      target, unit: unitStr, startDate: tk, weekStart: ws, rev: 1,
+      recurrence, lightDayTarget: { target: lightVal, unit: unitStr }
     }];
     saveNow();
     toast(ar ? 'تمت إضافة العادة بنجاح ✓' : 'Habit added ✓');

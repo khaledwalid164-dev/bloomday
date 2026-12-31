@@ -156,6 +156,22 @@ const DAY_NAME_MAP = /** @type {Record<string, number>} */ ({
 /** @param {number} n */
 const pad2 = (n) => String(Math.trunc(n)).padStart(2, '0');
 
+/** @param {number} n */
+export function roundQty(n) {
+  return Math.round(n * 1000) / 1000;
+}
+
+/**
+ * Parse a decimal quantity safely using parseFloat (never truncates 1.5 / 0.5).
+ * @param {unknown} v
+ * @param {number} [fallback=0]
+ * @returns {number}
+ */
+export function toFloat(v, fallback = 0) {
+  const n = typeof v === 'number' ? v : parseFloat(String(v ?? ''));
+  return Number.isFinite(n) ? roundQty(n) : fallback;
+}
+
 /**
  * Check whether a year is a Gregorian leap year.
  * @param {number} year
@@ -410,7 +426,7 @@ export function getLightDayTarget(habit) {
   if (!habit || typeof habit !== 'object') {
     return { hasLightTarget: false, target: 1, unit: '', label: '', kind: 'check', isFallback: true };
   }
-  const origTarget = Number(habit.target ?? 1);
+  const origTarget = toFloat(habit.target, 1);
   const origUnit = String(habit.unit ?? '');
   const origKind = String(habit.kind ?? 'check');
   const origLabel = String(habit.t ?? habit.title ?? '');
@@ -421,17 +437,17 @@ export function getLightDayTarget(habit) {
   if (typeof rawLight === 'number' && Number.isFinite(rawLight) && rawLight >= 0) {
     return {
       hasLightTarget: true,
-      target: rawLight,
+      target: roundQty(rawLight),
       unit: origUnit,
       label: origLabel,
       kind: origKind,
       isFallback: false
     };
   }
-  if (rawLight && typeof rawLight === 'object' && Number.isFinite(Number(rawLight.target))) {
+  if (rawLight && typeof rawLight === 'object' && Number.isFinite(parseFloat(String(rawLight.target)))) {
     return {
       hasLightTarget: true,
-      target: Number(rawLight.target),
+      target: Math.max(0, toFloat(rawLight.target, origTarget)),
       unit: String(rawLight.unit ?? origUnit),
       label: String(rawLight.label ?? origLabel),
       kind: String(rawLight.kind ?? origKind),
@@ -919,8 +935,8 @@ export function snoozeOccurrence(rule, occurrence, targetDate, mode = 'move', co
       title: occurrence.title || rule.title || rule.t || '',
       cat: rule.cat || 'general',
       kind: /** @type {any} */ (occurrence.kind || rule.kind || 'check'),
-      target: Number(occurrence.target ?? rule.target ?? 1),
-      count: Number(occurrence.count ?? 0),
+      target: toFloat(occurrence.target ?? rule.target, 1),
+      count: toFloat(occurrence.count, 0),
       unit: String(occurrence.unit ?? rule.unit ?? ''),
       done: false,
       status: 'planned',
@@ -958,8 +974,9 @@ export function snoozeOccurrence(rule, occurrence, targetDate, mode = 'move', co
     };
   }
 
-  // mode === 'move'
-  const existingTarget = existing.find(o => o.id === baseTargetId);
+  // mode === 'move' — match canonical id OR any existing non-extra occurrence for same (ruleId, targetDate)
+  const existingTarget = existing.find(o => o.id === baseTargetId)
+    || existing.find(o => !o.isExtraSession && o.ruleId === rule.id && o.dueDate === targetDate);
   const dueOnTarget = isRuleDueOnDate(rule, targetDate, {
     tombstones,
     restDays: context.restDays,
@@ -983,6 +1000,14 @@ export function snoozeOccurrence(rule, occurrence, targetDate, mode = 'move', co
   };
 
   if (alreadyMoved && existingTarget) {
+    /** @type {Map<string, HabitOccurrence>} */
+    const dedupExisting = new Map();
+    for (const item of existing) {
+      if (item.id === srcId) continue;
+      if (!item.isExtraSession && item.ruleId === rule.id && item.dueDate === targetDate) continue;
+      dedupExisting.set(item.id, item);
+    }
+    dedupExisting.set(baseTargetId, { ...existingTarget, id: baseTargetId });
     return {
       ok: true,
       idempotent: true,
@@ -994,14 +1019,14 @@ export function snoozeOccurrence(rule, occurrence, targetDate, mode = 'move', co
       occurrenceId: baseTargetId,
       options: conflict ? ['merge_progress', 'extra_session'] : [],
       tombstones: [previous],
-      occurrences: [...existing.filter(o => o.id !== srcId && o.id !== baseTargetId), existingTarget]
+      occurrences: Array.from(dedupExisting.values())
     };
   }
 
-  const carryCount = Number(occurrence.count ?? 0);
-  const baseTarget = Number(existingTarget?.target ?? dueOnTarget.effectiveRule?.target ?? occurrence.target ?? rule.target ?? 1);
+  const carryCount = Math.max(0, toFloat(occurrence.count, 0));
+  const baseTarget = Math.max(0.001, toFloat(existingTarget?.target ?? dueOnTarget.effectiveRule?.target ?? occurrence.target ?? rule.target, 1));
   const mergedCount = existingTarget
-    ? (mergeProgress ? Math.max(existingTarget.count, carryCount) : existingTarget.count)
+    ? roundQty(mergeProgress ? Math.max(toFloat(existingTarget.count, 0), carryCount) : toFloat(existingTarget.count, 0))
     : carryCount;
 
   /** @type {HabitOccurrence} */
@@ -1026,12 +1051,12 @@ export function snoozeOccurrence(rule, occurrence, targetDate, mode = 'move', co
     lightTarget: null
   };
 
-  // Deduplicate strictly by occurrenceId (guaranteed 1 occurrence for baseTargetId!)
+  // Deduplicate strictly by occurrenceId and ensure exactly 1 non-extra occurrence for (ruleId, targetDate)
   /** @type {Map<string, HabitOccurrence>} */
   const byId = new Map();
   for (const item of existing) {
     if (item.id === srcId) continue;
-    // A naturally due target belongs to its own day. Remove only a synthetic move.
+    if (!item.isExtraSession && item.ruleId === rule.id && item.dueDate === targetDate) continue;
     if (item.id === previous?.targetOccurrenceId && item.movedFrom &&
         item.sourceDate === sourceDate && !item.isExtraSession && !item.done && !item.count) continue;
     byId.set(item.id, item);
@@ -1208,7 +1233,7 @@ export function projectDayOccurrences(rules, events = [], tombstones = [], dateS
       title: eff.title || eff.t || '',
       cat: eff.cat || 'general',
       kind: eff.kind || 'check',
-      target: Number(eff.target ?? 1),
+      target: toFloat(eff.target, 1),
       count: 0,
       unit: String(eff.unit ?? ''),
       done: false,
@@ -1224,14 +1249,21 @@ export function projectDayOccurrences(rules, events = [], tombstones = [], dateS
   const movedAway = new Set(mergedTombstones
     .filter(tb => tb.type === 'move_source' && tb.effectiveDate === dateStr)
     .map(tb => occurrenceId(tb.ruleId, normalizePeriod(tb.period), dateStr)));
-  // Include occurrences moved TO dateStr by move_source tombstones (never duplicating existing base ID!)
+  const hasNonExtraRuleOnDate = (/** @type {string} */ rId) => {
+    for (const o of occMap.values()) {
+      if (!o.isExtraSession && o.ruleId === rId && o.dueDate === dateStr) return true;
+    }
+    return false;
+  };
+  // Include occurrences moved TO dateStr by move_source tombstones (never duplicating existing base occurrence!)
   for (const tb of mergedTombstones) {
     if (tb.type === 'move_source' && tb.targetDate === dateStr && tb.targetOccurrenceId) {
+      const isExtra = tb.targetOccurrenceId.includes(':extra:');
       if (movedAway.has(tb.targetOccurrenceId) || occMap.has(tb.targetOccurrenceId)) continue;
+      if (!isExtra && hasNonExtraRuleOnDate(tb.ruleId)) continue;
       const r = ruleById.get(tb.ruleId);
       if (!r) continue;
       const eff = resolveRuleVersion(r, dateStr, mergedTombstones.filter(x => x.id !== tb.id)) || r;
-      const isExtra = tb.targetOccurrenceId.includes(':extra:');
       occMap.set(tb.targetOccurrenceId, {
         id: tb.targetOccurrenceId,
         ruleId: r.id,
@@ -1241,7 +1273,7 @@ export function projectDayOccurrences(rules, events = [], tombstones = [], dateS
         title: eff.title || eff.t || '',
         cat: eff.cat || 'general',
         kind: eff.kind || 'check',
-        target: Number(eff.target ?? 1),
+        target: toFloat(eff.target, 1),
         count: 0,
         unit: String(eff.unit ?? ''),
         done: false,
@@ -1255,7 +1287,7 @@ export function projectDayOccurrences(rules, events = [], tombstones = [], dateS
     }
   }
 
-  // Apply active events to occurrences
+  // Apply active events ONLY to projected canonical occurrences (never spawning orphan duplicates!)
   /** @type {HabitEngineState} */
   let engineState = {
     occurrences: Object.fromEntries(occMap.entries()),
@@ -1263,7 +1295,7 @@ export function projectDayOccurrences(rules, events = [], tombstones = [], dateS
     undoneEventIds: []
   };
   const relevantEvents = (Array.isArray(events) ? events : []).filter(
-    e => e && (occMap.has(e.occurrenceId) || e.dueDate === dateStr)
+    e => e && occMap.has(e.occurrenceId)
   );
   for (const ev of relevantEvents) {
     if (ev.type === 'undo' && ev.reversesEventId) {
@@ -1273,7 +1305,16 @@ export function projectDayOccurrences(rules, events = [], tombstones = [], dateS
     }
   }
 
-  const occurrences = Object.values(engineState.occurrences).filter(o => o.dueDate === dateStr);
+  /** @type {Set<string>} */
+  const seenRuleDate = new Set();
+  const occurrences = Object.values(engineState.occurrences).filter(o => {
+    if (o.dueDate !== dateStr) return false;
+    if (o.isExtraSession) return true;
+    const key = `${o.ruleId}::${o.dueDate}`;
+    if (seenRuleDate.has(key)) return false;
+    seenRuleDate.add(key);
+    return true;
+  });
   const manualItems = (Array.isArray(options.existingGoals) ? options.existingGoals : []).filter(
     g => g && !g.ruleId && !occMap.has(String(g.occurrenceId || g.id || ''))
   );
@@ -1304,7 +1345,7 @@ function replayOccurrenceEvents(baseOcc, events, undoneIds) {
   let done = false;
   let rev = 0;
   let hasLog = false;
-  const target = Number(baseOcc.target ?? 1);
+  const target = toFloat(baseOcc.target, 1);
 
   for (const ev of events) {
     if (!ev || ev.occurrenceId !== baseOcc.id) continue;
@@ -1314,25 +1355,25 @@ function replayOccurrenceEvents(baseOcc, events, undoneIds) {
     rev = Math.max(rev, Number(ev.rev ?? rev + 1));
 
     if (ev.type === 'complete') {
-      count = Number(ev.target ?? target);
+      count = toFloat(ev.target, target);
       done = true;
     } else if (ev.type === 'uncomplete') {
       count = 0;
       done = false;
     } else if (ev.type === 'set') {
-      count = Math.max(0, Number(ev.value ?? ev.after ?? 0));
+      count = Math.max(0, toFloat(ev.value ?? ev.after, 0));
       done = target > 0 && count >= target;
     } else if (ev.type === 'increment') {
-      const step = Number(ev.value ?? ev.delta ?? 1);
-      count = Math.max(0, count + Math.abs(step));
+      const step = toFloat(ev.value ?? ev.delta, 1);
+      count = roundQty(Math.max(0, count + Math.abs(step)));
       done = target > 0 && count >= target;
     } else if (ev.type === 'decrement') {
-      const step = Number(ev.value ?? ev.delta ?? 1);
-      count = Math.max(0, count - Math.abs(step));
+      const step = toFloat(ev.value ?? ev.delta, 1);
+      count = roundQty(Math.max(0, count - Math.abs(step)));
       done = target > 0 && count >= target;
     } else if (ev.type === 'adjust') {
-      const d = Number(ev.delta ?? ev.value ?? 0);
-      count = Math.max(0, count + d);
+      const d = toFloat(ev.delta ?? ev.value, 0);
+      count = roundQty(Math.max(0, count + d));
       done = target > 0 && count >= target;
     }
   }
@@ -1372,9 +1413,9 @@ export function applyHabitEvent(inputState, event) {
   }
 
   const existing = state.occurrences[event.occurrenceId];
-  const target = Number(event.target ?? existing?.target ?? 1);
+  const target = toFloat(event.target ?? existing?.target, 1);
   const unit = String(event.unit ?? existing?.unit ?? '');
-  const before = Number(existing?.count ?? 0);
+  const before = toFloat(existing?.count, 0);
   const doneBefore = Boolean(existing?.done ?? false);
   const nextRev = Math.max(Number(existing?.rev ?? 0) + 1, Number(event.rev ?? 0));
 
@@ -1389,7 +1430,7 @@ export function applyHabitEvent(inputState, event) {
     after = 0;
     doneAfter = false;
   } else if (event.type === 'set') {
-    const raw = Number(event.value ?? event.after ?? 0);
+    const raw = toFloat(event.value ?? event.after, 0);
     if (raw < 0) {
       after = 0;
       clamped = true;
@@ -1398,24 +1439,24 @@ export function applyHabitEvent(inputState, event) {
     }
     doneAfter = target > 0 && after >= target;
   } else if (event.type === 'increment') {
-    const step = Math.abs(Number(event.value ?? event.delta ?? 1));
-    after = before + step;
+    const step = Math.abs(toFloat(event.value ?? event.delta, 1));
+    after = roundQty(before + step);
     doneAfter = target > 0 && after >= target;
   } else if (event.type === 'decrement') {
-    const step = Math.abs(Number(event.value ?? event.delta ?? 1));
-    const raw = before - step;
+    const step = Math.abs(toFloat(event.value ?? event.delta, 1));
+    const raw = roundQty(before - step);
     after = Math.max(0, raw);
     clamped = raw < 0;
     doneAfter = target > 0 && after >= target;
   } else if (event.type === 'adjust') {
-    const delta = Number(event.delta ?? event.value ?? 0);
-    const raw = before + delta;
+    const delta = toFloat(event.delta ?? event.value, 0);
+    const raw = roundQty(before + delta);
     after = Math.max(0, raw);
     clamped = raw < 0;
     doneAfter = target > 0 && after >= target;
   }
 
-  const recordedDelta = after - before;
+  const recordedDelta = roundQty(after - before);
   const evId = event.id || event.opId || `ev:${event.occurrenceId}:${nextRev}`;
 
   /** @type {HabitEvent} */
@@ -1823,8 +1864,8 @@ export function summarizeDayCompletion(items) {
   let hasActivity = false;
 
   for (const item of list) {
-    const target = Number(item.target ?? 1);
-    const count = Number(item.count ?? 0);
+    const target = toFloat(item.target, 1);
+    const count = toFloat(item.count, 0);
     const isDone = item.done === true || (target > 0 && count >= target);
     if (isDone) {
       doneCount++;

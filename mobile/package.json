@@ -1,9 +1,10 @@
 {
   "name": "bloomday-mobile",
-  "version": "10.0.2",
+  "version": "11.0.0",
   "private": true,
-  "description": "Capacitor native Android/iOS wrapper for BloomDay v10.0.2 (with self-hosted $0 OTA)",
+  "description": "Capacitor native Android/iOS wrapper for BloomDay v11.0.0 (with self-hosted $0 OTA)",
   "scripts": {
+    "presync": "node scripts/prepare-native-www.mjs",
     "sync": "cap sync",
     "android:add": "cap add android",
     "ios:add": "cap add ios",
@@ -12,8 +13,10 @@
   },
   "dependencies": {
     "@capacitor/core": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
     "@capacitor/local-notifications": "^7.0.0",
     "@capacitor/push-notifications": "^7.0.0",
+    "@capacitor/share": "^7.0.0",
     "@capgo/capacitor-updater": "^7.54.14"
   },
   "devDependencies": {

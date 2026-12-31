@@ -5,8 +5,124 @@ import { MAX_STUDY_BYTES, MAX_STUDY_SOURCES, MAX_TEXT_CHARS_PER_SOURCE, prepareS
 import { buildLocalBm25Index, searchNotebookLocal } from './study-rag.js';
 import { defPrintable, applyPrintablePatch } from './printable.js';
 
+const WORKER_MAX_SOURCES = 12;
+const WORKER_MAX_BINARY_BYTES = 8 * 1024 * 1024;
+const WORKER_MAX_TEXT_CHARS_PER_SOURCE = 48000;
+const WORKER_MAX_TOTAL_TEXT_CHARS = 96000;
+const COMPANION_TONE_VOICES = {
+  female: [
+    ['Kore', 'Warm', 'دافئة'],
+    ['Aoede', 'Clear', 'واضحة'],
+    ['Leda', 'Calm', 'هادئة'],
+    ['Zephyr', 'Bright', 'مشرقة'],
+    ['Autonoe', 'Gentle', 'لطيفة']
+  ],
+  male: [
+    ['Charon', 'Deep', 'عميق'],
+    ['Puck', 'Lively', 'حيوي'],
+    ['Fenrir', 'Steady', 'ثابت'],
+    ['Orus', 'Crisp', 'واضح'],
+    ['Algenib', 'Warm', 'دافئ']
+  ]
+};
+
+function estimateBinarySourceBytes(src) {
+  if (!src || (src.kind !== 'pdf' && src.kind !== 'image')) return 0;
+  const declared = Number(src.sizeBytes || 0);
+  const b64 = String(src.dataBase64 || '').replace(/^data:[^;,]+;base64,/i, '').replace(/\s+/g, '');
+  const fromB64 = b64 ? Math.max(0, Math.floor((b64.length * 3) / 4)) : 0;
+  return Math.max(declared > 0 ? declared : 0, fromB64);
+}
+
+function sampleHeadMidTail(text, budget) {
+  const full = String(text || '');
+  if (full.length <= budget) return full;
+  const sep = '\n\n[...]\n\n';
+  const usable = Math.max(120, budget - sep.length * 2);
+  const head = Math.floor(usable * 0.4);
+  const mid = Math.floor(usable * 0.3);
+  const tail = Math.max(40, usable - head - mid);
+  const midStart = Math.max(head, Math.floor((full.length - mid) / 2));
+  return `${full.slice(0, head).trimEnd()}${sep}${full.slice(midStart, midStart + mid).trim()}${sep}${full.slice(full.length - tail).trimStart()}`.slice(0, budget);
+}
+
+function compactSourcesForWorker(sources, query = '') {
+  const list = Array.isArray(sources) ? sources : [];
+  const totalBinaryBytes = list.reduce((sum, s) => sum + estimateBinarySourceBytes(s), 0);
+  const totalTextChars = list.reduce((sum, s) => sum + (s?.kind === 'text' ? String(s.text || '').length : 0), 0);
+  const anyOversizedText = list.some(s => s?.kind === 'text' && String(s.text || '').length > WORKER_MAX_TEXT_CHARS_PER_SOURCE);
+  const exceeds = list.length > WORKER_MAX_SOURCES || totalBinaryBytes > WORKER_MAX_BINARY_BYTES || anyOversizedText || totalTextChars > WORKER_MAX_TOTAL_TEXT_CHARS;
+  if (!exceeds) return { sources: list, compacted: false, droppedBinaries: 0 };
+
+  const keptBinary = [];
+  const textCandidates = [];
+  let usedBinBytes = 0;
+  let droppedBinaries = 0;
+  for (const s of list) {
+    if (!s || typeof s !== 'object') continue;
+    if (s.kind === 'pdf' || s.kind === 'image') {
+      const sz = estimateBinarySourceBytes(s);
+      if (keptBinary.length < WORKER_MAX_SOURCES && s.dataBase64 && usedBinBytes + sz <= WORKER_MAX_BINARY_BYTES) {
+        keptBinary.push(s);
+        usedBinBytes += sz;
+      } else {
+        droppedBinaries++;
+        if (s.text || s.textPreview) {
+          textCandidates.push({ id: s.id, kind: 'text', mimeType: 'text/plain', title: s.title, text: String(s.text || s.textPreview) });
+        }
+      }
+    } else if (String(s.text || s.textPreview || '').trim()) {
+      textCandidates.push({ id: s.id, kind: 'text', mimeType: 'text/plain', title: s.title, text: String(s.text || s.textPreview) });
+    }
+  }
+
+  const slotsLeft = Math.max(0, WORKER_MAX_SOURCES - keptBinary.length);
+  if (!slotsLeft || !textCandidates.length) {
+    return { sources: keptBinary, compacted: true, droppedBinaries };
+  }
+
+  const idx = buildLocalBm25Index(textCandidates);
+  const hits = searchNotebookLocal(query || 'summary overview main concepts key points', idx, { topK: Math.min(24, Math.max(8, slotsLeft * 2)), maxQuoteChars: 1200 });
+  const hitsBySource = new Map();
+  for (const h of hits) {
+    const arr = hitsBySource.get(h.sourceId) || [];
+    arr.push(h.quote || h.text || '');
+    hitsBySource.set(h.sourceId, arr);
+  }
+
+  const outText = [];
+  if (textCandidates.length <= slotsLeft) {
+    const perBudget = Math.min(WORKER_MAX_TEXT_CHARS_PER_SOURCE, Math.max(1500, Math.floor(WORKER_MAX_TOTAL_TEXT_CHARS / textCandidates.length)));
+    for (const s of textCandidates) {
+      const rel = (hitsBySource.get(s.id) || []).filter(Boolean).join('\n\n');
+      const body = s.text.length <= perBudget ? s.text : sampleHeadMidTail(rel && rel.length >= 200 ? `${rel}\n\n${s.text}` : s.text, perBudget);
+      outText.push({ id: s.id, kind: 'text', mimeType: 'text/plain', title: s.title, text: body });
+    }
+  } else {
+    const grouped = Array.from({ length: slotsLeft }, () => []);
+    textCandidates.forEach((s, i) => grouped[i % slotsLeft].push(s));
+    const perBudget = Math.min(WORKER_MAX_TEXT_CHARS_PER_SOURCE, Math.max(1500, Math.floor(WORKER_MAX_TOTAL_TEXT_CHARS / slotsLeft)));
+    grouped.forEach((group, gi) => {
+      const combined = group.map(s => {
+        const rel = (hitsBySource.get(s.id) || []).filter(Boolean).join('\n');
+        const excerpt = rel && rel.length >= 160 ? rel : sampleHeadMidTail(s.text, Math.max(600, Math.floor(perBudget / group.length)));
+        return `## ${s.title}\n${excerpt}`;
+      }).join('\n\n');
+      outText.push({
+        id: `rag_pack_${gi + 1}`,
+        kind: 'text',
+        mimeType: 'text/plain',
+        title: group.length === 1 ? group[0].title : `Study Digest ${gi + 1} (${group.length} sources)`,
+        text: sampleHeadMidTail(combined, perBudget)
+      });
+    });
+  }
+
+  return { sources: [...keptBinary, ...outText].slice(0, WORKER_MAX_SOURCES), compacted: true, droppedBinaries };
+}
+
 export function createStudyStudioController(_bdCtx) {
-  const { $, $$, esc, ico, round, L, tr, ui, ensureVoicePreset, downloadBlobFile, save, saveNow, buildNowInfo, toast, openSheet, setSheetBody, executeAiActions, stopActiveAudio, speakText, openPrintableStudio } = _bdCtx;
+  const { $, $$, esc, ico, round, L, tr, ui, downloadBlobFile, save, saveNow, buildNowInfo, toast, openSheet, setSheetBody, executeAiActions, stopActiveAudio, speakText, openPrintableStudio } = _bdCtx;
 
 function buildActiveNotebookObject(rawAnalysis, meta = {}) {
   const raw = rawAnalysis && typeof rawAnalysis === 'object' ? rawAnalysis : {};
@@ -103,7 +219,9 @@ function openStudyStudio() {
     const nbView = ui.studyActiveNb;
     const nb = nbView?.notebook || null;
     const a = nb?.analysis || null;
-    const vGender = _bdCtx.S.settings?.voiceGender === 'male' ? 'male' : 'female';
+    const cGender = _bdCtx.S.settings?.companionGender === 'male' ? 'male' : 'female';
+    const toneVoices = COMPANION_TONE_VOICES[cGender];
+    const activeVoice = toneVoices.some(([id]) => id === _bdCtx.S.settings?.voiceName) ? _bdCtx.S.settings.voiceName : toneVoices[0][0];
     const savedNbs = (_bdCtx.S.studyNotebooks || []).filter(x => x && x.id && !(_bdCtx.S.deletedNotebookIds || []).includes(x.id));
     const domLabels = tr('studyDomains') && typeof tr('studyDomains') === 'object' ? tr('studyDomains') : {};
     const diffLabels = tr('studyDifficulties') && typeof tr('studyDifficulties') === 'object' ? tr('studyDifficulties') : {};
@@ -161,10 +279,13 @@ function openStudyStudio() {
                     ${picked !== undefined && item.explanation ? `<div class="quiz-exp">${esc(item.explanation)}</div>` : ''} </div>`; }).join('')} </div> </div>` : ''} </div>`;
     } else if (ui.studyTab === 'audio') {
       const script = a.audioScript || a.summary || '';
+      const genderTag = cGender === 'male' ? tr('voiceMale') : tr('voiceFemale');
       panelHtml = ` <div class="study-panel"> <div class="study-audio-card"> <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
               <b style="font-size:.96rem">${ico('s-volume').replace('class="ico"', 'class="ico" style="width:18px;height:18px;display:inline;vertical-align:middle"')} ${esc(tr('studyAudioTitle'))}</b>
-              <div class="seg" style="min-width:130px;padding:3px"> <button type="button" data-study-vgender="female" aria-selected="${vGender === 'female'}" style="min-height:28px;font-size:.78rem">${esc(tr('voiceFemale'))}</button>
-                <button type="button" data-study-vgender="male" aria-selected="${vGender === 'male'}" style="min-height:28px;font-size:.78rem">${esc(tr('voiceMale'))}</button> </div> </div>
+              <span class="study-badge">${esc(genderTag)}</span> </div>
+            <div class="seg" role="group" aria-label="${esc(genderTag)}" style="display:flex;flex-wrap:wrap;gap:4px;padding:4px">
+              ${toneVoices.map(([id, enTone, arTone]) => `<button type="button" data-study-voice="${id}" aria-selected="${activeVoice === id}" style="min-height:28px;font-size:.76rem;padding:4px 8px">${esc(id)} · ${esc(L() === 'en' ? enTone : arTone)}</button>`).join('')}
+            </div>
             <div class="study-audio-script">${esc(script || (L() === 'en' ? 'No script yet.' : 'لا يوجد نص صوتي بعد.'))}</div> <div class="actionrow">
               <button type="button" class="btn sm" id="studyAudioPlayBtn" data-lbl-idle="${esc(tr('studyAudioPlay'))}" data-lbl-stop="${esc(tr('studyAudioStop'))}" ${script ? '' : 'disabled'}>${esc(tr('studyAudioPlay'))}</button>
             </div> <span class="tiny muted">${esc(tr('voiceFallbackNote'))}</span> </div> </div>`;
@@ -260,16 +381,36 @@ function openStudyStudio() {
         if (!ui.studySources.length) { toast(tr('studyNoSources')); return; }
         ui.studyAnalyzing = true;
         draw();
-        const r = await analyzeStudySources({
-          syncId: _bdCtx.S.syncId,
-          sources: ui.studySources,
-          goal: ui.studyGoal,
-          context: buildAiContext(_bdCtx.S, _bdCtx.S.weatherCache, buildNowInfo(), _bdCtx.S.consent || {}),
-          lang: L(),
-          companionGender: _bdCtx.S.settings?.companionGender || 'female'
-        }, getApiBase(), { state: _bdCtx.S, consent: _bdCtx.S.consent || {} });
+        const packed = compactSourcesForWorker(ui.studySources, ui.studyGoal);
+        let r = null;
+        if (packed.sources.length) {
+          if (packed.compacted) {
+            toast(L() === 'en' ? 'Large sources condensed locally via BM25 before analysis' : 'تم تكثيف المصادر الكبيرة محليًا عبر BM25 قبل التحليل');
+          }
+          r = await analyzeStudySources({
+            syncId: _bdCtx.S.syncId,
+            sources: packed.sources,
+            goal: ui.studyGoal,
+            context: buildAiContext(_bdCtx.S, _bdCtx.S.weatherCache, buildNowInfo(), _bdCtx.S.consent || {}),
+            lang: L(),
+            companionGender: cGender
+          }, getApiBase(), { state: _bdCtx.S, consent: _bdCtx.S.consent || {} });
+        } else {
+          const idx = buildLocalBm25Index(ui.studySources.map(s => ({ ...s, text: s.text || s.textPreview || s.title || '' })));
+          const hits = searchNotebookLocal(ui.studyGoal || 'summary', idx, { topK: 6, maxQuoteChars: 500 });
+          r = {
+            ok: true,
+            analysis: {
+              title: ui.studySources[0]?.title || (L() === 'en' ? 'Study Notebook' : 'دفتر مذاكرة'),
+              summary: hits.length ? hits.map(h => h.quote || h.text).join('\n\n') : (L() === 'en' ? 'File exceeds cloud limit (8 MB). Add text notes for full AI synthesis.' : 'حجم الملف يتجاوز حد السحابة (8 ميجابايت). أضيفي ملاحظات نصية للتحليل الكامل.'),
+              keyPoints: hits.slice(0, 5).map(h => ({ point: (h.quote || h.text || '').slice(0, 180), citation: h.citation || '' })),
+              flashcards: [], quiz: [], studyPlan: []
+            }
+          };
+          toast(L() === 'en' ? 'Saved local digest (file > 8 MB cloud limit)' : 'تم حفظ ملخص محلي (الملف يتجاوز 8 ميجابايت)');
+        }
         ui.studyAnalyzing = false;
-        if (r.ok && r.analysis) {
+        if (r?.ok && r.analysis) {
           const built = buildActiveNotebookObject(r.analysis, { title: r.analysis.title || ui.studySources[0]?.title, goal: ui.studyGoal, sources: ui.studySources });
           ui.studyActiveNb = built;
           ui.studyQa = [];
@@ -279,7 +420,7 @@ function openStudyStudio() {
           _bdCtx.S.studyNotebooks = sanitizeStudyNotebooks([built.notebook, ...(_bdCtx.S.studyNotebooks || [])]);
           saveNow();
           toast(L() === 'en' ? 'Study notebook ready ♡' : 'تم تجهيز دفتر المذاكرة ♡');
-        } else { toast(r.error || (L() === 'en' ? 'Analysis failed — try again' : 'تعذّر التحليل حاليًا — جرّبي مرة أخرى')); }
+        } else { toast(r?.error || (L() === 'en' ? 'Analysis failed — try again' : 'تعذّر التحليل حاليًا — جرّبي مرة أخرى')); }
         if (_bdCtx.sheetState?.type === 'study') draw();
       };
     }
@@ -300,11 +441,12 @@ function openStudyStudio() {
         draw();
       };
     });
-    $$('[data-study-vgender]').forEach(b => {
+    $$('[data-study-voice]').forEach(b => {
       b.onclick = () => {
-        const g = b.dataset.studyVgender === 'male' ? 'male' : 'female';
-        _bdCtx.S.settings.voiceGender = g;
-        _bdCtx.S.settings.voiceName = ensureVoicePreset(g);
+        const picked = String(b.dataset.studyVoice || '');
+        if (!toneVoices.some(([id]) => id === picked)) return;
+        _bdCtx.S.settings.voiceGender = cGender;
+        _bdCtx.S.settings.voiceName = picked;
         stopActiveAudio();
         save();
         draw();
@@ -322,18 +464,18 @@ function openStudyStudio() {
       if (askIn) askIn.value = '';
       draw();
       const reqSources = getSourcesForRequest();
-      const totalReqBytes = reqSources.reduce((acc, src) => acc + String(src?.text || '').length, 0);
-      const useLocalRagFallback = _bdCtx.S.localOnly !== false || _bdCtx.S.consent?.studyAi !== true || reqSources.length > 6 || totalReqBytes > 6 * 1024 * 1024;
+      const packedAsk = compactSourcesForWorker(reqSources, q);
+      const useLocalRagFallback = _bdCtx.S.localOnly !== false || _bdCtx.S.consent?.studyAi !== true || !packedAsk.sources.length;
       let r = null;
       if (!useLocalRagFallback) {
         r = await askStudyQuestion({
           syncId: _bdCtx.S.syncId,
-          sources: reqSources,
+          sources: packedAsk.sources,
           question: q,
           history: ui.studyQa.slice(-10).map(m => ({ role: m.role, text: m.text })),
           context: buildAiContext(_bdCtx.S, _bdCtx.S.weatherCache, buildNowInfo(), _bdCtx.S.consent || {}),
           lang: L(),
-          companionGender: _bdCtx.S.settings?.companionGender || 'female'
+          companionGender: cGender
         }, getApiBase(), { state: _bdCtx.S, consent: _bdCtx.S.consent || {} });
       }
       if (!r || !r.ok) {

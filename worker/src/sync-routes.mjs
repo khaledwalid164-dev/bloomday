@@ -93,6 +93,20 @@ export async function readBoundedText(request, maxBytes) {
   }
 }
 
+function stripDisallowedSensitiveFields(stateObj, bodyConsent) {
+  if (!stateObj || typeof stateObj !== 'object') return stateObj;
+  const hasConsentObj = (bodyConsent && typeof bodyConsent === 'object') || (stateObj.consent && typeof stateObj.consent === 'object');
+  const allowed = bodyConsent?.sensitiveSync === true || stateObj.consent?.sensitiveSync === true;
+  if (!hasConsentObj || allowed) return stateObj;
+  const next = { ...stateObj };
+  delete next.wellness;
+  if (next.printable && typeof next.printable === 'object' && 'includeCycle' in next.printable) {
+    const { includeCycle: _dropCycle, ...restPrintable } = next.printable;
+    next.printable = restPrintable;
+  }
+  return next;
+}
+
 function stripNotebookBinaries(rawStateForDb) {
   if (!Array.isArray(rawStateForDb.studyNotebooks)) return rawStateForDb;
   return {
@@ -222,7 +236,7 @@ export async function handleSyncPush(request, env) {
 
   const hash = await hashSyncId(syncId);
   const { syncId: _omitSyncId, ...rawStateForDb } = state;
-  const stateForDb = stripUnsafeKeys(stripNotebookBinaries(rawStateForDb));
+  const stateForDb = stripUnsafeKeys(stripNotebookBinaries(stripDisallowedSensitiveFields(rawStateForDb, body?.consent)));
   const payloadSha256 = await sha256Hex(JSON.stringify(canonicalizeValue(stateForDb)));
 
   const { revoked, existing, dupRow } = await readPushPreconditionState(env.DB, hash, payloadSha256);
@@ -256,8 +270,9 @@ export async function handleSyncPush(request, env) {
 
   if (hasExpectedRev && expectedRevision !== currentRev) {
     const changesSince = await getChangesSince(env.DB, hash, expectedRevision);
+    const serverUpdatedAt = existing ? Number(existing.updated_at || 0) : null;
     return json({
-      ok: false, conflict: true, error: 'Revision conflict', expectedRevision, serverRevision: currentRev,
+      ok: false, conflict: true, error: 'Revision conflict', expectedRevision, serverRevision: currentRev, serverUpdatedAt,
       conflicts: [{ reason: 'expected_revision_mismatch', expectedRevision, serverRevision: currentRev }],
       changesSince,
     }, 409);
@@ -508,8 +523,9 @@ export async function handleSyncOps(request, env) {
 
   if (hasExpectedRev && expectedRevision !== currentRev) {
     const changesSince = await getChangesSince(env.DB, hash, expectedRevision);
+    const serverUpdatedAt = existing ? Number(existing.updated_at || 0) : null;
     return json({
-      ok: false, conflict: true, error: 'Revision conflict', expectedRevision, serverRevision: currentRev,
+      ok: false, conflict: true, error: 'Revision conflict', expectedRevision, serverRevision: currentRev, serverUpdatedAt,
       conflicts: [{ reason: 'expected_revision_mismatch', expectedRevision, serverRevision: currentRev }],
       changesSince,
     }, 409);
@@ -588,6 +604,7 @@ export async function handleSyncDelete(request, env) {
 
   const syncId = String(body?.syncId || '').trim();
   if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
+  if (body?.confirmDelete === false) return json({ ok: false, error: 'Deletion not confirmed' }, 400);
   const ownershipProof = String(body?.ownershipProof || '').trim();
   if (!ownershipProof || ownershipProof.length < 8) {
     return json({ ok: false, error: 'ownershipProof (>= 8 chars, decoupled from syncId) is required' }, 400);
@@ -598,23 +615,39 @@ export async function handleSyncDelete(request, env) {
 
   const hash = await hashSyncId(syncId);
   const proofHash = await sha256Hex(`proof:${ownershipProof}`);
-  const storedOwner = await env.DB.prepare('SELECT ownership_proof_hash FROM sync_ownership WHERE sync_id_hash = ?').bind(hash).first();
-  if (storedOwner?.ownership_proof_hash) {
-    if (!safeEqual(storedOwner.ownership_proof_hash, proofHash)) {
-      return json({ ok: false, error: 'Invalid ownershipProof' }, 403);
+  let storedOwner = null;
+  let prevRevoc = null;
+  if (typeof env.DB.batch === 'function') {
+    try {
+      const [ownRes, revRes] = await env.DB.batch([
+        env.DB.prepare('SELECT ownership_proof_hash FROM sync_ownership WHERE sync_id_hash = ?').bind(hash),
+        env.DB.prepare('SELECT revocation_epoch, proof_hash, deleted_at, receipt_id FROM sync_revocations WHERE sync_id_hash = ?').bind(hash),
+      ]);
+      storedOwner = ownRes?.results?.[0] ?? null;
+      prevRevoc = revRes?.results?.[0] ?? null;
+    } catch {
+      storedOwner = await env.DB.prepare('SELECT ownership_proof_hash FROM sync_ownership WHERE sync_id_hash = ?').bind(hash).first();
+      prevRevoc = await getRevocationRecord(env.DB, hash);
     }
-  } else if (body?.confirmDelete !== true) {
-    return json({ ok: false, error: 'confirmDelete: true required when no prior ownershipProof is registered' }, 400);
+  } else {
+    storedOwner = await env.DB.prepare('SELECT ownership_proof_hash FROM sync_ownership WHERE sync_id_hash = ?').bind(hash).first();
+    prevRevoc = await getRevocationRecord(env.DB, hash);
+  }
+  if (storedOwner?.ownership_proof_hash && !safeEqual(storedOwner.ownership_proof_hash, proofHash)) {
+    return json({ ok: false, error: 'Invalid ownershipProof' }, 403);
+  }
+  if (prevRevoc?.proof_hash && !safeEqual(prevRevoc.proof_hash, proofHash)) {
+    return json({ ok: false, error: 'Invalid ownershipProof' }, 403);
   }
 
-  const prevRevoc = await getRevocationRecord(env.DB, hash);
   const nextEpoch = Number(prevRevoc?.revocation_epoch || 0) + 1;
   const receiptId = `del_${crypto.randomUUID().replace(/-/g, '')}`;
   const deletedAt = Date.now();
   const tablesToPurge = [
     'sync_vaults', 'developer_telemetry', 'user_states', 'user_understanding', 'emotional_checkins',
-    'push_subscriptions', 'push_reminders_queue', 'proactive_nudges', 'applied_ops', 'sync_changes',
-    'sync_payload_hashes', 'sync_ownership', 'ai_usage_daily',
+    'push_subscriptions', 'push_reminders_queue', 'push_dispatch_slots', 'proactive_nudges',
+    'applied_ops', 'sync_changes', 'sync_payload_hashes', 'sync_ownership', 'ai_usage_daily',
+    'feedback_items',
   ];
 
   const statements = tablesToPurge.map(tbl => env.DB.prepare(`DELETE FROM ${tbl} WHERE sync_id_hash = ?`).bind(hash));
@@ -646,7 +679,7 @@ export async function handleSyncDelete(request, env) {
     }
   }
 
-  return json({ ok: true, receiptId, status: 'completed', revocationEpoch: nextEpoch, tablesPurged: tablesToPurge, deletedAt });
+  return json({ ok: true, deleted: true, receiptId, status: 'completed', revocationEpoch: nextEpoch, tablesPurged: tablesToPurge, deletedAt });
 }
 
 export async function handleGetDeleteReceipt(receiptId, env) {

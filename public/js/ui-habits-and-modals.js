@@ -5,7 +5,7 @@ import { t, parseGoal, K, parseK, addDays, dowOf, dowShortOrder, daysInMonth, fm
 import { eraseLocalDevice, deleteAllDataEverywhere, queryDeleteReceipt, retryPendingDelete, resetAfterConfirmedDelete, stageDeviceLink, commitDeviceLink, cancelDeviceLink, getApiBase } from './sync-and-ai.js';
 import { isNativeApp, reconcileOnLifecycleEvent } from './native-bridge.js';
 import { isPeriodDay, isPredictedPeriodDay } from './wellness.js';
-import { normalizeWeekStart, snoozeOccurrence, editHabitSeries, projectDayOccurrences, applyHabitEvent, undoSingleEvent, computeWeeklyProgress, computeStreaks, getLightDayTarget, mergeTombstones } from './habits-engine.js';
+import { normalizeWeekStart, snoozeOccurrence, editHabitSeries, projectDayOccurrences, applyHabitEvent, undoSingleEvent, computeWeeklyProgress, computeStreaks, getLightDayTarget, mergeTombstones, roundQty, toFloat } from './habits-engine.js';
 import { parseSmartTask } from './quantity-parser.js';
 
 export function createHabitsAndModalsController(_bdCtx) {
@@ -123,21 +123,31 @@ function recurrenceLabel(rule, isAr) {
   return isAr ? 'يوميًا' : 'Daily';
 }
 
+function fmtQty(val) {
+  const n = toFloat(val, 0);
+  return String(roundQty(n));
+}
+let habitTimerInterval = null;
+
 function openHabitScopeSheet(ruleId, dateStr) {
   const rule = (_bdCtx.S.habitRules || []).find(r => r && r.id === ruleId);
   if (!rule) return;
   const isAr = L() === 'ar';
+  const initTarget = Math.max(0.1, toFloat(rule.target, 1));
+  const initLight = Math.max(0.1, toFloat(rule.lightDayTarget?.target ?? rule.lightDayTarget, 1));
   openSheet(` <h2>${esc(rule.title || rule.t)}</h2> <p class="muted tiny">${esc(isAr ? 'اختاري نطاق التعديل حتى لا يتغير ماضيكِ المسجّل.' : 'Choose edit scope so your past history remains intact.')}</p>
     <div class="field"><label for="hsTitle">${esc(tr('goalName'))}</label><input id="hsTitle" class="inp" maxlength="80" value="${esc(rule.title || rule.t || '')}"></div>
     <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <div class="field" style="margin:0"><label for="hsTarget">${esc(tr('goalTarget'))}</label><input id="hsTarget" class="inp num" type="number" min="1" max="999" value="${Number(rule.target || 1)}"></div>
-      <div class="field" style="margin:0"><label for="hsLight">${esc(tr('lightDayTargetLabel'))}</label><input id="hsLight" class="inp num" type="number" min="1" max="999" value="${Number(rule.lightDayTarget?.target ?? rule.lightDayTarget ?? 1)}"></div>
+      <div class="field" style="margin:0"><label for="hsTarget">${esc(tr('goalTarget'))}</label><input id="hsTarget" class="inp num" type="number" step="any" min="0.1" max="99999" value="${initTarget}"></div>
+      <div class="field" style="margin:0"><label for="hsLight">${esc(tr('lightDayTargetLabel'))}</label><input id="hsLight" class="inp num" type="number" step="any" min="0.1" max="99999" value="${initLight}"></div>
     </div> <div class="actionrow" style="margin-top:14px"> <button type="button" class="btn soft sm" id="hsTodayBtn">${esc(tr('habitScopeToday'))}</button>
       <button type="button" class="btn sm" id="hsFromBtn">${esc(tr('habitScopeFromDate'))}</button> <button type="button" class="btn danger sm" id="hsStopBtn">${esc(tr('habitScopeStop'))}</button> </div> `, { type: 'habit-scope', ruleId });
   const buildPatch = () => {
     const title = ($('#hsTitle')?.value || '').trim() || rule.title || rule.t;
-    const target = Math.max(1, parseInt($('#hsTarget')?.value || '1', 10) || 1);
-    const lightVal = Math.max(1, parseInt($('#hsLight')?.value || '1', 10) || 1);
+    const rawTarget = parseFloat($('#hsTarget')?.value || '1');
+    const rawLight = parseFloat($('#hsLight')?.value || '1');
+    const target = Math.max(0.1, Number.isFinite(rawTarget) ? roundQty(rawTarget) : 1);
+    const lightVal = Math.max(0.1, Number.isFinite(rawLight) ? roundQty(rawLight) : 1);
     return { title, t: title, target, lightDayTarget: { target: lightVal, unit: rule.unit || '' } };
   };
   const applyScope = (scope) => {
@@ -173,24 +183,48 @@ function renderHabits() {
   const undoneSet = new Set(events.filter(e => e.type === 'undo' && e.reversesEventId).map(e => String(e.reversesEventId)));
   const lastEventByOcc = new Map();
   for (const ev of events) { if (!ev || ev.type === 'undo' || ev.type === 'snooze' || undoneSet.has(ev.id)) continue; lastEventByOcc.set(ev.occurrenceId, ev); }
+  const activeTimers = _bdCtx.S.habitTimers && typeof _bdCtx.S.habitTimers === 'object' ? _bdCtx.S.habitTimers : (_bdCtx.S.habitTimers = {});
+  const fmtTimerMMSS = (startedAt) => {
+    const sec = Math.max(0, Math.floor((Date.now() - Number(startedAt || Date.now())) / 1000));
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
   page.innerHTML = `<div class="tabcol"> ${howGuide('habits')} <section class="card"> <div class="card-h"> <h2>${ico('s-habits')}<span>${esc(tr('tabHabits'))}</span></h2> <div class="mini">
           <button type="button" class="pill btn-pill" data-act="toggleLightDay" aria-pressed="${isLight}">${esc(isAr ? (isLight ? 'يوم خفيف ✓' : 'يوم خفيف') : (isLight ? 'Light Day ✓' : 'Light Day'))}</button>
           <button type="button" class="pill btn-pill" data-act="toggleRestDay" aria-pressed="${isRest}">${esc(isAr ? (isRest ? 'يوم راحة ✓' : 'يوم راحة') : (isRest ? 'Rest Day ✓' : 'Rest Day'))}</button> </div> </div>
       <p class="tiny muted">${esc(isRest ? (isAr ? 'اليوم محدّد كيوم راحة — مستثنى من حساب التقصير.' : 'Today is marked as a Rest Day — excluded from missed calculations.') : (isLight ? (isAr ? 'وضع اليوم الخفيف مفعّل: يتم عرض الأهداف المخففة بلطف.' : 'Light Day active: showing gentle alternative targets.') : (isAr ? 'تتبع عاداتكِ المتكررة بتعديلات مرنة بدون التأثير على الأيام السابقة.' : 'Track recurring habits with scoped edits that preserve past logs.')))}</p>
     </section>  ${renderHabitComposerSection({ lang: L(), esc })} <section class="card">
       <div class="card-h"><h3>${esc(isAr ? 'عادات اليوم' : 'Today’s Habits')} (${occs.length})</h3></div> ${occs.length ? `<div class="goals">${occs.map(occ => { const lastEv = lastEventByOcc.get(occ.id);
-        const lightInfo = getLightDayTarget({ target: occ.target, unit: occ.unit, kind: occ.kind, lightDayTarget: occ.lightTarget }); return `<article class="goal ${occ.done ? 'done' : ''}"> ${catIcon(occ.cat || 'general')}
+        const lightInfo = getLightDayTarget({ target: occ.target, unit: occ.unit, kind: occ.kind, lightDayTarget: occ.lightTarget });
+        const startedAt = Number(activeTimers[occ.id] || 0);
+        const isRunning = startedAt > 0;
+        const stepAmt = occ.target < 2 && !Number.isInteger(occ.target) ? 0.5 : 1;
+        const stepLabel = stepAmt === 0.5 ? '+0.5' : '+1';
+        return `<article class="goal ${occ.done ? 'done' : ''}"> ${catIcon(occ.cat || 'general')}
           <div class="g-main" role="button" tabindex="0" data-hab-scope="${esc(occ.ruleId)}"> <div class="g-t">${esc(occ.title || occ.ruleId)}</div> <div class="g-sub">
-              <span>${occ.count || 0}/${occ.target}${occ.unit ? ' ' + esc(occ.unit) : ''}</span> ${isLight && lightInfo.hasLightTarget ? `<span class="space-status">${esc(tr('lightDayLabel'))}</span>` : ''} </div> </div>
+              <span><bdi>${esc(fmtQty(occ.count || 0))}/${esc(fmtQty(occ.target))}</bdi>${occ.unit ? ' ' + esc(occ.unit) : ''}</span>
+              ${isRunning ? `<span class="space-status" data-hab-timer-read="${esc(occ.id)}"><bdi>${fmtTimerMMSS(startedAt)}</bdi></span>` : ''}
+              ${isLight && lightInfo.hasLightTarget ? `<span class="space-status">${esc(tr('lightDayLabel'))}</span>` : ''} </div> </div>
           <div class="g-act"> ${lastEv ? `<button type="button" class="btn ghost sm" data-hab-undo="${esc(lastEv.id)}">${esc(tr('undo'))}</button>` : ''}
+            ${occ.kind === 'time' ? `<button type="button" class="step sm ${isRunning ? 'plus' : ''}" data-hab-timer="${esc(occ.id)}" aria-pressed="${isRunning}" aria-label="${esc(isRunning ? (isAr ? 'إيقاف المؤقت وحفظ الوقت' : 'Pause timer and save elapsed time') : (isAr ? 'تشغيل المؤقت' : 'Start timer'))}">${ico(isRunning ? 's-pause' : 's-play')}</button>` : ''}
             <button type="button" class="btn ghost sm" data-hab-snooze="${esc(occ.id)}" aria-label="${esc(isAr ? 'تأجيل للغد' : 'Snooze to tomorrow')}">${ico('s-next')}</button>
-            ${!occ.done && occ.target > 1 ? `<button type="button" class="step sm plus" data-hab-inc="${esc(occ.id)}" aria-label="+1">${ico('s-plus')}</button>` : ''}
+            ${!occ.done && occ.target > (occ.count || 0) && (occ.target > 1 || !Number.isInteger(occ.target)) ? `<button type="button" class="step sm plus" data-hab-inc="${esc(occ.id)}" data-hab-step="${stepAmt}" aria-label="${stepLabel}">${stepLabel}</button>` : ''}
             <button type="button" class="chk" data-hab-toggle="${esc(occ.id)}" aria-pressed="${Boolean(occ.done)}" aria-label="${esc(occ.title || occ.ruleId)}">${ico('s-check')}</button> </div> </article>`;
       }).join('')}</div>` : `<p class="tiny muted">${esc(isAr ? 'لا توجد عادات مجدولة لهذا اليوم — أضيفي عادة بالأعلى أو استخدمي قالب روتين.' : 'No habits scheduled for today — add a habit above or try a starter ritual.')}</p>`}
     </section>  <section class="card"> <div class="card-h"><h3>${esc(isAr ? 'كل سلاسل العادات' : 'All Habit Series')} (${rules.length})</h3></div> ${rules.length ? `<div style="display:grid;gap:8px">${rules.map(r => `
         <div class="subtle-row"> <div style="min-width:0"> <b>${esc(r.title || r.t)}</b>
             <div class="tiny muted">${esc(recurrenceLabel(r, isAr))}${r.stoppedFrom ? ` · ${esc(isAr ? `متوقفة من ${r.stoppedFrom}` : `Stopped from ${r.stoppedFrom}`)}` : ''}</div> </div>
           <button type="button" class="btn soft sm" data-hab-scope="${esc(r.id)}">${esc(isAr ? 'نطاق التعديل' : 'Edit scope')}</button> </div> `).join('')}</div>` : `<p class="tiny muted">—</p>`} </section>  ${renderHabitsCatalogSection({ lang: L(), esc })} </div>`;
+  if (habitTimerInterval) { clearInterval(habitTimerInterval); habitTimerInterval = null; }
+  if (Object.keys(activeTimers).length) {
+    habitTimerInterval = setInterval(() => {
+      if (!page.isConnected || ui.tab !== 'habits') { clearInterval(habitTimerInterval); habitTimerInterval = null; return; }
+      for (const [oid, stMs] of Object.entries(activeTimers)) {
+        const el = page.querySelector(`[data-hab-timer-read="${oid}"] bdi`);
+        if (el) el.textContent = fmtTimerMMSS(stMs);
+      }
+    }, 1000);
+  }
   void bindHabitsCatalog(page, { S: _bdCtx.S, lang: L(), tk, ws, esc, uid, saveNow, toast, rerender: renderHabits, initialCategory: ui.habitCatalogCat });
   ui.habitCatalogCat = undefined;
   bindHabitComposer(page, { S: _bdCtx.S, lang: L(), tk, ws, esc, uid, saveNow, toast, rerender: renderHabits, parseSmart: txt => parseSmartTask(txt, { lang: L() }) || parseGoal(txt, L()) });
@@ -214,9 +248,37 @@ function renderHabits() {
     renderHabits();
   };
   $$('[data-hab-toggle]', page).forEach(b => {
-    b.onclick = () => { const occ = occs.find(o => o.id === b.dataset.habToggle); if (!occ) return; applyOccAction(occ.id, occ.done ? 'uncomplete' : 'complete'); };
+    b.onclick = () => {
+      const occ = occs.find(o => o.id === b.dataset.habToggle);
+      if (!occ) return;
+      if (activeTimers[occ.id]) { delete activeTimers[occ.id]; }
+      applyOccAction(occ.id, occ.done ? 'uncomplete' : 'complete');
+    };
   });
-  $$('[data-hab-inc]', page).forEach(b => { b.onclick = () => applyOccAction(b.dataset.habInc, 'increment', 1); });
+  $$('[data-hab-inc]', page).forEach(b => {
+    b.onclick = () => {
+      const step = parseFloat(b.dataset.habStep || '1');
+      applyOccAction(b.dataset.habInc, 'increment', Number.isFinite(step) && step > 0 ? roundQty(step) : 1);
+    };
+  });
+  $$('[data-hab-timer]', page).forEach(b => {
+    b.onclick = () => {
+      const occId = b.dataset.habTimer;
+      const occ = occs.find(o => o.id === occId);
+      if (!occ) return;
+      const startedAt = Number(activeTimers[occId] || 0);
+      if (startedAt > 0) {
+        const elapsedMin = Math.max(0.1, roundQty((Date.now() - startedAt) / 60000));
+        delete activeTimers[occId];
+        applyOccAction(occId, 'increment', elapsedMin);
+        toast(isAr ? `تم حفظ ${fmtQty(elapsedMin)} د ♡` : `Saved ${fmtQty(elapsedMin)} min ♡`);
+      } else {
+        activeTimers[occId] = Date.now();
+        saveNow();
+        renderHabits();
+      }
+    };
+  });
   $$('[data-hab-undo]', page).forEach(b => {
     b.onclick = () => {
       const occMap = Object.fromEntries(occs.map(o => [o.id, { ...o }]));

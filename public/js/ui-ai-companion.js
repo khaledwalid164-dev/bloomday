@@ -73,7 +73,7 @@ async function speakText(text, btnEl = null) {
     if (btnEl.dataset.lblStop) btnEl.textContent = btnEl.dataset.lblStop;
     btnEl.setAttribute('aria-label', tr('voiceStop'));
   }
-  const gender = _bdCtx.S.settings?.voiceGender === 'male' ? 'male' : 'female';
+  const gender = _bdCtx.S.settings?.companionGender === 'male' ? 'male' : 'female';
   const voiceName = ensureVoicePreset(gender);
   try {
     const r = await synthesizeVoiceTts({ text: clean, gender, voiceName, lang: L() }, getApiBase(), { state: _bdCtx.S, consent: _bdCtx.S.consent || {} });
@@ -229,7 +229,7 @@ function openAiSheet(initialPrompt = '') {
     const activeSid = _bdCtx.S.activeSessionId || 'default';
     const msgs = filterMessagesByScope(_bdCtx.S.aiChat || [], { sessionId: activeSid, guestMode: activeSid === 'guest' });
     const mems = filterMemoriesByScope(_bdCtx.S.aiMemories || [], { sessionId: activeSid, guestMode: activeSid === 'guest' });
-    const vGender = _bdCtx.S.settings?.voiceGender === 'male' ? 'male' : 'female';
+    const vGender = _bdCtx.S.settings?.companionGender === 'male' ? 'male' : 'female';
     const memNormSet = new Set(mems.map(m => norm(m.text)).filter(Boolean));
     const forgottenNormSet = new Set((_bdCtx.S.forgottenTopics || []).map(norm).filter(Boolean));
     const learnedTraits = (Array.isArray(_bdCtx.liveUnderstanding?.traits) ? _bdCtx.liveUnderstanding.traits : []).filter(trItem => {
@@ -249,9 +249,7 @@ function openAiSheet(initialPrompt = '') {
     setSheetBody(` <div class="ai-head-row"> <img class="bloomie-avatar" src="${esc(companionAvatarSrc())}" alt="BloomDay AI" width="34" height="34">
         <div style="min-width:0"><h2 style="margin:0;font-size:1.18rem">${esc(companionTitle())}${badgeHtml}</h2><p class="muted tiny">${esc(tr('aiSub'))}</p></div> </div> <div class="ai-aware">
         <span>📍 ${esc(ctx.location.city || '—')}</span> <span>·</span><span>🌤 ${esc(wStr)}</span> <span>·</span><span>🕒 ${esc(nowInfo.localTime)}</span> <span>·</span><span>🎯 ${ctx.goals.done}/${ctx.goals.total}</span> </div>
-      <div class="ai-controls-row"> <div class="seg" role="group" aria-label="${esc(tr('voiceGenderLabel'))}">
-          <button type="button" id="aiVoiceFem" data-vgender="female" aria-selected="${vGender === 'female'}">${esc(tr('voiceFemale'))}</button>
-          <button type="button" id="aiVoiceMal" data-vgender="male" aria-selected="${vGender === 'male'}">${esc(tr('voiceMale'))}</button> </div>
+      <div class="ai-controls-row" style="justify-content:flex-end">
         <button type="button" class="btn soft sm" id="aiMultiBtn" aria-pressed="${aiMultiMode}">${ico('s-check-sq')}<span>${esc(aiMultiMode ? tr('aiMultiCancel') : tr('aiMultiSelect'))}</span></button> </div> ${aiMultiMode ? `
         <div class="ai-select-bar"> <span class="tiny"><b>${activeSelIds.length}</b> ${esc(L() === 'ar' ? 'رسائل محدّدة' : 'selected')}</span> <div class="actionrow">
             <button type="button" class="btn danger sm" id="aiDelSelBtn" ${activeSelIds.length ? '' : 'disabled'}>${ico('s-trash')}${esc(tr('aiDeleteSelected', { n: activeSelIds.length }))}</button>
@@ -271,6 +269,7 @@ function openAiSheet(initialPrompt = '') {
                 ${!isUser && Array.isArray(m.appliedLabels) && m.appliedLabels.length ? ` <div class="ai-actions-bar"> <span>✓ ${esc(m.appliedLabels.join(' · '))}</span>
                     ${ui.undoSnapshots.has(m.id) ? `<button type="button" data-ai-undo="${esc(m.id)}">${esc(tr('aiActionUndo'))}</button>` : ''} </div>` : ''}
                 ${!isUser && dlMerged.length ? ` <div class="ai-deeplink-row">${dlMerged.map(l => `<button type="button" class="ai-deeplink-pill" data-bloom-route="${esc(l.route)}">${esc(l.label)}</button>`).join('')}</div>` : ''}
+                ${!isUser && Array.isArray(m.webSources) && m.webSources.length ? ` <div class="ai-deeplink-row ai-web-sources" aria-label="${esc(L() === 'ar' ? 'مصادر الويب' : 'Web sources')}">${m.webSources.slice(0, 5).filter(s => /^https?:\/\//i.test(String(s?.url || ''))).map(s => `<a class="ai-deeplink-pill ai-source-pill" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">🌐 ${esc(String(s.title || s.domain || s.url).slice(0, 44))}</a>`).join('')}</div>` : ''}
                 ${!isUser && m.comfortCard ? `<div class="module-card" style="margin-top:8px;padding:10px;display:grid;gap:6px;background:var(--cream);border-color:var(--primary)"><small class="tiny" style="font-weight:700;color:var(--primary-strong)">${esc(L() === 'ar' ? `📿 ${m.comfortCard.grade} · نص منقول حرفيًا (بدون تعديل AI)` : `📿 ${m.comfortCard.grade} · Verbatim source text (unmodified)`)}</small><p dir="rtl" style="font-family:'Amiri',serif;font-size:1.02rem;line-height:1.8;white-space:pre-line">${esc(m.comfortCard.hadithAr)}</p>${m.comfortCard.explanationAr ? `<p dir="rtl" class="tiny muted" style="white-space:pre-line">${esc(m.comfortCard.explanationAr)}</p>` : ''}<p dir="ltr" class="tiny" style="border-top:1px dashed var(--line);padding-top:6px;white-space:pre-line">${esc(m.comfortCard.hadithEn)}</p>${m.comfortCard.explanationEn ? `<p dir="ltr" class="tiny muted" style="white-space:pre-line">${esc(m.comfortCard.explanationEn)}</p>` : ''}</div>` : ''}
                 ${!isUser && Array.isArray(m.uiHints) && m.uiHints.includes('open_settings_cycle') ? ` <div class="ai-actions-bar">
                     <button type="button" class="tiny-link" data-act="wellnessOpen">${esc(L() === 'ar' ? 'فتح إعدادات متابعة الدورة ←' : 'Open Cycle Tracker Settings →')}</button> </div>` : ''} ${!isUser ? `
@@ -326,21 +325,12 @@ function openAiSheet(initialPrompt = '') {
         if (exec.undoSnapshot) ui.undoSnapshots.set(msgId, exec.undoSnapshot);
         if (appliedLabels.length) toast(tr('aiActionApplied'),tr('undo'),() => undoAiAction(msgId));
       }
-      let comfortCard = null;
-      if (_bdCtx.S.settings?.faithEnabled === true && _bdCtx.S.settings?.faithAiSupport === true) {
-        const cm = /حزن|حزين|مضغوط|ضغط|قلق|تعبان|مخنوق|خايف|خوف|تفاؤل|أمل|امل|صبر|فرج|دعاء|توكل|sad|stress|anxious|worried|tired|hope|relief|patience|dua|prayer|comfort/.exec(prompt.toLowerCase());
-        if (cm) {
-          const data = await loadFaith100Hope();
-          const cat = /صبر|patience/.test(cm[0]) ? 'patience' : /دعاء|dua|prayer/.test(cm[0]) ? 'duas' : /توكل/.test(cm[0]) ? 'trust' : /أمل|امل|تفاؤل|hope/.test(cm[0]) ? 'hope' : 'relief';
-          const pool = (data?.items || []).filter(it => it.category === cat);
-          const pick = pool[Math.abs(prompt.length + (_bdCtx.S.aiChat.length || 0)) % Math.max(1, pool.length)];
-          if (pick) comfortCard = { id: pick.id, grade: pick.grade, takhrij: pick.takhrij, hadithAr: pick.hadithAr, explanationAr: pick.explanationAr, hadithEn: pick.hadithEn, explanationEn: pick.explanationEn };
-        }
-      }
+      const comfortCard = null; // AI hadith auto-injection removed permanently per v11 policy
       _bdCtx.S.aiChat.push({
         id: msgId, role: 'assistant', text: res.text, ts: Date.now(), sessionId: activeSid,
         ...(comfortCard ? { comfortCard } : {}),
         ...(appMatchesPayload.length ? { deepLinks: appMatchesPayload.map(m => ({ route: m.route, label: m.title })) } : {}),
+        ...(Array.isArray(res.webSources) && res.webSources.length ? { webSources: res.webSources } : {}),
         ...(appliedLabels.length ? { appliedLabels } : {}),
         ...(uiHints.length ? { uiHints } : {})
       });
@@ -352,16 +342,7 @@ function openAiSheet(initialPrompt = '') {
       }
       if (_bdCtx.sheetState?.type === 'ai') draw();
     };
-    $$('[data-vgender]').forEach(b => {
-      b.onclick = () => {
-        const g = b.dataset.vgender === 'male' ? 'male' : 'female';
-        _bdCtx.S.settings.voiceGender = g;
-        _bdCtx.S.settings.voiceName = ensureVoicePreset(g);
-        stopActiveAudio();
-        save();
-        draw();
-      };
-    });
+    // Companion persona & voice gender are strictly locked (no contradictory separate voice toggle)
     const multiBtn = $('#aiMultiBtn');
     if (multiBtn) { multiBtn.onclick = () => { aiMultiMode = !aiMultiMode; if (!aiMultiMode) aiSelectedIds.clear(); redactMsgId = null; draw(); }; }
     const selCancelBtn = $('#aiSelCancelBtn');

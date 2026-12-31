@@ -193,3 +193,11 @@ To keep the app visual surface calm with **zero credit links under images**, all
 - **Hijabi Modest Fashion Lookbook (`H001..H100`, 100 Full Head-to-Toe Front-Facing Outfits):** `public/images/outfits/H001.webp..H100.webp` — All 100 outfits are visually verified strict full-length head-to-toe front-facing studio portraits (`H001..H056, H060..H100` generated via Nano Banana seamless 2×2 studio lookbook grids; `H057..H059` generated via `Tongyi-MAI/Z-Image-Turbo` on Hugging Face Spaces; `$0` cost, zero third-party identity/copyright claims). Legacy v9.0 `LOOK*.webp` files removed. Sharp-extracted 4-band HEX palettes, stylist notes, and SHA-256 live in `public/data/outfits-v100.json`.
 - **Regional Travel Expansion (`travel-{EG,DZ,IN,BD}.json`):** Coherent regional clusters (66 hubs, 188 landmarks, 145 trips) with unique per-landmark SHA-256 photos (181 Wikimedia Commons / Wikipedia REST photographs + 7 studio-rendered landmarks for replaced maps/crowded shots), realistic local-currency `budgetEstimate`, and verified coordinates.
 - **Entertainment Library Expansion (100 Titles):** `public/data/entertainment-v100.json` and 32 new informational thumbnail references (`public/images/posters/`) retrieved from Wikipedia REST API with verified direct official YouTube trailers. All titles/artwork remain property of their respective copyright holders.
+
+## BloomDay v11.0 Real Media Additions
+
+- **Dishes (`R171..R470`):** 300 verified recipe photos (TheMealDB / Wikimedia Commons; resized to crisp WebP, unique SHA-256).
+- **Entertainment Posters (`E101..E300`):** 184 catalog reference posters (Wikipedia REST / iTunes Search Artwork; unique SHA-256).
+- **Modest Outfits (`H101..H349`):** 249 new Wikimedia Commons CC/PD portrait looks (349 total, 349 unique SHA-256), foreground swatches pixel-extracted via CIELAB k-means.
+- **Hobbies:** 24 Wikimedia/Wikipedia hobby thumbnails (+2 mapped aliases) in `public/images/hobbies/`.
+- **Arabic Mushaf Font:** Amiri Quran Regular (`public/fonts/AmiriQuran-Regular.woff2`, SIL OFL 1.1).

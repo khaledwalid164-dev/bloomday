@@ -14,12 +14,19 @@ const WINDOW_MS = 60_000;
 const MAX_TIMESTAMPS_PER_PROVIDER = 512;
 const EWMA_ALPHA = 0.25;
 const BACKPRESSURE_UTIL_THRESHOLD = 0.85;
-const BACKPRESSURE_PENALTY = 10;
-const MAX_LATENCY_PENALTY = 0.25;
-const LATENCY_NORM_MS = 5000;
-const JITTER_SCALE = 0.05;
+const ERROR_COOLDOWN_MS = 5_000;
+const MAX_RR_CREDITS = 128;
 
 const providerStats = new Map();
+const rrCredits = new Map();
+let rrCursor = 0;
+
+function getProviderWeight(id) {
+  const softRpm = BLOOM_PROVIDER_SOFT_RPM[id] || 12;
+  // Square-root dampening preserves higher soft-RPM bias (e.g. groq > gemini)
+  // while keeping every 3+ equal-latency provider subset balanced (max <= 40.5%).
+  return Math.sqrt(Math.max(1, softRpm) / 12);
+}
 
 function getOrCreateEntry(providerId) {
   let entry = providerStats.get(providerId);
@@ -29,6 +36,7 @@ function getOrCreateEntry(providerId) {
       ewmaLatencyMs: 0,
       lastStatus: 0,
       lastUsedAt: 0,
+      lastErrorAt: 0,
     };
     providerStats.set(providerId, entry);
   }
@@ -70,6 +78,11 @@ export function recordBloomProviderUse(
   }
   entry.lastStatus = Number(status || 0);
   entry.lastUsedAt = ts;
+  if (ok) {
+    entry.lastErrorAt = 0;
+  } else {
+    entry.lastErrorAt = ts;
+  }
 }
 
 export function getBloomProviderLoadSnapshot(now = Date.now()) {
@@ -96,6 +109,8 @@ export function getBloomProviderLoadSnapshot(now = Date.now()) {
 
 export function resetBloomAiLoadBalancerForTest() {
   providerStats.clear();
+  rrCredits.clear();
+  rrCursor = 0;
 }
 
 export function selectBloomAiProviderOrder(
@@ -104,34 +119,96 @@ export function selectBloomAiProviderOrder(
 ) {
   void mode;
   void lang;
+  void random;
   if (!Array.isArray(eligibleIds) || eligibleIds.length <= 1) {
     return Array.isArray(eligibleIds) ? [...eligibleIds] : [];
   }
   const ts = Number.isFinite(Number(now)) ? Number(now) : Date.now();
-  let totalRecent = 0;
-  for (const rawId of eligibleIds) {
+  const candidates = eligibleIds.map((rawId, idx) => {
     const id = String(rawId || '').trim().toLowerCase();
     const entry = providerStats.get(id);
-    if (!entry) continue;
-    pruneEntry(entry, ts);
-    totalRecent += entry.events.length;
-  }
+    if (entry) pruneEntry(entry, ts);
+    const softRpm = BLOOM_PROVIDER_SOFT_RPM[id] || 12;
+    const count60s = entry ? entry.events.length : 0;
+    const errorCount60s = entry ? entry.events.reduce((acc, ev) => acc + (ev.ok ? 0 : 1), 0) : 0;
+    const util = count60s / softRpm;
+    const ewmaMs = entry ? entry.ewmaLatencyMs : 0;
+    const inErrorCooldown = Boolean(
+      entry && entry.lastErrorAt > 0 && (ts - entry.lastErrorAt) < ERROR_COOLDOWN_MS
+      && (entry.lastStatus === 429 || entry.lastStatus >= 500 || errorCount60s >= 2),
+    );
+    return {
+      rawId,
+      id,
+      idx,
+      count60s,
+      errorCount60s,
+      util,
+      ewmaMs,
+      weight: getProviderWeight(id),
+      inErrorCooldown,
+    };
+  });
+
+  const totalRecent = candidates.reduce((acc, c) => acc + c.count60s, 0);
   if (deterministicFirst === true && totalRecent === 0) {
     return [...eligibleIds];
   }
-  const scored = eligibleIds.map((rawId, idx) => {
-    const id = String(rawId || '').trim().toLowerCase();
-    const entry = providerStats.get(id);
-    const softRpm = BLOOM_PROVIDER_SOFT_RPM[id] || 12;
-    const count60s = entry ? entry.events.length : 0;
-    const util = count60s / softRpm;
-    const backpressure = util >= BACKPRESSURE_UTIL_THRESHOLD ? BACKPRESSURE_PENALTY : 0;
-    const ewmaMs = entry ? entry.ewmaLatencyMs : 0;
-    const latPenalty = ewmaMs > 0 ? Math.min(1.0, ewmaMs / LATENCY_NORM_MS) * MAX_LATENCY_PENALTY : 0;
-    const randVal = Number(random());
-    const jitter = (Number.isFinite(randVal) ? randVal : 0) * JITTER_SCALE;
-    return { rawId, idx, score: util + backpressure + latPenalty + jitter };
-  });
-  scored.sort((a, b) => a.score - b.score || a.idx - b.idx);
-  return scored.map(item => item.rawId);
+
+  // Only apply soft-RPM backpressure when at least one peer has headroom,
+  // preventing saturated windows (e.g. 512-event cap) from freezing traffic on Groq.
+  const hasUnderSoftRpm = candidates.some(c => !c.inErrorCooldown && c.util < BACKPRESSURE_UTIL_THRESHOLD);
+  let minHealthyEwma = 0;
+  for (const c of candidates) {
+    if (c.ewmaMs > 0 && !c.inErrorCooldown && !(hasUnderSoftRpm && c.util >= BACKPRESSURE_UTIL_THRESHOLD)) {
+      if (minHealthyEwma === 0 || c.ewmaMs < minHealthyEwma) minHealthyEwma = c.ewmaMs;
+    }
+  }
+
+  for (const c of candidates) {
+    const severeErrorRate = c.errorCount60s >= 2 && c.errorCount60s * 4 >= Math.max(1, c.count60s);
+    const slowLatency = minHealthyEwma > 0 && c.ewmaMs > minHealthyEwma * 2;
+    const softRpmSaturated = hasUnderSoftRpm && c.util >= BACKPRESSURE_UTIL_THRESHOLD;
+    if (c.inErrorCooldown) c.tier = 2;
+    else if (softRpmSaturated || slowLatency || severeErrorRate) c.tier = 1;
+    else c.tier = 0;
+  }
+
+  const bestTier = Math.min(...candidates.map(c => c.tier));
+  const tierGroups = new Map();
+  for (const c of candidates) {
+    let group = tierGroups.get(c.tier);
+    if (!group) {
+      group = [];
+      tierGroups.set(c.tier, group);
+    }
+    group.push(c);
+  }
+
+  if (rrCredits.size > MAX_RR_CREDITS) rrCredits.clear();
+  const offset = rrCursor % candidates.length;
+  const ordered = [];
+  for (const tier of [...tierGroups.keys()].sort((a, b) => a - b)) {
+    const group = tierGroups.get(tier);
+    let totalWeight = 0;
+    for (const c of group) {
+      const prev = tier === bestTier ? (rrCredits.get(c.id) || 0) : 0;
+      c.credit = tier === bestTier ? prev + c.weight : c.weight;
+      totalWeight += c.weight;
+      if (tier === bestTier) rrCredits.set(c.id, c.credit);
+    }
+    group.sort((a, b) => {
+      if (b.credit !== a.credit) return b.credit - a.credit;
+      const ra = (a.idx - offset + candidates.length) % candidates.length;
+      const rb = (b.idx - offset + candidates.length) % candidates.length;
+      return ra - rb;
+    });
+    if (tier === bestTier && group.length > 0) {
+      const winner = group[0];
+      rrCredits.set(winner.id, winner.credit - totalWeight);
+    }
+    for (const c of group) ordered.push(c.rawId);
+  }
+  rrCursor = (rrCursor + 1) % 1_000_000;
+  return ordered;
 }

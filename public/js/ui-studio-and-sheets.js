@@ -10,6 +10,7 @@ import { normalizeSyncId, isValidSyncId, getApiBase, askAiCompanion, submitFeedb
 import { isNativeApp, isIOS, canInstallPWA, promptInstallPWA, urlBase64ToUint8Array, reconcileOnLifecycleEvent } from './native-bridge.js';
 import { CYCLE_SYMPTOMS, CYCLE_FLOWS, getTodayCycleLog, logCycleSymptoms, getCycleStatus, logPeriodStart, removePeriodStart, getMedicalCycleGuidance, defReminders, requestNotificationPermission, calmBreathingHTML, mountCalmBreathing } from './wellness.js';
 import { defPrintable, syncPrintableFromState, applyPrintablePatch, renderPrintableA4HTML, triggerSinglePagePrint } from './printable.js';
+import { exportPlannerPdf } from './pdf-exporter.js';
 
 export function createStudioAndSheetsController(_bdCtx) {
   const { $, $$, esc, ico, clamp, round, hash, L, tr, tz, tKey, pc, catIcon, ui, pullProfile, safeFlagHTML, companionAvatarSrc, companionTitle, csvSafeCell, downloadBlobFile, defaultConsent, writeDevice, save, saveNow, getDay, dayStats, refreshWeather, buildNowInfo, weatherImgTag, renderWeatherCard, applyStaticLang, ringSVG, getAppointments, goalListHTML, localizeDefaultCity, renderHero, renderSuggestions, renderMsg, toast, openSheet, setSheetBody, closeSheet, addGoalTo, afterChange, executeAiActions, openAiSheet, openStagedLinkModal, renderWeekly, changeModule, goSpace, refreshCountryViews, openPrivacy } = _bdCtx;
@@ -77,33 +78,51 @@ function openInstallSheet() {
 
 function openWellnessSheet() {
   if (_bdCtx.S.wellness?.cycleEnabled !== true) return goSpace('personal');
+  let activeTab = 'today';
+  const CANON_PHASES = new Set(['menstrual', 'follicular', 'mid_cycle', 'luteal', 'overdue_needs_confirm']);
   const draw = () => {
+    const bodyEl = document.getElementById('sheetBody');
+    const prevScroll = bodyEl ? bodyEl.scrollTop : 0;
     const tk = tKey();
+    const ar = L() === 'ar';
     const cy = getCycleStatus(_bdCtx.S.wellness, tk, L());
     const todayLog = cy?.todayLog || getTodayCycleLog(_bdCtx.S.wellness, tk);
     const starts = (_bdCtx.S.wellness.periodStarts || []).slice().sort().reverse();
-    setSheetBody(` <h2>${ico('s-wellness')} ${esc(tr('wellnessMenu'))}</h2> <p class="muted tiny">${esc(tr('cycleNote'))}</p> <div class="cycle-card"> ${cy ? ( cy.day == null
-            ? `<b style="font-size:1.1rem">${esc(cy.phaseLabel || (L() === 'ar' ? 'غير معروف' : 'Unknown'))}</b> <p style="margin-top:8px;font-size:.93rem">${esc(cy.promptMessage || cy.tip)}</p>`
-            : `<b style="font-size:1.15rem">${esc(tr('cycleDayBadge', { d: cy.day, p: cy.phaseLabel }))}</b>
-               ${cy.nextPeriodKey && cy.daysUntilNext != null ? `<p class="tiny muted" style="margin-top:4px">${esc(tr('cycleNext', { date: fmtDateShort(cy.nextPeriodKey, L()), n: cy.daysUntilNext }))}</p>` : ''}
-               <p style="margin-top:8px;font-size:.93rem">${esc(cy.tip)}</p>` ) : `<p class="muted">${esc(tr('cycleEmpty'))}</p>`} </div>
-      ${cy?.scheduleAdvice ? `<div class="period-schedule-box"><b>${esc(tr('periodScheduleLabel'))}:</b><br>${esc(cy.scheduleAdvice)}</div>` : ''}${(() => { const pKey = /حيض|menstr/i.test(cy?.phaseLabel || '') ? 'menstrual' : /إباض|ovul/i.test(cy?.phaseLabel || '') ? 'ovulatory' : /أصفر|لوتي|lute/i.test(cy?.phaseLabel || '') ? 'luteal' : 'follicular'; const mg = getMedicalCycleGuidance(pKey, L()); return `<div class="module-card" id="medCycleGuide" style="margin:10px 0;display:grid;gap:6px"><b>${esc(mg.title)} (${esc(mg.days)})</b><p class="tiny"><b>${esc(L()==='ar'?'الهرمونات:':'Hormones:')}</b> ${esc(mg.hormones)}</p><p class="tiny muted">${esc(mg.body)}</p><ul style="margin:0;padding-inline-start:1.2rem;font-size:.82rem">${mg.tips.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><small class="tiny muted">${esc(mg.disclaimer)}</small></div>`; })()} <h3 style="margin:12px 0 4px;font-size:.96rem">${esc(tr('periodFlowTitle'))}</h3>
-      <div class="flow-seg"> ${CYCLE_FLOWS.map(fl => `<button type="button" data-cy-flow="${esc(fl.id)}" aria-pressed="${todayLog.flow === fl.id}">${esc(fl[L()])}</button>`).join('')} </div>
-      <h3 style="margin:10px 0 4px;font-size:.96rem">${esc(tr('periodSymptomsTitle'))}</h3> <div class="sym-grid">
-        ${CYCLE_SYMPTOMS.map(sym => `<button type="button" class="sym-chip" data-cy-sym="${esc(sym.id)}" aria-pressed="${todayLog.symptoms.includes(sym.id)}"><span>${sym.icon}</span><span>${esc(sym[L()])}</span></button>`).join('')}
-      </div> <div class="actionrow" style="margin:12px 0"> <button type="button" class="btn sm" id="cyLogToday">${esc(tr('cycleLogToday'))}</button> <input type="date" id="cyDateIn" class="rem-time" value="${tk}">
-        <button type="button" class="btn soft sm" id="cyLogBtn">${esc(tr('add'))}</button> </div> <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0">
+    const pKey = CANON_PHASES.has(cy?.phase) ? cy.phase : 'follicular';
+    const mg = getMedicalCycleGuidance(pKey, L(), {
+      cycleLength: _bdCtx.S.wellness.cycleLength || 28,
+      daysOverdue: cy?.daysOverdue || 0,
+      isIrregularPattern: Boolean(cy?.isIrregularPattern),
+      irregularReason: cy?.irregularReason || null
+    });
+    const tabsHtml = `<div class="cycle-tabs" role="tablist">
+      <button type="button" class="tab" role="tab" data-cy-tab="today" aria-selected="${activeTab === 'today'}" aria-pressed="${activeTab === 'today'}">${esc(ar ? 'اليوم والمرحلة' : 'Today & Phase')}</button>
+      <button type="button" class="tab" role="tab" data-cy-tab="log" aria-selected="${activeTab === 'log'}" aria-pressed="${activeTab === 'log'}">${esc(ar ? 'تسجيل وتعديل' : 'Log & Edit')}</button>
+      <button type="button" class="tab" role="tab" data-cy-tab="guide" aria-selected="${activeTab === 'guide'}" aria-pressed="${activeTab === 'guide'}">${esc(ar ? 'الدليل الطبي' : 'Medical Guide')}</button>
+    </div>`;
+    const todayPane = `<div class="cycle-card">${cy ? (cy.day == null
+      ? `<b style="font-size:1.08rem">${esc(cy.phaseLabel || (ar ? 'تحتاج تأكيدًا' : 'Needs confirmation'))}</b><p style="margin-top:8px;font-size:.93rem">${esc(cy.promptMessage || cy.tip)}</p>`
+      : `<b style="font-size:1.12rem">${esc(tr('cycleDayBadge', { d: cy.day, p: cy.phaseLabel }))}</b>${cy.nextPeriodKey && cy.daysUntilNext != null ? `<p class="tiny muted" style="margin-top:4px">${esc(tr('cycleNext', { date: fmtDateShort(cy.nextPeriodKey, L()), n: cy.daysUntilNext }))}</p>` : ''}<p style="margin-top:8px;font-size:.93rem">${esc(cy.tip)}</p>`) : `<p class="muted">${esc(tr('cycleEmpty'))}</p>`}</div>
+      ${cy?.scheduleAdvice ? `<div class="period-schedule-box" style="margin-top:8px"><b>${esc(tr('periodScheduleLabel'))}:</b><br>${esc(cy.scheduleAdvice)}</div>` : ''}
+      <h3 style="margin:12px 0 4px;font-size:.95rem">${esc(tr('periodFlowTitle'))}</h3>
+      <div class="flow-seg">${CYCLE_FLOWS.map(fl => `<button type="button" data-cy-flow="${esc(fl.id)}" aria-pressed="${todayLog.flow === fl.id}">${esc(fl[L()])}</button>`).join('')}</div>
+      <h3 style="margin:10px 0 4px;font-size:.95rem">${esc(tr('periodSymptomsTitle'))}</h3>
+      <div class="sym-grid">${CYCLE_SYMPTOMS.map(sym => `<button type="button" class="sym-chip" data-cy-sym="${esc(sym.id)}" aria-pressed="${todayLog.symptoms.includes(sym.id)}"><span>${sym.icon}</span><span>${esc(sym[L()])}</span></button>`).join('')}</div>
+      <div class="actionrow" style="margin-top:12px"><button type="button" class="btn soft sm" id="cyAskAi" style="width:100%">${ico('s-chat')}${esc(tr('periodAskAi'))}</button></div>`;
+    const logPane = `<div class="actionrow" style="margin:8px 0"><button type="button" class="btn sm" id="cyLogToday">${esc(tr('cycleLogToday'))}</button><input type="date" id="cyDateIn" class="rem-time" value="${tk}"><button type="button" class="btn soft sm" id="cyLogBtn">${esc(tr('add'))}</button></div>
+      <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0">
         <div class="field" style="margin:0"><label for="cyLen">${esc(tr('cycleLength'))}</label><input id="cyLen" class="inp num" type="number" min="20" max="45" value="${_bdCtx.S.wellness.cycleLength || 28}"></div>
-        <div class="field" style="margin:0"><label for="cyPLen">${esc(tr('periodLength'))}</label><input id="cyPLen" class="inp num" type="number" min="2" max="10" value="${_bdCtx.S.wellness.periodLength || 5}"></div> </div>
-      ${starts.length ? `<h3 style="margin:14px 0 6px;font-size:.96rem">${esc(tr('cycleHistory'))}</h3>
-        <div class="mem-list">${starts.slice(0, 8).map(d => `<span class="mem-chip">${esc(d)}<button type="button" data-cy-rm="${esc(d)}">×</button></span>`).join('')}</div>` : ''} <div class="actionrow" style="margin-top:14px">
-        <button type="button" class="btn soft sm" id="cyAskAi">${ico('s-chat')}${esc(tr('periodAskAi'))}</button> </div>
-      <div style="margin-top:12px"><button type="button" class="btn soft" style="width:100%" data-act="close">${esc(tr('done'))}</button></div> `);
+        <div class="field" style="margin:0"><label for="cyPLen">${esc(tr('periodLength'))}</label><input id="cyPLen" class="inp num" type="number" min="2" max="10" value="${_bdCtx.S.wellness.periodLength || 5}"></div>
+      </div>
+      ${starts.length ? `<h3 style="margin:12px 0 6px;font-size:.95rem">${esc(tr('cycleHistory'))}</h3><div class="mem-list">${starts.slice(0, 12).map(d => `<span class="mem-chip">${esc(d)}<button type="button" data-cy-rm="${esc(d)}">×</button></span>`).join('')}</div>` : `<p class="tiny muted">${esc(ar ? 'لا توجد تواريخ مسجّلة بعد.' : 'No start dates logged yet.')}</p>`}`;
+    const guidePane = `<div class="module-card" id="medCycleGuide" style="margin:8px 0;display:grid;gap:6px"><b>${esc(mg.title)} (${esc(mg.days)})</b><p class="tiny"><b>${esc(ar ? 'الهرمونات:' : 'Hormones:')}</b> ${esc(mg.hormones)}</p><p class="tiny muted">${esc(mg.body)}</p><ul style="margin:0;padding-inline-start:1.2rem;font-size:.85rem">${mg.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${mg.redFlags?.length ? `<div class="tiny" style="padding:8px;border-radius:10px;background:color-mix(in srgb,var(--danger,#c04) 10%,var(--card-2))"><b>${esc(ar ? 'متى تستشيرين الطبيبة؟' : 'When to see a clinician?')}</b><ul style="margin:4px 0 0;padding-inline-start:1.1rem">${mg.redFlags.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>` : ''}<small class="tiny muted">${esc(mg.disclaimer)}</small></div>`;
+    setSheetBody(`<h2>${ico('s-wellness')} ${esc(tr('wellnessMenu'))}</h2><p class="muted tiny">${esc(tr('cycleNote'))}</p>${tabsHtml}${activeTab === 'log' ? logPane : activeTab === 'guide' ? guidePane : todayPane}<div style="margin-top:12px"><button type="button" class="btn soft" style="width:100%" data-act="close">${esc(tr('done'))}</button></div>`);
+    if (bodyEl) bodyEl.scrollTop = prevScroll;
+    $$('[data-cy-tab]').forEach(b => { b.onclick = () => { activeTab = b.dataset.cyTab; draw(); }; });
     $$('[data-cy-flow]').forEach(b => {
       b.onclick = () => {
         const cur = getTodayCycleLog(_bdCtx.S.wellness, tk).flow;
-        const nextFlow = cur === b.dataset.cyFlow ? '' : b.dataset.cyFlow;
-        _bdCtx.S.wellness = logCycleSymptoms(_bdCtx.S.wellness, tk, { flow: nextFlow });
+        _bdCtx.S.wellness = logCycleSymptoms(_bdCtx.S.wellness, tk, { flow: cur === b.dataset.cyFlow ? '' : b.dataset.cyFlow });
         save(); draw(); renderMsg();
       };
     });
@@ -111,19 +130,21 @@ function openWellnessSheet() {
       b.onclick = () => {
         const cur = getTodayCycleLog(_bdCtx.S.wellness, tk).symptoms;
         const id = b.dataset.cySym;
-        const nextSyms = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
-        _bdCtx.S.wellness = logCycleSymptoms(_bdCtx.S.wellness, tk, { symptoms: nextSyms });
+        _bdCtx.S.wellness = logCycleSymptoms(_bdCtx.S.wellness, tk, { symptoms: cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id] });
         save(); draw(); renderMsg();
       };
     });
-    $('#cyLogToday').onclick = () => { _bdCtx.S.wellness = logPeriodStart(_bdCtx.S.wellness, tk, { todayKey: tk }); save(); draw(); renderHero(); if (ui.tab === 'weekly') renderWeekly(); };
-    $('#cyLogBtn').onclick = () => { const v = $('#cyDateIn').value; if (v) { _bdCtx.S.wellness = logPeriodStart(_bdCtx.S.wellness, v, { todayKey: tk }); save(); draw(); renderHero(); if (ui.tab === 'weekly') renderWeekly(); } };
-    $('#cyLen').onchange = e => { _bdCtx.S.wellness.cycleLength = clamp(+e.target.value || 28, 20, 45); save(); draw(); };
-    $('#cyPLen').onchange = e => { _bdCtx.S.wellness.periodLength = clamp(+e.target.value || 5, 2, 10); save(); draw(); if (ui.tab === 'weekly') renderWeekly(); };
+    const logToday = $('#cyLogToday');
+    if (logToday) logToday.onclick = () => { _bdCtx.S.wellness = logPeriodStart(_bdCtx.S.wellness, tk, { todayKey: tk }); save(); draw(); renderHero(); if (ui.tab === 'weekly') renderWeekly(); };
+    const logBtn = $('#cyLogBtn');
+    if (logBtn) logBtn.onclick = () => { const v = $('#cyDateIn')?.value; if (v) { _bdCtx.S.wellness = logPeriodStart(_bdCtx.S.wellness, v, { todayKey: tk }); save(); draw(); renderHero(); if (ui.tab === 'weekly') renderWeekly(); } };
+    const cyLen = $('#cyLen');
+    if (cyLen) cyLen.onchange = e => { _bdCtx.S.wellness.cycleLength = clamp(+e.target.value || 28, 20, 45); save(); draw(); };
+    const cyPLen = $('#cyPLen');
+    if (cyPLen) cyPLen.onchange = e => { _bdCtx.S.wellness.periodLength = clamp(+e.target.value || 5, 2, 10); save(); draw(); if (ui.tab === 'weekly') renderWeekly(); };
     $$('[data-cy-rm]').forEach(b => { b.onclick = () => { _bdCtx.S.wellness = removePeriodStart(_bdCtx.S.wellness, b.dataset.cyRm); save(); draw(); renderHero(); if (ui.tab === 'weekly') renderWeekly(); }; });
-    $('#cyAskAi').onclick = () => openAiSheet(L() === 'ar'
-      ? 'ساعديني أنظم يومي بلطف على حسب مرحلة الدورة وأعراضي النهارده'
-      : 'Help me plan my day gently based on my cycle phase and symptoms today');
+    const askAi = $('#cyAskAi');
+    if (askAi) askAi.onclick = () => openAiSheet(ar ? 'ساعديني أنظم يومي بلطف على حسب مرحلة الدورة وأعراضي اليوم' : 'Help me plan my day gently based on my cycle phase and symptoms today');
   };
   openSheet('<div></div>', { type: 'wellness' });
   draw();
@@ -174,9 +195,11 @@ function openPrintableStudio() {
             <label><input type="checkbox" data-p-flag="includeWater" ${p.includeWater !== false ? 'checked' : ''}> ${esc(tr('printWater'))}</label>
             <label><input type="checkbox" data-p-flag="includeMood" ${p.includeMood !== false ? 'checked' : ''}> ${esc(tr('printMood'))}</label>
             <label><input type="checkbox" data-p-flag="includeGratitude" ${p.includeGratitude !== false ? 'checked' : ''}> ${esc(tr('printGratitude'))}</label>
-            ${cycleOn ? `<label><input type="checkbox" data-p-flag="includeCycle" ${p.includeCycle ? 'checked' : ''}> ${esc(tr('printCycle'))}</label>` : ''} </div> <div class="actionrow">
+            ${cycleOn ? `<label><input type="checkbox" data-p-flag="includeCycle" ${p.includeCycle ? 'checked' : ''}> ${esc(tr('printCycle'))}</label>` : ''} </div> <div class="actionrow" style="flex-wrap:wrap">
             <button type="button" class="btn soft sm" id="printSyncBtn">${ico('s-sync')}${esc(tr('printSyncToday'))}</button>
-            <button type="button" class="btn sm" id="printExportBtn" style="flex:1">${ico('s-print')}${esc(tr('printExportPdf'))}</button> </div> <p class="tiny muted">${esc(tr('printSinglePageNote'))}</p>
+            <button type="button" class="btn sm" id="printDownloadPdfBtn">📥 ${esc(L()==='ar'?'حفظ PDF':'Save PDF')}</button>
+            <button type="button" class="btn soft sm" id="printSharePdfBtn">📤 ${esc(L()==='ar'?'مشاركة PDF':'Share PDF')}</button>
+            <button type="button" class="btn soft sm" id="printExportBtn">${ico('s-print')}${esc(L()==='ar'?'طباعة':'Print')}</button> </div> <p class="tiny muted">${esc(tr('printSinglePageNote'))}</p>
           <div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px">
             <div style="display:flex;align-items:center;gap:8px"><img class="bloomie-avatar" src="${esc(companionAvatarSrc())}" alt="BloomDay AI" width="28" height="28" style="width:28px;height:28px"><b style="font-size:.9rem">${esc(companionTitle())}</b></div>
             <div class="ai-chips"> ${['printQuick1', 'printQuick2', 'printQuick3', 'printQuick4'].map(k => `<button type="button" class="ai-chip" data-pq="${esc(tr(k))}">${esc(tr(k))}</button>`).join('')} </div>
@@ -196,6 +219,23 @@ function openPrintableStudio() {
       _bdCtx.S.printable = syncPrintableFromState(buildMappedStateForPrintable(), _bdCtx.S.weatherCache, tKey(), L());
       saveNow(); draw();
       toast(L() === 'ar' ? 'تمت مزامنة أهداف ومواعيد اليوم ♡' : 'Synced today’s goals & appointments ♡');
+    };
+    const buildPdfData = () => {
+      const synced = syncPrintableFromState(buildMappedStateForPrintable(), _bdCtx.S.weatherCache, tKey(), L());
+      const tpl = ui.printTemplateV10 ? PRINT_TEMPLATES_V10.find(x => x.id === ui.printTemplateV10) : null;
+      return { ...synced, ..._bdCtx.S.printable, dateKey: tKey(), templateId: ui.printTemplateV10 || _bdCtx.S.printable.layout || 'daily', templateTitle: tpl ? (L() === 'ar' ? tpl.ar : tpl.en) : _bdCtx.S.printable.title, goals: [...(_bdCtx.S.habitRules || []).map(r => r.title || r.t), ...((_bdCtx.S.days[tKey()]?.goals) || []).map(g => g.t)].filter(Boolean) };
+    };
+    const dlPdf = $('#printDownloadPdfBtn');
+    if (dlPdf) dlPdf.onclick = async () => {
+      try {
+        const res = await exportPlannerPdf({ templateData: buildPdfData(), mode: 'download', lang: L(), toast });
+        if (res?.ok) toast(L() === 'ar' ? 'تم تجهيز وحفظ ملف PDF الحقيقي ♡' : 'Real PDF saved ♡');
+      } catch { toast(L() === 'ar' ? 'تعذّر إنشاء PDF الآن' : 'Could not build PDF right now'); }
+    };
+    const shPdf = $('#printSharePdfBtn');
+    if (shPdf) shPdf.onclick = async () => {
+      try { await exportPlannerPdf({ templateData: buildPdfData(), mode: 'share', lang: L(), toast }); }
+      catch { toast(L() === 'ar' ? 'تعذّر مشاركة PDF الآن' : 'Could not share PDF right now'); }
     };
     $('#printExportBtn').onclick = () => {
       const freshHtml = ui.printTemplateV10 ? renderPrintableTemplateA4({ templateId: ui.printTemplateV10, lang: L(), title: _bdCtx.S.printable.title || '', goals: [...(_bdCtx.S.habitRules||[]).map(r=>r.title||r.t), ...((_bdCtx.S.days[tKey()]?.goals)||[]).map(g=>g.t)].filter(Boolean), monthLabel: fmtDate(tKey(), L()) }) : renderPrintableA4HTML(_bdCtx.S.printable, buildPrintableContext());

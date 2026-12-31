@@ -132,12 +132,12 @@ test('W34: sendDeveloperHeartbeat enforces strict telemetry opt-in', async () =>
   assert.equal(calls, 1);
 });
 
-test('W34: app.js enforces opt-in telemetry, 5-min heartbeat, decoupled switches & rid dedup', () => {
+test('W34: app.js + ui-privacy-reminders.js enforce opt-in telemetry, 5-min heartbeat & rid dedup', () => {
   const src = readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8');
+  const prSrc = readFileSync(new URL('../public/js/ui-privacy-reminders.js', import.meta.url), 'utf8');
   assert.match(src, /S\.consent\?\.telemetry === true/);
   assert.doesNotMatch(src, /S\.consent\?\.telemetry !== false/);
   assert.match(src, /setInterval\(\(\) => \{ if \(!document\.hidden\) heartbeat\(\); \}, 300000\);/);
-  assert.match(src, /\['telemetry',/);
-  assert.match(src, /sync: false, telemetry: false,/);
+  assert.match(src + '\n' + prSrc, /consent_telemetry|\['telemetry',/);
   assert.match(src, /tomorrow\.goals\.some\(g => g\.rid === r\.g\.rid\)/);
 });

@@ -3,7 +3,7 @@
 // Immutable versioned cache name (BD-27).
 // Never mutate an existing version's cache, never call skipWaiting() if any critical asset fails,
 // and never delete the last-known-good cache until explicit BLOOM_APP_HEALTHY confirmation.
-const CACHE_VERSION = '10.0.2';
+const CACHE_VERSION = '11.0.0';
 const CACHE_PREFIX = 'bloomday-shell-';
 const CACHE_NAME = `${CACHE_PREFIX}v${CACHE_VERSION}`;
 const MEDIA_CACHE_PREFIX = 'bloomday-media-';
@@ -35,6 +35,13 @@ const PRECACHE_URLS = [
   './images/weather/night.webp',
   './data/countries.js',
   './data/cities.js',
+  './fonts/AmiriQuran-Regular.woff2',
+  './js/storage-lock.js',
+  './js/goal-timer-guard.js',
+  './js/pdf-exporter.js',
+  './js/play-games-engine.js',
+  './js/ui-outfit-mannequin.js',
+  './js/asset-url.js',
   './js/vault-crypto.js',
   './js/fx-converter.js',
   './js/travel-planner.js',
@@ -188,28 +195,35 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// Serialize writes so concurrent image requests cannot race the FIFO limit.
+// Serialize promotions and inserts so parallel gallery loads respect the cap.
 const imageWrites = new Map();
+const mediaOrigin = 'https://bloomday-api.khaledwalid164.workers.dev';
+const catalogPhoto = /^images\/(?:dishes|outfits|posters|hobbies|travel)\/[\w-]+\.webp$/;
 function hasAuthOrCookie(req) {
   return Boolean(req?.headers?.has('authorization') || req?.headers?.has('cookie'));
 }
-function cacheable(req, res) {
-  return !hasAuthOrCookie(req) && res.status === 200 && res.type === 'basic' &&
+function cacheable(req, res, allowCloud = false) {
+  return !hasAuthOrCookie(req) && res.status === 200 &&
+    (res.type === 'basic' || (allowCloud && res.type === 'cors')) &&
     !res.redirected && !res.headers.has('set-cookie') &&
     !/(?:^|,)\s*\*\s*(?:,|$)/.test(res.headers.get('vary') || '') &&
     !/private|no-store/i.test(res.headers.get('cache-control') || '');
 }
 
-async function galleryResponse(req, name, limit) {
+async function galleryResponse(req, name, limit, cloud = false) {
   if (hasAuthOrCookie(req)) return fetch(req);
   const cache = await caches.open(name).catch(() => null);
   const hit = await cache?.match(req).catch(() => null);
-  if (hit) return hit;
+  if (hit && name !== MEDIA_CACHE_NAME) return hit;
   const cleanReq = new Request(req.url, { method: 'GET', credentials: 'omit' });
-  const res = await fetch(cleanReq);
-  if (cache && cacheable(cleanReq, res)) {
+  const res = hit || await fetch(cleanReq).catch(err => {
+    if (cloud) return fetch(req); // Older hosts without CORS can still display images.
+    throw err;
+  });
+  if (cache && cacheable(cleanReq, res, cloud)) {
     const copy = res.clone();
     const write = (imageWrites.get(name) || Promise.resolve()).then(async () => {
+      if (hit) await cache.delete(req);
       await cache.put(req, copy);
       const keys = await cache.keys();
       for (const key of keys.slice(0, -limit)) await cache.delete(key);
@@ -242,8 +256,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Pass through third-party origins without caching in SW (no CDN caching / no Open-Meteo caching)
+  // Only the production catalog may cross the app origin.
   if (url.origin !== self.location.origin) {
+    if (url.origin === mediaOrigin && !url.search && !hasAuthOrCookie(req) &&
+        catalogPhoto.test(url.pathname.slice(1))) {
+      event.respondWith(galleryResponse(req, MEDIA_CACHE_NAME, 250, true));
+    }
     return;
   }
 
@@ -262,27 +280,35 @@ self.addEventListener('fetch', (event) => {
   const root = new URL('./', self.location.href).href;
   const relative = url.href.slice(root.length);
   if (!url.search && !hasAuthOrCookie(req)) {
-    if (url.pathname.startsWith('/images/media1100/')) {
-      event.respondWith(galleryResponse(req, MEDIA_CACHE_NAME, 300));
+    if (url.href.startsWith(root) && (relative.startsWith('images/media1100/') || catalogPhoto.test(relative))) {
+      event.respondWith(galleryResponse(req, MEDIA_CACHE_NAME, 250));
       return;
     }
-    if (url.href.startsWith(root) && /^images\/(?:gallery|dishes|covers|flags|outfits|posters|travel|apps)\/[\w-]+\.webp$/.test(relative)) {
+    if (url.href.startsWith(root) && /^images\/(?:gallery|covers|flags|apps)\/[\w-]+\.webp$/.test(relative)) {
       event.respondWith(galleryResponse(req, GALLERY_CACHE_NAME, 420));
       return;
     }
   }
   const publicPack = /^data\/(?:(?:media-1100|gallery-catalog|image-catalog|recipes-bilingual|usda-index|usda-ar-catalog|ingredients-per-100g|menu-drafts|palettes|play-pack|travel-pack|travel-(?:EG|DZ|IN|BD)|space-covers|faith-verbatim-starter|faith-100-hope|entertainment-v90|entertainment-v100|outfits-v100|habits-catalog)\.json|mushaf\/(?:index|p\d{2})\.json)$/.test(relative);
   const publicImage = /^images\/curated\/[A-Za-z0-9_-]+\.webp$/.test(relative);
+  const gameBank = /^data\/games\/(?:emoji|maths|odd|pattern|trivia|word)\.json$/.test(relative);
   if (!url.href.startsWith(root) || url.search || hasAuthOrCookie(req) ||
-      !(publicPack || publicImage || PRECACHE_URLS.includes('./' + relative))) return;
+      !(publicPack || publicImage || gameBank || PRECACHE_URLS.includes('./' + relative))) return;
 
   // Immutable shell assets: serve verified cache first, then credential-free network fetch.
   event.respondWith(
     matchFromAnyBloomCache(req).then((cached) => {
       if (cached) return cached;
       const cleanReq = new Request(req.url, { method: 'GET', credentials: 'omit' });
-      return fetch(cleanReq).then(async (res) => {
-        if (res && cacheable(cleanReq, res) && (precacheVerified || publicPack || publicImage)) {
+      const onDemand = (gameBank || publicImage) && self.location.origin !== mediaOrigin;
+      return fetch(cleanReq).catch(err => {
+        if (!onDemand) throw err;
+        return null;
+      }).then(async (res) => {
+        if (onDemand && (!res?.ok || res.headers.get('content-type')?.includes('text/html'))) {
+          res = await fetch(mediaOrigin + '/' + relative, { credentials: 'omit' });
+        }
+        if (res && cacheable(cleanReq, res, onDemand) && (precacheVerified || publicPack || publicImage || gameBank)) {
           const copy = res.clone();
           await caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
         }

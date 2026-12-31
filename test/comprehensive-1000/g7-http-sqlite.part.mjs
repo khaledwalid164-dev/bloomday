@@ -150,8 +150,8 @@ test('G7 HTTP [8] /api/study/analyze returns 400 on empty sources', async () => 
   assert.equal(r.status, 400);
 });
 
-test('G7 HTTP [9] /api/study/analyze returns 400 on >6 sources', async () => {
-  const sources = Array.from({ length: 7 }, (_, i) => ({ kind: 'text', title: `s${i}`, text: 'hello' }));
+test('G7 HTTP [9] /api/study/analyze returns 400 on >12 sources', async () => {
+  const sources = Array.from({ length: 13 }, (_, i) => ({ kind: 'text', title: `s${i}`, text: 'hello' }));
   const r = await fetch(`${srvUnconf.url}/api/study/analyze`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ sources })
@@ -175,8 +175,8 @@ test('G7 HTTP [11] /api/study/analyze returns 400 on missing dataBase64', async 
   assert.equal(r.status, 400);
 });
 
-test('G7 HTTP [12] /api/study/analyze returns 413 on oversized >6MB binary source', async () => {
-  const bigB64 = Buffer.alloc(6 * 1024 * 1024 + 100).toString('base64');
+test('G7 HTTP [12] /api/study/analyze returns 413 on oversized >8MB binary source', async () => {
+  const bigB64 = Buffer.alloc(8 * 1024 * 1024 + 100).toString('base64');
   const r = await fetch(`${srvUnconf.url}/api/study/analyze`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ sources: [{ kind: 'pdf', title: 'big.pdf', mimeType: 'application/pdf', dataBase64: bigB64 }] })
@@ -208,8 +208,8 @@ test('G7 HTTP [15] /api/study/ask returns 400 on bad MIME', async () => {
   assert.equal(r.status, 400);
 });
 
-test('G7 HTTP [16] /api/study/ask returns 413 on oversized >6MB binary source', async () => {
-  const bigB64 = Buffer.alloc(6 * 1024 * 1024 + 50).toString('base64');
+test('G7 HTTP [16] /api/study/ask returns 413 on oversized >8MB binary source', async () => {
+  const bigB64 = Buffer.alloc(8 * 1024 * 1024 + 50).toString('base64');
   const r = await fetch(`${srvUnconf.url}/api/study/ask`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ sources: [{ kind: 'pdf', title: 'huge.pdf', mimeType: 'application/pdf', dataBase64: bigB64 }], question: 'What?' })
@@ -493,11 +493,11 @@ test('G7 HTTP [33] /api/sync/pull rejects invalid syncId with 400', async () => 
 test('G7 HTTP [34] /api/checkins/emotion seeds emotionPulse rows', async () => {
   const r1 = await fetch(`${srvMock.url}/api/checkins/emotion`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ syncId: syncUser1, emotion: 'calm', intensity: 4, energy: 3 })
+    body: JSON.stringify({ syncId: syncUser1, emotion: 'calm', intensity: 4, energy: 3, consent: { moodSharing: true } })
   });
   const r2 = await fetch(`${srvMock.url}/api/checkins/emotion`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ syncId: syncUser2, emotion: 'happy', intensity: 5, energy: 5 })
+    body: JSON.stringify({ syncId: syncUser2, emotion: 'happy', intensity: 5, energy: 5, consent: { moodSharing: true } })
   });
   assert.equal(r1.status, 201);
   assert.equal(r2.status, 201);

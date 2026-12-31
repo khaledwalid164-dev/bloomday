@@ -190,24 +190,32 @@ function directions(names, mode = 'driving') {
     (via ? '&waypoints=' + encodeURIComponent(via) : '') + '&travelmode=' + mode;
 }
 
-/** @param {(Place|string)[]} stops @param {Hubs} [hubs] */
-export function buildDayDirectionsUrls(stops, hubs) {
+/** @param {(Place|string)[]} stops @param {Hubs} [hubs] @param {string} [defaultMode] */
+export function buildDayDirectionsUrls(stops, hubs, defaultMode = '') {
   const names = stops.map(p=>mapName(p,hubs)).filter(Boolean);
+  let mode = defaultMode === 'walking' || defaultMode === 'transit' || defaultMode === 'driving' ? defaultMode : '';
+  if (!mode) {
+    const legModes = stops.slice(1).map(s => typeof s === 'object' ? String(s?.transitMode || '') : '').filter(Boolean);
+    if (legModes.length && legModes.every(m => m === 'walk' || m === 'walking')) mode = 'walking';
+    else if (legModes.length && legModes.every(m => m === 'walk' || m === 'walking' || m === 'transit')) mode = 'transit';
+    else mode = 'driving';
+  }
   const urls = [];
-  // Reuse the destination as the next origin, with at most ten stops per part.
-  for (let i=0; i<names.length-1; i+=9) urls.push(directions(names.slice(i,i+10)));
+  // Reuse the destination as the next origin, with at most ten stops per part (0 omitted stops).
+  for (let i=0; i<names.length-1; i+=9) urls.push(directions(names.slice(i,i+10), mode));
   return urls;
 }
 
-/** @param {(Place|string)[]} stops @param {Hubs} [hubs] */
-export function buildDayDirectionsUrl(stops, hubs) {
-  return buildDayDirectionsUrls(stops,hubs)[0] ?? null;
+/** @param {(Place|string)[]} stops @param {Hubs} [hubs] @param {string} [defaultMode] */
+export function buildDayDirectionsUrl(stops, hubs, defaultMode = '') {
+  return buildDayDirectionsUrls(stops,hubs,defaultMode)[0] ?? null;
 }
 
 /** @param {Place|string} fromStop @param {Place|string} toStop @param {Hubs} [hubs] */
 export function buildLegDirectionsUrl(fromStop, toStop, hubs) {
   const from = mapName(fromStop,hubs), to = mapName(toStop,hubs);
-  const mode = typeof fromStop === 'object' && fromStop?.transitMode === 'walk' ? 'walking' : 'driving';
+  const rawMode = String((typeof toStop === 'object' ? toStop?.transitMode : '') || (typeof fromStop === 'object' ? fromStop?.transitMode : '') || '');
+  const mode = rawMode === 'walk' || rawMode === 'walking' ? 'walking' : (rawMode === 'transit' ? 'transit' : 'driving');
   return from && to ? directions([from,to],mode) : null;
 }
 

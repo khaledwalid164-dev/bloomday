@@ -7,7 +7,9 @@
  * @typedef {() => Promise<{display: string}>} PermissionCheck
  * @typedef {{cancel?(input: {notifications: {id:number}[]}): Promise<void>, schedule?(input: {notifications: Reminder[]}): Promise<void>, getPending?(): Promise<Pending>, checkPermissions?: PermissionCheck, requestPermissions?: PermissionCheck}} NotificationPlugin
  * @typedef {{plugin?: NotificationPlugin, module?: string, lang?: string, reason?: string, privacyMode?: boolean, tz?: string, scopeToModule?: boolean, forceReschedule?: boolean, requestPermission?: boolean}} NotificationOptions
- * @typedef {Window & {Capacitor?: {isNativePlatform?(): boolean, Plugins?: {LocalNotifications?: NotificationPlugin}}}} NativeWindow
+ * @typedef {{writeFile?(opts:{path:string,data:string,directory:string,recursive?:boolean}):Promise<{uri?:string}>,getUri?(opts:{path:string,directory:string}):Promise<{uri?:string}>}} FilesystemPlugin
+ * @typedef {{share?(opts:{title?:string,text?:string,url?:string,files?:string[],dialogTitle?:string}):Promise<{activityType?:string}>}} SharePlugin
+ * @typedef {Window & {Capacitor?: {isNativePlatform?(): boolean, Plugins?: {LocalNotifications?: NotificationPlugin, Filesystem?: FilesystemPlugin, Share?: SharePlugin}}}} NativeWindow
  */
 
 // Lightweight native app wrapper bridge (Capacitor Android/iOS + Web PWA Install prompt).
@@ -451,6 +453,64 @@ export async function reconcileOnLifecycleEvent(event, items = [], lang = 'ar', 
   const reason = allowed.has(event) ? event : 'reconcile';
   const forceReschedule = reason === 'restore' || reason === 'locale' || reason === 'tz' || reason === 'boot';
   return scheduleNativeReminders(items, lang, { ...opts, reason, forceReschedule });
+}
+
+/** @param {unknown} raw */
+function sanitizeNativeFilename(raw, fallback = 'BloomDay-Planner.pdf') {
+  const cleaned = String(raw || '').trim().replace(/^.*[\\/]/, '').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100);
+  return cleaned && cleaned !== '.' && cleaned !== '..' ? cleaned : fallback;
+}
+
+/** @param {string} raw */
+function stripDataUrlBase64(raw) {
+  return String(raw || '').trim().replace(/^data:[^;,]+;base64,/i, '').replace(/\s+/g, '');
+}
+
+/**
+ * Safely saves a base64 file using Capacitor Filesystem when present (no crash in browsers/PWA).
+ * @param {{filename?:string, base64?:string, mimeType?:string}} [opts]
+ */
+export async function saveFileNative({ filename = 'BloomDay-Planner.pdf', base64 = '', mimeType = 'application/pdf' } = {}) {
+  if (typeof window === 'undefined') return { ok: false, unavailable: true, error: 'Window unavailable' };
+  const fs = /** @type {NativeWindow} */ (window).Capacitor?.Plugins?.Filesystem;
+  if (!fs?.writeFile) return { ok: false, unavailable: true, error: 'Filesystem plugin unavailable' };
+  const safeName = sanitizeNativeFilename(filename);
+  const data = stripDataUrlBase64(base64);
+  if (!data) return { ok: false, error: 'Missing file data' };
+  for (const directory of ['DOCUMENTS', 'CACHE']) {
+    try {
+      const res = await fs.writeFile({ path: safeName, data, directory, recursive: true });
+      return { ok: true, uri: res?.uri || '', path: safeName, directory, mimeType };
+    } catch { /* fall through to CACHE if DOCUMENTS is restricted */ }
+  }
+  return { ok: false, error: 'Native file save failed' };
+}
+
+/**
+ * Safely writes a file to cache and opens the native Capacitor Share sheet (no crash in browsers/PWA).
+ * @param {{filename?:string, base64?:string, mimeType?:string, title?:string, text?:string}} [opts]
+ */
+export async function shareFileNative({ filename = 'BloomDay-Planner.pdf', base64 = '', mimeType = 'application/pdf', title = 'BloomDay Planner', text = '' } = {}) {
+  if (typeof window === 'undefined') return { ok: false, unavailable: true, error: 'Window unavailable' };
+  const plugins = /** @type {NativeWindow} */ (window).Capacitor?.Plugins;
+  const fs = plugins?.Filesystem;
+  const share = plugins?.Share;
+  if (!fs?.writeFile || !share?.share) return { ok: false, unavailable: true, error: 'Share/Filesystem plugin unavailable' };
+  const safeName = sanitizeNativeFilename(filename);
+  const data = stripDataUrlBase64(base64);
+  if (!data) return { ok: false, error: 'Missing file data' };
+  try {
+    const written = await fs.writeFile({ path: safeName, data, directory: 'CACHE', recursive: true });
+    let uri = written?.uri || '';
+    if (!uri && fs.getUri) {
+      const resolved = await fs.getUri({ path: safeName, directory: 'CACHE' }).catch(() => null);
+      uri = resolved?.uri || '';
+    }
+    await share.share({ title, text, url: uri || undefined, files: uri ? [uri] : undefined, dialogTitle: title });
+    return { ok: true, uri, path: safeName, mimeType };
+  } catch (err) {
+    return { ok: false, error: String(/** @type {Error} */ (err)?.message || err || 'Native share failed') };
+  }
 }
 
 /** @param {string} base64String */

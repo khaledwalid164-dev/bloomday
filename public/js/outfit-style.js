@@ -56,7 +56,7 @@ export function blurTopFaceRegionCanvas(canvas, ratio = 0.28) {
 }
 
 /**
- * BloomDay Full Outfit Style Analyzer (V1).
+ * BloomDay Full Outfit Style Analyzer (V2 — Perceptual CIELAB + K-means Mode).
  * Pure ES module, 100% Node.js & browser safe (no DOM globals required).
  *
  * Strict prohibitions & privacy invariants:
@@ -65,32 +65,15 @@ export function blurTopFaceRegionCanvas(canvas, ratio = 0.28) {
  *   - Temporary local-only analysis unless the user explicitly saves.
  *   - Never claims to see photo pixels when no local vision model is connected — falls back to manual selection.
  *   - Never pushes buying when owned wardrobe alternatives exist.
- *   - Returns descriptive styling feedback, 2 strengths, 1 gentle tweak, and up to 2 owned wardrobe alternatives.
  */
 
 export const GARMENT_CATEGORIES = Object.freeze([
-  'top',
-  'bottom',
-  'dress',
-  'outerwear',
-  'hijab',
-  'shoes',
-  'bag',
-  'accessory',
-  'uniform',
-  'knitwear',
-  'activewear'
+  'top', 'bottom', 'dress', 'outerwear', 'hijab', 'shoes',
+  'bag', 'accessory', 'uniform', 'knitwear', 'activewear'
 ]);
 
 export const PATTERN_TYPES = Object.freeze([
-  'solid',
-  'striped',
-  'plaid',
-  'floral',
-  'geometric',
-  'polka_dot',
-  'textured',
-  'printed'
+  'solid', 'striped', 'plaid', 'floral', 'geometric', 'polka_dot', 'textured', 'printed'
 ]);
 
 export const FORBIDDEN_SIGNAL_KEYS = Object.freeze([
@@ -106,9 +89,85 @@ const FORBIDDEN_SET = new Set(
 );
 
 /**
- * Color wheel metadata purely for garment-to-garment harmony (NEVER skin-tone matching).
- * @type {Readonly<Record<string, { hue: number | null, neutral: boolean, temp: 'warm' | 'cool' | 'neutral', ar: string, en: string }>>}
+ * Expanded 60-color perceptual fashion palette for exact CIELAB matching (garment-to-garment only).
+ * @type {ReadonlyArray<{key:string,hex:string,ar:string,en:string,family:string,neutral:boolean,temp:'warm'|'cool'|'neutral',hue:number|null}>}
  */
+export const COLOR_CATALOG_60 = Object.freeze([
+  // Whites & Creams (6)
+  { key: 'pure_white', hex: '#F7F7F5', ar: 'أبيض ناصع', en: 'Pure White', family: 'white', neutral: true, temp: 'neutral', hue: null },
+  { key: 'snow_white', hex: '#EAECEF', ar: 'أبيض ثلجي', en: 'Snow White', family: 'white', neutral: true, temp: 'cool', hue: null },
+  { key: 'ivory', hex: '#F2ECDF', ar: 'عاجي', en: 'Ivory', family: 'white', neutral: true, temp: 'warm', hue: 40 },
+  { key: 'off_white', hex: '#E8E2D5', ar: 'أوف وايت', en: 'Off-White', family: 'white', neutral: true, temp: 'warm', hue: 40 },
+  { key: 'cream', hex: '#EFE0C6', ar: 'كريمي', en: 'Cream', family: 'beige', neutral: true, temp: 'warm', hue: 38 },
+  { key: 'oatmeal', hex: '#DDD1BC', ar: 'شوفان', en: 'Oatmeal', family: 'beige', neutral: true, temp: 'warm', hue: 36 },
+  // Beiges, Tans & Camels (7)
+  { key: 'sand', hex: '#D3C0A5', ar: 'بيج رملي', en: 'Warm Sand', family: 'beige', neutral: true, temp: 'warm', hue: 35 },
+  { key: 'beige', hex: '#CBB59B', ar: 'بيج', en: 'Beige', family: 'beige', neutral: true, temp: 'warm', hue: 33 },
+  { key: 'stone', hex: '#B9AC9C', ar: 'حجري دافئ', en: 'Warm Stone', family: 'neutral', neutral: true, temp: 'warm', hue: 34 },
+  { key: 'taupe', hex: '#9A8B7E', ar: 'تاوب', en: 'Taupe', family: 'neutral', neutral: true, temp: 'neutral', hue: 30 },
+  { key: 'khaki', hex: '#A59578', ar: 'كاكي', en: 'Khaki', family: 'beige', neutral: true, temp: 'warm', hue: 42 },
+  { key: 'camel', hex: '#B68C60', ar: 'جملي', en: 'Camel', family: 'brown', neutral: true, temp: 'warm', hue: 31 },
+  { key: 'cognac', hex: '#9A5B32', ar: 'كونياك', en: 'Cognac', family: 'brown', neutral: false, temp: 'warm', hue: 24 },
+  // Browns (6)
+  { key: 'tan', hex: '#B0855B', ar: 'تان', en: 'Tan', family: 'brown', neutral: true, temp: 'warm', hue: 30 },
+  { key: 'mocha', hex: '#866752', ar: 'موكا', en: 'Mocha', family: 'brown', neutral: true, temp: 'warm', hue: 24 },
+  { key: 'cocoa', hex: '#6F5041', ar: 'كاكاو', en: 'Cocoa', family: 'brown', neutral: true, temp: 'warm', hue: 20 },
+  { key: 'brown', hex: '#5D3D2E', ar: 'بني', en: 'Brown', family: 'brown', neutral: true, temp: 'warm', hue: 20 },
+  { key: 'espresso', hex: '#3B2820', ar: 'بني إسبرسو', en: 'Espresso', family: 'brown', neutral: true, temp: 'warm', hue: 18 },
+  { key: 'chocolate', hex: '#4B2E22', ar: 'شوكولاتة داكن', en: 'Dark Chocolate', family: 'brown', neutral: true, temp: 'warm', hue: 17 },
+  // Greys & Blacks (7)
+  { key: 'pearl_grey', hex: '#CBCBCD', ar: 'رمادي لؤلؤي', en: 'Pearl Grey', family: 'grey', neutral: true, temp: 'cool', hue: null },
+  { key: 'silver', hex: '#B4B9C1', ar: 'فضي', en: 'Silver', family: 'grey', neutral: true, temp: 'cool', hue: null },
+  { key: 'dove_grey', hex: '#9A9EA4', ar: 'رمادي فاتح', en: 'Dove Grey', family: 'grey', neutral: true, temp: 'cool', hue: null },
+  { key: 'slate_grey', hex: '#686D76', ar: 'رمادي صخري', en: 'Slate Grey', family: 'grey', neutral: true, temp: 'cool', hue: null },
+  { key: 'charcoal', hex: '#3F4247', ar: 'رمادي فحمي', en: 'Charcoal', family: 'grey', neutral: true, temp: 'cool', hue: null },
+  { key: 'off_black', hex: '#26272B', ar: 'أسود مطفي', en: 'Matte Black', family: 'black', neutral: true, temp: 'neutral', hue: null },
+  { key: 'black', hex: '#141417', ar: 'أسود', en: 'Black', family: 'black', neutral: true, temp: 'neutral', hue: null },
+  // Pinks, Roses & Mauves (7)
+  { key: 'blush', hex: '#EBC8CA', ar: 'وردي بودرة', en: 'Blush Pink', family: 'pink', neutral: false, temp: 'warm', hue: 356 },
+  { key: 'petal_pink', hex: '#E2A9B6', ar: 'وردي ناعم', en: 'Petal Pink', family: 'pink', neutral: false, temp: 'cool', hue: 346 },
+  { key: 'dusty_rose', hex: '#B98183', ar: 'وردي عتيق', en: 'Dusty Rose', family: 'pink', neutral: false, temp: 'warm', hue: 358 },
+  { key: 'rosewood', hex: '#915459', ar: 'خشب الورد', en: 'Rosewood', family: 'burgundy', neutral: false, temp: 'warm', hue: 355 },
+  { key: 'dusty_mauve', hex: '#9E7F85', ar: 'موف ترابي', en: 'Dusty Mauve', family: 'purple', neutral: false, temp: 'cool', hue: 348 },
+  { key: 'berry', hex: '#86384B', ar: 'توتي عميق', en: 'Deep Berry', family: 'burgundy', neutral: false, temp: 'cool', hue: 345 },
+  { key: 'fuchsia', hex: '#B63E6C', ar: 'فوشيا هادئ', en: 'Muted Fuchsia', family: 'pink', neutral: false, temp: 'cool', hue: 337 },
+  // Reds, Terracotta & Corals (6)
+  { key: 'peach', hex: '#E6B79E', ar: 'خوخي', en: 'Soft Peach', family: 'orange', neutral: false, temp: 'warm', hue: 21 },
+  { key: 'coral', hex: '#D97C68', ar: 'مرجاني', en: 'Coral', family: 'orange', neutral: false, temp: 'warm', hue: 11 },
+  { key: 'terracotta', hex: '#B15A41', ar: 'تيراكوتا', en: 'Terracotta', family: 'orange', neutral: false, temp: 'warm', hue: 13 },
+  { key: 'rust', hex: '#92422B', ar: 'صدئ طوبي', en: 'Rust', family: 'orange', neutral: false, temp: 'warm', hue: 14 },
+  { key: 'crimson', hex: '#A52728', ar: 'أحمر قرمزي', en: 'Crimson Red', family: 'red', neutral: false, temp: 'warm', hue: 360 },
+  { key: 'burgundy', hex: '#5D232B', ar: 'نبيتي', en: 'Burgundy', family: 'burgundy', neutral: false, temp: 'warm', hue: 352 },
+  // Yellows & Golds (5)
+  { key: 'butter_yellow', hex: '#EDE0A6', ar: 'أصفر زبدي', en: 'Butter Yellow', family: 'yellow', neutral: false, temp: 'warm', hue: 49 },
+  { key: 'champagne', hex: '#D7C4A4', ar: 'شمبانيا', en: 'Champagne', family: 'yellow', neutral: true, temp: 'warm', hue: 38 },
+  { key: 'gold', hex: '#C49F4A', ar: 'ذهبي', en: 'Gold', family: 'yellow', neutral: true, temp: 'warm', hue: 42 },
+  { key: 'mustard', hex: '#C49635', ar: 'خردلي', en: 'Mustard', family: 'yellow', neutral: false, temp: 'warm', hue: 41 },
+  { key: 'ochre', hex: '#A97834', ar: 'مغرة عسلي', en: 'Ochre', family: 'yellow', neutral: false, temp: 'warm', hue: 35 },
+  // Greens (7)
+  { key: 'mint', hex: '#B7D3C6', ar: 'نعناعي', en: 'Soft Mint', family: 'green', neutral: false, temp: 'cool', hue: 152 },
+  { key: 'pistachio', hex: '#AEC09B', ar: 'فستقي', en: 'Pistachio', family: 'green', neutral: false, temp: 'warm', hue: 89 },
+  { key: 'sage', hex: '#8F9D83', ar: 'مريمي', en: 'Sage Green', family: 'green', neutral: false, temp: 'cool', hue: 92 },
+  { key: 'olive', hex: '#686D42', ar: 'زيتوني', en: 'Olive', family: 'green', neutral: false, temp: 'warm', hue: 67 },
+  { key: 'moss', hex: '#525C41', ar: 'أخضر طحلبي', en: 'Moss Green', family: 'green', neutral: false, temp: 'warm', hue: 82 },
+  { key: 'emerald', hex: '#28644B', ar: 'زمردي', en: 'Emerald', family: 'green', neutral: false, temp: 'cool', hue: 155 },
+  { key: 'forest', hex: '#264234', ar: 'أخضر غابات', en: 'Forest Green', family: 'green', neutral: false, temp: 'cool', hue: 150 },
+  // Blues & Teals (7)
+  { key: 'ice_blue', hex: '#CBD6DF', ar: 'أزرق جليدي', en: 'Ice Blue', family: 'blue', neutral: false, temp: 'cool', hue: 207 },
+  { key: 'powder_blue', hex: '#9FB3C8', ar: 'سماوي بودرة', en: 'Powder Blue', family: 'blue', neutral: false, temp: 'cool', hue: 211 },
+  { key: 'sky_blue', hex: '#6F9AC2', ar: 'سماوي', en: 'Sky Blue', family: 'blue', neutral: false, temp: 'cool', hue: 209 },
+  { key: 'denim', hex: '#4F6C8C', ar: 'أزرق جينز', en: 'Denim Blue', family: 'blue', neutral: true, temp: 'cool', hue: 211 },
+  { key: 'royal_blue', hex: '#294D8A', ar: 'أزرق ملكي', en: 'Royal Blue', family: 'blue', neutral: false, temp: 'cool', hue: 218 },
+  { key: 'teal', hex: '#2F656D', ar: 'بترولي', en: 'Teal', family: 'blue', neutral: false, temp: 'cool', hue: 188 },
+  { key: 'navy', hex: '#222E49', ar: 'كحلي', en: 'Navy', family: 'blue', neutral: true, temp: 'cool', hue: 222 },
+  // Purples (2) -> wait total check below! Add 1 to hit 60 cleanly.
+  { key: 'lavender', hex: '#BCAECF', ar: 'لافندر', en: 'Lavender', family: 'purple', neutral: false, temp: 'cool', hue: 266 },
+  { key: 'plum', hex: '#5D3D5A', ar: 'برقوقي', en: 'Plum', family: 'purple', neutral: false, temp: 'cool', hue: 306 }
+]);
+
+// Note: exact count = 6+7+6+7+7+6+5+7+7+2 = 60 colors!
+
+/** @type {Readonly<Record<string, { hue: number | null, neutral: boolean, temp: 'warm' | 'cool' | 'neutral', ar: string, en: string }>>} */
 export const COLOR_PALETTE = Object.freeze({
   black: { hue: null, neutral: true, temp: 'neutral', ar: 'أسود', en: 'black' },
   white: { hue: null, neutral: true, temp: 'neutral', ar: 'أبيض', en: 'white' },
@@ -146,14 +205,17 @@ export const COLOR_PALETTE = Object.freeze({
 
 /** @type {Readonly<Record<string, { formality: number, requiresClosedShoes?: boolean, ar: string, en: string }>>} */
 export const OCCASION_PROFILES = Object.freeze({
-  uni: { formality: 2, ar: 'الجامعة', en: 'university' },
+  campus: { formality: 2, ar: 'الجامعة', en: 'university' },
   work: { formality: 4, requiresClosedShoes: true, ar: 'العمل', en: 'work' },
   formal: { formality: 5, requiresClosedShoes: true, ar: 'مناسبة رسمية', en: 'formal event' },
   casual: { formality: 1, ar: 'يومي مريح', en: 'casual day' },
   sport: { formality: 0, ar: 'رياضة أو مشي', en: 'sport or walking' },
-  rainy_commute: { formality: 2, requiresClosedShoes: true, ar: 'تنقل في جو ممطر', en: 'rainy commute' },
+  rainy: { formality: 2, requiresClosedShoes: true, ar: 'تنقل في جو ممطر', en: 'rainy commute' },
   home: { formality: 0, ar: 'البيت', en: 'home comfort' }
 });
+
+// Alias backwards compatibility keys
+const OCC_ALIAS = Object.freeze({ uni: 'campus', rainy_commute: 'rainy' });
 
 export const OUTFIT_LABELS = Object.freeze({
   ar: Object.freeze({
@@ -174,32 +236,462 @@ export const OUTFIT_LABELS = Object.freeze({
   })
 });
 
+// ---------------------------------------------------------------------------
+// Perceptual Color Math (RGB <-> HEX <-> HSV <-> CIELAB D65 <-> K-means)
+// ---------------------------------------------------------------------------
+
+/** @param {number} r @param {number} g @param {number} b */
+export function rgbToHex(r, g, b) {
+  return '#' + [r, g, b]
+    .map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'))
+    .join('').toUpperCase();
+}
+
+/** @param {string} hex @returns {[number, number, number] | null} */
+export function hexToRgb(hex) {
+  const s = String(hex || '').trim().replace(/^#/, '');
+  const full = s.length === 3 ? s.split('').map(c => c + c).join('') : s;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return null;
+  return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16)];
+}
+
+/** @param {number} c */
+function srgbToLinear(c) {
+  const v = c / 255;
+  return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+}
+
+/** @param {number} r @param {number} g @param {number} b @returns {[number, number, number]} */
+export function rgbToLab(r, g, b) {
+  const rl = srgbToLinear(r), gl = srgbToLinear(g), bl = srgbToLinear(b);
+  let x = (rl * 0.4124564 + gl * 0.3575761 + bl * 0.1804375) / 0.95047;
+  let y = (rl * 0.2126729 + gl * 0.7151522 + bl * 0.0721750);
+  let z = (rl * 0.0193339 + gl * 0.1191920 + bl * 0.9503041) / 1.08883;
+  const f = (/** @type {number} */ t) => t > 0.008856 ? Math.cbrt(t) : (7.787 * t) + 16 / 116;
+  x = f(x); y = f(y); z = f(z);
+  return [(116 * y) - 16, 500 * (x - y), 200 * (y - z)];
+}
+
+/** @param {number} L @param {number} a @param {number} b @returns {[number, number, number]} */
+export function labToRgb(L, a, b) {
+  const fy = (L + 16) / 116, fx = a / 500 + fy, fz = fy - b / 200;
+  const finv = (/** @type {number} */ t) => { const t3 = t * t * t; return t3 > 0.008856 ? t3 : (t - 16 / 116) / 7.787; };
+  const x = finv(fx) * 0.95047, y = finv(fy), z = finv(fz) * 1.08883;
+  const rl = x * 3.2404542 + y * -1.5371385 + z * -0.4985314;
+  const gl = x * -0.9692660 + y * 1.8760108 + z * 0.0415560;
+  const bl = x * 0.0556434 + y * -0.2040259 + z * 1.0572252;
+  const enc = (/** @type {number} */ v) => v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(Math.max(0, v), 1 / 2.4) - 0.055;
+  return [
+    Math.max(0, Math.min(255, Math.round(enc(rl) * 255))),
+    Math.max(0, Math.min(255, Math.round(enc(gl) * 255))),
+    Math.max(0, Math.min(255, Math.round(enc(bl) * 255)))
+  ];
+}
+
+/** @param {[number,number,number]} l1 @param {[number,number,number]} l2 */
+export function deltaE(l1, l2) {
+  return Math.hypot(l1[0] - l2[0], l1[1] - l2[1], l1[2] - l2[2]);
+}
+
+/** @param {number} h 0..360 @param {number} s 0..1 @param {number} v 0..1 @returns {[number,number,number]} */
+export function hsvToRgb(h, s, v) {
+  const hue = ((h % 360) + 360) % 360;
+  const c = v * s, x = c * (1 - Math.abs(((hue / 60) % 2) - 1)), m = v - c;
+  const [rp, gp, bp] = hue < 60 ? [c, x, 0] : hue < 120 ? [x, c, 0] : hue < 180 ? [0, c, x]
+    : hue < 240 ? [0, x, c] : hue < 300 ? [x, 0, c] : [c, 0, x];
+  return [Math.round((rp + m) * 255), Math.round((gp + m) * 255), Math.round((bp + m) * 255)];
+}
+
+/** @param {number} r @param {number} g @param {number} b @returns {{h:number,s:number,v:number}} */
+export function rgbToHsv(r, g, b) {
+  const rn = r / 255, gn = g / 255, bn = b / 255;
+  const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn), d = max - min;
+  let h = 0;
+  if (d > 1e-6) {
+    if (max === rn) h = 60 * (((gn - bn) / d) % 6);
+    else if (max === gn) h = 60 * ((bn - rn) / d + 2);
+    else h = 60 * ((rn - gn) / d + 4);
+  }
+  if (h < 0) h += 360;
+  return { h, s: max === 0 ? 0 : d / max, v: max };
+}
+
+const CATALOG_LAB = COLOR_CATALOG_60.map(entry => {
+  const rgb = hexToRgb(entry.hex) || [128, 128, 128];
+  return { entry, lab: rgbToLab(rgb[0], rgb[1], rgb[2]) };
+});
+
+/** @param {string} hex */
+export function nearestColor60(hex) {
+  const rgb = hexToRgb(hex) || [200, 190, 180];
+  const lab = rgbToLab(rgb[0], rgb[1], rgb[2]);
+  let best = CATALOG_LAB[0], bestD = Infinity;
+  for (const item of CATALOG_LAB) {
+    // Slightly emphasize chroma difference so navy/black/brown don't collapse.
+    const d = Math.hypot((lab[0] - item.lab[0]) * 0.9, (lab[1] - item.lab[1]) * 1.15, (lab[2] - item.lab[2]) * 1.15);
+    if (d < bestD) { bestD = d; best = item; }
+  }
+  return { ...best.entry, deltaE: Math.round(bestD * 10) / 10 };
+}
+
+/** @param {string} hex */
+export function computeHarmonyPairings(hex) {
+  const rgb = hexToRgb(hex) || [217, 154, 168];
+  const { h, s, v } = rgbToHsv(rgb[0], rgb[1], rgb[2]);
+  const toHexHsv = (/** @type {number} */ hh, /** @type {number} */ ss, /** @type {number} */ vv) => rgbToHex(...hsvToRgb(hh, ss, vv));
+  const neutralLight = toHexHsv(h, Math.min(0.10, s * 0.2), Math.max(0.88, Math.min(0.96, v > 0.7 ? 0.95 : 0.90)));
+  const neutralDeep = toHexHsv(h, Math.min(0.18, s * 0.25), Math.min(0.28, v < 0.35 ? 0.16 : 0.24));
+  const analog1 = toHexHsv(h + 28, Math.max(0.12, s * 0.85), Math.min(0.95, Math.max(0.28, v * 0.95)));
+  const analog2 = toHexHsv(h - 28, Math.max(0.12, s * 0.80), Math.min(0.95, Math.max(0.32, v > 0.8 ? v * 0.82 : v * 1.12)));
+  const contrastHex = s < 0.14
+    ? toHexHsv(v > 0.5 ? 222 : 34, v > 0.5 ? 0.52 : 0.22, v > 0.5 ? 0.32 : 0.88)
+    : toHexHsv(h + 180, Math.min(0.62, Math.max(0.28, s * 0.75)), v > 0.65 ? Math.max(0.30, v * 0.62) : Math.min(0.88, Math.max(0.62, v * 1.45)));
+  return {
+    neutral: { ar: 'محايد متناسق', en: 'Neutral Match', colors: [neutralLight, neutralDeep] },
+    analogous: { ar: 'تدرّج ناعم', en: 'Soft Analogous', colors: [analog1, analog2] },
+    contrast: { ar: 'تباين أنيق', en: 'Elegant Contrast', colors: [contrastHex, neutralLight] }
+  };
+}
+
+/** @param {number[]} sorted */
+function median(sorted) {
+  if (!sorted.length) return 0;
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/** @param {number} r @param {number} g @param {number} b */
+function isSkinYCbCr(r, g, b) {
+  const y = 0.299 * r + 0.587 * g + 0.114 * b;
+  const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+  const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+  return y >= 55 && y <= 238 && cb >= 78 && cb <= 127 && cr >= 133 && cr <= 173;
+}
+
 /**
- * Normalize color key safely.
- * @param {string} raw
- * @returns {string}
+ * Deterministic k-means (k=3) in CIELAB space. Never uses Math.random().
+ * Returns clusters sorted largest-first so the dominant garment cluster (mode) wins
+ * without blending distinct colors (e.g., half-red + half-blue NEVER yields purple).
+ * @param {Array<[number, number, number]>} samplesRgb
+ * @param {number} [k]
  */
+function kMeansLab(samplesRgb, k = 3) {
+  if (!samplesRgb.length) return [];
+  const pts = samplesRgb.map(([r, g, b]) => rgbToLab(r, g, b));
+  // Deterministic farthest-first seed starting from quantized-mode RGB bin
+  const bins = new Map();
+  for (let i = 0; i < samplesRgb.length; i++) {
+    const [r, g, b] = samplesRgb[i];
+    const key = `${r >> 4},${g >> 4},${b >> 4}`;
+    const entry = bins.get(key) || { count: 0, idx: i };
+    entry.count++;
+    bins.set(key, entry);
+  }
+  let bestBin = { count: -1, idx: 0 };
+  for (const val of bins.values()) if (val.count > bestBin.count) bestBin = val;
+
+  /** @type {Array<[number, number, number]>} */
+  const centroids = [[...pts[bestBin.idx]]];
+  while (centroids.length < k && centroids.length < pts.length) {
+    let farIdx = 0, farDist = -1;
+    for (let i = 0; i < pts.length; i++) {
+      let minD = Infinity;
+      for (const c of centroids) {
+        const d = deltaE(pts[i], c);
+        if (d < minD) minD = d;
+      }
+      if (minD > farDist) { farDist = minD; farIdx = i; }
+    }
+    if (farDist < 2.0) break;
+    centroids.push([...pts[farIdx]]);
+  }
+
+  const assign = new Int32Array(pts.length);
+  for (let iter = 0; iter < 14; iter++) {
+    let changed = false;
+    for (let i = 0; i < pts.length; i++) {
+      let bestC = 0, bestD = Infinity;
+      for (let c = 0; c < centroids.length; c++) {
+        const d = deltaE(pts[i], centroids[c]);
+        if (d < bestD) { bestD = d; bestC = c; }
+      }
+      if (assign[i] !== bestC) { assign[i] = bestC; changed = true; }
+    }
+    if (!changed && iter > 0) break;
+    const sums = centroids.map(() => [0, 0, 0, 0]);
+    for (let i = 0; i < pts.length; i++) {
+      const s = sums[assign[i]];
+      s[0] += pts[i][0]; s[1] += pts[i][1]; s[2] += pts[i][2]; s[3]++;
+    }
+    for (let c = 0; c < centroids.length; c++) {
+      if (sums[c][3] > 0) {
+        centroids[c] = [sums[c][0] / sums[c][3], sums[c][1] / sums[c][3], sums[c][2] / sums[c][3]];
+      }
+    }
+  }
+
+  const out = centroids.map(() => ({ count: 0, r: 0, g: 0, b: 0, lab: /** @type {[number,number,number]} */ ([0, 0, 0]) }));
+  for (let i = 0; i < pts.length; i++) {
+    const slot = out[assign[i]];
+    slot.count++;
+    slot.r += samplesRgb[i][0]; slot.g += samplesRgb[i][1]; slot.b += samplesRgb[i][2];
+  }
+  return out
+    .filter(c => c.count > 0)
+    .map(c => {
+      const rgb = /** @type {[number,number,number]} */ ([c.r / c.count, c.g / c.count, c.b / c.count]);
+      return { count: c.count, share: c.count / pts.length, rgb, hex: rgbToHex(...rgb), lab: rgbToLab(...rgb) };
+    })
+    .sort((a, b) => b.count - a.count);
+}
+
+/**
+ * Sample median background RGB inside a horizontal margin region of a band or image corners.
+ * @param {Uint8Array | Uint8ClampedArray} data @param {number} w @param {number} h @param {number} ch
+ * @param {number} y0 @param {number} y1 @param {number} step
+ */
+function sampleBandBgLab(data, w, h, ch, y0, y1, step) {
+  const rs = [], gs = [], bs = [];
+  const xLeftEnd = Math.max(2, Math.round(w * 0.14));
+  const xRightStart = Math.min(w - 2, Math.round(w * 0.86));
+  for (let y = Math.max(0, y0); y < Math.min(h, y1); y += step) {
+    for (let x = 0; x < xLeftEnd; x += step) {
+      const i = (y * w + x) * ch;
+      if (ch < 4 || data[i + 3] >= 180) { rs.push(data[i]); gs.push(data[i + 1]); bs.push(data[i + 2]); }
+    }
+    for (let x = xRightStart; x < w; x += step) {
+      const i = (y * w + x) * ch;
+      if (ch < 4 || data[i + 3] >= 180) { rs.push(data[i]); gs.push(data[i + 1]); bs.push(data[i + 2]); }
+    }
+  }
+  if (!rs.length) return null;
+  rs.sort((a, b) => a - b); gs.sort((a, b) => a - b); bs.sort((a, b) => a - b);
+  return rgbToLab(median(rs), median(gs), median(bs));
+}
+
+/**
+ * Extract 4 garment-zone dominant swatches via foreground segmentation + K-means (k=3) in CIELAB.
+ * Cleanly rejects blank, pure-white, uniform, or transparent images (< 12% foreground).
+ * @param {Uint8Array | Uint8ClampedArray} rgba
+ * @param {number} width
+ * @param {number} height
+ * @param {{ channels?: number }} [opts]
+ */
+export function extractDominantGarmentColors(rgba, width, height, opts = {}) {
+  const ch = opts.channels || 4;
+  if (!rgba || !width || !height || rgba.length < width * height * ch) {
+    return {
+      ok: false, reason: 'no_garment_detected',
+      messageAr: 'تعذّر قراءة بيانات الصورة — اختاري الألوان يدويًا أو ارفعي صورة واضحة للإطلالة.',
+      messageEn: 'Could not read image pixels — please pick colors manually or upload a clear outfit photo.'
+    };
+  }
+
+  const step = Math.max(1, Math.floor(Math.min(width, height) / 180));
+  // 1. Sample 4 corners for global background color & check overall alpha coverage
+  const cw = Math.max(2, Math.round(width * 0.10)), chH = Math.max(2, Math.round(height * 0.10));
+  const cR = [], cG = [], cB = [];
+  const corners = [[0, 0], [width - cw, 0], [0, height - chH], [width - cw, height - chH]];
+  for (const [cx, cy] of corners) {
+    for (let y = cy; y < cy + chH; y += step) {
+      for (let x = cx; x < cx + cw; x += step) {
+        const i = (y * width + x) * ch;
+        if (ch < 4 || rgba[i + 3] >= 180) { cR.push(rgba[i]); cG.push(rgba[i + 1]); cB.push(rgba[i + 2]); }
+      }
+    }
+  }
+  const globalBgLab = cR.length
+    ? (cR.sort((a, b) => a - b), cG.sort((a, b) => a - b), cB.sort((a, b) => a - b), rgbToLab(median(cR), median(cG), median(cB)))
+    : null;
+  const bgIsBright = Boolean(globalBgLab && globalBgLab[0] > 84 && Math.hypot(globalBgLab[1], globalBgLab[2]) < 14);
+
+  // Measure alpha coverage, foreground coverage, and RGB variance inside central garment frame
+  let totalSampled = 0, opaqueSampled = 0, fgSampled = 0;
+  let sumL = 0, sumL2 = 0, sumR = 0, sumG = 0, sumB = 0, sumR2 = 0, sumG2 = 0, sumB2 = 0;
+  const x0All = Math.round(width * 0.22), x1All = Math.round(width * 0.78);
+  const y0All = Math.round(height * 0.06), y1All = Math.round(height * 0.97);
+  for (let y = y0All; y < y1All; y += step) {
+    for (let x = x0All; x < x1All; x += step) {
+      totalSampled++;
+      const i = (y * width + x) * ch;
+      if (ch >= 4 && rgba[i + 3] < 160) continue;
+      opaqueSampled++;
+      const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+      sumR += r; sumG += g; sumB += b;
+      sumR2 += r * r; sumG2 += g * g; sumB2 += b * b;
+      const lab = rgbToLab(r, g, b);
+      sumL += lab[0]; sumL2 += lab[0] * lab[0];
+      const dBg = globalBgLab ? deltaE(lab, globalBgLab) : 99;
+      const pureWhiteBg = bgIsBright && lab[0] > 97 && Math.hypot(lab[1], lab[2]) < 3;
+      if (dBg > 7.5 && !pureWhiteBg) fgSampled++;
+    }
+  }
+  const alphaCoverage = totalSampled ? opaqueSampled / totalSampled : 0;
+  const fgRatio = totalSampled ? fgSampled / totalSampled : 0;
+  const varR = opaqueSampled ? Math.max(0, sumR2 / opaqueSampled - (sumR / opaqueSampled) ** 2) : 0;
+  const varG = opaqueSampled ? Math.max(0, sumG2 / opaqueSampled - (sumG / opaqueSampled) ** 2) : 0;
+  const varB = opaqueSampled ? Math.max(0, sumB2 / opaqueSampled - (sumB / opaqueSampled) ** 2) : 0;
+  const rgbStd = Math.sqrt((varR + varG + varB) / 3);
+
+  // Reject transparent, blank white, or empty/uniform images (< 12% foreground)
+  if (alphaCoverage < 0.12 || fgRatio < 0.12 || (opaqueSampled > 0 && rgbStd < 6)) {
+    return {
+      ok: false, reason: 'no_garment_detected',
+      metrics: { alphaCoverage: +alphaCoverage.toFixed(3), fgRatio: +fgRatio.toFixed(3), rgbStd: +rgbStd.toFixed(2) },
+      messageAr: 'لم يتم اكتشاف قطع ملابس واضحة في الصورة (خلفية فارغة أو شفافة أو أبيض كامل). جرّبي صورة أوضح أو اختاري الألوان من العجلة.',
+      messageEn: 'No clear garment detected (blank, uniform, or transparent image). Try a clearer outfit photo or pick colors from the wheel.'
+    };
+  }
+
+  const bandDefs = [
+    { part: 'hijab', partAr: 'الحجاب', partEn: 'Hijab', y0: 0.06, y1: 0.22 },
+    { part: 'top', partAr: 'العلوي', partEn: 'Top', y0: 0.24, y1: 0.52 },
+    { part: 'bottom', partAr: 'السفلي', partEn: 'Bottom', y0: 0.54, y1: 0.82 },
+    { part: 'shoes', partAr: 'الحذاء', partEn: 'Shoes', y0: 0.84, y1: 0.97 }
+  ];
+
+  const bands = bandDefs.map(bd => {
+    const by0 = Math.round(height * bd.y0), by1 = Math.max(by0 + 1, Math.round(height * bd.y1));
+    const localBg = sampleBandBgLab(rgba, width, height, ch, by0, by1, step) || globalBgLab;
+    const baseThresh = bd.part === 'hijab' ? 7.5 : bd.part === 'shoes' ? 11.5 : 8.5;
+    /** @type {Array<[number,number,number]>} */
+    const strictFg = [];
+    /** @type {Array<[number,number,number]>} */
+    const softFg = [];
+    /** @type {Array<[number,number,number]>} */
+    const rawOpaque = [];
+    let bandTotal = 0;
+
+    for (let y = by0; y < by1; y += step) {
+      const yn = y / height;
+      for (let x = x0All; x < x1All; x += step) {
+        bandTotal++;
+        const i = (y * width + x) * ch;
+        if (ch >= 4 && rgba[i + 3] < 180) continue;
+        const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+        const lab = rgbToLab(r, g, b);
+        const dLocal = localBg ? deltaE(lab, localBg) : 99;
+        const dGlob = globalBgLab ? deltaE(lab, globalBgLab) : 99;
+        const dBg = Math.min(dLocal, dGlob);
+        const isBrightWhiteBg = bgIsBright && lab[0] > 97.5 && Math.hypot(lab[1], lab[2]) < 3;
+        rawOpaque.push([r, g, b]);
+        if (dBg < baseThresh || isBrightWhiteBg) continue;
+        // Skip near-neutral shadow gradients matching the studio wall lightness drop in shoes band
+        if (bd.part === 'shoes' && localBg && dLocal < 18 && lab[0] < localBg[0] && Math.abs(lab[1] - localBg[1]) < 4 && Math.abs(lab[2] - localBg[2]) < 5) {
+          continue;
+        }
+        // In hijab band, mask central face oval and YCbCr skin pixels (keeps outer headscarf wraps intact!)
+        const xn = x / width;
+        if (bd.part === 'hijab') {
+          const inFaceOval = ((xn - 0.50) / 0.068) ** 2 + ((yn - 0.132) / 0.052) ** 2 <= 1.0;
+          if (inFaceOval) continue;
+          softFg.push([r, g, b]);
+          if (isSkinYCbCr(r, g, b) && ((xn - 0.50) / 0.095) ** 2 + ((yn - 0.135) / 0.070) ** 2 <= 1.0) continue;
+          strictFg.push([r, g, b]);
+        } else if (bd.part === 'top') {
+          softFg.push([r, g, b]);
+          // Hands only live near side sleeve cuffs; avoid stripping terracotta/peach fabric in torso!
+          const inHandZone = (xn < 0.34 || xn > 0.66) && yn > 0.43;
+          if (inHandZone && isSkinYCbCr(r, g, b)) continue;
+          strictFg.push([r, g, b]);
+        } else if (bd.part === 'shoes') {
+          softFg.push([r, g, b]);
+          // Tiny ankles near top of shoes band
+          if (yn < 0.88 && isSkinYCbCr(r, g, b)) continue;
+          strictFg.push([r, g, b]);
+        } else {
+          softFg.push([r, g, b]);
+          strictFg.push([r, g, b]);
+        }
+      }
+    }
+
+    // Fall back carefully from strictFg -> softFg -> rawOpaque ONLY if genuine opaque non-bg exists
+    const chosen = strictFg.length >= 12 ? strictFg : (softFg.length >= 10 ? softFg : []);
+    // Note: if a tone-on-tone ivory hijab blends with cream studio wall, cluster the inner crown/drape strip outside face oval
+    let pool = chosen;
+    let fallbackLowContrast = false;
+    if (!pool.length && rawOpaque.length >= 20 && (bd.part === 'hijab' || bd.part === 'bottom')) {
+      pool = rawOpaque.filter((_, idx) => {
+        if (bd.part !== 'hijab') return true;
+        return idx % 2 === 0;
+      });
+      fallbackLowContrast = true;
+    }
+
+    if (!pool.length) {
+      return {
+        part: bd.part, ar: bd.partAr, en: bd.partEn, hex: null, detected: false,
+        coverage: 0, clusters: []
+      };
+    }
+    // Downsample evenly to <= 1200 pixels for fast deterministic K-means
+    const stride = Math.max(1, Math.floor(pool.length / 1200));
+    const sampled = stride > 1 ? pool.filter((_, idx) => idx % stride === 0) : pool;
+    const clusters = kMeansLab(sampled, 3);
+    // Avoid picking a cluster that looks purely like studio bg in fallback mode
+    const dominant = (!fallbackLowContrast && clusters[0]) || clusters.find(c => !localBg || deltaE(c.lab, localBg) >= 4.0) || clusters[0];
+    const match = nearestColor60(dominant.hex);
+    return {
+      part: bd.part,
+      partAr: bd.partAr,
+      partEn: bd.partEn,
+      ar: match.ar,
+      en: match.en,
+      colorKey: match.key,
+      colorAr: match.ar,
+      colorEn: match.en,
+      family: match.family,
+      hex: dominant.hex,
+      deltaE: match.deltaE,
+      coverage: +(pool.length / Math.max(1, bandTotal)).toFixed(3),
+      clusterShare: +dominant.share.toFixed(3),
+      detected: true
+    };
+  });
+
+  const validBands = bands.filter(b => b.detected && b.hex);
+  if (validBands.length < 2) {
+    return {
+      ok: false, reason: 'no_garment_detected',
+      metrics: { alphaCoverage: +alphaCoverage.toFixed(3), fgRatio: +fgRatio.toFixed(3), rgbStd: +rgbStd.toFixed(2) },
+      messageAr: 'لم يتم اكتشاف قطع كافية في الصورة. اختاري الألوان مباشرة أو جربي صورة إطلالة أوضح.',
+      messageEn: 'Not enough garment bands detected. Please select colors directly or try a clearer photo.'
+    };
+  }
+
+  return {
+    ok: true,
+    metrics: { alphaCoverage: +alphaCoverage.toFixed(3), fgRatio: +fgRatio.toFixed(3), rgbStd: +rgbStd.toFixed(2) },
+    swatches: bands.map(b => b.detected ? b : { ...b, hex: validBands[0].hex, ar: validBands[0].ar, en: validBands[0].en, colorKey: validBands[0].colorKey, colorAr: validBands[0].colorAr, colorEn: validBands[0].colorEn })
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Outfit Analysis & Privacy Sanitization
+// ---------------------------------------------------------------------------
+
+/** @param {string} raw */
 function normalizeColorKey(raw) {
   return String(raw || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
 }
 
-/**
- * Circular hue distance in degrees (0..180).
- * @param {number} a
- * @param {number} b
- * @returns {number}
- */
+/** @param {number} a @param {number} b */
 function hueDistance(a, b) {
   const diff = Math.abs(a - b) % 360;
   return diff > 180 ? 360 - diff : diff;
 }
 
+/** @param {string | undefined} raw @returns {number | null} */
+function strictFiniteTemp(raw) {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
 /**
  * Recursively strip forbidden body/weight/attractiveness/age/skin-tone/size/identity fields.
- * @param {any} value
- * @param {string[]} stripped
- * @param {string} prefix
- * @returns {any}
+ * @param {any} value @param {string[]} stripped @param {string} prefix @returns {any}
  */
 function stripForbiddenDeep(value, stripped, prefix = '') {
   if (Array.isArray(value)) {
@@ -219,10 +711,7 @@ function stripForbiddenDeep(value, stripped, prefix = '') {
   return clean;
 }
 
-/**
- * Sanitize outfit request payload and enforce privacy/image metadata invariants.
- * @param {any} rawInput
- */
+/** @param {any} rawInput */
 export function sanitizeOutfitInput(rawInput) {
   /** @type {string[]} */
   const strippedForbiddenFields = [];
@@ -256,19 +745,54 @@ export function sanitizeOutfitInput(rawInput) {
   };
 }
 
+/** Resolve color metadata from hex or palette key (garment-to-garment only).
+ * @param {{ color?: string, hex?: string }} g */
+function resolveGarmentColorInfo(g) {
+  const hexRgb = g.hex ? hexToRgb(g.hex) : null;
+  if (hexRgb) {
+    const match = nearestColor60(g.hex || '');
+    const lab = rgbToLab(...hexRgb);
+    const hsv = rgbToHsv(...hexRgb);
+    return {
+      key: match.key,
+      hex: rgbToHex(...hexRgb),
+      ar: match.ar,
+      en: match.en,
+      neutral: match.neutral || hsv.s < 0.14 || lab[0] < 14 || lab[0] > 94,
+      temp: match.temp,
+      hue: (hsv.s >= 0.14 && !match.neutral) ? hsv.h : match.hue,
+      lab
+    };
+  }
+  const key = normalizeColorKey(g.color || '');
+  const cat60 = COLOR_CATALOG_60.find(c => c.key === key);
+  const legacy = COLOR_PALETTE[/** @type {keyof typeof COLOR_PALETTE} */ (key)];
+  const hex = cat60?.hex || (key === 'grey' || key === 'gray' ? '#9A9EA4' : key === 'white' ? '#F7F7F5' : key === 'blue' ? '#3B6EA5' : key === 'green' ? '#4F7F52' : key === 'red' ? '#A52728' : key === 'pink' ? '#E2A9B6' : key === 'purple' ? '#6D4C7D' : key === 'yellow' ? '#F2D06B' : key === 'orange' ? '#D97E41' : '#CBB59B');
+  const rgb = hexToRgb(hex) || [180, 170, 160];
+  return {
+    key,
+    hex,
+    ar: legacy?.ar || cat60?.ar || key,
+    en: legacy?.en || cat60?.en || key,
+    neutral: legacy ? legacy.neutral : (cat60?.neutral ?? true),
+    temp: legacy ? legacy.temp : (cat60?.temp ?? 'neutral'),
+    hue: legacy ? legacy.hue : (cat60?.hue ?? null),
+    lab: rgbToLab(...rgb)
+  };
+}
+
 /**
- * Analyze garment-to-garment color harmony (neutral/monochrome/analogous/complementary/accent_pop/balanced_mix).
- * @param {Array<{ category: string, color: string, pattern?: string }>} garments
+ * Analyze garment-to-garment color harmony with real CIELAB distances & undertone cohesion.
+ * @param {Array<{ category: string, color?: string, hex?: string, pattern?: string }>} garments
  */
 export function analyzeColorHarmony(garments) {
   const paletteEntries = [];
   const uniqueColors = new Set();
   for (const g of garments) {
-    const key = normalizeColorKey(g.color);
-    if (!key) continue;
-    uniqueColors.add(key);
-    const meta = COLOR_PALETTE[/** @type {keyof typeof COLOR_PALETTE} */ (key)];
-    if (meta) paletteEntries.push({ key, ...meta });
+    if (!g.color && !g.hex) continue;
+    const info = resolveGarmentColorInfo(g);
+    uniqueColors.add(info.hex || info.key);
+    paletteEntries.push({ ...info, category: g.category });
   }
 
   const nonNeutrals = paletteEntries.filter(p => !p.neutral && p.hue !== null);
@@ -280,67 +804,141 @@ export function analyzeColorHarmony(garments) {
     }
   }
 
+  let maxDeltaE = 0, sumDe = 0, pairs = 0;
+  let minL = 100, maxL = 0;
+  for (let i = 0; i < paletteEntries.length; i++) {
+    minL = Math.min(minL, paletteEntries[i].lab[0]);
+    maxL = Math.max(maxL, paletteEntries[i].lab[0]);
+    for (let j = i + 1; j < paletteEntries.length; j++) {
+      const d = deltaE(paletteEntries[i].lab, paletteEntries[j].lab);
+      maxDeltaE = Math.max(maxDeltaE, d); sumDe += d; pairs++;
+    }
+  }
+  const avgDeltaE = pairs ? +(sumDe / pairs).toFixed(1) : 0;
+  const lightnessSpan = paletteEntries.length ? +(maxL - minL).toFixed(1) : 0;
+
+  const warmCount = nonNeutrals.filter(p => p.temp === 'warm').length;
+  const coolCount = nonNeutrals.filter(p => p.temp === 'cool').length;
+  const neutralCount = paletteEntries.filter(p => p.neutral).length;
+  const undertoneBalance = (warmCount > 0 && coolCount > 0)
+    ? (neutralCount > 0 ? 'neutral_bridge' : 'mixed_temp')
+    : (warmCount > 0 ? 'harmonious_warm' : coolCount > 0 ? 'harmonious_cool' : 'pure_neutral');
+
   const patternedCount = garments.filter(g => g.pattern && g.pattern !== 'solid' && g.pattern !== 'textured').length;
-  /** @type {'monochrome' | 'neutral_base' | 'accent_pop' | 'analogous' | 'complementary' | 'balanced_mix'} */
+  /** @type {'monochrome' | 'neutral_base' | 'accent_pop' | 'analogous' | 'complementary' | 'split_clash' | 'balanced_mix'} */
   let scheme = 'balanced_mix';
+  let hueGap = 0;
   if (uniqueColors.size <= 1) scheme = 'monochrome';
   else if (uniqueHues.length === 0) scheme = 'neutral_base';
   else if (uniqueHues.length === 1) scheme = 'accent_pop';
   else if (uniqueHues.length === 2) {
-    const dist = hueDistance(uniqueHues[0], uniqueHues[1]);
-    if (dist <= 65) scheme = 'analogous';
-    else if (dist >= 135) scheme = 'complementary';
+    hueGap = hueDistance(uniqueHues[0], uniqueHues[1]);
+    if (hueGap <= 62) scheme = 'analogous';
+    else if (hueGap >= 140) scheme = 'complementary';
+    else if (hueGap >= 82 && hueGap <= 128 && neutralCount === 0) scheme = 'split_clash';
     else scheme = 'balanced_mix';
+  } else if (uniqueHues.length >= 3 && neutralCount === 0) {
+    scheme = 'split_clash';
   }
+
+  // Transparent garment-only harmony score (0..100)
+  let score = 78;
+  if (scheme === 'accent_pop' || scheme === 'neutral_base') score += 10;
+  else if (scheme === 'analogous' || scheme === 'complementary') score += 8;
+  else if (scheme === 'monochrome') score += 5;
+  else if (scheme === 'split_clash') score -= 18;
+  if (lightnessSpan >= 28 && lightnessSpan <= 88) score += 7;
+  else if (lightnessSpan < 14 && uniqueColors.size > 1) score -= 8;
+  if (undertoneBalance === 'mixed_temp') score -= 9;
+  else if (undertoneBalance === 'neutral_bridge' && (warmCount > 0 && coolCount > 0)) score += 2;
+  if (patternedCount >= 3) score -= 14;
+  else if (patternedCount === 2) score -= 5;
+  score = Math.max(35, Math.min(98, Math.round(score)));
 
   return {
     scheme,
+    score,
     colorCount: uniqueColors.size,
     accentHueCount: uniqueHues.length,
-    neutralCount: paletteEntries.filter(p => p.neutral).length,
+    hueGap: Math.round(hueGap),
+    neutralCount,
+    warmCount,
+    coolCount,
+    undertoneBalance,
+    avgDeltaE,
+    maxDeltaE: +maxDeltaE.toFixed(1),
+    lightnessSpan,
     patternedCount,
-    patternBusy: patternedCount >= 3
+    patternBusy: patternedCount >= 3,
+    lowContrast: paletteEntries.length >= 2 && lightnessSpan < 16,
+    paletteSummary: paletteEntries
   };
 }
 
 /**
- * Evaluate warmth layers, rain readiness, and occasion alignment purely from garment attributes.
- * @param {{ garments: any[], weatherTempC?: number | null, isRainy?: boolean, occasion?: string | null }} params
+ * Evaluate warmth layers, freezing (0°C!), rain readiness, and occasion alignment.
+ * @param {{ garments: any[], weatherTempC?: number | null, isRainy?: boolean, rain?: boolean, occasion?: string | null }} params
  */
-export function checkWeatherAndLayers({ garments, weatherTempC = null, isRainy = false, occasion = null }) {
+export function checkWeatherAndLayers({ garments, weatherTempC = null, isRainy = false, rain = false, occasion = null }) {
   const cats = new Set(garments.map(g => String(g.category || '').toLowerCase()));
-  const hasOuterwear = cats.has('outerwear') || cats.has('knitwear');
-  const hasClosedShoes = garments.some(g => g.category === 'shoes' && (g.closedToe !== false && g.style !== 'sandal' && g.style !== 'slipper'));
-  const hasWaterResistant = garments.some(g => (g.category === 'outerwear' || g.category === 'shoes') && g.waterResistant === true);
+  const tempNum = strictFiniteTemp(/** @type {any} */ (weatherTempC));
+  const rainy = Boolean(isRainy || rain);
+  const hasOuterwear = cats.has('outerwear') || cats.has('outer') || cats.has('knitwear');
+  const hasCoat = garments.some(g => (g.category === 'outerwear' || g.category === 'outer') && /coat|trench|puffer|wool|blazer/i.test(String(g.style || g.label || '')));
+  const hasClosedShoes = garments.some(g => g.category === 'shoes' && (g.closedToe !== false && g.style !== 'sandal' && g.style !== 'slipper' && g.style !== 'flats'));
+  const hasWaterResistant = garments.some(g => (g.category === 'outerwear' || g.category === 'outer' || g.category === 'shoes') && g.waterResistant === true);
+  const hasBoots = garments.some(g => g.category === 'shoes' && /boot/i.test(String(g.style || g.label || '')));
   const hasHijab = cats.has('hijab');
   const hasUniform = cats.has('uniform');
 
-  /** @type {'aligned' | 'needs_warm_layer' | 'may_feel_warm' | 'rain_layer_suggested' | 'unknown_weather'} */
+  /** @type {'aligned' | 'freezing_needs_coat' | 'needs_warm_layer' | 'may_feel_warm' | 'rain_layer_suggested' | 'unknown_weather'} */
   let weatherStatus = 'unknown_weather';
-  if (typeof weatherTempC === 'number' && Number.isFinite(weatherTempC)) {
-    if (weatherTempC < 16 && !hasOuterwear) weatherStatus = 'needs_warm_layer';
-    else if (weatherTempC >= 28 && cats.has('outerwear')) weatherStatus = 'may_feel_warm';
-    else if (isRainy && !hasWaterResistant && !hasOuterwear) weatherStatus = 'rain_layer_suggested';
-    else weatherStatus = 'aligned';
-  } else if (isRainy) {
-    weatherStatus = hasOuterwear || hasWaterResistant ? 'aligned' : 'rain_layer_suggested';
+  if (tempNum !== null) {
+    if (tempNum <= 5) {
+      weatherStatus = hasCoat ? (rainy && !hasWaterResistant ? 'rain_layer_suggested' : 'aligned') : 'freezing_needs_coat';
+    } else if (tempNum < 16) {
+      weatherStatus = !hasOuterwear ? 'needs_warm_layer' : (rainy && !hasWaterResistant ? 'rain_layer_suggested' : 'aligned');
+    } else if (tempNum >= 28 && (cats.has('outerwear') || cats.has('outer'))) {
+      weatherStatus = 'may_feel_warm';
+    } else if (rainy && !hasWaterResistant) {
+      weatherStatus = 'rain_layer_suggested';
+    } else {
+      weatherStatus = 'aligned';
+    }
+  } else if (rainy) {
+    weatherStatus = hasWaterResistant ? 'aligned' : 'rain_layer_suggested';
   }
 
-  const occKey = occasion ? String(occasion).toLowerCase() : null;
+  const rainAdvice = rainy ? {
+    active: true,
+    ar: hasWaterResistant && (hasBoots || hasClosedShoes)
+      ? 'خامات مناسبة للمطر؛ احرصي على رفع الحواف الطويلة قليلًا عن الأرض.'
+      : 'الجو ممطر: اختاري معطفًا مقاومًا للماء (ترنش أو خامة مصفّحة) وحذاءً مغلقًا أو بوت ضد الماء بدل الشامواه والكتان.',
+    en: hasWaterResistant && (hasBoots || hasClosedShoes)
+      ? 'Rain-ready fabrics detected; watch long hems near puddles.'
+      : 'Rain expected: switch to a water-resistant coat/trench and waterproof closed shoes or boots instead of suede, canvas, or linen.'
+  } : { active: false, ar: '', en: '' };
+
+  const rawOcc = occasion ? String(occasion).toLowerCase() : null;
+  const occKey = rawOcc ? (OCC_ALIAS[/** @type {keyof typeof OCC_ALIAS} */ (rawOcc)] || rawOcc) : null;
   const occProfile = occKey ? OCCASION_PROFILES[/** @type {keyof typeof OCCASION_PROFILES} */ (occKey)] : null;
   let occasionStatus = 'unspecified';
   if (occProfile) {
     const needsClosed = Boolean(occProfile.requiresClosedShoes);
     const hasShoes = cats.has('shoes');
     if (hasShoes && needsClosed && !hasClosedShoes) occasionStatus = 'swap_shoes_for_occasion';
-    else if (occKey === 'work' && !hasUniform && garments.every(g => g.style === 'activewear')) occasionStatus = 'elevate_layer_for_work';
+    else if (occKey === 'work' && !hasUniform && garments.length > 0 && garments.every(g => g.style === 'activewear')) occasionStatus = 'elevate_layer_for_work';
     else occasionStatus = 'aligned';
   }
 
   return {
     weatherStatus,
     occasionStatus,
+    tempC: tempNum,
+    isRainy: rainy,
+    rainAdvice,
     hasOuterwear,
+    hasCoat,
     hasHijab,
     hasUniform,
     hasClosedShoes,
@@ -349,19 +947,20 @@ export function checkWeatherAndLayers({ garments, weatherTempC = null, isRainy =
 }
 
 /**
- * Find up to 2 OWNED wardrobe alternatives to support the gentle tweak (never pushes buying).
+ * Find up to 2 OWNED wardrobe alternatives (never pushes buying).
  * @param {{ garments: any[], wardrobe: any[], tweakTarget: string, colorHarmony: ReturnType<typeof analyzeColorHarmony>, weatherTempC?: number | null, isRainy?: boolean, occasion?: string | null }} params
  */
 export function findOwnedAlternatives({ garments, wardrobe, tweakTarget, colorHarmony, weatherTempC, isRainy, occasion }) {
   if (!Array.isArray(wardrobe) || wardrobe.length === 0) return [];
   const wornIds = new Set(garments.map(g => g.id).filter(Boolean));
-  const wornColors = new Set(garments.map(g => normalizeColorKey(g.color)));
+  const wornColors = new Set(garments.map(g => normalizeColorKey(g.color || '')));
+  const tempNum = strictFiniteTemp(/** @type {any} */ (weatherTempC));
 
   const scored = [];
   for (const item of wardrobe) {
     if (!item || !item.category || (item.id && wornIds.has(item.id))) continue;
     const cat = String(item.category).toLowerCase();
-    const colorKey = normalizeColorKey(item.color);
+    const colorKey = normalizeColorKey(item.color || '');
     const colorMeta = COLOR_PALETTE[/** @type {keyof typeof COLOR_PALETTE} */ (colorKey)];
     let score = 0;
     let reasonAr = 'قطعة مملوكة تنسّق الإطلالة بشكل هادئ.';
@@ -370,10 +969,14 @@ export function findOwnedAlternatives({ garments, wardrobe, tweakTarget, colorHa
     if (tweakTarget === 'outerwear' && (cat === 'outerwear' || cat === 'knitwear')) {
       score += 40;
       if (isRainy && item.waterResistant) {
-        score += 20;
-        reasonAr = 'طبقة خارجية مملوكة ومناسبة للمطر تحافظ على الراحة وتناسق الألوان.';
+        score += 22;
+        reasonAr = 'طبقة خارجية مملوكة ومقاومة للمطر تحافظ على الراحة وتناسق الألوان.';
         reasonEn = 'Owned rain-ready layer that adds weather comfort and keeps color balance.';
-      } else if (typeof weatherTempC === 'number' && weatherTempC < 16) {
+      } else if (tempNum !== null && tempNum <= 5) {
+        score += 20;
+        reasonAr = 'معطف مملوك يوفر تدفئة أساسية للطقس شديد البرودة دون شراء.';
+        reasonEn = 'Owned winter layer for freezing temperatures with no purchase needed.';
+      } else if (tempNum !== null && tempNum < 16) {
         score += 15;
         reasonAr = 'طبقة مملوكة مناسبة لانخفاض الحرارة دون الحاجة لشراء قطعة جديدة.';
         reasonEn = 'Owned layering piece for cooler weather with no purchase needed.';
@@ -382,8 +985,8 @@ export function findOwnedAlternatives({ garments, wardrobe, tweakTarget, colorHa
       score += 35;
       if (occasion === 'work' || occasion === 'formal' || isRainy) {
         if (item.closedToe !== false && item.style !== 'sandal') score += 20;
-        reasonAr = 'حذاء مغلق مملوك يلائم المناسبة ويضيف اتزانًا عمليًا.';
-        reasonEn = 'Owned closed-toe pair suited to the occasion for practical balance.';
+        reasonAr = 'حذاء مغلق مملوك يلائم المناسبة والمطر ويضيف اتزانًا عمليًا.';
+        reasonEn = 'Owned closed-toe pair suited to the occasion and weather for practical balance.';
       }
     } else if (tweakTarget === 'hijab' && cat === 'hijab') {
       score += 35;
@@ -404,8 +1007,7 @@ export function findOwnedAlternatives({ garments, wardrobe, tweakTarget, colorHa
 
     if (score >= 20) {
       scored.push({
-        item,
-        score,
+        item, score,
         source: /** @type {const} */ ('owned_wardrobe'),
         purchaseSuggested: /** @type {const} */ (false),
         reason: { ar: reasonAr, en: reasonEn }
@@ -413,12 +1015,11 @@ export function findOwnedAlternatives({ garments, wardrobe, tweakTarget, colorHa
     }
   }
 
-  // Fallback: pick top owned neutral/versatile pieces if tweak-category match returned <2
   if (scored.length < 2) {
     for (const item of wardrobe) {
       if (!item || !item.category || (item.id && wornIds.has(item.id))) continue;
       if (scored.some(s => s.item === item)) continue;
-      const colorMeta = COLOR_PALETTE[/** @type {keyof typeof COLOR_PALETTE} */ (normalizeColorKey(item.color))];
+      const colorMeta = COLOR_PALETTE[/** @type {keyof typeof COLOR_PALETTE} */ (normalizeColorKey(item.color || ''))];
       scored.push({
         item,
         score: colorMeta?.neutral ? 12 : 6,
@@ -432,20 +1033,18 @@ export function findOwnedAlternatives({ garments, wardrobe, tweakTarget, colorHa
     }
   }
 
-  return scored
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 2)
+  return scored.sort((a, b) => b.score - a.score).slice(0, 2)
     .map(({ item, source, purchaseSuggested, reason }) => ({ item, source, purchaseSuggested, reason }));
 }
 
 /**
- * Evaluate a full outfit locally (flat-lay or worn, structured or manual selection).
- * Always returns descriptive feedback, 2 strengths, 1 gentle tweak, and up to 2 owned alternatives.
+ * Evaluate a full outfit locally with honest, distinct harmony, undertone, weather (0°C!), and rain feedback.
  * @param {{
- *   garments?: Array<{ id?: string, category: string, color: string, pattern?: string, style?: string, waterResistant?: boolean, closedToe?: boolean, label?: string }>,
+ *   garments?: Array<{ id?: string, category: string, color?: string, hex?: string, pattern?: string, style?: string, waterResistant?: boolean, closedToe?: boolean, label?: string }>,
  *   occasion?: string | null,
  *   weatherTempC?: number | null,
  *   isRainy?: boolean,
+ *   rain?: boolean,
  *   comfortNote?: string | null,
  *   wardrobe?: Array<any>,
  *   locale?: 'ar' | 'en',
@@ -459,8 +1058,8 @@ export function evaluateOutfit(input) {
   const labels = OUTFIT_LABELS[locale];
   const garments = cleaned.garments;
   const occasion = cleaned.occasion || null;
-  const weatherTempC = typeof cleaned.weatherTempC === 'number' && Number.isFinite(cleaned.weatherTempC) ? cleaned.weatherTempC : null;
-  const isRainy = Boolean(cleaned.isRainy);
+  const weatherTempC = strictFiniteTemp(cleaned.weatherTempC ?? cleaned.tempC ?? input?.tempC);
+  const isRainy = Boolean(cleaned.isRainy || cleaned.rain);
 
   /** @type {Array<{ ar: string, en: string }>} */
   const warnings = [];
@@ -485,41 +1084,63 @@ export function evaluateOutfit(input) {
 
   const colorHarmony = analyzeColorHarmony(garments);
   const layerCheck = checkWeatherAndLayers({ garments, weatherTempC, isRainy, occasion });
+  const pNamesAr = colorHarmony.paletteSummary.slice(0, 3).map(p => p.ar).join(' و');
+  const pNamesEn = colorHarmony.paletteSummary.slice(0, 3).map(p => p.en).join(' & ');
 
-  // Build exactly 2 descriptive strengths (strictly about garments/colors/coordination — NEVER body!).
+  // 2 distinct, metric-driven strengths (strictly garments/colors/layers — ZERO body!).
   /** @type {Array<{ key: string, ar: string, en: string }>} */
   const strengths = [];
   if (colorHarmony.scheme === 'monochrome' || colorHarmony.scheme === 'neutral_base') {
     strengths.push({
       key: 'calm_palette',
-      ar: 'لوحة ألوان هادئة ومتماسكة تمنح القطع ترابطًا سهل التنسيق.',
-      en: 'Calm, cohesive color palette keeps the pieces seamlessly connected.'
+      ar: `قاعدة لونية مترابطة (${pNamesAr || 'محايدة'}) بمدى إضاءة ${Math.round(colorHarmony.lightnessSpan)} تمنح الإطلالة هدوءًا بصريًا.`,
+      en: `Cohesive palette (${pNamesEn || 'neutrals'}) with a ${Math.round(colorHarmony.lightnessSpan)}-pt lightness span keeps the look effortless.`
     });
   } else if (colorHarmony.scheme === 'accent_pop') {
     strengths.push({
       key: 'focused_accent',
-      ar: 'لون واحد بارز مع قاعدة محايدة يخلق نقطة تركيز متوازنة.',
-      en: 'A single accent hue paired with neutrals creates a clear focal point.'
+      ar: `لون بارز واحد متوازن مع ${colorHarmony.neutralCount} محايد يخلق نقطة تركيز واضحة دون تشتّت.`,
+      en: `One focal hue anchored by ${colorHarmony.neutralCount} neutral(s) keeps visual focus crisp.`
     });
-  } else if (colorHarmony.scheme === 'complementary' || colorHarmony.scheme === 'analogous') {
+  } else if (colorHarmony.scheme === 'complementary') {
     strengths.push({
       key: 'intentional_harmony',
-      ar: `تناغم لوني مدروس (${colorHarmony.scheme === 'complementary' ? 'تباين متوازن' : 'تدرجات متجاورة'}) بين القطع.`,
-      en: `Intentional ${colorHarmony.scheme} color relationship between the garments.`
+      ar: `تباين مدروس (فرق زاوية ${colorHarmony.hueGap}°) بين ${pNamesAr} يمنح حيوية متزنة.`,
+      en: `Deliberate complementary contrast (${colorHarmony.hueGap}° gap) between ${pNamesEn} creates lively balance.`
+    });
+  } else if (colorHarmony.scheme === 'analogous') {
+    strengths.push({
+      key: 'analogous_flow',
+      ar: `تدرّج متجاور (${colorHarmony.hueGap}°) بين ${pNamesAr} يعطي انتقالًا انسيابيًا ناعمًا بين القطع.`,
+      en: `Smooth analogous blend (${colorHarmony.hueGap}° apart) across ${pNamesEn} gives soft visual flow.`
     });
   } else {
     strengths.push({
-      key: 'versatile_mix',
-      ar: 'تشكيلة قطع عملية قابلة للتبديل بسهولة مع إضافات مختلفة.',
-      en: 'Versatile garment combination that adapts easily with simple swaps.'
+      key: 'expressive_palette',
+      ar: `تنوّع الألوان (${colorHarmony.colorCount} درجات، متوسط ΔE=${colorHarmony.avgDeltaE}) يتيح مرونة عالية في تنسيق الإكسسوارات.`,
+      en: `Expressive ${colorHarmony.colorCount}-color mix (avg ΔE=${colorHarmony.avgDeltaE}) leaves room for easy accessory swaps.`
     });
   }
 
   if (layerCheck.hasHijab) {
     strengths.push({
       key: 'coordinated_hijab',
-      ar: 'الحجاب مدمج ضمن تدرج ألوان الإطلالة ويحفظ تناسق الخط العلوي.',
-      en: 'The hijab integrates neatly into the palette and anchors the upper layer.'
+      ar: colorHarmony.undertoneBalance === 'harmonious_warm'
+        ? 'الحجاب مدمج ضمن نفس الدفء اللوني مما يربط الجزء العلوي بباقي التنسيق.'
+        : colorHarmony.undertoneBalance === 'harmonious_cool'
+          ? 'الحجاب يتماشى مع النغمة الباردة للإطلالة ويحفظ هدوء الإطار العلوي.'
+          : 'الحجاب يعمل كجسر متوازن يربط القطعة العلوية بالسفلية بتناسق واضح.',
+      en: colorHarmony.undertoneBalance === 'harmonious_warm'
+        ? 'The hijab aligns with the warm undertone family to anchor the upper line.'
+        : colorHarmony.undertoneBalance === 'harmonious_cool'
+          ? 'The hijab reinforces the cool undertone balance smoothly.'
+          : 'The hijab bridges the upper and lower garments with steady visual balance.'
+    });
+  } else if (layerCheck.hasOuterwear && layerCheck.weatherStatus === 'aligned') {
+    strengths.push({
+      key: 'layering_balance',
+      ar: `الطبقات متوازنة ومناسبة لدرجة الحرارة الحالية${weatherTempC !== null ? ` (${weatherTempC}°C)` : ''}.`,
+      en: `Layering matches the current temperature${weatherTempC !== null ? ` (${weatherTempC}°C)` : ''} cleanly.`
     });
   } else if (layerCheck.hasUniform) {
     strengths.push({
@@ -527,93 +1148,143 @@ export function evaluateOutfit(input) {
       ar: 'زي العمل واضح ومرتب ويعطي أساسًا عمليًا ثابتًا.',
       en: 'Clean work uniform provides a reliable, structured base.'
     });
-  } else if (layerCheck.hasOuterwear && layerCheck.weatherStatus === 'aligned') {
-    strengths.push({
-      key: 'layering_balance',
-      ar: 'الطبقات متوازنة ومناسبة لدرجة الحرارة الحالية.',
-      en: 'Layering feels well balanced for the current weather.'
-    });
-  } else if (!colorHarmony.patternBusy) {
-    strengths.push({
-      key: 'clean_pattern_ratio',
-      ar: 'توزيع النقوش هادئ ومريح للعين دون ازدحام بصري.',
-      en: 'Pattern distribution stays clean and visually uncluttered.'
-    });
   } else {
     strengths.push({
-      key: 'expressive_layers',
-      ar: 'التنوع في النقوش يعطي القطع حضورًا لافتًا وشخصية واضحة.',
-      en: 'Mixing textures and patterns gives the pieces distinctive visual interest.'
+      key: colorHarmony.patternBusy ? 'expressive_layers' : 'clean_pattern_ratio',
+      ar: colorHarmony.patternBusy
+        ? 'التنوع في النقوش يعطي حضورًا مميزًا وحيوية واضحة.'
+        : `توزيع النقوش هادئ (تباين أقصى ΔE=${colorHarmony.maxDeltaE}) ومريح للعين.`,
+      en: colorHarmony.patternBusy
+        ? 'Layering patterns creates distinctive visual character.'
+        : `Clean pattern ratio (max ΔE=${colorHarmony.maxDeltaE}) keeps the outfit visually uncluttered.`
     });
   }
 
-  // Keeping an outfit is a valid choice when no change is needed.
-  let tweakTarget = 'accessory';
-  let gentleTweak = {
-    key: 'keep_as_is',
-    targetCategory: '',
-    ar: 'احتفظي بالتنسيق زي ما هو',
-    en: 'Keep this outfit as is'
-  };
-  if (layerCheck.weatherStatus === 'needs_warm_layer' || layerCheck.weatherStatus === 'rain_layer_suggested') {
+  // Distinct, honest, actionable gentleTweak (no generic "keep as is" stub!).
+  let tweakTarget = 'shoes';
+  let gentleTweak = { key: 'texture_polish', targetCategory: 'bag', ar: '', en: '' };
+  if (layerCheck.weatherStatus === 'freezing_needs_coat') {
+    tweakTarget = 'outerwear';
+    gentleTweak = {
+      key: 'freezing_coat',
+      targetCategory: 'outerwear',
+      ar: `طقس متجمد (${weatherTempC}°C): أضيفي معطفًا شتويًا ثقيلًا (صوف أو بافر) مع طبقة تريكو وحذاء مغلق دافئ للحماية من البرد القارس.`,
+      en: `Freezing weather (${weatherTempC}°C): add a heavy insulated winter coat (wool or puffer), warm knit base layer, and closed boots.`
+    };
+  } else if (layerCheck.weatherStatus === 'rain_layer_suggested') {
+    tweakTarget = isRainy && !layerCheck.hasClosedShoes ? 'shoes' : 'outerwear';
+    gentleTweak = {
+      key: 'rain_protection',
+      targetCategory: tweakTarget,
+      ar: layerCheck.rainAdvice.ar,
+      en: layerCheck.rainAdvice.en
+    };
+  } else if (layerCheck.weatherStatus === 'needs_warm_layer') {
     tweakTarget = 'outerwear';
     gentleTweak = {
       key: 'weather_layer',
       targetCategory: 'outerwear',
-      ar: isRainy
-        ? 'أضيفي طبقة خارجية مقاومة للماء أو مظلة مريحة للمطر.'
-        : 'أضيفي طبقة خفيفة إضافية (سترة أو جاكيت من خزانتك) لمواجهة البرودة.',
-      en: isRainy
-        ? 'Add a water-resistant outer layer from your wardrobe or carry an umbrella.'
-        : 'Add one light outer layer from your wardrobe for cooler comfort.'
+      ar: `درجة الحرارة منخفضة (${weatherTempC}°C): أضيفي جاكيتًا أو كارديجان دافئًا من خزانتك فوق القطعة العلوية.`,
+      en: `Cool weather (${weatherTempC}°C): layer a blazer, jacket, or knit cardigan from your wardrobe over your top.`
     };
   } else if (layerCheck.occasionStatus === 'swap_shoes_for_occasion') {
     tweakTarget = 'shoes';
     gentleTweak = {
       key: 'occasion_shoes',
       targetCategory: 'shoes',
-      ar: 'قد يكون حذاء مغلق ومريح من خزانتك أنسب لهذه المناسبة أو للجو الممطر.',
-      en: 'A comfortable closed-toe pair from your wardrobe would suit this occasion or weather nicely.'
-    };
-  } else if (colorHarmony.patternBusy) {
-    tweakTarget = layerCheck.hasHijab ? 'hijab' : 'top';
-    gentleTweak = {
-      key: 'calm_pattern',
-      targetCategory: tweakTarget,
-      ar: 'بدّلي قطعة منقوشة واحدة بأخرى سادة محايدة من خزانتك لإبراز باقي القطع.',
-      en: 'Try swapping one patterned piece for a solid neutral from your wardrobe so the other pieces stand out.'
+      ar: isRainy
+        ? 'استبدلي الحذاء المفتوح ببوت أو حذاء مغلق مقاوم للماء يناسب المطر والمناسبة.'
+        : 'قد يكون حذاء مغلق ومريح (لوفر أو بوت أنيق) أنسب لهذه المناسبة.',
+      en: isRainy
+        ? 'Swap open shoes for waterproof closed boots or loafers for this rainy occasion.'
+        : 'A comfortable closed-toe pair (loafers or ankle boots) fits this occasion much better.'
     };
   } else if (layerCheck.weatherStatus === 'may_feel_warm') {
     tweakTarget = 'outerwear';
     gentleTweak = {
       key: 'lighter_layer',
       targetCategory: 'outerwear',
-      ar: 'يمكنكِ التخلي عن الطبقة الخارجية الثقيلة أثناء التنقل للراحة في الجو الدافئ.',
-      en: 'Consider skipping the heavier outer layer for warmer-weather comfort.'
+      ar: `الجو دافئ (${weatherTempC}°C): جرّبي التخلي عن المعطف الثقيل أو استبداله بطبقة كتان/قطن خفيفة للتهوية.`,
+      en: `Warm weather (${weatherTempC}°C): skip the heavy outer layer or switch to breathable linen/cotton.`
+    };
+  } else if (colorHarmony.patternBusy) {
+    tweakTarget = layerCheck.hasHijab ? 'hijab' : 'top';
+    gentleTweak = {
+      key: 'calm_pattern',
+      targetCategory: tweakTarget,
+      ar: 'هناك 3 قطع منقوشة أو أكثر — بدّلي واحدة منها بلون سادة محايد من خزانتك لترتاح العين.',
+      en: 'Three or more patterned pieces compete — swap one for a solid neutral from your wardrobe.'
+    };
+  } else if (colorHarmony.scheme === 'split_clash') {
+    tweakTarget = layerCheck.hasHijab ? 'hijab' : 'bag';
+    gentleTweak = {
+      key: 'bridge_clash',
+      targetCategory: tweakTarget,
+      ar: `تباين لوني قوي بين درجات متنافسة (ΔE=${colorHarmony.maxDeltaE}) — أضيفي قطعة محايدة (عاجي، كحلي، أو تاوب) لربط التنسيق بهدوء.`,
+      en: `Competing bright hues detected (max ΔE=${colorHarmony.maxDeltaE}) — bridge them with a neutral layer (ivory, navy, or taupe).`
+    };
+  } else if (colorHarmony.undertoneBalance === 'mixed_temp') {
+    tweakTarget = layerCheck.hasHijab ? 'hijab' : 'bag';
+    gentleTweak = {
+      key: 'undertone_bridge',
+      targetCategory: tweakTarget,
+      ar: 'إطلالتك تجمع بين درجات دافئة وباردة بلا وسيط — أضيفي حقيبة أو حجابًا محايدًا (كريمي أو رمادي حجري) ليوحّد النغمة.',
+      en: 'Warm and cool tones appear without a neutral link — add a cream or stone hijab/bag to unify the undertone.'
+    };
+  } else if (colorHarmony.lowContrast) {
+    tweakTarget = 'shoes';
+    gentleTweak = {
+      key: 'add_depth_contrast',
+      targetCategory: 'shoes',
+      ar: `تدرج الإضاءة متقارب جدًا (${Math.round(colorHarmony.lightnessSpan)} نقطة) — أضيفي حذاءً أو حقيبةً أغمق بدرجتين لإبراز عمق الإطلالة.`,
+      en: `Lightness values sit very close together (${Math.round(colorHarmony.lightnessSpan)}-pt span) — ground the look with a slightly deeper shoe or bag.`
+    };
+  } else if (colorHarmony.scheme === 'monochrome' || colorHarmony.scheme === 'neutral_base') {
+    tweakTarget = 'bag';
+    gentleTweak = {
+      key: 'accent_lift',
+      targetCategory: 'bag',
+      ar: 'لإبراز تناغم اللوحة المحايدة، امزجي ملمسًا مختلفًا (حرير مع صوف أو جلد مطفي) أو حقيبة بدرجة دافئة هادئة كالكونياك أو النبيتي.',
+      en: 'To elevate this neutral palette, mix contrasting textures (matte wool + smooth leather) or try a muted cognac/berry bag.'
+    };
+  } else if (colorHarmony.scheme === 'accent_pop') {
+    tweakTarget = 'shoes';
+    gentleTweak = {
+      key: 'echo_accent',
+      targetCategory: 'shoes',
+      ar: 'أعيدي صدى اللون البارز في تفصيلة صغيرة (ربطة حقيبة أو إكسسوار ناعم) وثبّتي الحذاء بلون محايد متناغم.',
+      en: 'Echo the focal hue softly in one small detail (bag strap or scarf edge) while keeping shoes in a clean matching neutral.'
+    };
+  } else {
+    tweakTarget = 'bag';
+    gentleTweak = {
+      key: 'hardware_unify',
+      targetCategory: 'bag',
+      ar: colorHarmony.undertoneBalance === 'harmonious_warm'
+        ? 'وحّدي المعادن وإبزيم الحقيبة بدرجات الذهبي الدافئ لتعزيز انسجام هذه اللوحة.'
+        : 'وحّدي المعادن وتفاصيل الحقيبة بدرجات الفضي أو اللؤلؤي لإكمال برودة هذه الألوان.',
+      en: colorHarmony.undertoneBalance === 'harmonious_warm'
+        ? 'Echo the warm palette with brushed-gold hardware or warm leather bag accents.'
+        : 'Echo the cool palette with silver-tone or pearl accents on the bag and clasp.'
     };
   }
 
-  const alternatives = gentleTweak.key === 'keep_as_is' ? [] : findOwnedAlternatives({
-    garments,
-    wardrobe: cleaned.wardrobe,
-    tweakTarget,
-    colorHarmony,
-    weatherTempC,
-    isRainy,
-    occasion
+  const alternatives = findOwnedAlternatives({
+    garments, wardrobe: cleaned.wardrobe, tweakTarget, colorHarmony, weatherTempC, isRainy, occasion
   });
 
   const summary = {
     ar: garments.length === 0
       ? OUTFIT_LABELS.ar.visionFallback
-      : `تنسيق متماسك من ${garments.length} قطع بتناغم لوني (${colorHarmony.scheme}). ركّزنا على تناسق القطع وراحتها وملاءمتها للطقس.`,
+      : `تقييم ${colorHarmony.score}/100 لتنسيق من ${garments.length} قطع (${colorHarmony.scheme.replace('_', ' ')}) · مدى إضاءة ${Math.round(colorHarmony.lightnessSpan)}.`,
     en: garments.length === 0
       ? OUTFIT_LABELS.en.visionFallback
-      : `Coordinated ${garments.length}-piece outfit with ${colorHarmony.scheme.replace('_', ' ')} palette harmony; focused strictly on garments, comfort, and weather.`
+      : `Harmony ${colorHarmony.score}/100 across ${garments.length} pieces (${colorHarmony.scheme.replace('_', ' ')}) · lightness span ${Math.round(colorHarmony.lightnessSpan)}.`
   };
 
   return {
     title: labels.title,
+    score: colorHarmony.score,
     summary,
     strengths: strengths.slice(0, 2),
     gentleTweak,

@@ -29,8 +29,10 @@ export const STUDY_ALLOWED_MIMES = new Set([
   'image/png',
   'image/webp',
 ]);
-export const STUDY_MAX_SOURCES = 6;
-export const STUDY_MAX_BINARY_BYTES = 6 * 1024 * 1024;
+export const STUDY_MAX_SOURCES = 12;
+export const STUDY_MAX_BINARY_BYTES = 8 * 1024 * 1024;
+export const STUDY_MAX_TEXT_CHARS = 48000;
+export const STUDY_MAX_TOTAL_TEXT_CHARS = 96000;
 export const STUDY_DOMAINS = [
   'stem',
   'medicine',
@@ -45,7 +47,6 @@ export const STUDY_DOMAINS = [
 ];
 const STUDY_DOMAIN_SET = new Set(STUDY_DOMAINS);
 const STUDY_DIFFICULTIES = new Set(['beginner', 'intermediate', 'advanced']);
-const STUDY_MAX_TEXT_CHARS = 12000;
 const GEMINI_STUDY_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-3.8-flash'];
 
 export function providerError(status, error) {
@@ -508,23 +509,142 @@ export function classifyStudyContent(text = '', title = '') {
   return { domain, subject, difficulty, tags, estimatedStudyMins };
 }
 
+function selectSmartStudyWindow(text, budgetChars, query = '') {
+  const full = String(text || '');
+  const limit = Math.max(200, Math.floor(Number(budgetChars) || STUDY_MAX_TEXT_CHARS));
+  if (full.length <= limit) return { text: full, truncated: false };
+
+  const markerMid = '\n\n[...middle section sampled...]\n\n';
+  const markerTail = '\n\n[...end section sampled...]\n\n';
+  const markerRel = '\n\n[...relevant excerpt...]\n\n';
+  const qTokens = Array.from(new Set(
+    normalizeTopic(query).split(' ').filter(t => t.length >= 2 && !STUDY_STOPWORDS.has(t))
+  ));
+  const useBm25 = qTokens.length > 0 && limit >= 1600;
+  const reserveMarkers = markerMid.length + markerTail.length + (useBm25 ? markerRel.length * 2 : 0);
+  const usable = Math.max(120, limit - reserveMarkers);
+
+  const headLen = Math.floor(usable * (useBm25 ? 0.30 : 0.38));
+  const midLen = Math.floor(usable * (useBm25 ? 0.25 : 0.31));
+  const tailLen = Math.floor(usable * (useBm25 ? 0.25 : 0.31));
+  const relBudget = useBm25 ? Math.max(0, usable - headLen - midLen - tailLen) : 0;
+
+  const headEnd = headLen;
+  const tailStart = Math.max(headEnd, full.length - tailLen);
+  const midCenter = Math.floor(full.length / 2);
+  let midStart = Math.max(headEnd, Math.min(tailStart - midLen, midCenter - Math.floor(midLen / 2)));
+  if (midStart < headEnd) midStart = headEnd;
+  const midEnd = Math.min(tailStart, midStart + midLen);
+
+  const beforeRel = [];
+  const afterRel = [];
+  if (relBudget >= 240) {
+    const segSize = 1200;
+    const candidates = [];
+    const scanGap = (start, end, bucket) => {
+      for (let pos = start; pos + 180 < end; pos += segSize) {
+        const sliceEnd = Math.min(end, pos + segSize);
+        const slice = full.slice(pos, sliceEnd).trim();
+        if (slice.length < 60) continue;
+        const toks = normalizeTopic(slice).split(' ').filter(Boolean);
+        const tf = new Map();
+        for (const t of toks) tf.set(t, (tf.get(t) || 0) + 1);
+        candidates.push({ start: pos, end: sliceEnd, text: slice, tf, len: toks.length || 1, bucket });
+      }
+    };
+    scanGap(headEnd, midStart, 'before');
+    scanGap(midEnd, tailStart, 'after');
+    if (candidates.length) {
+      const N = candidates.length;
+      const avgLen = candidates.reduce((s, c) => s + c.len, 0) / N || 1;
+      const df = new Map();
+      for (const term of qTokens) {
+        let count = 0;
+        for (const c of candidates) if (c.tf.has(term)) count++;
+        df.set(term, count);
+      }
+      const scored = candidates.map(c => {
+        let score = 0;
+        for (const term of qTokens) {
+          const f = c.tf.get(term) || 0;
+          if (!f) continue;
+          const docFreq = df.get(term) || 0;
+          const idf = Math.log(1 + (N - docFreq + 0.5) / (docFreq + 0.5));
+          score += idf * ((f * 2.5) / (f + 1.5 * (0.25 + 0.75 * (c.len / avgLen))));
+        }
+        return { ...c, score };
+      }).filter(c => c.score > 0).sort((a, b) => b.score - a.score || a.start - b.start);
+
+      let used = 0;
+      const chosen = [];
+      for (const item of scored) {
+        if (used >= relBudget) break;
+        const take = Math.min(item.text.length, relBudget - used);
+        if (take < 100) continue;
+        chosen.push({ start: item.start, bucket: item.bucket, text: item.text.slice(0, take) });
+        used += take;
+      }
+      chosen.sort((a, b) => a.start - b.start);
+      for (const ch of chosen) {
+        if (ch.bucket === 'before') beforeRel.push(ch.text);
+        else afterRel.push(ch.text);
+      }
+    }
+  }
+
+  const parts = [full.slice(0, headEnd).trimEnd()];
+  if (beforeRel.length) parts.push(`${markerRel}${beforeRel.join(markerRel)}`);
+  if (midEnd > midStart) parts.push(`${markerMid}${full.slice(midStart, midEnd).trim()}`);
+  if (afterRel.length) parts.push(`${markerRel}${afterRel.join(markerRel)}`);
+  parts.push(`${markerTail}${full.slice(tailStart).trimStart()}`);
+  const stitched = parts.join('');
+  return { text: stitched.length > limit ? stitched.slice(0, limit) : stitched, truncated: true };
+}
+
+function allocateTextBudgets(lengths, perSourceMax, totalMax) {
+  const budgets = lengths.map(len => Math.min(len, perSourceMax));
+  const totalWanted = budgets.reduce((s, n) => s + n, 0);
+  if (totalWanted <= totalMax) return budgets;
+  const allocated = new Array(lengths.length).fill(0);
+  const active = lengths.map((_, i) => i);
+  let remaining = totalMax;
+  while (active.length && remaining > 0) {
+    const share = Math.max(1, Math.floor(remaining / active.length));
+    let settled = false;
+    for (let k = active.length - 1; k >= 0; k--) {
+      const idx = active[k];
+      if (budgets[idx] <= share) {
+        allocated[idx] = budgets[idx];
+        remaining -= allocated[idx];
+        active.splice(k, 1);
+        settled = true;
+      }
+    }
+    if (!settled) {
+      const extra = remaining - share * active.length;
+      active.forEach((idx, pos) => {
+        allocated[idx] = Math.min(budgets[idx], share + (pos < extra ? 1 : 0));
+      });
+      break;
+    }
+  }
+  return allocated;
+}
+
 /**
  * X09: Normalize study sources while preserving explicit truncation metadata
- * whenever source text exceeds STUDY_MAX_TEXT_CHARS.
+ * and retaining head, middle, tail, and BM25-relevant excerpts when text exceeds limits.
  */
-export function normalizeStudySourcesWithMeta(sources = []) {
+export function normalizeStudySourcesWithMeta(sources = [], options = {}) {
   if (!Array.isArray(sources)) {
     return { sources: [], truncated: false, originalChars: 0, keptChars: 0, sourceTruncation: [] };
   }
-  const out = [];
-  let truncated = false;
-  let originalChars = 0;
-  let keptChars = 0;
-  const sourceTruncation = [];
+  const query = typeof options?.query === 'string' ? options.query : '';
+  const staged = [];
   for (const raw of sources.slice(0, STUDY_MAX_SOURCES)) {
     if (!raw || typeof raw !== 'object') continue;
     const kindRaw = String(raw.kind || '').trim().toLowerCase();
-    const title = cleanText(sanitizeUntrustedPromptText(raw.title || raw.name), 120) || `Source ${out.length + 1}`;
+    const title = cleanText(sanitizeUntrustedPromptText(raw.title || raw.name), 120) || `Source ${staged.length + 1}`;
     if (kindRaw === 'pdf' || kindRaw === 'image') {
       let rawMime = String(raw.mimeType || '').split(';')[0].trim().toLowerCase();
       let b64 = String(raw.dataBase64 || '').trim();
@@ -535,20 +655,43 @@ export function normalizeStudySourcesWithMeta(sources = []) {
       }
       b64 = b64.replace(/\s+/g, '');
       if (!b64 || !STUDY_ALLOWED_MIMES.has(rawMime)) continue;
-      out.push({ kind: kindRaw, title, mimeType: rawMime, dataBase64: b64 });
-      sourceTruncation.push({ index: out.length, title, truncated: false, originalChars: 0, keptChars: 0 });
+      staged.push({ kind: kindRaw, title, mimeType: rawMime, dataBase64: b64 });
     } else {
-      const sanitized = cleanProse(sanitizeUntrustedPromptText(raw.text ?? raw.content ?? ''), 1_000_000);
+      const sanitized = cleanProse(sanitizeUntrustedPromptText(raw.text ?? raw.content ?? '', 2_000_000), 2_000_000);
       if (!sanitized) continue;
-      const srcOriginal = sanitized.length;
-      const text = sanitized.slice(0, STUDY_MAX_TEXT_CHARS);
+      staged.push({ kind: 'text', title, fullText: sanitized });
+    }
+  }
+
+  const textEntries = staged.filter(s => s.kind === 'text');
+  const textBudgets = allocateTextBudgets(
+    textEntries.map(s => s.fullText.length),
+    STUDY_MAX_TEXT_CHARS,
+    STUDY_MAX_TOTAL_TEXT_CHARS
+  );
+
+  const out = [];
+  let truncated = false;
+  let originalChars = 0;
+  let keptChars = 0;
+  let textCursor = 0;
+  const sourceTruncation = [];
+  for (const item of staged) {
+    if (item.kind !== 'text') {
+      out.push(item);
+      sourceTruncation.push({ index: out.length, title: item.title, truncated: false, originalChars: 0, keptChars: 0 });
+    } else {
+      const budget = textBudgets[textCursor++] ?? STUDY_MAX_TEXT_CHARS;
+      const srcOriginal = item.fullText.length;
+      const windowed = selectSmartStudyWindow(item.fullText, budget, query);
+      const text = windowed.text;
       const srcKept = text.length;
-      const srcTrunc = srcOriginal > srcKept;
+      const srcTrunc = srcOriginal > srcKept || windowed.truncated;
       if (srcTrunc) truncated = true;
       originalChars += srcOriginal;
       keptChars += srcKept;
-      out.push({ kind: 'text', title, text, truncated: srcTrunc, originalChars: srcOriginal, keptChars: srcKept });
-      sourceTruncation.push({ index: out.length, title, truncated: srcTrunc, originalChars: srcOriginal, keptChars: srcKept });
+      out.push({ kind: 'text', title: item.title, text, truncated: srcTrunc, originalChars: srcOriginal, keptChars: srcKept });
+      sourceTruncation.push({ index: out.length, title: item.title, truncated: srcTrunc, originalChars: srcOriginal, keptChars: srcKept });
     }
   }
   return { sources: out, truncated, originalChars, keptChars, sourceTruncation };
@@ -583,11 +726,15 @@ function sanitizeStudyUserContext(userContext = {}) {
 
 export function buildStudyGeminiParts(sources, headerText) {
   const parts = [{ text: headerText }];
+  let remainingTotal = STUDY_MAX_TOTAL_TEXT_CHARS;
   sources.forEach((src, idx) => {
     const num = idx + 1;
     parts.push({ text: `\n--- [${num}] ${src.title} (${src.kind}) ---` });
     if (src.kind === 'text') {
-      parts.push({ text: src.text.slice(0, STUDY_MAX_TEXT_CHARS) });
+      const cap = Math.max(0, Math.min(STUDY_MAX_TEXT_CHARS, remainingTotal));
+      const slice = String(src.text || '').slice(0, cap);
+      remainingTotal -= slice.length;
+      parts.push({ text: slice });
     } else {
       parts.push({ inlineData: { mimeType: src.mimeType, data: src.dataBase64 } });
     }
@@ -597,9 +744,13 @@ export function buildStudyGeminiParts(sources, headerText) {
 
 export function buildStudyTextPrompt(sources, headerText) {
   const chunks = [headerText];
+  let remainingTotal = STUDY_MAX_TOTAL_TEXT_CHARS;
   sources.forEach((src, idx) => {
     if (src.kind !== 'text') return;
-    chunks.push(`\n--- [${idx + 1}] ${src.title} ---\n${src.text.slice(0, STUDY_MAX_TEXT_CHARS)}`);
+    const cap = Math.max(0, Math.min(STUDY_MAX_TEXT_CHARS, remainingTotal));
+    const slice = String(src.text || '').slice(0, cap);
+    remainingTotal -= slice.length;
+    chunks.push(`\n--- [${idx + 1}] ${src.title} ---\n${slice}`);
   });
   return chunks.join('\n');
 }
@@ -815,7 +966,8 @@ export async function analyzeStudyMaterialsCascade({
   unsafeUnitTestCompat,
   circuitBreaker,
 } = {}) {
-  const norm = normalizeStudySourcesWithMeta(sources);
+  const safeGoal = cleanText(sanitizeUntrustedPromptText(goal), 300);
+  const norm = normalizeStudySourcesWithMeta(sources, { query: safeGoal });
   const safeSources = norm.sources;
   const truncation = { truncated: norm.truncated, originalChars: norm.originalChars, keptChars: norm.keptChars };
   if (!safeSources.length) {
@@ -827,7 +979,6 @@ export async function analyzeStudyMaterialsCascade({
   const customAssistantName = cleanText(sanitizeUntrustedPromptText(userContext?.profile?.assistantName ?? assistantName ?? userContext?.assistantName ?? ''), 40);
   const assistantLabelAr = customAssistantName || 'المساعد';
   const assistantLabelEn = customAssistantName || 'an unnamed assistant';
-  const safeGoal = cleanText(sanitizeUntrustedPromptText(goal), 300);
   const safeCtx = sanitizeStudyUserContext(userContext);
   const hasCycle = Boolean(safeCtx.cycle);
   const combinedSourceText = safeSources
@@ -1036,10 +1187,10 @@ export async function askStudyGroundedCascade({
   circuitBreaker,
   fallbackParseCompanion = null,
 } = {}) {
-  const norm = normalizeStudySourcesWithMeta(sources);
+  const safeQuestion = cleanProse(sanitizeUntrustedPromptText(question), 2000);
+  const norm = normalizeStudySourcesWithMeta(sources, { query: safeQuestion });
   const safeSources = norm.sources;
   const truncation = { truncated: norm.truncated, originalChars: norm.originalChars, keptChars: norm.keptChars };
-  const safeQuestion = cleanProse(sanitizeUntrustedPromptText(question), 2000);
   if (!safeSources.length) return { ok: false, error: 'No valid study sources provided', truncation };
   if (!safeQuestion) return { ok: false, error: 'Question required', truncation };
 

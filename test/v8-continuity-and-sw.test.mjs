@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { resolveMediaUrl, CLOUD_MEDIA_ORIGIN } from '../public/js/asset-url.js';
 import * as sync from '../public/js/sync-and-ai.js';
 import { snoozeOccurrence, occurrenceId, projectDayOccurrences } from '../public/js/habits-engine.js';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url));
 const origin = 'https://bloom.example';
-const shell = 'bloomday-shell-v10.0.2';
+const shell = 'bloomday-shell-v11.0.0';
 function worker() {
   const handlers = {}, stores = new Map(), notifications = [], windows = [];
   const caches = {
@@ -66,16 +67,16 @@ test('failed install preserves same-version and previous good shells, health gat
   await fire('install');
   await fire('activate');
   assert.ok(old.every(k => stores.has(k)));
-  await fire('message',{data:{type:'BLOOM_APP_HEALTHY',version:'10.0.2'}});
+  await fire('message',{data:{type:'BLOOM_APP_HEALTHY',version:'11.0.0'}});
   assert.ok(old.every(k => !stores.has(k)));
   assert.ok(stores.has(shell) && stores.has('other'));
 });
 
-test('media and gallery exclude unsafe responses and serialize FIFO eviction', async () => {
+test('media and gallery exclude unsafe responses and serialize bounded eviction', async () => {
   const {fire,env,stores} = worker();
-  for (const [folder,cap] of [['media1100',300],['gallery',420]]) {
+  for (const [folder,cap] of [['media1100',250],['gallery',420]]) {
     const get = (i,headers) => fire('fetch',{request:new Request(origin+'/images/'+folder+'/'+i+'.webp',{headers})});
-    const cache = 'bloomday-'+(cap===300?'media':'gallery')+'-v10.0.2';
+    const cache = 'bloomday-'+(cap===250?'media':'gallery')+'-v11.0.0';
     for (const overrides of [{status:206},{redirected:true},...['Set-Cookie','Vary','Cache-Control','Cache-Control'].map((k,i)=>({headers:new Headers({[k]:['a=b','*','private','no-store'][i]})})) ,{}]) {
       env.fetch = async () => ({status:200,type:'basic',headers:new Headers(),clone:()=>1,...overrides});
       await get('bad',Object.keys(overrides).length ? {} : {Authorization:'test'});
@@ -84,6 +85,56 @@ test('media and gallery exclude unsafe responses and serialize FIFO eviction', a
     await Promise.all(Array.from({length:cap+8},(_,i)=>get(i)));
     assert.equal(stores.get(cache).size,cap);
   }
+});
+
+test('web, native and slim clients keep starters local and stream only catalog extras', () => {
+  try {
+    for (const [folder, first, last] of [['dishes','R170','R171'],['outfits','H100','H101'],['posters','E100','E101']]) {
+      const core = 'images/' + folder + '/' + first + '.webp';
+      const extra = 'images/' + folder + '/' + last + '.webp';
+      for (const mode of ['web','native','slim']) {
+        globalThis.Capacitor = { isNativePlatform: () => mode === 'native' };
+        globalThis.BLOOM_MEDIA_REMOTE_FALLBACK = mode === 'slim';
+        assert.equal(resolveMediaUrl('/' + core), './' + core);
+        assert.equal(resolveMediaUrl('./' + extra), (mode === 'web' ? '.' : CLOUD_MEDIA_ORIGIN) + '/' + extra);
+        assert.equal(resolveMediaUrl('images/hobbies/H101.webp'), './images/hobbies/H101.webp');
+      }
+    }
+  } finally {
+    delete globalThis.Capacitor;
+    delete globalThis.BLOOM_MEDIA_REMOTE_FALLBACK;
+  }
+});
+
+test('production CORS photos share a 250-entry LRU with local photos and game banks cache separately', async () => {
+  const {fire, env, stores} = worker();
+  let calls = 0;
+  function response(type) {
+    return {status:200, ok:true, type, headers:new Headers(), clone:()=>response(type)};
+  }
+  env.fetch = async req => {
+    calls++;
+    assert.equal(req.credentials, 'omit');
+    return response(req.url.startsWith(CLOUD_MEDIA_ORIGIN) ? 'cors' : 'basic');
+  };
+  const first = new Request(CLOUD_MEDIA_ORIGIN + '/images/dishes/R171.webp');
+  const get = request => fire('fetch', {request});
+  await get(first);
+  const next = new Request(origin + '/images/hobbies/test.webp');
+  await get(next);
+  for (let i = 0; i < 248; i++) await get(new Request(origin + '/images/travel/' + i + '.webp'));
+  await get(first);
+  await get(new Request(origin + '/images/posters/E101.webp'));
+  assert.equal(calls, 251);
+  const media = stores.get('bloomday-media-v11.0.0');
+  assert.equal(media.size, 250);
+  assert.ok(media.has(first) && !media.has(next));
+  const bank = new Request(origin + '/data/games/trivia.json');
+  await get(bank);
+  await get(bank);
+  assert.equal(calls, 252);
+  assert.ok(stores.get(shell).has(bank));
+  assert.equal(await get(new Request('https://other.example/images/dishes/R171.webp')), undefined);
 });
 
 const id = 'BD-TEST-ONLY-0001';

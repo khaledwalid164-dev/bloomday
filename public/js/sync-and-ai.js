@@ -15,12 +15,22 @@ import {
   recordTextValue, addConflict, generateSyncId, normalizeSyncId, isValidSyncId,
   isSensitiveMessage, getApiBase,
 } from './sync-utils.js';
+import {
+  SYNC_CHANNEL_NAME, WRITE_LOCK_NAME, LS_META_KEY, IDB_META_KEY, STORAGE_NOTIFY_KEY,
+  getTabId, countStateDays, buildLocalStateMeta, readLsMirrorMeta,
+  writeLsMirrorWithTrim, withWriteLock, broadcastStateUpdated, subscribeStateUpdates, closeSyncChannel,
+} from './storage-lock.js';
+import { mergeStates, mergeVaultStatesNonDestructive } from './sync-merge.js';
 export {
   MAX_OUTBOX_BATCH_OPS, MAX_OUTBOX_BATCH_BYTES, SENSITIVE_CATEGORIES, DEFAULT_SYNC_STATE,
   RETENTION_TABLE, TOOL_CONTEXT_ALLOWLIST,
   isWriteFrozen, setWriteFrozen,
   stripUnsafeObjectKeys, canonicalString, generateSyncId, normalizeSyncId, isValidSyncId, getApiBase,
 } from './sync-utils.js';
+export {
+  SYNC_CHANNEL_NAME, WRITE_LOCK_NAME, LS_META_KEY, IDB_META_KEY, STORAGE_NOTIFY_KEY,
+  getTabId, countStateDays, withWriteLock, broadcastStateUpdated, subscribeStateUpdates, closeSyncChannel,
+} from './storage-lock.js';
 export * from './sync-merge.js';
 export * from './ai-memory-privacy.js';
 
@@ -97,6 +107,72 @@ async function vaultRequest(url, opts, payload) {
     { ok: false, status: response.status, revoked: response.status === 410, error: data?.error || 'Request failed' };
 }
 
+const NON_SENSITIVE_EXCLUDED_VAULT_KEYS = Object.freeze([
+  'syncId', 'ownershipProof', 'pairingCode', 'authToken', 'apiKey', 'pushSubscription',
+  'weatherCache', 'localOnly', 'consent', 'tempChat', 'reportedAiOutputs',
+  'pendingComplaints', 'complaints', 'expenses', 'income', 'incomeEntries',
+  'transactions', 'faithFavorites', 'reframeFavorites', 'faith', 'finance', 'privateChats'
+]);
+
+function pickWellnessCycleOnly(wellness) {
+  if (!wellness || typeof wellness !== 'object' || Array.isArray(wellness)) return null;
+  const out = {};
+  for (const [k, v] of Object.entries(wellness)) {
+    if (k.startsWith('cycle') || k === 'periodStarts' || k === 'periodLength' || k === 'symptomLogs' || k === 'shareCycleWithAi') {
+      out[k] = deepClone(v);
+    }
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+function buildEncryptedVaultSnapshot(state, consent, opts = {}) {
+  const includeSensitive = consent?.sensitiveSync === true && state?.consent?.sensitiveSync !== false;
+  const snapshot = buildSafeSyncPayload(state, { sensitiveSync: includeSensitive });
+  for (const key of NON_SENSITIVE_EXCLUDED_VAULT_KEYS) delete snapshot[key];
+  delete snapshot.sensitiveState;
+  if (includeSensitive) {
+    const cycleWellness = pickWellnessCycleOnly(state?.wellness) || pickWellnessCycleOnly(opts?.sensitiveState?.wellness);
+    if (cycleWellness) snapshot.wellness = cycleWellness;
+  } else {
+    delete snapshot.wellness;
+    for (const k of Object.keys(snapshot)) {
+      if (k.startsWith('cycle')) delete snapshot[k];
+    }
+    if (snapshot.printable && typeof snapshot.printable === 'object') delete snapshot.printable.includeCycle;
+  }
+  return { snapshot, includeSensitive };
+}
+
+/** Transparent gzip compression helper (prefix `'gz:'`, safe fallback to raw JSON when unsupported). */
+export async function compressVaultJson(payloadOrJson) {
+  const json = typeof payloadOrJson === 'string' ? payloadOrJson : JSON.stringify(payloadOrJson);
+  if (typeof globalThis.CompressionStream !== 'function' || typeof globalThis.Blob !== 'function' || typeof globalThis.Response !== 'function') {
+    return json;
+  }
+  try {
+    const ab = await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+    const bytes = new Uint8Array(ab);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return `gz:${btoa(bin)}`;
+  } catch {
+    return json;
+  }
+}
+
+/** Transparent gzip decompression helper for `'gz:'`-prefixed strings or raw JSON. */
+export async function decompressVaultJson(encoded) {
+  if (typeof encoded !== 'string') return encoded;
+  if (!encoded.startsWith('gz:')) return JSON.parse(encoded);
+  if (typeof globalThis.DecompressionStream !== 'function' || typeof globalThis.Blob !== 'function' || typeof globalThis.Response !== 'function') {
+    throw new Error('Gzip decompression unavailable');
+  }
+  const bin = atob(encoded.slice(3));
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  const ab = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(ab));
+}
+
 export async function pushEncryptedVault(state, apiBase = getApiBase(), opts = {}) {
   if (!isValidSyncId(state?.syncId)) return { ok: false, error: 'Invalid Sync ID' };
   const gate = checkOutboundGate('sync', state, opts);
@@ -110,12 +186,7 @@ export async function pushEncryptedVault(state, apiBase = getApiBase(), opts = {
   const consent = opts.consent ?? state.consent;
   if (state.consent?.sync === false) return { ok: false, blocked: true, reason: 'consent_required' };
   try {
-    const includeSensitive = consent?.sensitiveSync === true && state.consent?.sensitiveSync !== false;
-    const snapshot = includeSensitive
-      ? { ...state, ...(opts.sensitiveState ? { sensitiveState: opts.sensitiveState } : {}) }
-      : buildSafeSyncPayload(state);
-    for (const key of ['syncId', 'ownershipProof', 'pairingCode', 'authToken', 'apiKey', 'pushSubscription',
-      'weatherCache', 'localOnly', 'consent']) delete snapshot[key];
+    const { snapshot, includeSensitive } = buildEncryptedVaultSnapshot(state, consent, opts);
     const envelope = await encryptVaultPayload(syncId, snapshot);
     const address = await vaultAddress(syncId);
     const finalGate = checkOutboundGate('sync', state, opts);
@@ -129,141 +200,6 @@ export async function pushEncryptedVault(state, apiBase = getApiBase(), opts = {
         result.sha256 !== envelope.sha256)) return { ok: false, error: 'Invalid vault acknowledgement' };
     return result;
   } catch { return { ok: false, error: 'Vault upload failed' }; }
-}
-
-// Vault snapshots can include nested day, notebook, ledger and roadmap collections.
-const vaultEntities = {
-  goals: 'goal', habits: 'habit', habitRules: 'habit', appointments: 'appointment',
-  studyNotebooks: 'notebook', chatSessions: 'chatSession', messages: 'chat', aiChat: 'chat',
-  entries: 'entry', memories: 'memory', aiMemories: 'memory', history: 'history', roadmapState: 'roadmap'
-};
-function vaultEntity(name) {
-  return ({ appt: 'appointment', ledger: 'entry', ledgerEntry: 'entry', studyNotebook: 'notebook', habitRule: 'habit', incomeEntry: 'income', incomeEntries: 'income', faithFavorite: 'faithFav', faithFavorites: 'faithFav', reframeFavorite: 'reframeFav', reframeFavorites: 'reframeFav' })[name]
-    ?? vaultEntities[name] ?? name;
-}
-function vaultTime(row) {
-  const t = row?.deletedAt ?? row?.updatedAt ?? row?.ts ?? row?.createdAt;
-  return Number.isFinite(Number(t)) ? Number(t) : Date.parse(t) || 0;
-}
-function vaultOrder(a, b) {
-  const ar = Number(a?.rev ?? a?.revision), br = Number(b?.rev ?? b?.revision);
-  return (Number.isFinite(ar) && Number.isFinite(br) && ar - br) ||
-    vaultTime(a) - vaultTime(b) || (ar || 0) - (br || 0);
-}
-function vaultObject(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-export function mergeVaultStatesNonDestructive(localState, remoteState) {
-  const [left, right] = [localState, remoteState].map(s => JSON.parse(canonicalString(s || {})));
-  const removed = new Map();
-  const inline = [];
-  const unversioned = row => !vaultTime(row) && row.rev == null && row.revision == null;
-  function mark(entity, entry) {
-    const id = entry?.entityId ?? entry?.id ?? entry;
-    if (id == null || typeof id === 'object') return;
-    const key = canonicalString([vaultEntity(entity), String(id)]);
-    const marker = vaultObject(entry) ? entry : { id };
-    const prior = removed.get(key);
-    if (!prior || unversioned(marker) || (!unversioned(prior) && vaultOrder(marker, prior) > 0)) removed.set(key, marker);
-  }
-  for (const state of [left, right]) {
-    for (const [key, list] of Object.entries(state)) {
-      const match = /^deleted(.+)Ids$/.exec(key);
-      if (match && Array.isArray(list)) {
-        const entity = match[1][0].toLowerCase() + match[1].slice(1);
-        for (const item of list) mark(entity, item);
-      }
-    }
-    for (const source of [state.tombstones, state.tombstoneLog, state.deletedIds]) {
-      if (Array.isArray(source)) {
-        for (const t of source) mark(t?.entity ?? t?.collection ?? t?.kind ?? t?.type ?? 'any', t);
-      } else if (vaultObject(source)) {
-        for (const [entity, rows] of Object.entries(source)) {
-          if (Array.isArray(rows)) for (const item of rows) mark(entity, item);
-          else if (vaultObject(rows) && ('updatedAt' in rows || 'deletedAt' in rows || 'rev' in rows)) {
-            mark('any', { ...rows, id: entity });
-          } else if (!vaultObject(rows)) mark('any', { id: entity, deletedAt: rows });
-          else for (const [id, value] of Object.entries(rows)) {
-            mark(entity, vaultObject(value) ? { ...value, id } : { id, deletedAt: value });
-          }
-        }
-      }
-    }
-    if (Array.isArray(state.ledgerState?.deletedIds)) {
-      for (const id of state.ledgerState.deletedIds) mark('entry', id);
-    }
-  }
-
-  function mergeRows(a, b, name) {
-    const rows = new Map();
-    const markers = /^(tombstones|tombstoneLog|deleted.*Ids)$/.test(name);
-    for (const row of [...a, ...b]) {
-      const id = row?.id ?? row?.uuid ?? row?.key;
-      const key = markers || id == null ? canonicalString(row) : String(id);
-      if (!markers && id != null && (row.deleted || row.deletedAt || row._deleted || row.tombstone)) {
-        const marker = { entity: vaultEntity(name), id, deletedAt: vaultTime(row) };
-        if ((row.rev ?? row.revision) != null) marker.rev = row.rev ?? row.revision;
-        inline.push(marker);
-        mark(name, marker);
-        continue;
-      }
-      const previous = rows.get(key);
-      rows.set(key, vaultObject(row) && !markers ? combine(previous || {}, row, name) : row);
-    }
-    const result = [];
-    for (const [key, row] of [...rows].sort(([a],[b]) => compareCodeUnits(a,b))) {
-      if (!markers && [vaultEntity(name), 'any'].some(entity => {
-        const deletion = removed.get(canonicalString([entity, key]));
-        return deletion && (unversioned(deletion) ||
-          vaultOrder(deletion, row) >= 0);
-      })) continue;
-      result.push(row);
-    }
-    return result;
-  }
-
-  function combine(a, b, name, parentOrder = 0) {
-    const diff = name === 'settings' ? vaultTime(a) - vaultTime(b) || parentOrder : vaultOrder(a,b);
-    const takeA = diff > 0 || (!diff && compareCodeUnits(canonicalString(a), canonicalString(b)) > 0);
-    const out = takeA ? { ...b, ...a } : { ...a, ...b };
-    const conflicts = {};
-    for (const key of Object.keys(out)) {
-      if (key === '_mergedFromConflictAt') continue;
-      const x = a[key], y = b[key];
-      if (['faithEnabled','faithAiSupport','periodTracker','cycleEnabled','devMetricsConsent','telemetryConsent'].includes(key) ||
-          name === 'consent' && (typeof x === 'boolean' || typeof y === 'boolean')) {
-        out[key] = x === true && y === true;
-      } else if (['tombstones','deletedIds'].includes(key) && (vaultObject(x) || vaultObject(y))) {
-        // Preserve scoped deletion arrays as evidence, never filter them as live rows.
-        out[key] = {};
-        for (const group of new Set([...Object.keys(x || {}), ...Object.keys(y || {})])) {
-          const l = x?.[group], r = y?.[group];
-          if (Array.isArray(l) || Array.isArray(r)) {
-            out[key][group] = mergeRows(l || [], r || [], 'tombstones');
-          } else if (vaultObject(l) || vaultObject(r)) {
-            out[key][group] = combine(l || {}, r || {}, 'tombstones');
-          } else out[key][group] = vaultTime({ts:l}) > vaultTime({ts:r}) ? l : r ?? l;
-        }
-      } else if (Array.isArray(x ?? []) && Array.isArray(y ?? []) && (x || y)) {
-        out[key] = mergeRows(x ?? [], y ?? [], key);
-      } else if (vaultObject(x ?? {}) && vaultObject(y ?? {}) && (x || y)) {
-        out[key] = combine(x ?? {}, y ?? {}, key, diff);
-      } else if (/^(t|title|text|body|notes?|description|content|name|summary|details|comment|prompt|answer|label)$/i.test(key)) {
-        const versions = [x,y, ...[a,b].flatMap(row => row._mergedFromConflictAt?.[key] ?? [])]
-          .filter(v => typeof v === 'string');
-        const distinct = [...new Set(versions)].sort();
-        if (distinct.length > 1) conflicts[key] = distinct;
-      }
-    }
-    if (Object.keys(conflicts).length) out._mergedFromConflictAt = conflicts;
-    return out;
-  }
-
-  const result = combine(left, right, 'root');
-  // Keep inline deletions after filtering the visible rows, including on subsequent merges.
-  if (inline.length) result.tombstoneLog = mergeRows(result.tombstoneLog || [], inline, 'tombstoneLog');
-  return result;
 }
 
 export async function pullEncryptedVault(syncId, apiBase = getApiBase(), opts = {}) {
@@ -291,9 +227,25 @@ export async function pullEncryptedVault(syncId, apiBase = getApiBase(), opts = 
   } catch { return { ok: false, found: false, error: 'Vault download or verification failed' }; }
 }
 
-export async function requestPersistentStorage() {
-  try { return Boolean(await globalThis.navigator?.storage?.persist?.()); }
-  catch { return false; }
+export function requestPersistentStorage(timeoutMs = 1200) {
+  try {
+    const persistFn = globalThis.navigator?.storage?.persist;
+    if (typeof persistFn !== 'function') return Promise.resolve(false);
+    let timer = null;
+    const timeout = new Promise((resolve) => {
+      timer = setTimeout(() => resolve(false), timeoutMs);
+      timer?.unref?.();
+    });
+    const req = Promise.resolve()
+      .then(() => persistFn.call(globalThis.navigator.storage))
+      .then(Boolean)
+      .catch(() => false);
+    return Promise.race([req, timeout]).finally(() => {
+      if (timer !== null) clearTimeout(timer);
+    });
+  } catch {
+    return Promise.resolve(false);
+  }
 }
 
 export async function sendDeveloperHeartbeat(input, apiBase = getApiBase(), opts = {}) {
@@ -323,6 +275,28 @@ let memSensitiveState = null;
 let memOutboxOps = null;
 const stagedLinkStore = new Map();
 
+let memStateSeq = 0;
+let lastKnownSeq = 0;
+let lastMergedSeq = 0;
+let remoteStateDirty = false;
+let crossTabUnsub = null;
+
+export function getLastStateSeq() {
+  return lastKnownSeq;
+}
+
+export function initCrossTabSync(onRemoteUpdate) {
+  if (crossTabUnsub) { crossTabUnsub(); crossTabUnsub = null; }
+  crossTabUnsub = subscribeStateUpdates((msg) => {
+    const seq = Number(msg?.stateSeq || 0);
+    if (seq > lastKnownSeq) remoteStateDirty = true;
+    if (typeof onRemoteUpdate === 'function') onRemoteUpdate(msg);
+  });
+  return () => {
+    if (crossTabUnsub) { crossTabUnsub(); crossTabUnsub = null; }
+  };
+}
+
 export function createDefaultLocalState(overrides = {}) {
   return {
     v: 2,
@@ -335,7 +309,7 @@ export function createDefaultLocalState(overrides = {}) {
     name: '',
     lang: 'ar',
     profile: {},
-    settings: {},
+    settings: { faithAiSupport: false },
     wellness: { cycleEnabled: false, shareCycleWithAi: false },
     reminders: [],
     days: {},
@@ -505,6 +479,46 @@ async function idbClearAll() {
   }
 }
 
+async function idbPutStateAndMeta(json, meta) {
+  try {
+    const db = await openIDB();
+    return await new Promise((res) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      const store = tx.objectStore(IDB_STORE);
+      store.put(json, IDB_STATE_KEY);
+      if (meta && typeof meta === 'object') store.put(meta, IDB_META_KEY);
+      tx.oncomplete = () => { db.close(); res(true); };
+      tx.onerror = () => { db.close(); res(false); };
+    });
+  } catch {
+    return false;
+  }
+}
+
+async function idbGetStateAndMeta() {
+  try {
+    const db = await openIDB();
+    return await new Promise((res) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const store = tx.objectStore(IDB_STORE);
+      let raw = null;
+      let meta = null;
+      let pending = 2;
+      const done = () => {
+        if (--pending === 0) { db.close(); res({ raw, meta }); }
+      };
+      const qState = store.get(IDB_STATE_KEY);
+      qState.onsuccess = () => { raw = qState.result ?? null; done(); };
+      qState.onerror = () => done();
+      const qMeta = store.get(IDB_META_KEY);
+      qMeta.onsuccess = () => { meta = qMeta.result && typeof qMeta.result === 'object' ? qMeta.result : null; done(); };
+      qMeta.onerror = () => done();
+    });
+  } catch {
+    return { raw: null, meta: null };
+  }
+}
+
 async function idbPut(json) {
   return idbPutKey(IDB_STATE_KEY, json);
 }
@@ -552,41 +566,118 @@ function parseCandidateState(raw, unwrapState = false) {
   }
 }
 
+function pickAuthoritativeSnapshot(idbCand, lsCand) {
+  if (idbCand && !lsCand) return idbCand;
+  if (lsCand && !idbCand) return lsCand;
+  if (!idbCand && !lsCand) return null;
+  // NEVER let a trimmed localStorage mirror override a richer or untrimmed IDB snapshot.
+  if (lsCand.trimmed) return idbCand;
+  // NEVER let a smaller localStorage snapshot overwrite a richer IDB history (e.g. 731 vs 1,825 days).
+  if (idbCand.daysCount > lsCand.daysCount) return idbCand;
+  if (lsCand.seq > idbCand.seq && lsCand.daysCount >= idbCand.daysCount) return lsCand;
+  if (idbCand.seq > lsCand.seq) return idbCand;
+  if (lsCand.daysCount > idbCand.daysCount) return lsCand;
+  if (lsCand.updatedAt > idbCand.updatedAt) return lsCand;
+  return idbCand;
+}
+
+function readLsCandidate() {
+  if (!hasLS()) return { candidate: null, ok: false };
+  const lsCandidates = [LS_KEY, `${LS_KEY}.bak`, LEGACY_LS_KEY, `${LEGACY_LS_KEY}.bak`];
+  const lsMeta = readLsMirrorMeta(LS_KEY);
+  try {
+    for (const key of lsCandidates) {
+      const parsed = parseCandidateState(window.localStorage.getItem(key), false);
+      if (parsed) {
+        const isPrimary = key === LS_KEY;
+        const meta = isPrimary ? lsMeta : null;
+        const trimmed = Boolean(parsed._lsTrimmed === true || meta?._lsTrimmed === true);
+        const daysCount = countStateDays(parsed);
+        const seq = Number(parsed.stateSeq ?? meta?.stateSeq ?? 0);
+        const updatedAt = Number(parsed.updatedAt ?? meta?.updatedAt ?? 0);
+        return { candidate: { state: parsed, meta, source: 'ls', seq, daysCount, updatedAt, trimmed }, ok: true };
+      }
+    }
+    return { candidate: null, ok: true };
+  } catch {
+    return { candidate: null, ok: false };
+  }
+}
+
+export async function readLatestAuthoritativeState({ migrateFn, idbTimeoutMs = 2500 } = {}) {
+  let idbCand = null;
+  let storageOK = false;
+  if (hasIDB()) {
+    const res = await Promise.race([
+      idbGetStateAndMeta(),
+      new Promise(r => setTimeout(() => r(null), idbTimeoutMs))
+    ]);
+    if (res && res.raw !== null && res.raw !== undefined) storageOK = true;
+    const parsed = res ? parseCandidateState(res.raw, false) : null;
+    if (parsed) {
+      const meta = res.meta && typeof res.meta === 'object' ? res.meta : null;
+      idbCand = {
+        state: parsed,
+        meta,
+        source: 'idb',
+        seq: Number(meta?.stateSeq ?? parsed.stateSeq ?? 0),
+        daysCount: countStateDays(parsed),
+        updatedAt: Number(meta?.updatedAt ?? parsed.updatedAt ?? 0),
+        trimmed: false
+      };
+    }
+  }
+  const lsRes = readLsCandidate();
+  if (lsRes.ok) storageOK = true;
+  const winner = pickAuthoritativeSnapshot(idbCand, lsRes.candidate);
+  if (!winner) return { snapshot: null, storageOK };
+  const state = typeof migrateFn === 'function' ? migrateFn(winner.state) : winner.state;
+  return {
+    snapshot: {
+      state,
+      meta: winner.meta,
+      source: winner.source,
+      stateSeq: winner.seq,
+      daysCount: winner.daysCount,
+      updatedAt: winner.updatedAt,
+      trimmed: winner.trimmed
+    },
+    storageOK
+  };
+}
+
 export async function loadLocalState(defStateFn, migrateFn) {
   // BD-01: Never resurrect data from backups/pre_update_bak after a wipe or global delete receipt!
   const receipt = readLocalDeleteReceipt();
   if (receipt && (receipt.scope === 'everywhere' || receipt.scope === 'local') && receipt.blockResurrection === true) {
-    const hasFreshPrimary = hasLS() && parseCandidateState(window.localStorage.getItem(LS_KEY), false);
-    if (!hasFreshPrimary) {
+    const hasFreshLs = hasLS() && Boolean(parseCandidateState(window.localStorage.getItem(LS_KEY), false));
+    const hasFreshIdb = !hasFreshLs && hasIDB() && Boolean(parseCandidateState(await Promise.race([idbGet(), new Promise(r => setTimeout(() => r(null), 500))]), false));
+    if (!hasFreshLs && !hasFreshIdb) {
       return { state: defStateFn(), storageOK: hasLS() || hasIDB(), wiped: true, deleteReceipt: receipt };
     }
   }
 
-  let storageOK = false;
-  const lsCandidates = [LS_KEY, `${LS_KEY}.bak`, LEGACY_LS_KEY, `${LEGACY_LS_KEY}.bak`];
-  if (hasLS()) {
-    storageOK = true;
-    try {
-      for (const key of lsCandidates) {
-        const parsed = parseCandidateState(window.localStorage.getItem(key), false);
-        if (parsed) {
-          const state = typeof migrateFn === 'function' ? migrateFn(parsed) : parsed;
-          return { state, storageOK };
-        }
-      }
-    } catch {
-      storageOK = false;
+  // Always await authoritative IndexedDB FIRST; never let older/smaller/_lsTrimmed LS override IDB.
+  const { snapshot, storageOK: primaryOK } = await readLatestAuthoritativeState({ migrateFn });
+  let storageOK = primaryOK;
+  if (snapshot) {
+    if (snapshot.stateSeq > lastKnownSeq) {
+      lastKnownSeq = snapshot.stateSeq;
+      memStateSeq = Math.max(memStateSeq, snapshot.stateSeq);
     }
-  }
-  if (hasIDB()) {
-    const idbRaw = await Promise.race([idbGet(), new Promise(r => setTimeout(() => r(null), 800))]);
-    if (idbRaw !== null && idbRaw !== undefined) storageOK = true;
-    const parsed = parseCandidateState(idbRaw, false);
-    if (parsed) {
-      const state = typeof migrateFn === 'function' ? migrateFn(parsed) : parsed;
-      return { state, storageOK };
+    if (snapshot.source === 'idb') {
+      lastMergedSeq = snapshot.stateSeq;
+      remoteStateDirty = false;
     }
+    return {
+      state: snapshot.state,
+      storageOK,
+      source: snapshot.source,
+      stateSeq: snapshot.stateSeq,
+      daysCount: snapshot.daysCount
+    };
   }
+
   // Recovery fallback: pre-update snapshot from localStorage or IndexedDB (only when NOT wiped!)
   if (hasLS()) {
     try {
@@ -594,7 +685,7 @@ export async function loadLocalState(defStateFn, migrateFn) {
       if (preParsed) {
         storageOK = true;
         const state = typeof migrateFn === 'function' ? migrateFn(preParsed) : preParsed;
-        return { state, storageOK };
+        return { state, storageOK, source: 'pre_update_ls' };
       }
     } catch { /* non-fatal */ }
   }
@@ -604,10 +695,10 @@ export async function loadLocalState(defStateFn, migrateFn) {
     if (preParsed) {
       storageOK = true;
       const state = typeof migrateFn === 'function' ? migrateFn(preParsed) : preParsed;
-      return { state, storageOK };
+      return { state, storageOK, source: 'pre_update_idb' };
     }
   }
-  return { state: defStateFn(), storageOK };
+  return { state: defStateFn(), storageOK, source: 'default' };
 }
 
 function sameDeleteReceipt(a, b) {
@@ -627,57 +718,138 @@ function clearLocalBlockIfUnchanged(snapshot) {
   }
 }
 
-export function saveLocalState(state) {
-  if (isWriteFrozen()) return false;
-  let lsOk = false;
-  const json = JSON.stringify(state);
-  const receiptSnapshot = readLocalDeleteReceipt();
-  if (hasLS()) {
-    try {
-      window.localStorage.setItem(LS_KEY, json);
-      window.localStorage.setItem(`${LS_KEY}.bak`, json);
-      lsOk = true;
-    } catch {
-      lsOk = false;
-    }
-  }
-  if (hasIDB()) {
-    Promise.resolve(idbPut(json))
-      .then((idbOk) => {
-        if (idbOk && !lsOk) clearLocalBlockIfUnchanged(receiptSnapshot);
-      })
-      .catch(() => {});
-  }
-  // Clear resurrection block synchronously only when localStorage actually persisted
-  if (lsOk) clearLocalBlockIfUnchanged(receiptSnapshot);
-  return lsOk;
+async function mergeBeforeWriteUnlocked(localState, mergeFn = mergeStates) {
+  const { raw, meta } = hasIDB() ? await idbGetStateAndMeta() : { raw: null, meta: null };
+  const idbState = parseCandidateState(raw, false);
+  const baseStateSeq = Number(meta?.stateSeq ?? idbState?.stateSeq ?? 0);
+  const effectiveMerge = typeof mergeFn === 'function' ? mergeFn : mergeStates;
+  const merged = Boolean(idbState);
+  const nextState = merged ? effectiveMerge(idbState, localState) : localState;
+  const lsMeta = readLsMirrorMeta(LS_KEY);
+  const stateSeq = Math.max(
+    memStateSeq,
+    lastKnownSeq,
+    Number(localState?.stateSeq || 0),
+    baseStateSeq,
+    Number(lsMeta?.stateSeq || 0)
+  ) + 1;
+  return {
+    state: nextState,
+    stateSeq,
+    baseStateSeq,
+    merged,
+    daysCount: countStateDays(nextState),
+    updatedAt: Math.max(Number(nextState?.updatedAt || 0), Date.now()),
+    idbMeta: meta,
+    idbState
+  };
 }
 
-export async function saveLocalStateDurable(state) {
-  if (isWriteFrozen()) return false;
-  let lsOk = false;
+/** Merge local edits against the latest authoritative IDB state under the cross-tab write lock. */
+export function mergeBeforeWrite(localState, mergeFn = mergeStates) {
+  return withWriteLock(() => mergeBeforeWriteUnlocked(localState, mergeFn));
+}
+
+async function commitLocalStateUnlocked(state, opts = {}, receiptSnapshot = readLocalDeleteReceipt()) {
+  if (isWriteFrozen()) {
+    return { ok: false, state, stateSeq: lastKnownSeq, daysCount: countStateDays(state), merged: false, lsTrimmed: false, idbOk: false, lsOk: false };
+  }
+  const idbPresent = hasIDB();
+  const tabId = getTabId();
+  let stateToPersist = state;
+  let didMerge = false;
+  let baseSeq = 0;
+
+  if (idbPresent) {
+    const idbRes = await idbGetStateAndMeta();
+    const idbMeta = idbRes?.meta && typeof idbRes.meta === 'object' ? idbRes.meta : null;
+    const idbState = parseCandidateState(idbRes?.raw, false);
+    baseSeq = Number(idbMeta?.stateSeq ?? idbState?.stateSeq ?? 0);
+    const localSeq = state?.stateSeq != null ? Number(state.stateSeq) : lastKnownSeq;
+    const foreignTabWrite = Boolean(idbMeta?.tabId && idbMeta.tabId !== tabId && baseSeq >= localSeq && baseSeq > 0);
+    const needMerge = opts.skipMerge !== true && Boolean(idbState) && (opts.forceMerge === true || baseSeq > localSeq || foreignTabWrite || remoteStateDirty);
+    if (needMerge) {
+      const mergeFn = typeof opts.mergeFn === 'function' ? opts.mergeFn : mergeStates;
+      stateToPersist = mergeFn(idbState, state);
+      didMerge = true;
+    }
+  }
+
+  const lsMeta = readLsMirrorMeta(LS_KEY);
+  const stateSeq = Math.max(
+    memStateSeq, lastKnownSeq, Number(state?.stateSeq || 0), baseSeq, Number(lsMeta?.stateSeq || 0)
+  ) + 1;
+  const daysCount = countStateDays(stateToPersist);
+  const updatedAt = Number(stateToPersist?.updatedAt || Date.now());
+  const meta = buildLocalStateMeta(stateToPersist, stateSeq, { updatedAt, daysCount, tabId });
+  const payloadJson = JSON.stringify({ ...stateToPersist, stateSeq, updatedAt, daysCount });
+
+  // Fast backup mirror (safe against QuotaExceededError; trims ONLY LS mirror, never memory/IDB).
+  const mirror = writeLsMirrorWithTrim(LS_KEY, stateToPersist, meta);
+
   let idbOk = false;
-  const json = JSON.stringify(state);
+  if (idbPresent) {
+    idbOk = await idbPutStateAndMeta(payloadJson, meta);
+  }
+  const ok = idbPresent ? idbOk : mirror.ok;
+  if (ok) {
+    memStateSeq = stateSeq;
+    lastKnownSeq = stateSeq;
+    lastMergedSeq = stateSeq;
+    remoteStateDirty = false;
+    clearLocalBlockIfUnchanged(receiptSnapshot);
+    broadcastStateUpdated({ stateSeq, updatedAt, daysCount, tabId, source: idbPresent ? 'idb' : 'ls' });
+  }
+  return {
+    ok,
+    state: stateToPersist,
+    stateSeq,
+    daysCount,
+    updatedAt,
+    merged: didMerge,
+    lsTrimmed: mirror.trimmed,
+    idbOk,
+    lsOk: mirror.ok
+  };
+}
+
+/** Commit state with automatic cross-tab lock, merge-before-write on foreign stateSeq, and broadcast. */
+export function commitLocalState(state, opts = {}) {
   const receiptSnapshot = readLocalDeleteReceipt();
-  if (hasLS()) {
-    try {
-      window.localStorage.setItem(LS_KEY, json);
-      window.localStorage.setItem(`${LS_KEY}.bak`, json);
-      lsOk = true;
-    } catch {
-      lsOk = false;
-    }
-  }
+  return withWriteLock(() => commitLocalStateUnlocked(state, opts, receiptSnapshot));
+}
+
+/**
+ * Synchronous helper: updates fast localStorage mirror safely and schedules durable IDB commit.
+ * NEVER returns `true` when IndexedDB is present (since IDB has not resolved synchronously yet!).
+ */
+export function saveLocalState(state) {
+  if (isWriteFrozen()) return false;
+  const receiptSnapshot = readLocalDeleteReceipt();
+  const lsMeta = readLsMirrorMeta(LS_KEY);
+  const pendingSeq = Math.max(memStateSeq, lastKnownSeq, Number(state?.stateSeq || 0), Number(lsMeta?.stateSeq || 0)) + 1;
+  const daysCount = countStateDays(state);
+  const updatedAt = Number(state?.updatedAt || Date.now());
+  const meta = buildLocalStateMeta(state, pendingSeq, { updatedAt, daysCount });
+  const mirror = writeLsMirrorWithTrim(LS_KEY, state, meta);
   if (hasIDB()) {
-    try {
-      idbOk = Boolean(await idbPut(json));
-    } catch {
-      idbOk = false;
-    }
+    void withWriteLock(() => commitLocalStateUnlocked(state, {}, receiptSnapshot)).catch(() => {});
+    // IndexedDB is authoritative: do NOT claim ok:true before the IDB transaction resolves.
+    return false;
   }
-  const ok = lsOk || idbOk;
-  if (ok) clearLocalBlockIfUnchanged(receiptSnapshot);
-  return ok;
+  if (mirror.ok) {
+    memStateSeq = pendingSeq;
+    lastKnownSeq = pendingSeq;
+    clearLocalBlockIfUnchanged(receiptSnapshot);
+    broadcastStateUpdated({ stateSeq: pendingSeq, updatedAt, daysCount, source: 'ls' });
+  }
+  return mirror.ok;
+}
+
+export async function saveLocalStateDurable(state, opts = {}) {
+  if (isWriteFrozen()) return false;
+  const result = await commitLocalState(state, opts);
+  return result.ok === true;
 }
 
 /* ============ 2b. BD-02: Isolated Local-Only Sensitive Storage ============ */
@@ -728,7 +900,7 @@ export async function eraseLocalDevice(opts = {}) {
   const clearedStores = [];
 
   const lsKeys = [
-    LS_KEY, `${LS_KEY}.bak`, LEGACY_LS_KEY, `${LEGACY_LS_KEY}.bak`,
+    LS_KEY, `${LS_KEY}.bak`, LS_META_KEY, STORAGE_NOTIFY_KEY, LEGACY_LS_KEY, `${LEGACY_LS_KEY}.bak`,
     PRE_UPDATE_LS_KEY, SENSITIVE_LS_KEY, OUTBOX_LS_KEY, OWNERSHIP_PROOF_LS_KEY
   ];
   for (const k of lsKeys) {
@@ -754,6 +926,10 @@ export async function eraseLocalDevice(opts = {}) {
   memSensitiveState = null;
   memOutboxOps = [];
   memOwnershipProof = null;
+  memStateSeq = 0;
+  lastKnownSeq = 0;
+  lastMergedSeq = 0;
+  remoteStateDirty = false;
   stagedLinkStore.clear();
 
   if (hasIDB()) {
@@ -975,6 +1151,13 @@ export function buildSafeSyncPayload(state, consent = {}) {
     }
     if (field === 'chatSessions') {
       out.chatSessions = (Array.isArray(s.chatSessions) ? s.chatSessions : []).filter(cs => cs && !cs.ephemeral);
+      continue;
+    }
+    if (field === 'settings' && s.settings && typeof s.settings === 'object') {
+      const sCopy = deepClone(s.settings);
+      // Do not propagate AI-hadith support toggle over sync (keep local default false).
+      delete sCopy.faithAiSupport;
+      out.settings = sCopy;
       continue;
     }
     if (field === 'printable' && s.printable && typeof s.printable === 'object') {

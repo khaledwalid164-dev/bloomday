@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { buildZipBuffer, walkFiles } from './build-ota-bundle.mjs';
+import { isExtraMedia } from '../public/js/asset-url.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json')));
@@ -34,6 +35,7 @@ for (const { ids } of Object.values(media.sections)) {
 if (offline.size !== 120) throw new Error('Expected four media files per section');
 for (const dir of ['public', 'server', 'worker/src', 'worker/migrations']) {
   for (const { rel } of walkFiles(path.join(root, dir))) {
+    if (dir === 'public' && isExtraMedia(rel)) continue;
     if (rel.startsWith('images/media1100/') && !offline.has(rel)) continue;
     if (/(^|\/)\.|\.(sqlite|db|dpapi|keystore|jks|pem|key)|ota\/bloomday-web\.zip/i.test(rel)) continue;
     if (dir !== 'public' && !rel.endsWith(dir === 'worker/migrations' ? '.sql' : '.mjs')) continue;
@@ -53,6 +55,12 @@ function buildVerifiedPackage() {
   const stage = fs.mkdtempSync(path.join(root, '.windows-stage-'));
   const staged = [];
   try {
+    // Set the flag in the packaged module only, before any caller resolves URLs.
+    const resolver = files.find(file => file.rel === 'public/js/asset-url.js');
+    const source = fs.readFileSync(resolver.full, 'utf8');
+    resolver.full = path.join(stage, 'asset-url.js');
+    staged.push(resolver.full);
+    fs.writeFileSync(resolver.full, 'globalThis.BLOOM_MEDIA_REMOTE_FALLBACK = true;\n' + source);
     for (const action of ['Install', 'Uninstall']) {
       const script = files.find(f => f.rel === action + '-BloomDay-Windows.ps1');
       const launcher = files.find(f => f.rel === action + '-BloomDay.bat');

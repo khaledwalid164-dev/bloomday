@@ -9,6 +9,7 @@
 // Owner-only fail-closed route: /api/admin/feedback-summary
 // Cron trigger (*/15 * * * *): fair cursor-paginated, atomically reserved nudge dispatch.
 
+import { shouldRunLiveWebSearch, sanitizeSearchQuery, runLiveWebSearch } from './live-web-search.mjs';
 import {
   hashSyncId,
   isValidSyncIdFormat,
@@ -90,7 +91,7 @@ export { ensureExtendedSchema, runDueNudges, mergeArrayById, mergeStatesNonDestr
 
 const MAX_PROMPT_CHARS = 8 * 1024;
 const MAX_AUDIO_BYTES = 6 * 1024 * 1024;
-const MAX_STUDY_JSON_CHARS = 9 * 1024 * 1024;
+const MAX_STUDY_JSON_CHARS = 12 * 1024 * 1024;
 const MAX_STUDY_TEXT_INPUT_CHARS = 200_000;
 const DAILY_AI_LIMIT = 120;
 const DEFAULT_GLOBAL_DAILY_AI_LIMIT = 2000;
@@ -154,9 +155,20 @@ async function handleAi(request, env) {
   const dataClass = body?.dataClass ?? context?.dataClass ?? env?.BLOOM_DATA_CLASS;
   const audienceAge = body?.audienceAge ?? context?.audienceAge ?? env?.BLOOM_AUDIENCE_AGE;
   const assistantName = body?.assistantName ?? context?.assistantName;
+  // Live SSRF-guarded zero-cost web search for current events/facts (strictly PII-stripped!)
+  let webSearch = { ok: false, sources: [], promptContext: '' };
+  if (typeof shouldRunLiveWebSearch === 'function' && shouldRunLiveWebSearch(rawPrompt)) {
+    const cleanQ = sanitizeSearchQuery(rawPrompt);
+    if (cleanQ && cleanQ.length >= 3) {
+      webSearch = await runLiveWebSearch(cleanQ, { lang, env, caches: globalThis.caches }).catch(() => webSearch);
+    }
+  }
+  const enrichedContext = webSearch.ok && webSearch.promptContext
+    ? { ...context, liveWebContext: webSearch.promptContext }
+    : context;
   const live = await callFreeAiCascade({
     prompt,
-    context,
+    context: enrichedContext,
     understanding,
     recentEmotions,
     lang,
@@ -188,7 +200,9 @@ async function handleAi(request, env) {
         if (!isBlocked) acceptedMemory = candidateMem;
       }
 
-      const emoStmt = (meta.emotion && meta.emotion !== 'steady')
+      // Hard-gate emotional_checkins D1 writes strictly on explicit moodSharing consent!
+      const allowMoodWrite = body?.consent?.moodSharing === true || context?.consent?.moodSharing === true;
+      const emoStmt = (allowMoodWrite && meta.emotion && meta.emotion !== 'steady')
         ? (() => {
           const tz = context?.location?.tz || understanding?.tz || 'UTC';
           const { dayKey } = localTimeParts(tz);
@@ -242,7 +256,8 @@ async function handleAi(request, env) {
     emotion: meta.emotion || 'steady',
     learnedMemory: acceptedMemory,
     suggestedReminder: meta.suggestedReminder || null,
-    actions: filterUnauthorizedCycleActions(meta.actions, rawPrompt)
+    actions: filterUnauthorizedCycleActions(meta.actions, rawPrompt),
+    ...(webSearch.ok && Array.isArray(webSearch.sources) && webSearch.sources.length ? { webSources: webSearch.sources } : {})
   });
 }
 
@@ -680,7 +695,7 @@ export default {
         const limited = guard('fx', 30); if (limited) return limited;
         return await handleFx(url, env, ctx);
       }
-      if (request.method === 'GET' && pathname === '/api/admin/developer-overview') return await developerOverview(request, env);
+      if (request.method === 'GET' && (pathname === '/api/admin/developer-overview' || pathname === '/api/admin/overview')) return await developerOverview(request, env);
       if ((request.method === 'GET' && pathname === '/api/vault/pull') ||
           (request.method === 'POST' && ['/api/vault/push', '/api/telemetry/heartbeat'].includes(pathname))) {
         const limited = guard(pathname === '/api/telemetry/heartbeat' ? 'telemetry' : 'sync', pathname === '/api/telemetry/heartbeat' ? 12 : 40);

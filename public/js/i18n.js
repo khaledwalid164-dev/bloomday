@@ -1337,24 +1337,47 @@ export const BADGES = [
 
 export const LIB = {
   ar: {
-    'دراسة': ['مذاكرة ساعة', 'مراجعة 30 دقيقة', 'حل 10 مسائل', 'تلخيص درس', 'تسليم الواجب', 'مذاكرة 25 دقيقة تركيز', 'حضور محاضرة'],
-    'قراءة': ['قراءة 20 صفحة', 'قراءة 10 صفحات', 'قراءة مقال', 'قراءة ورد قبل النوم'],
-    'صحة': ['شرب الماء 8 أكواب', 'رياضة 30 دقيقة', 'مشي 20 دقيقة', 'نوم مبكر', 'تمدد 10 دقائق', 'وجبة صحية'],
-    'عناية': ['عناية بالبشرة', 'تأمل 10 دقائق', 'وقت لنفسي 20 دقيقة', 'اكتبي 3 أشياء ممتنة لها', 'عناية بالشعر', 'استحمام دافئ'],
-    'بيت': ['ترتيب المكان 15 دقيقة', 'غسيل الملابس', 'تحضير وجبة', 'ترتيب الحقيبة'],
-    'عمل': ['مشروع شخصي 45 دقيقة', 'الرد على الرسائل', 'تخطيط الغد 5 دقائق', 'ترتيب الملفات'],
-    'علاقات': ['مكالمة مع صديقة', 'وقت مع العائلة', 'رسالة شكر لشخص'],
-    'إبداع': ['رسم 20 دقيقة', 'كتابة يوميات 10 دقائق', 'تعلّم شيء جديد 15 دقيقة']
+    'دراسة': ['مذاكرة ساعة', 'مراجعة 30 دقيقة', 'حل 10 مسائل', 'تلخيص درس', 'تسليم الواجب', 'مذاكرة 25 دقيقة تركيز', 'حضور محاضرة', 'بطاقات استذكار 20 دقيقة', 'مراجعة ملاحظات الأمس'],
+    'قراءة': ['قراءة 20 صفحة', 'قراءة 10 صفحات', 'قراءة مقال معرفي', 'قراءة ورد قبل النوم', 'تلخيص فصل من كتاب'],
+    'صحة': ['شرب الماء 8 أكواب', 'رياضة 30 دقيقة', 'مشي 20 دقيقة', 'نوم مبكر', 'تمدد 10 دقائق', 'وجبة صحية متوازنة', 'صعود الدرج 10 دقائق', 'تنفس عميق 5 دقائق'],
+    'عناية': ['عناية بالبشرة', 'تأمل 10 دقائق', 'وقت لنفسي 20 دقيقة', 'اكتبي 3 أشياء ممتنة لها', 'عناية بالشعر', 'استحمام دافئ', 'فصل الشاشات قبل النوم 30 دقيقة'],
+    'بيت': ['ترتيب المكان 15 دقيقة', 'غسيل الملابس', 'تحضير وجبة منزلية', 'ترتيب الحقيبة', 'تنظيف سطح المكتب', 'سقي النباتات'],
+    'عمل': ['مشروع شخصي 45 دقيقة', 'الرد على الرسائل', 'تخطيط الغد 5 دقائق', 'ترتيب الملفات', 'إنهاء أهم مهمة أولًا', 'مراجعة الميزانية 10 دقائق'],
+    'علاقات': ['مكالمة مع صديقة', 'وقت مع العائلة', 'رسالة شكر لشخص', 'تفقّد شخص قريب', 'مشاركة وجبة عائلية'],
+    'إبداع': ['رسم 20 دقيقة', 'كتابة يوميات 10 دقائق', 'تعلّم شيء جديد 15 دقيقة', 'تجربة وصفة جديدة', 'التقاط صورة جميلة', 'هواية يدوية 20 دقيقة'],
+    'مال وراحة': ['تسجيل مصاريف اليوم', 'مراجعة الادّخار الأسبوعي', 'قيلولة هادئة 20 دقيقة', 'استراحة شاي دافئ 10 دقائق']
   },
   en: {
-    Study: ['Study for an hour', 'Review for 30 minutes', 'Solve 10 problems', 'Summarize a lesson', 'Submit homework', '25 minutes focused study'],
-    Reading: ['Read 20 pages', 'Read 10 pages', 'Read an article', 'Read before bed'],
-    Health: ['Drink 8 cups of water', 'Exercise for 30 minutes', 'Walk for 20 minutes', 'Sleep early', 'Stretch for 10 minutes', 'Healthy meal'],
-    'Self-care': ['Skincare', 'Meditate for 10 minutes', '20 minutes for yourself', "Write 3 things you're grateful for", 'Hair care', 'Warm shower'],
-    Home: ['Tidy up for 15 minutes', 'Laundry', 'Prepare a meal', 'Pack your bag'],
-    Work: ['Personal project for 45 minutes', 'Reply to messages', 'Plan tomorrow for 5 minutes', 'Organize files'],
-    Relationships: ['Call a friend', 'Time with family', 'Send a thank-you message'],
-    Creativity: ['Draw for 20 minutes', 'Journal for 10 minutes', 'Learn something new for 15 minutes']
+    Study: ['Study for an hour', 'Review for 30 minutes', 'Solve 10 problems', 'Summarize a lesson', 'Submit homework', '25 minutes focused study', 'Review flashcards 20 min', 'Review yesterday notes'],
+    Reading: ['Read 20 pages', 'Read 10 pages', 'Read a useful article', 'Read before bed', 'Summarize one chapter'],
+    Health: ['Drink 8 cups of water', 'Exercise for 30 minutes', 'Walk for 20 minutes', 'Sleep early', 'Stretch for 10 minutes', 'Balanced healthy meal', '10 min stair walk', '5 min deep breathing'],
+    'Self-care': ['Skincare', 'Meditate for 10 minutes', '20 minutes for yourself', "Write 3 things you're grateful for", 'Hair care', 'Warm shower', 'Screen-free 30 min before bed'],
+    Home: ['Tidy up for 15 minutes', 'Laundry', 'Prepare a home meal', 'Pack your bag', 'Clear the desk', 'Water the plants'],
+    Work: ['Personal project for 45 minutes', 'Reply to messages', 'Plan tomorrow for 5 minutes', 'Organize files', 'Finish top priority first', '10 min budget check'],
+    Relationships: ['Call a friend', 'Time with family', 'Send a thank-you message', 'Check in on someone close', 'Share a family meal'],
+    Creativity: ['Draw for 20 minutes', 'Journal for 10 minutes', 'Learn something new for 15 minutes', 'Try a new recipe', 'Frame one pretty photo', '20 min hands-on hobby'],
+    'Money & Rest': ['Log today expenses', 'Weekly savings check', 'Calm 20-min power nap', '10-min warm tea break']
+  }
+};
+
+export const V11_LABELS = {
+  ar: {
+    calmReframeTitle: 'تهدئة الأفكار',
+    pdfDownload: 'حفظ PDF',
+    pdfShare: 'مشاركة PDF',
+    liveSources: 'مصادر حيّة من الإنترنت',
+    loadedMore: '+{n} عنصرًا جديدًا',
+    goalModeFlex: 'موزّع على مدار اليوم',
+    goalModeCountdown: 'مؤقت تنازلي متواصل'
+  },
+  en: {
+    calmReframeTitle: 'Calmer Perspective',
+    pdfDownload: 'Save PDF',
+    pdfShare: 'Share PDF',
+    liveSources: 'Live web sources',
+    loadedMore: '+{n} more loaded',
+    goalModeFlex: 'Spread across the day',
+    goalModeCountdown: 'Continuous countdown timer'
   }
 };
 

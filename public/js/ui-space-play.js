@@ -1,27 +1,32 @@
 // @ts-check
-// BloomDay v10.0 — Play & Entertainment Studio:
-// 1. 100 Inspiring Cartoons, World Movies, Anime & Books Library (dual EN+AR titles in AR mode, deep 6+ line summaries, verified YT official trailers with duration)
-// 2. 8 Smooth Tap-Driven Quick Mini-Games (Maths, Odd One Out, Pattern Maker, Cozy Trivia, Memory Flip, Emoji Movie Guess, Color Match, Word Link)
-// 3. 5-Min Break & Hobbies (zero credit links under images)
+// BloomDay v11.0 — Play & Entertainment Studio:
+// 1. 300 Inspiring Cartoons, World Movies, Anime & Books Library (Sort + Genre/Kind/Rating filters, deep inspiring lessons, smooth Show More)
+// 2. 8 Upgraded Quick Games powered by play-games-engine.js (6 x 2,000-Q banks = 12,000 Qs + Memory/ColorMatch + Score + Explanations + History)
+// 3. 120+ 5-Min Break Ideas (with emojis) & 24+ Creative Hobbies (with emojis & thumbnails)
 import { loadPlayPack, pickNextMicroActivity, FIVE_MINUTE_HOBBIES } from './play-hobbies.js';
+import { mountGamesStudio } from './play-games-engine.js';
+import { resolveMediaUrl } from './asset-url.js';
 
 const styles = `<style>
 .bd-play-v10{display:grid;gap:14px;color:var(--ink)}
 .bd-play-v10 .pl-tabs,.bd-play-v10 .pl-filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bd-play-v10 .pl-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bd-play-v10 .pl-toolbar input{flex:1 1 180px}
+.bd-play-v10 .pl-toolbar select{min-height:42px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:0 10px;font:inherit;font-size:.82rem}
 .bd-play-v10 .pl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,172px),1fr));gap:12px;align-items:start}
 .bd-play-v10 .pl-card{background:var(--surface-2);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:grid;box-shadow:var(--shadow-sm);min-width:0}
 .bd-play-v10 .pl-card.pl-picked{outline:3px solid var(--primary-strong);outline-offset:2px}
-.bd-play-v10 .pl-poster{width:100%;aspect-ratio:300/440;object-fit:cover;display:block;background:var(--blush)}
+.bd-play-v10 .pl-poster{width:100%;aspect-ratio:300/440;object-fit:cover;display:block;background:linear-gradient(155deg,var(--blush),var(--surface))}
+.bd-play-v10 .pl-poster-fb{width:100%;aspect-ratio:300/440;display:grid;place-items:center;padding:12px;text-align:center;font-weight:800;font-size:.88rem;color:var(--primary-strong);background:linear-gradient(155deg,#FCECEC,#E8D7F1)}
 .bd-play-v10 .pl-body{padding:10px;display:grid;gap:6px}
 .bd-play-v10 .pl-body h3{margin:0;font-size:.9rem;line-height:1.35}
 .bd-play-v10 .pl-meta{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;font-size:.72rem;color:var(--primary-strong);font-weight:600}
 .bd-play-v10 .pl-summary{margin:0;font-size:.8rem;color:var(--muted);line-height:1.55}
+.bd-play-v10 .pl-lesson{margin:0;padding:6px 8px;border-radius:10px;background:var(--blush);font-size:.76rem;color:var(--ink);line-height:1.45}
 .bd-play-v10 .pl-actions{display:flex;gap:4px;flex-wrap:wrap}
 .bd-play-v10 .pl-actions button,.bd-play-v10 .pl-actions a{flex:1 1 auto;min-height:36px;padding:4px 8px;font-size:.74rem;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
-.bd-play-v10 .pl-game-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
-.bd-play-v10 .pl-game-opt{min-height:46px;padding:10px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
-.bd-play-v10 .pl-mem-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
-.bd-play-v10 .pl-mem-card{aspect-ratio:1;border-radius:14px;border:1px solid var(--line);background:var(--blush);font-size:1.5rem;cursor:pointer;display:grid;place-items:center}
+.bd-play-v10 .pl-hobby-thumb{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;display:block;background:var(--blush)}
+.bd-play-v10 .pl-hobby-emo{font-size:2rem;line-height:1;display:grid;place-items:center;aspect-ratio:16/10;border-radius:12px;background:var(--blush)}
 </style>`;
 
 /** @type {Promise<any[]>|null} */
@@ -34,54 +39,36 @@ function loadEntertainment() {
   return entCache;
 }
 
-const QUIZ_GAMES = [
-  { id: 'maths', icon: '➕', ar: 'حساب سريع', en: 'Quick Maths', rounds: [
-    { q: '7 + 8 = ?', opts: ['13', '15', '16', '14'], a: '15' },
-    { q: '12 × 3 = ?', opts: ['32', '36', '38', '39'], a: '36' },
-    { q: '45 − 17 = ?', opts: ['26', '27', '28', '32'], a: '28' },
-    { q: '64 ÷ 8 = ?', opts: ['6', '7', '8', '9'], a: '8' }
-  ]},
-  { id: 'odd', icon: '🔎', ar: 'المختلف بين الأربعة', en: 'Odd One Out', rounds: [
-    { q: '2 · 4 · 7 · 8', opts: ['2', '4', '7', '8'], a: '7' },
-    { q: '5 · 10 · 12 · 15', opts: ['5', '10', '12', '15'], a: '12' },
-    { q: '🌹 · 🌷 · 🌻 · 🍋', opts: ['🌹', '🌷', '🌻', '🍋'], a: '🍋' }
-  ]},
-  { id: 'pattern', icon: '✨', ar: 'أكملي النمط', en: 'Pattern Maker', rounds: [
-    { q: 'A · B · A · B · …', opts: ['A', 'B', 'C', 'D'], a: 'A' },
-    { q: '2 · 4 · 8 · 16 · …', opts: ['24', '30', '32', '36'], a: '32' },
-    { q: '3 · 6 · 9 · 12 · …', opts: ['14', '15', '16', '18'], a: '15' }
-  ]},
-  { id: 'trivia', icon: '🌍', ar: 'معلومات لطيفة', en: 'Cozy Trivia', rounds: [
-    { q: 'ما أسرع حيوان بري؟', en: 'Fastest land animal?', opts: ['الفهد / Cheetah', 'الأسد / Lion', 'الحصان / Horse', 'النمر / Tiger'], a: 'الفهد / Cheetah' },
-    { q: 'كم عدد ألوان قوس قزح؟', en: 'Colors in a rainbow?', opts: ['5', '6', '7', '8'], a: '7' },
-    { q: 'أي كوكب يُعرف بالكوكب الأحمر؟', en: 'The Red Planet?', opts: ['الزهرة / Venus', 'المريخ / Mars', 'زحل / Saturn', 'عطارد / Mercury'], a: 'المريخ / Mars' }
-  ]},
-  { id: 'emoji', icon: '🎬', ar: 'خمّني الفيلم من الإيموجي', en: 'Emoji Movie Guess', rounds: [
-    { q: '🎈🏠👴👦', opts: ['Up', 'Soul', 'Coco', 'Brave'], a: 'Up' },
-    { q: '🎸💀🌺', opts: ['Moana', 'Coco', 'Encanto', 'Luca'], a: 'Coco' },
-    { q: '🤖🌲🦆', opts: ['The Wild Robot', 'WALL-E', 'Big Hero 6', 'Cars'], a: 'The Wild Robot' },
-    { q: '🧠😭😊😡', opts: ['Inside Out', 'Turning Red', 'Zootopia', 'Frozen'], a: 'Inside Out' }
-  ]},
-  { id: 'word', icon: '💡', ar: 'اربطي الكلمة بالأقرب', en: 'Word Link', rounds: [
-    { q: 'قهوة : كوب :: شاي : …', en: 'Coffee : Cup :: Soup : …', opts: ['طبق / Bowl', 'كتاب / Book', 'قلم / Pen', 'وسادة / Pillow'], a: 'طبق / Bowl' },
-    { q: 'نهار : شمس :: ليل : …', en: 'Day : Sun :: Night : …', opts: ['قمر / Moon', 'شجرة / Tree', 'بحر / Sea', 'زهرة / Flower'], a: 'قمر / Moon' },
-    { q: 'ريشة : رسام :: نوتة : …', en: 'Brush : Painter :: Note : …', opts: ['موسيقي / Musician', 'خباز / Baker', 'نجار / Carpenter', 'بحار / Sailor'], a: 'موسيقي / Musician' }
-  ]}
+const GENRE_FILTERS = [
+  ['all', 'كل التصنيفات', 'All Genres'],
+  ['sci-fi', 'خيال علمي', 'Sci-Fi'],
+  ['inspiring', 'ملهمة', 'Inspiring'],
+  ['adventure', 'مغامرة', 'Adventure'],
+  ['science', 'علوم', 'Science'],
+  ['fantasy', 'خيال', 'Fantasy'],
+  ['family', 'عائلي', 'Family'],
+  ['mystery', 'غموض وذكاء', 'Mystery'],
+  ['biography', 'سيرة ذاتية', 'Biography'],
+  ['nature', 'طبيعة', 'Nature'],
+  ['comedy', 'كوميديا راقية', 'Comedy'],
+  ['growth', 'تطوير الذات', 'Growth'],
 ];
 
 /** @param {HTMLElement} container @param {any} ctx */
 export async function renderPlayStudio(container, ctx) {
   const ar = ctx.lang === 'ar';
   const { esc, state } = ctx;
-  /** @param {string} a @param {string} e */
-  const t = (a, e) => (ar ? a : e);
+  const t = (/** @type {string} */ a, /** @type {string} */ e) => (ar ? a : e);
   const entState = state.entertainmentState ??= { watchlist: [], watched: [] };
   entState.watchlist ??= []; entState.watched ??= [];
 
   const picked = ctx.initialId || '';
-  let activeTab = 'library';
+  const initialTab = picked.startsWith('game/') ? 'games' : (picked === 'five' ? 'five' : 'library');
+  let activeTab = initialTab;
   let kindFilter = ['cartoon', 'movie', 'anime', 'book'].includes(picked) ? picked : 'all';
   let ratingFilter = 'all';
+  let genreFilter = 'all';
+  let sortMode = 'newest';
   let query = '';
   let onlySaved = false;
   let limit = 20;
@@ -91,8 +78,8 @@ export async function renderPlayStudio(container, ctx) {
   root.className = 'bd-play-v10';
   root.dir = ar ? 'rtl' : 'ltr';
   root.innerHTML = `${styles}<nav class="pl-tabs" role="tablist">
-    <button type="button" class="btn sm" role="tab" data-pl-tab="library" aria-pressed="true">${esc(t('أفلام وكرتون وأنمي (100)', 'Movies, Cartoons & Anime (100)'))}</button>
-    <button type="button" class="btn soft sm" role="tab" data-pl-tab="games" aria-pressed="false">${esc(t('ألعاب سريعة (8)', 'Quick Games (8)'))}</button>
+    <button type="button" class="btn sm" role="tab" data-pl-tab="library" aria-pressed="true" id="plLibTab">${esc(t('أفلام وكرتون وأنمي', 'Movies, Cartoons & Anime'))}</button>
+    <button type="button" class="btn soft sm" role="tab" data-pl-tab="games" aria-pressed="false">${esc(t('ألعاب سريعة (12,000 سؤال)', 'Quick Games (12K Qs)'))}</button>
     <button type="button" class="btn soft sm" role="tab" data-pl-tab="five" aria-pressed="false">${esc(t('استراحة 5 د وهوايات', '5-Min Break & Hobbies'))}</button>
   </nav><div class="space-stack" id="plPanel"></div>`;
   container.replaceChildren(root);
@@ -105,15 +92,44 @@ export async function renderPlayStudio(container, ctx) {
       b.className = on ? 'btn sm' : 'btn soft sm'; b.setAttribute('aria-pressed', String(on));
     });
     if (tab === 'library') void drawLibrary();
-    else if (tab === 'games') drawGames();
+    else if (tab === 'games') mountGamesStudio(panel, { ...ctx, initialGame: picked.startsWith('game/') ? picked.slice(5) : '' });
     else void drawFiveMin();
   }
   root.querySelectorAll('[data-pl-tab]').forEach(b => b.addEventListener('click', () => setTab(/** @type {HTMLElement} */ (b).dataset.plTab || 'library')));
+
+  function renderCardHtml(it, animate = false) {
+    const saved = entState.watchlist.includes(it.id);
+    const seen = entState.watched.includes(it.id);
+    const trUrl = it.trailer?.verified && /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(it.trailer.url) ? it.trailer.url : '';
+    const trDur = it.trailer?.durationLabel ? ` (${esc(it.trailer.durationLabel)})` : '';
+    const heading = ar ? `<b dir="ltr" style="display:block;font-size:.82rem;color:var(--primary-strong)">${esc(it.title?.en || '')}</b>${esc(it.title?.ar || '')}` : esc(it.title?.en || '');
+    const sumTxt = String(it.summary?.[ar ? 'ar' : 'en'] || '');
+    const lessonTxt = String(it.lesson?.[ar ? 'ar' : 'en'] || '');
+    const posterHtml = it.poster && it.posterAvailable !== false
+      ? `<img class="pl-poster" src="${esc(resolveMediaUrl(it.poster))}" alt="${esc(it.title?.en || '')}" width="300" height="440" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=&quot;pl-poster-fb&quot;>${esc(it.title?.en || '')}</div>'">`
+      : `<div class="pl-poster-fb">🎬<br>${esc(ar ? (it.title?.ar || it.title?.en) : it.title?.en)}</div>`;
+    return `<article class="pl-card ${picked === it.id ? 'pl-picked' : ''} ${animate ? 'bd-reveal-in' : ''}" data-ent-id="${esc(it.id)}">
+      ${posterHtml}
+      <div class="pl-body">
+        <div class="pl-meta"><span>${it.year || ''} · ${esc(it.rating || '')}</span><span>${it.runtimeMin ? it.runtimeMin + (ar ? ' د' : 'm') : (it.pages ? it.pages + (ar ? ' ص' : 'p') : '')}</span></div>
+        <h3>${heading}</h3>
+        ${lessonTxt ? `<p class="pl-lesson">💡 ${esc(lessonTxt)}</p>` : ''}
+        <details${picked === it.id ? ' open' : ''}><summary class="tiny" style="color:var(--primary-strong);font-weight:600;cursor:pointer">${esc(t('القصة الكاملة والشرح', 'Full Story & Overview'))}</summary><p class="pl-summary" style="margin-top:6px">${esc(sumTxt)}</p></details>
+        ${trUrl ? `<a class="btn sm" href="${esc(trUrl)}" target="_blank" rel="noopener noreferrer">▶ ${esc(t('الإعلان الرسمي', 'Official Trailer'))}${trDur}</a>` : ''}
+        <div class="pl-actions">
+          <button type="button" class="btn ${saved ? '' : 'soft'} sm" data-pl-save="${esc(it.id)}">${saved ? '✓ ' + t('بقائمتي', 'Saved') : '+ ' + t('قائمتي', 'Save')}</button>
+          <button type="button" class="btn ${seen ? '' : 'soft'} sm" data-pl-seen="${esc(it.id)}">${seen ? '✓ ' + t('شاهدته', 'Seen') : t('تمت المشاهدة', 'Mark Seen')}</button>
+        </div>
+      </div>
+    </article>`;
+  }
 
   async function drawLibrary() {
     panel.innerHTML = `<p class="tiny muted">${esc(t('جارٍ تحميل المكتبة…', 'Loading library…'))}</p>`;
     const items = await loadEntertainment();
     if (!panel.isConnected || activeTab !== 'library') return;
+    const libTabBtn = root.querySelector('#plLibTab');
+    if (libTabBtn) libTabBtn.textContent = t(`أفلام وكرتون وأنمي (${items.length})`, `Movies, Cartoons & Anime (${items.length})`);
     const countKind = k => items.filter(x => x.kind === k).length;
     const kindLabels = {
       all: t(`الكل (${items.length})`, `All (${items.length})`),
@@ -122,135 +138,100 @@ export async function renderPlayStudio(container, ctx) {
       anime: t(`أنمي عالمي (${countKind('anime')})`, `Global Anime (${countKind('anime')})`),
       book: t(`كتب ملهمة (${countKind('book')})`, `Books (${countKind('book')})`)
     };
+    let lastFiltered = [];
+    let shown = 0;
 
-    const drawGrid = () => {
+    const getFiltered = () => {
       const q = query.trim().toLowerCase();
       let list = items.filter(it => {
         if (kindFilter !== 'all' && it.kind !== kindFilter) return false;
         if (ratingFilter !== 'all' && it.rating !== ratingFilter) return false;
+        if (genreFilter !== 'all') {
+          const gs = Array.isArray(it.genres) ? it.genres.map(x => String(x).toLowerCase()) : [String(it.genre || '').toLowerCase()];
+          if (!gs.includes(genreFilter)) return false;
+        }
         if (onlySaved && !entState.watchlist.includes(it.id)) return false;
-        if (q && !`${it.title?.ar} ${it.title?.en} ${it.summary?.ar} ${it.summary?.en} ${it.genre}`.toLowerCase().includes(q)) return false;
+        if (q && !`${it.title?.ar} ${it.title?.en} ${it.summary?.ar} ${it.summary?.en} ${it.genre} ${(it.genres || []).join(' ')}`.toLowerCase().includes(q)) return false;
         return true;
       });
+      if (sortMode === 'newest') list = [...list].sort((a, b) => (b.year || 0) - (a.year || 0));
+      else if (sortMode === 'oldest') list = [...list].sort((a, b) => (a.year || 0) - (b.year || 0));
+      else if (sortMode === 'alpha') list = [...list].sort((a, b) => String(a.title?.[ar ? 'ar' : 'en'] || '').localeCompare(String(b.title?.[ar ? 'ar' : 'en'] || ''), ar ? 'ar' : 'en'));
       if (picked && !['cartoon', 'movie', 'anime', 'book'].includes(picked)) {
         list = [...list].sort((a, b) => Number(b.id === picked) - Number(a.id === picked));
       }
-      const gridHost = /** @type {HTMLElement} */ (panel.querySelector('#plGridHost'));
-      gridHost.innerHTML = `<p class="tiny muted">${list.length} ${esc(t('عنوان متاح', 'titles available'))}</p>
-        <div class="pl-grid">${list.slice(0, limit).map(it => {
-          const saved = entState.watchlist.includes(it.id);
-          const seen = entState.watched.includes(it.id);
-          const trUrl = it.trailer?.verified && /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(it.trailer.url) ? it.trailer.url : '';
-          const trDur = it.trailer?.durationLabel ? ` (${esc(it.trailer.durationLabel)})` : '';
-          const heading = ar ? `<b dir="ltr" style="display:block;font-size:.82rem;color:var(--primary-strong)">${esc(it.title?.en || '')}</b>${esc(it.title?.ar || '')}` : esc(it.title?.en || '');
-          const sumTxt = String(it.summary?.[ar ? 'ar' : 'en'] || '');
-          return `<article class="pl-card ${picked === it.id ? 'pl-picked' : ''}" data-ent-id="${esc(it.id)}">
-            ${it.poster ? `<img class="pl-poster" src="./${esc(it.poster)}" alt="${esc(it.title?.en || '')}" width="300" height="440" loading="lazy" decoding="async">` : ''}
-            <div class="pl-body">
-              <div class="pl-meta"><span>${it.year || ''} · ${esc(it.rating || '')}</span><span>${it.runtimeMin ? it.runtimeMin + (ar ? ' د' : 'm') : (it.pages ? it.pages + (ar ? ' ص' : 'p') : '')}</span></div>
-              <h3>${heading}</h3>
-              <details${picked === it.id ? ' open' : ''}><summary class="tiny" style="color:var(--primary-strong);font-weight:600;cursor:pointer">${esc(t('القصة الكاملة والشرح', 'Full Story & Overview'))}</summary><p class="pl-summary" style="margin-top:6px">${esc(sumTxt)}</p></details>
-              <p class="pl-summary" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(sumTxt)}</p>
-              ${trUrl ? `<a class="btn sm" href="${esc(trUrl)}" target="_blank" rel="noopener noreferrer">▶ ${esc(t('الإعلان الرسمي', 'Official Trailer'))}${trDur}</a>` : ''}
-              <div class="pl-actions">
-                <button type="button" class="btn ${saved ? '' : 'soft'} sm" data-pl-save="${esc(it.id)}">${saved ? '✓ ' + t('بقائمتي', 'Saved') : '+ ' + t('قائمتي', 'Save')}</button>
-                <button type="button" class="btn ${seen ? '' : 'soft'} sm" data-pl-seen="${esc(it.id)}">${seen ? '✓ ' + t('شاهدته', 'Seen') : t('تمت المشاهدة', 'Mark Seen')}</button>
-              </div>
-            </div>
-          </article>`;
-        }).join('')}</div>
-        ${list.length > limit ? `<button type="button" class="btn soft" id="plMoreBtn" style="width:100%;margin-top:10px">${esc(t(`عرض المزيد (${list.length - limit})`, `Show more (${list.length - limit})`))}</button>` : ''}`;
+      return list;
+    };
 
-      gridHost.querySelector('#plMoreBtn')?.addEventListener('click', () => { limit += 20; drawGrid(); });
-      gridHost.querySelectorAll('[data-pl-save]').forEach(b => b.addEventListener('click', () => {
+    const bindCardBtns = (scope) => {
+      scope.querySelectorAll('[data-pl-save]').forEach(b => b.addEventListener('click', () => {
         const id = /** @type {HTMLElement} */ (b).dataset.plSave || '';
         const i = entState.watchlist.indexOf(id); if (i >= 0) entState.watchlist.splice(i, 1); else entState.watchlist.push(id);
-        ctx.saveNow(false); drawGrid();
+        const on = entState.watchlist.includes(id);
+        b.className = `btn ${on ? '' : 'soft'} sm`;
+        b.textContent = on ? '✓ ' + t('بقائمتي', 'Saved') : '+ ' + t('قائمتي', 'Save');
+        ctx.saveNow(false);
       }));
-      gridHost.querySelectorAll('[data-pl-seen]').forEach(b => b.addEventListener('click', () => {
+      scope.querySelectorAll('[data-pl-seen]').forEach(b => b.addEventListener('click', () => {
         const id = /** @type {HTMLElement} */ (b).dataset.plSeen || '';
         const i = entState.watched.indexOf(id); if (i >= 0) entState.watched.splice(i, 1); else entState.watched.push(id);
-        ctx.saveNow(false); drawGrid();
+        const on = entState.watched.includes(id);
+        b.className = `btn ${on ? '' : 'soft'} sm`;
+        b.textContent = on ? '✓ ' + t('شاهدته', 'Seen') : t('تمت المشاهدة', 'Mark Seen');
+        ctx.saveNow(false);
       }));
     };
 
-    panel.innerHTML = `<input class="inp" type="search" id="plSearchIn" value="${esc(query)}" placeholder="${esc(t('ابحثي بالاسم العربي أو الإنجليزي…', 'Search titles or themes…'))}">
+    const drawGrid = (append = false) => {
+      const gridHost = /** @type {HTMLElement} */ (panel.querySelector('#plGridHost'));
+      if (!append) {
+        lastFiltered = getFiltered();
+        shown = Math.min(limit, lastFiltered.length);
+        gridHost.innerHTML = `<p class="tiny muted" id="plCountEl">${lastFiltered.length} ${esc(t('عنوان متاح', 'titles available'))}</p>
+          <div class="pl-grid" id="plGridBox">${lastFiltered.slice(0, shown).map(it => renderCardHtml(it, false)).join('')}</div>
+          <button type="button" class="btn soft" id="plMoreBtn" style="width:100%;margin-top:10px" ${lastFiltered.length > shown ? '' : 'hidden'}>${esc(t(`عرض المزيد (${lastFiltered.length - shown})`, `Show more (${lastFiltered.length - shown})`))}</button>`;
+        bindCardBtns(gridHost);
+        gridHost.querySelector('#plMoreBtn')?.addEventListener('click', () => {
+          const prev = shown;
+          limit += 20;
+          shown = Math.min(limit, lastFiltered.length);
+          const box = gridHost.querySelector('#plGridBox');
+          if (box && shown > prev) {
+            const tpl = document.createElement('template');
+            tpl.innerHTML = lastFiltered.slice(prev, shown).map(it => renderCardHtml(it, true)).join('');
+            const nodes = Array.from(tpl.content.children);
+            nodes.forEach(n => { box.appendChild(n); bindCardBtns(n); });
+            if (typeof ctx.toast === 'function') ctx.toast(t(`+${shown - prev} عنوانًا جديدًا`, `+${shown - prev} more loaded`));
+          }
+          const btn = /** @type {HTMLButtonElement|null} */ (gridHost.querySelector('#plMoreBtn'));
+          const left = Math.max(0, lastFiltered.length - shown);
+          if (btn) { btn.hidden = left <= 0; btn.textContent = t(`عرض المزيد (${left})`, `Show more (${left})`); }
+        });
+      }
+    };
+
+    panel.innerHTML = `<div class="pl-toolbar">
+        <input class="inp" type="search" id="plSearchIn" value="${esc(query)}" placeholder="${esc(t('ابحثي بالاسم العربي أو الإنجليزي…', 'Search titles or themes…'))}">
+        <select id="plSortSel" aria-label="${esc(t('الترتيب', 'Sort'))}">
+          <option value="newest"${sortMode === 'newest' ? ' selected' : ''}>${esc(t('الأحدث ← الأقدم', 'Newest first'))}</option>
+          <option value="oldest"${sortMode === 'oldest' ? ' selected' : ''}>${esc(t('الأقدم ← الأحدث', 'Oldest first'))}</option>
+          <option value="featured"${sortMode === 'featured' ? ' selected' : ''}>${esc(t('الأبرز إلهامًا', 'Featured'))}</option>
+          <option value="alpha"${sortMode === 'alpha' ? ' selected' : ''}>${esc(t('أبجديًا', 'Alphabetical'))}</option>
+        </select>
+      </div>
       <div class="pl-filters">${Object.entries(kindLabels).map(([k, lbl]) => `<button type="button" class="pill btn-pill" data-pl-kind="${k}" aria-pressed="${kindFilter === k}">${esc(lbl)}</button>`).join('')}</div>
+      <div class="pl-filters">${GENRE_FILTERS.map(([k, a, e]) => `<button type="button" class="tab" data-pl-genre="${k}" aria-pressed="${genreFilter === k}">${esc(ar ? a : e)}</button>`).join('')}</div>
       <div class="pl-filters">
         ${['all', 'G', 'PG', 'PG-13'].map(r => `<button type="button" class="tab" data-pl-rate="${r}" aria-pressed="${ratingFilter === r}">${esc(r === 'all' ? t('كل التصنيفات', 'All ratings') : r)}</button>`).join('')}
         <button type="button" class="tab" id="plSavedBtn" aria-pressed="${onlySaved}">${esc(t('قائمتي فقط', 'My list'))}</button>
       </div><div id="plGridHost"></div>`;
     panel.querySelector('#plSearchIn')?.addEventListener('input', e => { query = /** @type {HTMLInputElement} */ (e.target).value; limit = 20; drawGrid(); });
+    panel.querySelector('#plSortSel')?.addEventListener('change', e => { sortMode = /** @type {HTMLSelectElement} */ (e.target).value; limit = 20; drawGrid(); });
     panel.querySelectorAll('[data-pl-kind]').forEach(b => b.addEventListener('click', () => { kindFilter = /** @type {HTMLElement} */ (b).dataset.plKind || 'all'; limit = 20; panel.querySelectorAll('[data-pl-kind]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawGrid(); }));
+    panel.querySelectorAll('[data-pl-genre]').forEach(b => b.addEventListener('click', () => { genreFilter = /** @type {HTMLElement} */ (b).dataset.plGenre || 'all'; limit = 20; panel.querySelectorAll('[data-pl-genre]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawGrid(); }));
     panel.querySelectorAll('[data-pl-rate]').forEach(b => b.addEventListener('click', () => { ratingFilter = /** @type {HTMLElement} */ (b).dataset.plRate || 'all'; limit = 20; panel.querySelectorAll('[data-pl-rate]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawGrid(); }));
     panel.querySelector('#plSavedBtn')?.addEventListener('click', e => { onlySaved = !onlySaved; /** @type {HTMLElement} */ (e.currentTarget).setAttribute('aria-pressed', String(onlySaved)); drawGrid(); });
     drawGrid();
-  }
-
-  function drawGames() {
-    panel.innerHTML = `<div id="plGameArea"></div>
-      <div class="pl-grid">
-        ${QUIZ_GAMES.map(g => `<article class="card" style="display:grid;gap:8px;text-align:center"><div style="font-size:2rem">${g.icon}</div><h3>${esc(ar ? g.ar : g.en)}</h3><button type="button" class="btn sm" data-play-game="${g.id}">${esc(t('ابدئي', 'Play'))}</button></article>`).join('')}
-        <article class="card" style="display:grid;gap:8px;text-align:center"><div style="font-size:2rem">🃏</div><h3>${esc(t('بطاقات الذاكرة', 'Memory Flip'))}</h3><button type="button" class="btn sm" data-play-game="memory">${esc(t('ابدئي', 'Play'))}</button></article>
-        <article class="card" style="display:grid;gap:8px;text-align:center"><div style="font-size:2rem">🎨</div><h3>${esc(t('تطابق الألوان السريع', 'Color Match Rush'))}</h3><button type="button" class="btn sm" data-play-game="colormatch">${esc(t('ابدئي', 'Play'))}</button></article>
-      </div>`;
-    const area = /** @type {HTMLElement} */ (panel.querySelector('#plGameArea'));
-
-    panel.querySelectorAll('[data-play-game]').forEach(b => b.addEventListener('click', () => {
-      const id = /** @type {HTMLElement} */ (b).dataset.playGame || '';
-      if (id === 'memory') {
-        const syms = ['🌸', '🦋', '🌙', '🍵', '🎨', '📚', '🌸', '🦋', '🌙', '🍵', '🎨', '📚'].sort(() => Math.random() - 0.5);
-        let open = [], matched = new Set(), moves = 0;
-        const paint = () => {
-          area.innerHTML = `<section class="card"><div class="card-h"><h3>🃏 ${esc(t('بطاقات الذاكرة', 'Memory Flip'))}</h3><span class="tiny">${moves} ${esc(t('محاولة', 'moves'))}</span></div>
-            <div class="pl-mem-grid">${syms.map((s, i) => `<button type="button" class="pl-mem-card" data-mc="${i}">${open.includes(i) || matched.has(i) ? s : '✦'}</button>`).join('')}</div>
-            ${matched.size === syms.length ? `<p style="text-align:center;margin-top:8px"><b>${esc(t('🎉 ممتازة! وجدتِ كل الأزواج!', '🎉 Matched all pairs!'))}</b></p>` : ''}</section>`;
-          area.querySelectorAll('[data-mc]').forEach(cb => cb.addEventListener('click', () => {
-            const i = Number(/** @type {HTMLElement} */ (cb).dataset.mc);
-            if (open.length >= 2 || open.includes(i) || matched.has(i)) return;
-            open.push(i); paint();
-            if (open.length === 2) {
-              moves++;
-              if (syms[open[0]] === syms[open[1]]) { matched.add(open[0]); matched.add(open[1]); open = []; paint(); }
-              else setTimeout(() => { open = []; paint(); }, 550);
-            }
-          }));
-        };
-        paint(); return;
-      }
-      if (id === 'colormatch') {
-        const colors = [{ ar: 'وردي', en: 'Pink', hex: '#E883A3' }, { ar: 'أخضر', en: 'Green', hex: '#6BA368' }, { ar: 'أزرق', en: 'Blue', hex: '#4F86C6' }, { ar: 'ذهبي', en: 'Gold', hex: '#D9A441' }];
-        let round = 0, score = 0;
-        const drawR = () => {
-          if (round >= 6) { area.innerHTML = `<section class="card" style="text-align:center"><h3>🎨 ${score}/6</h3><p>${esc(t('تركيز رائع!', 'Sharp focus!'))}</p></section>`; return; }
-          const word = colors[Math.floor(Math.random() * colors.length)];
-          const ink = colors[Math.floor(Math.random() * colors.length)];
-          area.innerHTML = `<section class="card" style="text-align:center"><p class="tiny">${round + 1}/6 · ${esc(t('اختاري لون الخط وليس الكلمة:', 'Tap the INK color, not the word:'))}</p>
-            <div style="font-size:2.1rem;font-weight:900;color:${ink.hex};margin:10px 0">${esc(ar ? word.ar : word.en)}</div>
-            <div class="pl-game-opts">${colors.map(c => `<button type="button" class="pl-game-opt" data-cm="${c.hex}">${esc(ar ? c.ar : c.en)}</button>`).join('')}</div></section>`;
-          area.querySelectorAll('[data-cm]').forEach(cb => cb.addEventListener('click', () => { if (/** @type {HTMLElement} */ (cb).dataset.cm === ink.hex) score++; round++; drawR(); }));
-        };
-        drawR(); return;
-      }
-      const g = QUIZ_GAMES.find(x => x.id === id); if (!g) return;
-      let idx = 0, score = 0;
-      const drawRound = (fb = '') => {
-        if (idx >= g.rounds.length) {
-          area.innerHTML = `<section class="card" style="text-align:center"><h3>${g.icon} ${esc(ar ? g.ar : g.en)}</h3><p><b>${score} / ${g.rounds.length}</b> ${esc(t('أحسنتِ!', 'Lovely!'))}</p></section>`;
-          return;
-        }
-        const r = g.rounds[idx];
-        area.innerHTML = `<section class="card"><div class="card-h"><h3>${g.icon} ${esc(ar ? g.ar : g.en)}</h3><span class="tiny">${idx + 1}/${g.rounds.length} · ${score}</span></div>
-          <p style="font-size:1.15rem;font-weight:700;margin:8px 0">${esc(!ar && 'en' in r && r.en ? r.en : r.q)}</p>
-          ${fb ? `<p class="tiny" role="status">${esc(fb)}</p>` : ''}
-          <div class="pl-game-opts">${r.opts.map(opt => `<button type="button" class="pl-game-opt" data-opt="${esc(opt)}">${esc(opt)}</button>`).join('')}</div></section>`;
-        area.querySelectorAll('[data-opt]').forEach(ob => ob.addEventListener('click', () => {
-          const ok = /** @type {HTMLElement} */ (ob).dataset.opt === r.a; if (ok) score++; idx++;
-          drawRound(ok ? t('✓ إجابة صحيحة!', '✓ Correct!') : t(`الإجابة: ${r.a}`, `Answer: ${r.a}`));
-        }));
-      };
-      drawRound();
-    }));
   }
 
   async function drawFiveMin() {
@@ -263,13 +244,17 @@ export async function renderPlayStudio(container, ctx) {
         <button type="button" class="btn sm" id="plTimerBtn">${esc(t('مؤقت 5 دقائق', 'Start 5-min timer'))}</button>
         <output id="plClock" role="timer" dir="ltr" style="font-weight:700;color:var(--primary-strong)"></output>
       </div></section>
-      <h3>${esc(t('هوايات 5 دقائق', '5-Minute Hobbies'))}</h3>
-      <div class="pl-grid">${FIVE_MINUTE_HOBBIES.map(h => `<article class="card" style="display:grid;gap:6px"><h4>${esc(h.title[ar ? 'ar' : 'en'])}</h4><p class="tiny muted">${esc(h.exercise[ar ? 'ar' : 'en'])}</p></article>`).join('')}</div>`;
+      <h3>${esc(t(`هوايات 5 دقائق (${FIVE_MINUTE_HOBBIES.length})`, `5-Minute Hobbies (${FIVE_MINUTE_HOBBIES.length})`))}</h3>
+      <div class="pl-grid">${FIVE_MINUTE_HOBBIES.map(h => {
+        const em = h.emoji || '✨';
+        const thumb = h.thumbnail ? `<img class="pl-hobby-thumb" src="./${esc(h.thumbnail)}" alt="${esc(h.title[ar ? 'ar' : 'en'])}" loading="lazy" onerror="this.outerHTML='<div class=&quot;pl-hobby-emo&quot;>${esc(em)}</div>'">` : `<div class="pl-hobby-emo">${esc(em)}</div>`;
+        return `<article class="card" style="display:grid;gap:6px">${thumb}<h4>${esc(em)} ${esc(h.title[ar ? 'ar' : 'en'])}</h4><p class="tiny muted">${esc(h.exercise[ar ? 'ar' : 'en'])}</p></article>`;
+      }).join('')}</div>`;
     const swap = () => {
       stop(); const clock = panel.querySelector('#plClock'); if (clock) clock.textContent = '';
       const item = pickNextMicroActivity(activities, { maxMinutes: 5, recentIds: state.recentActivityIds || [] });
       const box = panel.querySelector('#plFivePick');
-      if (box) box.innerHTML = item ? `<h3>${esc(item[ar ? 'ar' : 'en'])}</h3><small class="tiny muted">${item.minutes} ${esc(t('دقائق', 'min'))}</small>` : esc(t('خذي نفسًا عميقًا واسترخي 5 دقائق ♡', 'Take a calm 5-minute breather ♡'));
+      if (box) box.innerHTML = item ? `<div style="font-size:2rem">${esc(item.emoji || '🌿')}</div><h3>${esc(item[ar ? 'ar' : 'en'])}</h3><small class="tiny muted">${item.minutes} ${esc(t('دقائق', 'min'))}</small>` : esc(t('خذي نفسًا عميقًا واسترخي 5 دقائق ♡', 'Take a calm 5-minute breather ♡'));
       if (item) { state.recentActivityIds = [...(state.recentActivityIds || []), item.id].slice(-7); ctx.saveNow(false); }
     };
     panel.querySelector('#plSwapBtn')?.addEventListener('click', swap);
@@ -289,7 +274,7 @@ export async function renderPlayStudio(container, ctx) {
     swap();
   }
 
-  setTab('library');
+  setTab(initialTab);
 }
 
 /** @param {string} lang */
@@ -297,5 +282,5 @@ export async function pickSpotlightPlayCard(lang) {
   const items = await loadEntertainment(); const ar = lang === 'ar';
   if (!items.length) return { id: 'C01', title: ar ? 'مكتبة الأفلام والأنمي' : 'Movies & Anime', subtitle: '', photoSrc: 'images/covers/play.webp', photoAlt: ar ? 'وقتي' : 'Play' };
   const it = items[(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) / 86400000) % items.length];
-  return { id: it.id, title: it.title[ar ? 'ar' : 'en'], subtitle: `${it.year} · ${it.rating}`, photoSrc: it.poster || 'images/covers/play.webp', photoAlt: it.title[ar ? 'ar' : 'en'] };
+  return { id: it.id, title: it.title[ar ? 'ar' : 'en'], subtitle: `${it.year} · ${it.rating}`, photoSrc: resolveMediaUrl(it.posterAvailable === false ? 'images/covers/play.webp' : it.poster || 'images/covers/play.webp'), photoAlt: it.title[ar ? 'ar' : 'en'] };
 }

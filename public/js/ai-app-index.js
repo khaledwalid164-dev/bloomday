@@ -6,7 +6,7 @@ const ALLOWED_SECTIONS = new Set([
   'faith', 'study', 'printable', 'calm', 'privacy', 'achievements'
 ]);
 const TRAVEL_COUNTRIES = new Set(['EG', 'DZ', 'IN', 'BD']);
-const BLOOM_ROUTE_RE = /^bloom:\/\/([a-z]+)(?:\/([A-Za-z0-9_-]{1,40}))?$/;
+const BLOOM_ROUTE_RE = /^bloom:\/\/([a-z]+)(?:\/([A-Za-z0-9_-]{1,40}(?:\/[A-Za-z0-9_-]{1,40})?))?$/;
 
 /**
  * Strictly validates a `bloom://` URI against the allowlist.
@@ -136,7 +136,7 @@ export async function searchAppKnowledge(prompt, { lang = 'ar', countryCode = ''
       if (sc > 0) hits.push({ route: `bloom://kitchen/${r.recipeId}`, labelAr: `🍲 ${r.title.ar}`, labelEn: `🍲 ${r.title.en}`, kind: 'kitchen', score: sc });
     }
     if (!hits.some(h => h.kind === 'kitchen')) {
-      hits.push({ route: 'bloom://kitchen', labelAr: '🍳 استوديو المطبخ (170 وصفة)', labelEn: '🍳 Kitchen Studio (170 recipes)', kind: 'kitchen', score: 2 });
+      hits.push({ route: 'bloom://kitchen', labelAr: '🍳 استوديو المطبخ (470 وصفة)', labelEn: '🍳 Kitchen Studio (470 recipes)', kind: 'kitchen', score: 2 });
     }
   }
 
@@ -154,9 +154,13 @@ export async function searchAppKnowledge(prompt, { lang = 'ar', countryCode = ''
       if (/كتاب|كتب|book/.test(q) && it.kind === 'book') sc += 2;
       if (sc > 0) hits.push({ route: `bloom://play/${it.id}`, labelAr: `🎬 ${it.title.ar}`, labelEn: `🎬 ${it.title.en}`, kind: 'play', score: sc });
     }
+    if (/لعب|ألعاب|العاب|trivia|maths|math|pattern|emoji|word|quiz|game/.test(q)) {
+      const gm = /حساب|رياض|math/.test(q) ? 'maths' : /نمط|pattern/.test(q) ? 'pattern' : /مختلف|شاذ|odd/.test(q) ? 'odd' : /ايموجي|إيموجي|emoji/.test(q) ? 'emoji' : /كلم|word/.test(q) ? 'word' : 'trivia';
+      hits.push({ route: `bloom://play/game/${gm}`, labelAr: '🎮 الألعاب السريعة (12,000 سؤال)', labelEn: '🎮 Quick Games (12,000 questions)', kind: 'play', score: 4 });
+    }
     if (!hits.some(h => h.kind === 'play')) {
       const sub = /كرتون|cartoon/.test(q) ? '/cartoon' : /أنمي|انمي|anime/.test(q) ? '/anime' : /كتاب|book/.test(q) ? '/book' : '';
-      hits.push({ route: `bloom://play${sub}`, labelAr: '🎬 مكتبة الأفلام والكرتون والأنمي', labelEn: '🎬 Movies, Cartoons & Anime Library', kind: 'play', score: 2 });
+      hits.push({ route: `bloom://play${sub}`, labelAr: '🎬 مكتبة الأفلام والكرتون والأنمي (300)', labelEn: '🎬 Movies, Cartoons & Anime (300)', kind: 'play', score: 2 });
     }
   }
 
@@ -183,21 +187,21 @@ export async function searchAppKnowledge(prompt, { lang = 'ar', countryCode = ''
     for (const lk of matched) {
       hits.push({ route: `bloom://outfit/${lk.id}`, labelAr: `👗 ${lk.ar}`, labelEn: `👗 ${lk.en}`, kind: 'outfit', score: 3 });
     }
-    if (!matched.length) hits.push({ route: 'bloom://outfit', labelAr: '👗 تنسيقات محجبات (100 إطلالة)', labelEn: '👗 Modest Hijabi Lookbook (100 looks)', kind: 'outfit', score: 2 });
+    if (!matched.length) hits.push({ route: 'bloom://outfit', labelAr: '👗 تنسيقات محجبات وماكيت الألوان', labelEn: '👗 Modest Hijabi Lookbook & Mannequin', kind: 'outfit', score: 2 });
   }
 
   if (wantsHabits) {
     const cat = /ماء|water/.test(q) ? 'hydration' : /نوم|sleep/.test(q) ? 'sleep' : /مشي|رياض|walk/.test(q) ? 'movement' : /بشر|عناي|skin/.test(q) ? 'selfcare' : /ترتيب|بيت|tidy/.test(q) ? 'home' : 'all';
-    hits.push({ route: cat === 'all' ? 'bloom://habits' : `bloom://habits/${cat}`, labelAr: '✨ مكتبة العادات المقترحة (60+ عادة)', labelEn: '✨ Habits Library (60+ habits)', kind: 'habits', score: 3 });
+    hits.push({ route: cat === 'all' ? 'bloom://habits' : `bloom://habits/${cat}`, labelAr: '✨ مكتبة العادات المقترحة (196 عادة)', labelEn: '✨ Habits Library (196 habits)', kind: 'habits', score: 3 });
   }
   if (wantsMoney) {
     const isFx = /عمل[ةه]|دولار|يورو|جنيه|دينار|روبي|تاكا|صرف|currency|fx|convert|usd|egp|dzd|inr|bdt/.test(q);
     hits.push({ route: isFx ? 'bloom://money/fx' : 'bloom://money', labelAr: isFx ? '💱 محول العملات المباشر' : '💰 المصاريف والدخل والادخار', labelEn: isFx ? '💱 Currency Converter (FX)' : '💰 Income, Spending & Savings', kind: 'money', score: 4 });
   }
-  if (wantsFaith) hits.push({ route: 'bloom://faith', labelAr: '📖 المصحف (604) وأحاديث وأدعية (100)', labelEn: '📖 Mushaf (604) & 100 Hope Hadiths', kind: 'faith', score: 3 });
+  if (wantsFaith) hits.push({ route: 'bloom://faith', labelAr: '📖 المصحف (604) والصحيحين (180) والأدعية (80)', labelEn: '📖 Mushaf (604) & Verbatim Hadith/Duas', kind: 'faith', score: 3 });
   if (wantsStudy) hits.push({ route: 'bloom://study', labelAr: '📚 استوديو المذاكرة', labelEn: '📚 Study Studio', kind: 'study', score: 3 });
-  if (wantsPrint) hits.push({ route: 'bloom://printable', labelAr: '🖨️ مخططي الورقي (6 قوالب A4)', labelEn: '🖨️ Printable A4 Planner (6 templates)', kind: 'printable', score: 3 });
-  if (wantsCalm) hits.push({ route: 'bloom://calm', labelAr: '🫧 راحة 5-4-3-2-1 وتنفس 4-4-6 وإعادة صياغة (30)', labelEn: '🫧 5-4-3-2-1 Rest, Breath & 30 Reframes', kind: 'calm', score: 3 });
+  if (wantsPrint) hits.push({ route: 'bloom://printable', labelAr: '🖨️ مخططي الورقي PDF (6 قوالب A4)', labelEn: '🖨️ Printable A4 PDF Planner (6 templates)', kind: 'printable', score: 3 });
+  if (wantsCalm) hits.push({ route: 'bloom://calm', labelAr: '🫧 تهدئة الأفكار (30) وراحة 5-4-3-2-1', labelEn: '🫧 Calmer Perspective (30) & 5-4-3-2-1 Rest', kind: 'calm', score: 3 });
   if (wantsAch) hits.push({ route: 'bloom://achievements', labelAr: '🏆 إنجازاتي (64 وسامًا)', labelEn: '🏆 Achievements (64 badges)', kind: 'achievements', score: 3 });
   if (wantsRem) hits.push({ route: 'bloom://privacy', labelAr: '🔔 الخصوصية والتذكيرات', labelEn: '🔔 Privacy & Reminders', kind: 'privacy', score: 3 });
 

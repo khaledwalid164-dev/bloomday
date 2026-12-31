@@ -989,10 +989,7 @@ bdi{unicode-bidi:isolate}
   padding-inline:12px;font-size:.85rem;box-shadow:var(--shadow-sm)}
 #btnSyncPill[data-conflict=true]::after{content:"";position:absolute;inset-block-start:0;inset-inline-end:1px;
   inline-size:10px;block-size:10px;border-radius:50%;background:var(--gold);border:2px solid var(--ink)}
-#syncConflictBanner{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px;margin-block-end:14px;
-  background:var(--cream);border:1px solid var(--line);border-inline-start:5px solid var(--gold);border-radius:18px}
-#syncConflictBanner button,.bd-daily-picks button{min-block-size:44px;min-inline-size:44px;
-  padding-inline:10px;border-radius:14px;background:var(--blush);color:var(--ink);font-weight:600}
+#syncConflictBanner{display:none!important}
 .nav button{justify-content:center;line-height:1.35}
 @media(max-width:540px){
   .brand small{display:none}
@@ -1127,4 +1124,45 @@ body[data-ui-mode="classic"] .hero-art{display:none}
   .topbar-actions .icon-btn{width:36px;height:36px;min-width:36px;min-height:36px}
   #btnSyncPill{min-height:36px;padding:4px 8px;font-size:.74rem;max-width:104px;white-space:nowrap;overflow:hidden;gap:5px}
   #syncPillTxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:74px}
+}
+
+/* ============ BloomDay v11.0 Visual, Tactile & Mobile Fixes ============ */
+@font-face{font-family:'Amiri Quran';src:url('../fonts/AmiriQuran-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+.mushaf-page,.quran-text,.faith-ayah{font-family:'Amiri Quran','Amiri',serif;line-height:2.15}
+.faith-reader,.faith-serene{background:linear-gradient(180deg,color-mix(in srgb,var(--cream) 78%,var(--card-2)),color-mix(in srgb,var(--sage) 10%,var(--card-2)));border-radius:20px;padding:14px}
+
+/* Tactile feedback & smooth reveal */
+button,.btn,.tab,.qchip,.ai-chip,.ai-deeplink-pill,.chip,.sw,.bd-space-card button{transition:transform .12s cubic-bezier(.2,.8,.2,1),background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
+:is(button,.btn,.tab,.qchip,.ai-chip,.ai-deeplink-pill,.chip,.sw):active{transform:scale(.965)}
+.bd-tap-flash{box-shadow:0 0 0 4px color-mix(in srgb,var(--primary) 30%,transparent)!important;transform:scale(.97)!important}
+@keyframes bdRevealIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.bd-reveal-in{animation:bdRevealIn .26s ease both}
+
+/* Fix Calmer Perspective mobile text overlap & grounding done state */
+.reframe-list{display:grid;gap:12px;margin-top:8px}
+.reframe-card{position:relative;display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--sage) 16%,var(--card-2)),color-mix(in srgb,var(--lavender) 16%,var(--card-2)));border:1px solid var(--line);line-height:1.75;font-size:.94rem;overflow-wrap:anywhere;word-break:normal;height:auto;min-height:0}
+.reframe-card :is(b,h3,h4,p,small){position:static;margin:0;line-height:1.68;display:block;max-width:100%}
+.reframe-chips,.seg{flex-wrap:wrap}
+.ground-item{flex-wrap:wrap;line-height:1.55;overflow-wrap:anywhere}
+.ground-item.is-done{background:color-mix(in srgb,var(--sage) 24%,var(--card-2));border:1px solid var(--sage);text-decoration:none;opacity:.92}
+@media(max-width:420px){
+  .seg button{min-width:0;font-size:.82rem;padding:7px 8px}
+  .reframe-card{padding:12px 13px;font-size:.91rem;line-height:1.7}
+}
+
+/* Privacy & Sync simplified UI + AI web source citation pills */
+.sp-backup-badge{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--sage) 18%,var(--card-2));border:1px solid color-mix(in srgb,var(--sage) 45%,var(--line));font-size:.86rem;font-weight:600;color:var(--ink)}
+.sp-rare-drawer{border:1px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--surface-2);margin-top:8px}
+.sp-rare-drawer summary{cursor:pointer;font-weight:600;font-size:.88rem;color:var(--muted);padding:4px 0}
+.v9-notif-card{display:grid;gap:8px;padding:12px;border-radius:16px;background:var(--card-2);border:1px solid var(--line)}
+.ai-source-pill{text-decoration:none;border-color:var(--sage);background:color-mix(in srgb,var(--sage) 12%,var(--card-2));color:var(--ink)}
+.cycle-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.cycle-tabs .tab{flex:1 1 auto;min-height:40px;font-size:.84rem;justify-content:center}
+
+/* Currency swap button touch target & Arabic RTL layering */
+.fx-swap-btn,.bd-mon-root [data-fx-swap],.bd-mon-root button[data-m="swap"]{min-width:44px;min-height:44px;position:relative;z-index:2;touch-action:manipulation}
+
+/* Single-page A4 print fit */
+@media print{
+  .a4-v10-sheet,.a4-sheet{width:194mm!important;max-width:194mm!important;max-height:279mm!important;margin:0 auto!important;box-sizing:border-box!important;page-break-inside:avoid!important;break-inside:avoid!important;overflow:hidden!important}
 }

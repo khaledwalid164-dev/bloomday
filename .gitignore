@@ -1,5 +1,6 @@
 node_modules/
 mobile/node_modules/
+mobile/www-slim/
 worker/.wrangler/
 /data/
 dist-android/

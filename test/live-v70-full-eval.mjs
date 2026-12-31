@@ -52,9 +52,9 @@ const checks = {
       if (id === 'windows') assert.match(section, /Install-BloomDay\.bat/);
     }
     assert.match(html, /<svg\b[^>]*aria-labelledby="scan"[^>]*>\s*(?:<rect\b[^>]*>\s*)?<path\b[^>]*d="[^"]{500,}"[^>]*>\s*<\/svg>\s*<figcaption id="scan">/i);
-    const base = 'https://github.com/khaledwalid164-dev/bloomday/releases/download/v10.0.2/';
+    const base = 'https://github.com/khaledwalid164-dev/bloomday/releases/download/v11.0.0/';
     const links = [...html.matchAll(/\bhref\s*=\s*["']([^"']+)["']/gi)].map(m => m[1]);
-    for (const asset of ['BloomDay-v10.0.2-installable.apk', 'BloomDay-v10.0.2-windows-portable.zip']) {
+    for (const asset of ['BloomDay-v11.0.0-installable.apk', 'BloomDay-v11.0.0-windows-portable.zip']) {
       assert.ok(links.includes(base + asset), 'Missing release link for ' + asset);
     }
   },
@@ -81,7 +81,7 @@ const checks = {
     assert.equal(response.status, 200, '/privacy.html HTTP ' + response.status);
     assert.ok(response.url.startsWith(origin + '/privacy'), 'unexpected redirect ' + response.url);
     const html = await response.text();
-    for (const pattern of [/v10\.0\.2/, /vault/i, /AES-256-GCM/, /end-to-end encryption/i,
+    for (const pattern of [/v11\.0\.0/, /vault/i, /AES-256-GCM/, /end-to-end encryption/i,
       /developer telemetry/i, /visible seconds/i, /never includes chats, memories/i]) {
       assert.ok(pattern.test(html), 'Missing notice ' + pattern);
     }
@@ -97,8 +97,8 @@ const checks = {
     const r = await request('/api/ota/manifest');
     published = await r.json();
     assert.match(r.headers.get('cache-control') || '', /(?:^|,)\s*no-store\s*(?:,|$)/i);
-    assert.equal(published.version,'10.0.2');
-    assert.equal(published.minNativeVersionCode,1002);
+    assert.equal(published.version,'11.0.0');
+    assert.equal(published.minNativeVersionCode,1100);
     assert.match(published.sha256,/^[a-f0-9]{64}$/);
     assert.ok(Number.isSafeInteger(published.sizeBytes) && published.sizeBytes > 0);
     const local = JSON.parse(readFileSync(new URL('../public/ota/manifest.json',import.meta.url),'utf8'));

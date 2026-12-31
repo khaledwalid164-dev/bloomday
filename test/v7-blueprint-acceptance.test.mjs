@@ -283,8 +283,8 @@ family('6. Wardrobe, local blur, play history and hidden calories', 3000, (a, ra
   const palettes = pack('palettes'), play = pack('play-pack');
   a.equal(palettes.length,24);
   a.equal(new Set(palettes.map(p=>p.id)).size,24);
-  a.equal(play.length,40);
-  a.equal(new Set(play.map(p=>p.id)).size,40);
+  a.ok(play.length >= 120);
+  a.equal(new Set(play.map(p=>p.id)).size, play.length);
   for (const p of palettes) {
     a.ok(p.ar && p.en && p.colors.length >= 2);
     for (const color of p.colors) a.match(color,/^#[\da-f]{6}$/i);

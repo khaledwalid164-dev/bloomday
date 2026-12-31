@@ -199,7 +199,7 @@ async function exerciseStep(lang, phase, width, height) {
   }
   const shown = s=>all(s).filter(visible);
   const close = ()=>click('#sheetRoot [data-act=close]');
-  const clean = ()=>check(!/\b(?:Bloomie|Kareem)\b|(?<![\u0600-\u06FF])(?:بلومي|كريم)(?![\u0600-\u06FF])/iu.test(document.body.innerText),'visible default name');
+  const clean = ()=>{ const clone=document.body.cloneNode(true); clone.querySelectorAll('#readerHost,.mf-hope-card').forEach(el=>el.remove()); check(!/\b(?:Bloomie|Kareem)\b|(?<![\u0600-\u06FF])(?:بلومي|كريم)(?![\u0600-\u06FF])/iu.test(clone.innerText || clone.textContent || ''),'visible default name'); };
   const noCredits = (scopeSelector, label)=>{
     const root = q(scopeSelector) || document.body;
     const figLinks = [...root.querySelectorAll('figcaption a[href]')].filter(visible);
@@ -298,13 +298,14 @@ async function exerciseStep(lang, phase, width, height) {
   if (phase==='privacy-reminders') {
     await close();
     await click('#btnSyncPill');
-    await get('#spLocalSw');
-    await get('#consent_sync');
     await get('#remList');
     await get('#advPrivacyList');
     check(!q('#advPrivacyList').open,'advanced privacy collapsed by default');
-    check(shown('#sheetRoot [role=switch]').length===2 + all('#remList [role=switch]').length,'only 2 main sync switches outside reminders');
+    check(!q('#v10FaithAiSw'),'AI-hadith switch removed');
+    check(!q('#syncConflictBanner'),'3-button conflict banner retired');
     q('#advPrivacyList').open = true;
+    await get('#spLocalSw');
+    await get('#consent_sync');
     for (const swId of ['consent_telemetry','custLockPrivSw','v10ShowRemTextSw','v10CheckinNudgeSw','v10Adult18Sw','pushBgSw','pushProSw']) {
       check(q('#'+swId)?.getAttribute('aria-checked')==='true', swId+' default ON');
     }
@@ -322,8 +323,19 @@ async function exerciseStep(lang, phase, width, height) {
     check(/راحة 5-4-3-2-1|5-4-3-2-1 Rest/i.test(txt) && !/تأريض/.test(txt),'calm renamed to 5-4-3-2-1 Rest');
     const restTab = all('#sheetRoot button').find(b=>/راحة 5-4-3-2-1|5-4-3-2-1 Rest/i.test(b.innerText));
     if (restTab) { restTab.click(); await wait(()=>all('#sheetRoot button').length>=5,'rest steps interactive'); }
-    const refTab = all('#sheetRoot button').find(b=>/إعادة صياغة|Reframe/i.test(b.innerText));
-    if (refTab) refTab.click();
+    const refTab = all('#sheetRoot button').find(b=>/تهدئة الأفكار|Calmer Perspective|إعادة صياغة|Reframe/i.test(b.innerText));
+    if (refTab) {
+      refTab.click();
+      await wait(()=>all('#sheetRoot .reframe-card').length>=1,'reframe cards rendered');
+      const cards = all('#sheetRoot .reframe-card');
+      for (let i=0;i<Math.min(6,cards.length);i++) {
+        const a=cards[i].getBoundingClientRect();
+        if (i+1<cards.length) {
+          const b=cards[i+1].getBoundingClientRect();
+          check(a.bottom <= b.top + 2, 'reframe cards do not overlap vertically');
+        }
+      }
+    }
     const images = await audit('calm-care');
     return {images};
   }
@@ -376,10 +388,10 @@ async function exerciseStep(lang, phase, width, height) {
     const cards=()=>shown('#spaceTool [data-recipe]');
     check(cards().length===12,'12 first page');
     check(all('[data-k=tab]').length===4,'4 kitchen tabs');
-    check(!!q('[data-k=category][value=lunch]') && !!q('[data-k=category][value=dinner]'),'lunch and dinner filters');
+    check(!!q('[data-k=category][value=stews_comfort]') && !!q('[data-k=category][value=grills_roasts]'),'culinary hearty filters');
     check(!q('[data-k=category][value=mains]'),'old mains filter removed');
     const {recipes}=await (await fetch('./data/recipes-bilingual.json')).json();
-    check(recipes.length===170,'170 recipes in catalog got '+recipes.length);
+    check(recipes.length===470,'470 recipes in catalog got '+recipes.length);
     // Expand calorie breakdown right below first recipe photo
     await click('[data-recipe] details.k-kcal-breakdown summary');
     check(q('[data-recipe] details.k-kcal-breakdown').open,'k-kcal-breakdown expands under photo');
@@ -418,7 +430,7 @@ async function exerciseStep(lang, phase, width, height) {
     await get('.bd-trv-query');
     const egPack = await (await fetch('./data/travel-EG.json')).json();
     check(Array.isArray(egPack.trips) && egPack.trips.length>=5,'EG trips available');
-    check(egPack.trips.every(t=>t.schedule.flatMap(d=>d.stopIds).length<=10),'all EG trips <=10 stops');
+    check(egPack.trips.every(t=>t.schedule.flatMap(d=>d.stopIds).length<=15),'all EG trips <=15 stops');
     const imgs = Object.values(egPack.places||{}).map(p=>p.photoSrc).filter(Boolean);
     check(imgs.length===new Set(imgs).size,'unique landmark photos in EG');
     const multiBtn = all('#spaceTool button').find(b=>/متعددة المدن|Multi-city/i.test(b.innerText));
@@ -437,8 +449,8 @@ async function exerciseStep(lang, phase, width, height) {
     await space('outfit');
     await get('.st-card img');
     const looksData = await (await fetch('./data/outfits-v100.json')).json();
-    check(looksData.looks.length===100,'100 hijabi outfit looks got '+looksData.looks.length);
-    check(looksData.looks.every(l=>/^images\/outfits\/H\d{3}\.webp$/.test(l.photo)),'H001..H100 paths');
+    check(looksData.looks.length===349,'349 hijabi outfit looks got '+looksData.looks.length);
+    check(looksData.looks.every(l=>/^images\/outfits\/H\d{3}\.webp$/.test(l.photo)),'H001..H349 paths');
     check(shown('.st-card').length>=12,'lookbook cards rendered');
     check(shown('.st-swatch').length>=24,'4-band color swatches rendered');
     noCredits('#spaceTool','style');
@@ -462,11 +474,11 @@ async function exerciseStep(lang, phase, width, height) {
     await space('play');
     await get('.pl-card img');
     const ent = await (await fetch('./data/entertainment-v100.json')).json();
-    check(ent.items.length===100,'100 entertainment titles got '+ent.items.length);
+    check(ent.items.length===300,'300 entertainment titles got '+ent.items.length);
     noCredits('#spaceTool','play');
     const images = await audit('play');
     await click('[data-pl-tab="games"]');
-    await wait(()=>all('[data-play-game]').length>=8,'8 mini-games rendered got '+all('[data-play-game]').length);
+    await wait(()=>all('[data-open-g],[data-play-game]').length>=8,'8 mini-games rendered got '+all('[data-open-g],[data-play-game]').length);
     await click('[data-pl-tab="library"]');
     await get('.pl-card img');
     return {images,titles:ent.items.length};
@@ -492,7 +504,13 @@ async function exerciseStep(lang, phase, width, height) {
     check(q('#spaceTool .m-total').innerText.includes('••••'),'hide toggle masks amounts');
     await click('#mHideBtn');
     await click('#mUndoBtn');
-    await wait(()=>!q('#spaceTool .m-total').innerText.includes('85'),'undo removed expense');
+    await wait(()=>!q('#mIncTotal').innerText.includes('200'),'first undo removed latest income');
+    await click('#mUndoBtn');
+    await wait(()=>!q('#spaceTool .m-total').innerText.includes('85'),'second undo removed expense');
+    q('#moneyFxBox').open = true;
+    const swapBtn = q('#moneyFxBox button[data-m="swap"], #moneyFxBox .fx-swap-btn, #moneyFxBox [data-fx-swap]');
+    if (swapBtn) { const r=swapBtn.getBoundingClientRect(); check(r.width>=44 && r.height>=44,'FX swap button >=44x44'); }
+    q('#moneyFxBox').open = false;
     const images = await audit('money');
     return {images};
   }
@@ -502,21 +520,25 @@ async function exerciseStep(lang, phase, width, height) {
     await click('#optionalSwitch');
     if (q('.faith-enable-btn')) await click('.faith-enable-btn');
     await get('#readerHost [data-faith-enabled=true]');
-    check(shown('.mf-tabs button').length===3,'3 clean faith tabs got '+shown('.mf-tabs button').length);
+    check(shown('.mf-tabs button').length>=3 && shown('.mf-tabs button').length<=4,'3-4 clean faith tabs got '+shown('.mf-tabs button').length);
     await get('#mfBookPage');
     await click('#mfSetStartBtn');
-    await click('#mfSaveStopBtn');
+    await click('#mfStartHereBtn');
+    await click('#mfEndHereBtn');
     await click('#mfSetEndBtn');
+    check(!!q('#mfSessionsCard'),'per-session reading log rendered');
     const hold = await (await fetch('/api/faith/support-match?emotion=stress&consent=1')).json();
     check(hold.supportMatchingEnabled===false && hold.matches.length===0,'R03 HOLD verified');
     const images = await audit('faith');
     return {images};
   }
   if (phase==='faith-hope') {
-    await click('[data-mf-tab="hope"]');
-    await wait(()=>all('.mf-hope-card').length>=10,'hope 100 cards rendered');
+    await click('[data-mf-tab="bukhari"]');
+    await wait(()=>all('.mf-hope-card').length>=10,'bukhari/muslim cards rendered');
     const first = q('.mf-hope-card');
     check(!!first.querySelector('.mf-ar-matn') && !!first.querySelector('.mf-ar-exp') && !!first.querySelector('.mf-en-matn') && !!first.querySelector('.mf-en-exp'),'4-block verbatim order');
+    await click('[data-mf-tab="duas"]');
+    await wait(()=>all('.mf-hope-card').length>=10,'authentic duas rendered');
     const images = await audit('faith-hope');
     return {images};
   }
@@ -551,6 +573,7 @@ async function exerciseStep(lang, phase, width, height) {
     check(trvFetches===0,'SA got '+trvFetches+' travel fetches');
     await space('printable');
     await get('#a4PreviewFrame');
+    check(!!q('#printDownloadPdfBtn') && !!q('#printSharePdfBtn'),'PDF Download & Share buttons present');
     await audit('print preview');
     const registration=await navigator.serviceWorker.ready;
     await wait(()=>registration.active?.state==='activated','SW activation');

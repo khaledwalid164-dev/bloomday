@@ -214,7 +214,7 @@ test('G6 Wellness [45] getCycleStatus returns null when disabled or empty', () =
 test('G6 Wellness [46] getCycleStatus clamps extreme cycleLength & periodLength', () => {
   let w = logPeriodStart({ ...defWellness(), cycleEnabled: true, cycleLength: 99, periodLength: 1 }, '2026-12-20');
   const st = getCycleStatus(w, '2026-12-21', 'en');
-  assert.equal(st.cycleLength, 45);
+  assert.equal(st.cycleLength, 35);
   assert.equal(st.periodLength, 2);
 });
 
@@ -295,13 +295,13 @@ test('G6 Wellness [55] calmBreathingHTML EN renders all 3 tabs including CBT ref
   const html = calmBreathingHTML('en');
   assert.ok(html.includes('4-4-6 Breath'));
   assert.ok(html.includes('5-4-3-2-1 Rest'));
-  assert.ok(html.includes('Thought Reframe'));
+  assert.ok(html.includes('Calmer Perspective') || html.includes('Thought Reframe'));
   assert.ok(html.includes('id="calmThoughtInput"'));
 });
 
-test('G8 OTA [01] APP_VERSION & NATIVE_VERSION_CODE match v10.0.2 / 1002', () => {
-  assert.equal(OTA_APP_VERSION, '10.0.2');
-  assert.equal(OTA_NATIVE_CODE, 1002);
+test('G8 OTA [01] APP_VERSION & NATIVE_VERSION_CODE match v11.0.0 / 1100', () => {
+  assert.equal(OTA_APP_VERSION, '11.0.0');
+  assert.equal(OTA_NATIVE_CODE, 1100);
 });
 
 test('G8 OTA [02] compareSemver handles equal, greater, lesser, and v-prefix', () => {
@@ -451,7 +451,7 @@ test('G8 OTA [14] downloadAndStageNativeOta refuses untrusted bundle URL', async
 
 test('G8 OTA [16] buildOtaBundle creates valid non-recursive ZIP with matching SHA-256 manifest', () => {
   const manifest = buildOtaBundle();
-  assert.equal(manifest.version, '10.0.2');
+  assert.equal(manifest.version, '11.0.0');
   assert.equal(isValidSha256(manifest.sha256), true);
   assert.ok(manifest.sizeBytes > 100000);
   assert.ok(manifest.fileCount >= 30);
