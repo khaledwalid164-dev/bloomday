@@ -1114,7 +1114,7 @@ export async function askAiCompanion(prompt, state, weather = null, nowInfo = {}
   };
 }
 
-export async function transcribeVoiceBlob(blob, { lang = 'auto', dialect = 'auto' } = {}, apiBase = getApiBase(), opts = {}) {
+export async function transcribeVoiceBlob(blob, { lang = 'auto', dialect = 'auto', syncId } = {}, apiBase = getApiBase(), opts = {}) {
   const gate = checkOutboundGate('stt', opts?.state, opts);
   if (!gate.ok) return { ok: false, blocked: true, error: gate.reason };
   if (!blob || !Number(blob.size)) {
@@ -1135,6 +1135,10 @@ export async function transcribeVoiceBlob(blob, { lang = 'auto', dialect = 'auto
     form.append('audienceAge', audienceAge);
     form.append('lang', lang === 'ar' || lang === 'en' ? lang : 'auto');
     form.append('dialect', String(dialect || 'auto').slice(0, 40));
+    const state = opts?.state;
+    const consent = opts?.consent ?? state?.consent;
+    const id = syncId ?? opts?.syncId ?? (state?.localOnly === false && consent?.sync === true ? state.syncId : '');
+    if (isValidSyncId(id)) form.append('syncId', normalizeSyncId(id));
     const res = await fetch(`${apiBase}/api/transcribe`, {
       method: 'POST',
       body: form,

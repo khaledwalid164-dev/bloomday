@@ -173,10 +173,14 @@ function mergeFieldMeta(mL = {}, mR = {}) {
 
 function collectTombstoneIndex(states) {
   const removed = new Map();
+  const keyFor = (ent, sid) => {
+    const entStr = String(ent);
+    return `${entStr.length}:${entStr}:${sid}`;
+  };
   const mark = (entity, entry) => {
     const id = isPlainObj(entry) ? (entry.entityId ?? entry.id) : entry;
     if (id == null || typeof id === 'object') return;
-    const key = canonicalString([entityOf(entity), String(id)]);
+    const key = keyFor(entityOf(entity), String(id));
     const marker = isPlainObj(entry) ? entry : { id: String(id) };
     const prior = removed.get(key);
     if (!prior || isUnversioned(marker) || (!isUnversioned(prior) && rowOrder(marker, prior) > 0)) {
@@ -221,7 +225,7 @@ function collectTombstoneIndex(states) {
   const isDeleted = (entityName, id, row = null) => {
     const sid = String(id);
     for (const ent of [entityOf(entityName), 'any']) {
-      const del = removed.get(canonicalString([ent, sid]));
+      const del = removed.get(keyFor(ent, sid));
       if (del && (isUnversioned(del) || !row || rowOrder(del, row) >= 0)) return true;
     }
     return false;

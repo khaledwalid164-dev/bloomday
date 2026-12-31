@@ -52,9 +52,9 @@ const checks = {
       if (id === 'windows') assert.match(section, /Install-BloomDay\.bat/);
     }
     assert.match(html, /<svg\b[^>]*aria-labelledby="scan"[^>]*>\s*(?:<rect\b[^>]*>\s*)?<path\b[^>]*d="[^"]{500,}"[^>]*>\s*<\/svg>\s*<figcaption id="scan">/i);
-    const base = 'https://github.com/khaledwalid164-dev/bloomday/releases/download/v11.0.0/';
+    const base = 'https://github.com/khaledwalid164-dev/bloomday/releases/download/v11.1.0/';
     const links = [...html.matchAll(/\bhref\s*=\s*["']([^"']+)["']/gi)].map(m => m[1]);
-    for (const asset of ['BloomDay-v11.0.0-installable.apk', 'BloomDay-v11.0.0-windows-portable.zip']) {
+    for (const asset of ['BloomDay-v11.1.0-installable.apk', 'BloomDay-v11.1.0-windows-portable.zip']) {
       assert.ok(links.includes(base + asset), 'Missing release link for ' + asset);
     }
   },
@@ -66,8 +66,8 @@ const checks = {
     assert.equal(bytes.toString('latin1', 8, 12), 'WEBP');
     assert.equal(bytes.readUInt32LE(4) + 8, bytes.length);
   },
-  async media1100Image() {
-    const r = await request('/images/media1100/BD-0001.webp');
+  async media1110Image() {
+    const r = await request('/images/media1110/BD-0001.webp');
     assert.match(r.headers.get('content-type') || '', /^image\/webp\b/i);
     const bytes = Buffer.from(await r.arrayBuffer());
     assert.equal(bytes.toString('latin1', 0, 4), 'RIFF');
@@ -97,8 +97,8 @@ const checks = {
     const r = await request('/api/ota/manifest');
     published = await r.json();
     assert.match(r.headers.get('cache-control') || '', /(?:^|,)\s*no-store\s*(?:,|$)/i);
-    assert.equal(published.version,'11.0.0');
-    assert.equal(published.minNativeVersionCode,1100);
+    assert.equal(published.version,'11.1.0');
+    assert.equal(published.minNativeVersionCode,1110);
     assert.match(published.sha256,/^[a-f0-9]{64}$/);
     assert.ok(Number.isSafeInteger(published.sizeBytes) && published.sizeBytes > 0);
     const local = JSON.parse(readFileSync(new URL('../public/ota/manifest.json',import.meta.url),'utf8'));

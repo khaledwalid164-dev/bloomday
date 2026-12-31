@@ -9,6 +9,7 @@ import { parseStrictNumber } from './provider-registry.mjs';
 const DEFAULT_PUSH_GRACE_WINDOW_MIN = 20;
 const DEFAULT_PUSH_PAGE_SIZE = 200;
 const DEFAULT_PUSH_MAX_SUBS_PER_TICK = 5000;
+const DEFAULT_PUSH_MAX_SUBREQUESTS_PER_TICK = 40;
 const REMINDERS_BATCH_IDS_CHUNK = 80;
 
 function parseJsonSafe(raw, fallback) {
@@ -127,12 +128,19 @@ async function loadRemindersBatchBySubId(db, subIds) {
   return bySub;
 }
 
+function permanentFailure(r) {
+  return r.gone === true || [400, 403, 404, 410].includes(r.status)
+    || /Invalid (?:Telegram chat ID|endpoint URL)|HTTPS endpoint required/i.test(r.error || '');
+}
+
 export async function runDueNudges(env, {
   now = new Date(),
   fetchImpl = fetch,
   graceWindowMin = undefined,
   pageSize = DEFAULT_PUSH_PAGE_SIZE,
   maxSubsPerTick = DEFAULT_PUSH_MAX_SUBS_PER_TICK,
+  maxSubrequests = undefined,
+  pruneRetention = false,
   deliveryPolicy = 'single_device',
 } = {}) {
   if (!env?.DB) return { checked: 0, sent: 0 };
@@ -142,6 +150,15 @@ export async function runDueNudges(env, {
   const safePageSize = Math.max(1, Math.min(500, Math.floor(Number(pageSize) || DEFAULT_PUSH_PAGE_SIZE)));
   const safeMaxSubs = Math.max(safePageSize, Math.floor(Number(maxSubsPerTick) || DEFAULT_PUSH_MAX_SUBS_PER_TICK));
   const cursorId = 'default';
+  const safeMaxSubrequests = Math.max(1, Math.min(45, Math.floor(parseStrictNumber(
+    maxSubrequests ?? env?.BLOOM_PUSH_MAX_SUBREQUESTS, DEFAULT_PUSH_MAX_SUBREQUESTS_PER_TICK,
+  ))));
+  let subrequestsUsed = 0;
+  let stoppedOnSubrequestCap = false;
+  const countedFetch = (...args) => {
+    subrequestsUsed++;
+    return fetchImpl(...args);
+  };
 
   let savedCursor = null;
   let prefetchedFirstPage = null;
@@ -168,11 +185,14 @@ export async function runDueNudges(env, {
     ).bind(cursorId).first().catch(() => null);
   }
 
-  let cursorUpdatedAt = Number(savedCursor?.last_updated_at || 0);
-  let cursorSubId = String(savedCursor?.last_sub_id || '');
-  const initialUpdatedAt = cursorUpdatedAt;
-  const initialSubId = cursorSubId;
+  let persistedUpdatedAt = Number(savedCursor?.last_updated_at || 0);
+  let persistedSubId = String(savedCursor?.last_sub_id || '');
+  let completedUpdatedAt = persistedUpdatedAt;
+  let completedSubId = persistedSubId;
+  const scanCursor = { updatedAt: persistedUpdatedAt, subId: persistedSubId };
+  const canWrap = Boolean(persistedUpdatedAt || persistedSubId);
   let wrappedOnce = false;
+  let wrapPending = false;
   let checked = 0;
   let sent = 0;
   const seenSubIds = new Set();
@@ -180,14 +200,14 @@ export async function runDueNudges(env, {
   while (checked < safeMaxSubs) {
     const remaining = Math.min(safePageSize, safeMaxSubs - checked);
     let pageRes;
-    if (cursorUpdatedAt > 0 || cursorSubId) {
+    if (scanCursor.updatedAt > 0 || scanCursor.subId) {
       prefetchedFirstPage = null;
       pageRes = await env.DB.prepare(
         `SELECT * FROM push_subscriptions
          WHERE updated_at > ? OR (updated_at = ? AND id > ?)
          ORDER BY updated_at ASC, id ASC
          LIMIT ?`
-      ).bind(cursorUpdatedAt, cursorUpdatedAt, cursorSubId, remaining).all();
+      ).bind(scanCursor.updatedAt, scanCursor.updatedAt, scanCursor.subId, remaining).all();
     } else if (prefetchedFirstPage && remaining === safePageSize) {
       pageRes = prefetchedFirstPage;
       prefetchedFirstPage = null;
@@ -199,32 +219,29 @@ export async function runDueNudges(env, {
     }
 
     const page = pageRes?.results || [];
-    if (page.length === 0) {
-      if (!wrappedOnce && (cursorUpdatedAt > 0 || cursorSubId)) {
-        wrappedOnce = true;
-        cursorUpdatedAt = 0;
-        cursorSubId = '';
+    // Batch-fetch push_reminders_queue for active (non-quiet-hours) subscriptions on this page (eliminates N+1!)
+    const entries = [];
+    const activeIds = [];
+    for (const s of page) {
+      scanCursor.updatedAt = Number(s.updated_at || 0);
+      scanCursor.subId = String(s.id || '');
+      if (seenSubIds.has(scanCursor.subId)) break;
+      seenSubIds.add(scanCursor.subId);
+      const { dayKey, totalMin } = localTimeParts(s.tz || 'UTC', now);
+      const quiet = isWithinQuietHours(totalMin, s.quiet_start || '23:00', s.quiet_end || '07:30');
+      entries.push({ s, dayKey, totalMin, quiet });
+      if (!quiet) activeIds.push(s.id);
+    }
+
+    const remindersBySub = await loadRemindersBatchBySubId(env.DB, activeIds);
+
+    subscribers: for (const { s, dayKey, totalMin, quiet } of entries) {
+      checked++;
+      if (quiet) {
+        completedUpdatedAt = Number(s.updated_at || 0);
+        completedSubId = String(s.id || '');
         continue;
       }
-      break;
-    }
-
-    // Batch-fetch push_reminders_queue for active (non-quiet-hours) subscriptions on this page (eliminates N+1!)
-    const activeEntries = [];
-    for (const s of page) {
-      cursorUpdatedAt = Number(s.updated_at || 0);
-      cursorSubId = String(s.id || '');
-      if (seenSubIds.has(cursorSubId)) continue;
-      seenSubIds.add(cursorSubId);
-      checked++;
-      const { dayKey, totalMin } = localTimeParts(s.tz || 'UTC', now);
-      if (isWithinQuietHours(totalMin, s.quiet_start || '23:00', s.quiet_end || '07:30')) continue;
-      activeEntries.push({ s, dayKey, totalMin });
-    }
-
-    const remindersBySub = await loadRemindersBatchBySubId(env.DB, activeEntries.map(e => e.s.id));
-
-    for (const { s, dayKey, totalMin } of activeEntries) {
       let reminders = remindersBySub.get(s.id) || [];
       if (!reminders.length) {
         const parsed = parseJsonSafe(s.reminders_json, []);
@@ -256,7 +273,14 @@ export async function runDueNudges(env, {
         }
       }
 
+      const webPush = Boolean(s.endpoint && s.p256dh && s.auth && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
+      const telegram = Boolean(s.telegram_chat_id && env.TELEGRAM_BOT_TOKEN);
+      const neededFetches = Number(webPush) + Number(telegram);
       for (const c of candidates) {
+        if (neededFetches && subrequestsUsed + neededFetches > safeMaxSubrequests) {
+          stoppedOnSubrequestCap = true;
+          break subscribers;
+        }
         const slotKey = deliveryPolicy === 'all_devices'
           ? `${s.sync_id_hash}|${s.id}|${c.key}|${c.scheduledDay}`
           : `${s.sync_id_hash}|${c.key}|${c.scheduledDay}`;
@@ -297,7 +321,9 @@ export async function runDueNudges(env, {
 
         let deliveredChannel = '';
         let subGone = false;
-        if (s.endpoint && s.p256dh && s.auth && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) {
+        let attemptedChannels = 0;
+        let permanentFailures = 0;
+        if (webPush) {
           const r = await sendWebPushNotification(
             { endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth },
             payload,
@@ -305,20 +331,24 @@ export async function runDueNudges(env, {
               vapidPublicKey: env.VAPID_PUBLIC_KEY,
               vapidPrivateKeyJwk: env.VAPID_PRIVATE_KEY,
               vapidSubject: env.VAPID_SUBJECT || 'mailto:khaledwalid164@gmail.com',
-              fetchImpl,
+              fetchImpl: countedFetch,
             },
           );
+          attemptedChannels++;
+          if (permanentFailure(r)) permanentFailures++;
           if (r.ok) deliveredChannel = 'webpush';
           if (r.gone) subGone = true;
         }
-        if (s.telegram_chat_id && env.TELEGRAM_BOT_TOKEN) {
+        if (telegram) {
           const r = await sendTelegramNotification({
             botToken: env.TELEGRAM_BOT_TOKEN,
             chatId: s.telegram_chat_id,
             title: msg.title,
             body: msg.body,
-            fetchImpl,
+            fetchImpl: countedFetch,
           });
+          attemptedChannels++;
+          if (permanentFailure(r)) permanentFailures++;
           if (r.ok) deliveredChannel = deliveredChannel ? 'both' : 'telegram';
         }
 
@@ -353,14 +383,21 @@ export async function runDueNudges(env, {
           }
           sent++;
         } else {
-          // Release failed slot so a later tick can retry cleanly.
+          // Retain terminal slots. A transient fallback still needs the subscription for retry.
           const failStmts = [];
-          if (subGone) {
-            failStmts.push(env.DB.prepare('DELETE FROM push_subscriptions WHERE id = ?').bind(s.id));
-          }
-          failStmts.push(env.DB.prepare('DELETE FROM push_dispatch_slots WHERE due_slot_key = ?').bind(slotKey));
-          if (nudgeReserved && deliveryPolicy !== 'all_devices') {
-            failStmts.push(env.DB.prepare('DELETE FROM proactive_nudges WHERE id = ?').bind(nudgeId));
+          if (attemptedChannels > 0 && permanentFailures === attemptedChannels) {
+            failStmts.push(env.DB.prepare(
+              "UPDATE push_dispatch_slots SET status = 'permanent_fail', completed_at = ? WHERE due_slot_key = ?"
+            ).bind(now.getTime(), slotKey));
+            if (nudgeReserved && deliveryPolicy !== 'all_devices') {
+              failStmts.push(env.DB.prepare("UPDATE proactive_nudges SET status = 'failed' WHERE id = ?").bind(nudgeId));
+            }
+            if (subGone) failStmts.push(env.DB.prepare('DELETE FROM push_subscriptions WHERE id = ?').bind(s.id));
+          } else {
+            failStmts.push(env.DB.prepare('DELETE FROM push_dispatch_slots WHERE due_slot_key = ?').bind(slotKey));
+            if (nudgeReserved && deliveryPolicy !== 'all_devices') {
+              failStmts.push(env.DB.prepare('DELETE FROM proactive_nudges WHERE id = ?').bind(nudgeId));
+            }
           }
           if (typeof env.DB.batch === 'function' && failStmts.length > 1) {
             await env.DB.batch(failStmts);
@@ -369,31 +406,53 @@ export async function runDueNudges(env, {
           }
         }
       }
+      completedUpdatedAt = Number(s.updated_at || 0);
+      completedSubId = String(s.id || '');
     }
 
-    if (page.length < remaining && wrappedOnce) break;
-    if (page.length < remaining && !wrappedOnce) {
-      if (savedCursor && (Number(savedCursor.last_updated_at || 0) > 0 || String(savedCursor.last_sub_id || ''))) {
-        wrappedOnce = true;
-        cursorUpdatedAt = 0;
-        cursorSubId = '';
-        continue;
+    // Compare-and-swap the previous checkpoint so overlapping ticks cannot rewind it.
+    // Only the first completed page after reaching the end may move backwards.
+    if (checked > 0 && (completedUpdatedAt !== persistedUpdatedAt || completedSubId !== persistedSubId)) {
+      const checkpoint = await env.DB.prepare(
+        `INSERT INTO push_scheduler_cursor (cursor_id, last_updated_at, last_sub_id, updated_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(cursor_id) DO UPDATE SET
+           last_updated_at = excluded.last_updated_at,
+           last_sub_id = excluded.last_sub_id,
+           updated_at = excluded.updated_at
+         WHERE last_updated_at = ? AND last_sub_id = ?
+           AND (? = 1 OR (excluded.last_updated_at, excluded.last_sub_id) > (last_updated_at, last_sub_id))`
+      ).bind(cursorId, completedUpdatedAt, completedSubId, now.getTime(),
+        persistedUpdatedAt, persistedSubId, Number(wrapPending)).run().catch(() => null);
+      if (getAffectedRows(checkpoint)) {
+        persistedUpdatedAt = completedUpdatedAt;
+        persistedSubId = completedSubId;
+        wrapPending = false;
       }
-      break;
+    }
+    if (stoppedOnSubrequestCap || entries.length < page.length) break;
+    if (page.length < remaining) {
+      if (!canWrap || wrappedOnce) break;
+      wrappedOnce = true;
+      wrapPending = true;
+      scanCursor.updatedAt = 0;
+      scanCursor.subId = '';
     }
   }
 
-  // Zero idle D1 writes: only persist cursor when rows were scanned AND cursor moved.
-  if (checked > 0 && (cursorUpdatedAt !== initialUpdatedAt || cursorSubId !== initialSubId)) {
-    await env.DB.prepare(
-      `INSERT INTO push_scheduler_cursor (cursor_id, last_updated_at, last_sub_id, updated_at)
-       VALUES (?, ?, ?, ?)
-       ON CONFLICT(cursor_id) DO UPDATE SET
-         last_updated_at = excluded.last_updated_at,
-         last_sub_id = excluded.last_sub_id,
-         updated_at = excluded.updated_at`
-    ).bind(cursorId, cursorUpdatedAt, cursorSubId, now.getTime()).run().catch(() => {});
+  if (sent > 0 || pruneRetention === true) {
+    try {
+      const cutoff = shiftDayKey(localTimeParts('UTC', now).dayKey, -14);
+      await env.DB.prepare(
+        `DELETE FROM push_dispatch_slots WHERE due_slot_key IN
+         (SELECT due_slot_key FROM push_dispatch_slots WHERE scheduled_day < ? AND status != 'reserved' LIMIT 500)`
+      ).bind(cutoff).run();
+      await env.DB.prepare(
+        `DELETE FROM proactive_nudges WHERE id IN
+         (SELECT id FROM proactive_nudges WHERE scheduled_day < ? AND status != 'reserved' LIMIT 500)`
+      ).bind(cutoff).run();
+    } catch { /* Best-effort retention must not fail delivery. */ }
   }
 
-  return { checked, sent };
+  return { checked, sent, ...(stoppedOnSubrequestCap ? { subrequestCapHit: true } : {}) };
 }

@@ -80,6 +80,7 @@ import {
   developerOverview,
 } from './push-admin-routes.mjs';
 import {
+  readBoundedText,
   handleSyncPush,
   handleSyncOps,
   handleSyncPull,
@@ -90,6 +91,8 @@ import {
 export { ensureExtendedSchema, runDueNudges, mergeArrayById, mergeStatesNonDestructive, stripUnsafeKeys };
 
 const MAX_PROMPT_CHARS = 8 * 1024;
+const MAX_TTS_BYTES = 16 * 1024;
+const MAX_TTS_TEXT_CHARS = 1200;
 const MAX_AUDIO_BYTES = 6 * 1024 * 1024;
 const MAX_STUDY_JSON_CHARS = 12 * 1024 * 1024;
 const MAX_STUDY_TEXT_INPUT_CHARS = 200_000;
@@ -97,14 +100,19 @@ const DAILY_AI_LIMIT = 120;
 const DEFAULT_GLOBAL_DAILY_AI_LIMIT = 2000;
 const SHARED_AI_CIRCUIT_BREAKER = createCircuitBreaker();
 
+async function readBoundedJson(request, maxBytes) {
+  const tooLarge = () => ({ errorResponse: json({ ok: false, error: 'Payload too large' }, 413) });
+  if (Number(request.headers.get('content-length')) > maxBytes) return tooLarge();
+  const result = await readBoundedText(request, maxBytes);
+  if (result.tooLarge) return tooLarge();
+  if (result.badBody) return { errorResponse: json({ ok: false, error: 'Bad body' }, 400) };
+  try { return { body: JSON.parse(result.text) }; }
+  catch { return { errorResponse: json({ ok: false, error: 'Invalid JSON' }, 400) }; }
+}
+
 async function handleAi(request, env) {
-  let raw = '';
-  try { raw = await request.text(); } catch { return json({ ok: false, error: 'Bad body' }, 400); }
-  if (new TextEncoder().encode(raw).byteLength > 64 * 1024) {
-    return json({ ok: false, error: 'Payload too large' }, 413);
-  }
-  let body;
-  try { body = JSON.parse(raw); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
+  const { body, errorResponse } = await readBoundedJson(request, 64 * 1024);
+  if (errorResponse) return errorResponse;
 
   const rawPrompt = String(body?.prompt || '').trim();
   const context = body?.context && typeof body.context === 'object' ? body.context : {};
@@ -296,6 +304,7 @@ async function handleTranscribe(request, env) {
   }
 
   let audioBytes = null;
+  let syncId = '';
   let mimeType = 'audio/webm';
   let filename = 'voice.webm';
   let lang = 'auto';
@@ -307,6 +316,7 @@ async function handleTranscribe(request, env) {
     let form;
     try { form = await request.formData(); } catch { return json({ ok: false, error: 'Invalid multipart form data' }, 400); }
     const file = form.get('file');
+    syncId = String(form.get('syncId') || '').trim();
     if (!file || typeof file.arrayBuffer !== 'function') {
       return json({ ok: false, error: 'Audio file field required' }, 400);
     }
@@ -340,6 +350,7 @@ async function handleTranscribe(request, env) {
       return json({ ok: false, error: 'Invalid base64 audio' }, 400);
     }
     if (body.filename) filename = String(body.filename).slice(0, 80);
+    syncId = String(body.syncId || '').trim();
     lang = String(body.lang || 'auto').trim().toLowerCase();
     dialect = String(body.dialect || 'auto').trim().slice(0, 40);
     if (body.dataClass !== undefined) dataClass = body.dataClass;
@@ -356,7 +367,7 @@ async function handleTranscribe(request, env) {
     return json({ ok: false, error: 'Voice transcription not configured' }, 503);
   }
   if (env.DB) {
-    const quota = await consumeDailyAiQuota(env, '');
+    const quota = await consumeDailyAiQuota(env, syncId);
     if (!quota.allowed) {
       return json({ ok: false, error: 'Daily AI limit reached', reason: quota.reason }, 429);
     }
@@ -382,9 +393,10 @@ async function handleTranscribe(request, env) {
 }
 
 async function handleTts(request, env, ctx = null) {
-  let body;
-  try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
+  const { body, errorResponse } = await readBoundedJson(request, MAX_TTS_BYTES);
+  if (errorResponse) return errorResponse;
   const text = String(body?.text || '').trim();
+  if (text.length > MAX_TTS_TEXT_CHARS) return json({ ok: false, error: 'Text too large' }, 413);
   if (!text) return json({ ok: false, error: 'Text required' }, 400);
   if (!env.GEMINI_API_KEY && !env.GROQ_API_KEY) {
     return json({ ok: false, error: 'provider_unavailable', fallback: true, useBrowserSpeech: true }, 503);
@@ -659,8 +671,8 @@ async function handleOtaManifest(request, env) {
   const noStore = { 'Cache-Control': 'no-store, max-age=0' };
   const fallback = {
     schema: 1,
-    version: '10.0.2',
-    minNativeVersionCode: 1002,
+    version: '11.1.0',
+    minNativeVersionCode: 1110,
     bundleUrl: '',
     sha256: '',
     sizeBytes: 0,
@@ -777,6 +789,7 @@ export default {
         return await handleSyncDelete(request, env);
       }
       if (request.method === 'GET' && /^\/api\/sync\/delete-receipt\/([A-Za-z0-9_-]{8,128})$/.test(pathname)) {
+        const limited = guard('sync', 20); if (limited) return limited;
         const receiptId = pathname.slice('/api/sync/delete-receipt/'.length);
         return await handleGetDeleteReceipt(receiptId, env);
       }
