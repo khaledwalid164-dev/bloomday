@@ -98,7 +98,10 @@ const MAX_STUDY_JSON_CHARS = 12 * 1024 * 1024;
 const MAX_STUDY_TEXT_INPUT_CHARS = 200_000;
 const DAILY_AI_LIMIT = 120;
 const DEFAULT_GLOBAL_DAILY_AI_LIMIT = 2000;
-const SHARED_AI_CIRCUIT_BREAKER = createCircuitBreaker();
+const CHAT_CIRCUIT_BREAKER = createCircuitBreaker();
+const TRANSCRIBE_CIRCUIT_BREAKER = createCircuitBreaker();
+const TTS_CIRCUIT_BREAKER = createCircuitBreaker();
+const STUDY_CIRCUIT_BREAKER = createCircuitBreaker();
 
 async function readBoundedJson(request, maxBytes) {
   const tooLarge = () => ({ errorResponse: json({ ok: false, error: 'Payload too large' }, 413) });
@@ -188,7 +191,7 @@ async function handleAi(request, env) {
     strictEligibility: true,
     dataClass,
     audienceAge,
-    circuitBreaker: SHARED_AI_CIRCUIT_BREAKER
+    circuitBreaker: CHAT_CIRCUIT_BREAKER
   });
   const heuristic = detectEmotionAndInsights(prompt, lang, { assistantName });
   const replyText = live ? live.text : buildLocalAiFallback(context, prompt, lang);
@@ -384,7 +387,7 @@ async function handleTranscribe(request, env) {
     strictEligibility: true,
     dataClass,
     audienceAge,
-    circuitBreaker: SHARED_AI_CIRCUIT_BREAKER
+    circuitBreaker: TRANSCRIBE_CIRCUIT_BREAKER
   });
   if (!result.ok) {
     return json({ ok: false, error: safeProviderError(result.error) }, 502);
@@ -452,7 +455,7 @@ async function handleTts(request, env, ctx = null) {
     strictEligibility: true,
     dataClass,
     audienceAge,
-    circuitBreaker: SHARED_AI_CIRCUIT_BREAKER
+    circuitBreaker: TTS_CIRCUIT_BREAKER
   });
   if (!result.ok) {
     return json({ ok: false, error: safeProviderError(result.error), fallback: true, useBrowserSpeech: true }, 502);
@@ -600,7 +603,7 @@ async function handleStudyAnalyze(request, env) {
     strictEligibility: true,
     dataClass,
     audienceAge,
-    circuitBreaker: SHARED_AI_CIRCUIT_BREAKER
+    circuitBreaker: STUDY_CIRCUIT_BREAKER
   });
   if (!result.ok) {
     return json({
@@ -647,7 +650,7 @@ async function handleStudyAsk(request, env) {
     strictEligibility: true,
     dataClass,
     audienceAge,
-    circuitBreaker: SHARED_AI_CIRCUIT_BREAKER
+    circuitBreaker: STUDY_CIRCUIT_BREAKER
   });
   if (!result.ok) {
     return json({

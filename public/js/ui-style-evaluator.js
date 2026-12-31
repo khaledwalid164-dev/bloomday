@@ -20,7 +20,13 @@ const PIECE_META = {
   accessory: ['💍', 'إكسسوار', 'Accessory'],
   abaya: ['👘', 'عباية / زيّ', 'Abaya'],
   knitwear: ['🧶', 'تريكو', 'Knitwear'],
-  sport: ['🏃‍♀️', 'رياضة', 'Activewear']
+  uniform: ['👔', 'زيّ موحّد', 'Uniform'],
+  activewear: ['🏃‍♀️', 'ملابس رياضية', 'Activewear']
+};
+
+const PATTERN_AR = {
+  solid: 'سادة', striped: 'مخطط', plaid: 'مربعات', floral: 'مورّد',
+  geometric: 'هندسي', polka_dot: 'منقّط', textured: 'بارز الملمس', printed: 'مطبوع'
 };
 
 const OCC_META = {
@@ -47,7 +53,7 @@ function patternSvg(pat) {
     : pat === 'plaid' ? `<path d="M0 9h28M0 19h28M9 0v28M19 0v28" stroke="#7B3F52" stroke-width="2" opacity=".7"/>`
     : pat === 'floral' ? `<circle cx="9" cy="10" r="3" fill="#D99AA8"/><circle cx="19" cy="18" r="3.5" fill="#B8C49A"/><circle cx="14" cy="14" r="2" fill="#E6B77A"/>`
     : pat === 'geometric' ? `<polygon points="14,3 25,14 14,25 3,14" fill="none" stroke="#7B3F52" stroke-width="2"/>`
-    : pat === 'polka' ? `<circle cx="7" cy="8" r="2.2" fill="#7B3F52"/><circle cx="20" cy="8" r="2.2" fill="#7B3F52"/><circle cx="13" cy="20" r="2.2" fill="#7B3F52"/>`
+    : pat === 'polka_dot' ? `<circle cx="7" cy="8" r="2.2" fill="#7B3F52"/><circle cx="20" cy="8" r="2.2" fill="#7B3F52"/><circle cx="13" cy="20" r="2.2" fill="#7B3F52"/>`
     : pat === 'textured' ? `<path d="M2 7q6 4 12 0t12 0M2 15q6 4 12 0t12 0M2 23q6 4 12 0t12 0" fill="none" stroke="#7B3F52" stroke-width="1.6"/>`
     : pat === 'printed' ? `<path d="M5 20l6-8 4 5 5-7 4 10z" fill="#D8C1E8" stroke="#7B3F52" stroke-width="1.2"/>`
     : `<rect x="4" y="4" width="20" height="20" rx="5" fill="#F4DCDC" stroke="#7B3F52" stroke-width="1.2"/>`;
@@ -261,13 +267,13 @@ export function mountStyleEvaluator(panel, ctx) {
             ${GARMENT_CATEGORIES.map(k => { const m = PIECE_META[k] || ['👕', k, k]; return `<option value="${k}"${k === it.cat ? ' selected' : ''}>${m[0]} ${esc(ar ? m[1] : m[2])}</option>`; }).join('')}
           </select>
           <select class="inp" data-p-col="${i}" aria-label="${esc(t('اللون', 'Color'))}">
-            ${Object.entries(COLOR_PALETTE).map(([k, info]) => `<option value="${k}"${k === it.colorKey ? ' selected' : ''}>${esc(ar ? (COLOR_AR[k] || info?.ar || k) : (info?.en || k))} (${hexOf(k)})</option>`).join('')}
+            ${Object.entries(COLOR_PALETTE).filter(([k]) => k !== 'grey').map(([k, info]) => `<option value="${k}"${k === it.colorKey ? ' selected' : ''}>${esc(ar ? (COLOR_AR[k] || info?.ar || k) : (info?.en || k))} (${hexOf(k)})</option>`).join('')}
           </select>
           <span style="width:28px;height:28px;border-radius:8px;background:${esc(it.hex)};border:1px solid var(--line);flex:none" title="${esc(it.hex)}"></span>
           <button type="button" class="btn ghost sm" data-p-del="${i}" ${items.length <= 1 ? 'disabled' : ''}>×</button>
         </div>
         <div class="btn-row-wrap" style="align-items:center">
-          ${PATTERN_TYPES.slice(0, 6).map(pt => `<button type="button" class="tab" data-p-pat="${i}:${pt}" aria-pressed="${it.pattern === pt}" style="display:inline-flex;align-items:center;gap:4px;padding:4px 8px">${patternSvg(pt)}<span class="tiny">${esc(pt)}</span></button>`).join('')}
+          ${PATTERN_TYPES.slice(0, 6).map(pt => `<button type="button" class="tab" data-p-pat="${i}:${pt}" aria-pressed="${it.pattern === pt}" style="display:inline-flex;align-items:center;gap:4px;padding:4px 8px">${patternSvg(pt)}<span class="tiny">${esc(ar ? PATTERN_AR[pt] : pt.replace('_', ' '))}</span></button>`).join('')}
         </div>
       </div>`).join('');
 
@@ -332,7 +338,7 @@ export function mountStyleEvaluator(panel, ctx) {
   ask.addEventListener('click', () => {
     if (!blocked && ctx.onOpenAi) {
       ctx.onOpenAi(t(
-        `قيّمي إطلالتي لمناسبة ${occasion} وحرارة ${tempVal}°C: ${items.map(x => `${x.cat} (${x.hex})`).join('، ')}`,
+        `قيّمي إطلالتي لمناسبة ${OCC_META[occasion][1]} وحرارة ${tempVal}°C: ${items.map(x => `${PIECE_META[x.cat][1]} (${x.hex})`).join('، ')}`,
         `Evaluate my ${occasion} outfit at ${tempVal}°C: ${items.map(x => `${x.cat} (${x.hex})`).join(', ')}`
       ));
     }

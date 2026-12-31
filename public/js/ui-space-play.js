@@ -222,7 +222,7 @@ export async function renderPlayStudio(container, ctx) {
       <div class="pl-filters">${Object.entries(kindLabels).map(([k, lbl]) => `<button type="button" class="pill btn-pill" data-pl-kind="${k}" aria-pressed="${kindFilter === k}">${esc(lbl)}</button>`).join('')}</div>
       <div class="pl-filters">${GENRE_FILTERS.map(([k, a, e]) => `<button type="button" class="tab" data-pl-genre="${k}" aria-pressed="${genreFilter === k}">${esc(ar ? a : e)}</button>`).join('')}</div>
       <div class="pl-filters">
-        ${['all', 'G', 'PG', 'PG-13'].map(r => `<button type="button" class="tab" data-pl-rate="${r}" aria-pressed="${ratingFilter === r}">${esc(r === 'all' ? t('كل التصنيفات', 'All ratings') : r)}</button>`).join('')}
+        ${['all', 'G', 'PG', 'PG-13'].map(r => `<button type="button" class="tab" data-pl-rate="${r}" aria-pressed="${ratingFilter === r}">${esc(r === 'all' ? t('كل الأعمار', 'All Ratings') : r)}</button>`).join('')}
         <button type="button" class="tab" id="plSavedBtn" aria-pressed="${onlySaved}">${esc(t('قائمتي فقط', 'My list'))}</button>
       </div><div id="plGridHost"></div>`;
     panel.querySelector('#plSearchIn')?.addEventListener('input', e => { query = /** @type {HTMLInputElement} */ (e.target).value; limit = 20; drawGrid(); });

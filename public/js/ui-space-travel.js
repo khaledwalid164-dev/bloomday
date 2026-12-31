@@ -326,10 +326,15 @@ export async function renderTravelStudio(container, ctx) {
       budgetNode = el('section', 'note');
       budgetNode.style.display = 'grid';
       budgetNode.style.gap = '6px';
-      const fmt = n => Number(n || 0).toLocaleString(ar ? 'ar' : 'en');
+      const fmt = n => Number.isFinite(n) ? n.toLocaleString(ar ? 'ar' : 'en') : '—';
+      function fmtRange(v) {
+        if (typeof v === 'number') return fmt(v);
+        if (!Number.isFinite(v?.min) || !Number.isFinite(v?.max)) return '—';
+        return v.min === v.max ? fmt(v.min) : fmt(v.min) + '–' + fmt(v.max);
+      }
       budgetNode.append(
         el('b', 'budget-title', t(`💰 التكلفة التقريبية للفرد: ${fmt(bud.totalMin)} – ${fmt(bud.totalMax)} ${bud.currency}`, `💰 Est. budget per person: ${fmt(bud.totalMin)} – ${fmt(bud.totalMax)} ${bud.currency}`)),
-        el('div', 'tiny', t(`إقامة: ${fmt(bud.breakdown?.stay)} · طعام: ${fmt(bud.breakdown?.food)} · مواصلات: ${fmt(bud.breakdown?.transport)} · تذاكر: ${fmt(bud.breakdown?.tickets)} (${bud.currency})`, `Stay: ${fmt(bud.breakdown?.stay)} · Food: ${fmt(bud.breakdown?.food)} · Transport: ${fmt(bud.breakdown?.transport)} · Tickets: ${fmt(bud.breakdown?.tickets)} (${bud.currency})`)),
+        el('div', 'tiny', t(`إقامة: ${fmtRange(bud.breakdown?.stay)} · طعام: ${fmtRange(bud.breakdown?.food)} · مواصلات: ${fmtRange(bud.breakdown?.transport)} · تذاكر: ${fmtRange(bud.breakdown?.tickets)} (${bud.currency})`, `Stay: ${fmtRange(bud.breakdown?.stay)} · Food: ${fmtRange(bud.breakdown?.food)} · Transport: ${fmtRange(bud.breakdown?.transport)} · Tickets: ${fmtRange(bud.breakdown?.tickets)} (${bud.currency})`)),
         el('small', 'muted', ar ? (bud.rationaleAr || '') : (bud.rationaleEn || ''))
       );
     }

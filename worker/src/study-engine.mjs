@@ -47,7 +47,7 @@ export const STUDY_DOMAINS = [
 ];
 const STUDY_DOMAIN_SET = new Set(STUDY_DOMAINS);
 const STUDY_DIFFICULTIES = new Set(['beginner', 'intermediate', 'advanced']);
-const GEMINI_STUDY_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-3.8-flash'];
+const GEMINI_STUDY_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash'];
 
 export function providerError(status, error) {
   if (status === 401 || status === 403) return 'auth_failed';

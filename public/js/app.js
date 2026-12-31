@@ -895,7 +895,8 @@ function renderWeatherCard() {
           const lbl = idx === 0 ? (L() === 'ar' ? 'الآن' : 'Now') : `${String(hh).padStart(2, '0')}:00`;
           return `<div class="wh-slot"><small>${esc(lbl)}</small>${weatherImgTag(hi, 'weather-art-sm')}<b>${hItem.temp}°</b>${hItem.rainProb >= 20 ? `<small>💧${hItem.rainProb}%</small>` : ''}</div>`; }).join('')} </div> ` : ''}
     ${ui.weatherOpen ? ` <div class="weather-forecast"> ${(w.daily || []).slice(0, 5).map((d, i) => { const di = describeWeather(d.code, true, L());
-          const dayLabel = i === 0 ? (L() === 'ar' ? 'اليوم' : 'Today') : DOW[L()][dowOf(d.date)].slice(0, L() === 'ar' ? 5 : 3);
+          const weekday = DOW[L()][dowOf(d.date)];
+          const dayLabel = i === 0 ? (L() === 'ar' ? 'اليوم' : 'Today') : (L() === 'ar' ? weekday : weekday.slice(0, 3));
           return `<div class="wf-day"><small>${esc(dayLabel)}</small>${weatherImgTag(di, 'weather-art-sm')}<b>${d.max}°/${d.min}°</b>${d.rainProb >= 20 ? `<small>💧${d.rainProb}%</small>` : ''}</div>`; }).join('')} </div>
       ${ins.outlookTips.length ? `<div class="weather-tip">${ins.outlookTips.map(esc).join('<br>')}</div>` : ''}
       <button type="button" class="weather-plan-btn" data-act="aiPrompt" data-p="${esc(tr('aiQuick1'))}">${ico('s-ai')}${esc(tr('weatherPlanBtn'))}</button> ` : ''} `;
@@ -919,6 +920,10 @@ function applyStaticLang() {
   updateSyncPill();
   $('#btnAi').setAttribute('aria-label', companionTitle());
   syncCompanionAvatar();
+  const calm = $('#btnCalmCare');
+  const calmLabel = isAr ? 'العناية والهدوء' : 'Calm & Self-Care';
+  calm?.setAttribute('aria-label', calmLabel);
+  calm?.setAttribute('title', calmLabel);
   $('#btnSettings').setAttribute('aria-label', tr('hubMenu'));
   $('#sugCardTitle span').textContent = tr('sugTitle');
   $('#goalsCardTitle span').textContent = tr('goalsTitle');
@@ -1133,7 +1138,7 @@ function renderHero() {
   const cObj = findCountry(S.profile.countryCode, L());
   const cityLabel = S.profile.cityDisplay || S.profile.city || (cObj ? cObj.defaultCity : '');
   $('#locTxt').innerHTML = cObj
-    ? `${safeFlagHTML(cObj.code, cObj.name)} <span>${esc(cityLabel)}, ${esc(cObj.name)}</span>`
+    ? `${safeFlagHTML(cObj.code, cObj.name)} <span>${esc(cityLabel)}${L() === 'ar' ? '، ' : ', '}${esc(cObj.name)}</span>`
     : esc(cityLabel);
   renderClock();
   const journey = S.created ? diffDays(t0, S.created) + 1 : 1;

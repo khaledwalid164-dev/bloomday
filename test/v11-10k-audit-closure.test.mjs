@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
 import worker, { runDueNudges } from '../worker/src/index.mjs';
-import { hashSyncId } from '../worker/src/classifier.mjs';
+import { buildLocalAiFallback, hashSyncId } from '../worker/src/classifier.mjs';
 import { generateVapidKeyPair } from '../worker/src/webpush.mjs';
 import { mergeVaultStatesNonDestructive as merge } from '../public/js/sync-merge.js';
 
@@ -181,6 +181,62 @@ test('tombstone keys distinguish delimiter and NUL collisions, including wildcar
 });
 
 const app = readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8').replaceAll('\r', '');
+const source = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+
+test('chat, transcription, speech and study isolate their circuit breakers', () => {
+  const workerSource = source('worker/src/index.mjs');
+  assert.doesNotMatch(workerSource, /SHARED_AI_CIRCUIT_BREAKER/);
+  for (const [handler, group] of Object.entries({
+    Ai: 'CHAT', Transcribe: 'TRANSCRIBE', Tts: 'TTS', StudyAnalyze: 'STUDY', StudyAsk: 'STUDY'
+  })) {
+    const breaker = group + '_CIRCUIT_BREAKER';
+    assert.ok(workerSource.includes('const ' + breaker + ' = createCircuitBreaker()'));
+    const body = workerSource.split('async function handle' + handler + '(')[1].split('\n}')[0];
+    assert.ok(body.includes('circuitBreaker: ' + breaker), handler);
+  }
+});
+
+test('study skips the unavailable Gemini model', () => {
+  assert.ok(!source('worker/src/study-engine.mjs').includes('gemini-2.5-flash'));
+});
+
+test('untitled open goals still count as remaining in both languages', () => {
+  const context = { goals: { total: 2, done: 0, openTitles: [] } };
+  const ar = buildLocalAiFallback(context, 'hi', 'ar');
+  assert.doesNotMatch(ar, /أنجزتِ كل أهداف اليوم/);
+  assert.match(ar, /متبقٍ لكِ 2 هدف اليوم \(0\/2\)/);
+  assert.match(buildLocalAiFallback(context, 'hi', 'en'), /2 goal\(s\) left today \(0\/2\)/);
+});
+
+test('travel datasets have no unresolved city placeholders', () => {
+  const files = readdirSync(new URL('../public/data/', import.meta.url)).filter(f => /^travel-.*\.json$/.test(f));
+  assert.ok(files.includes('travel-pack.json'));
+  for (const file of files) assert.ok(!source('public/data/' + file).includes('${city}'), file);
+});
+
+test('travel breakdown formats ranges, scalars and incomplete values safely', () => {
+  const travel = source('public/js/ui-space-travel.js');
+  const start = travel.indexOf('const fmt =');
+  const helpers = travel.slice(start, travel.indexOf('budgetNode.append(', start));
+  for (const ar of [true, false]) {
+    const format = runInNewContext(helpers + '\nfmtRange', { ar });
+    const n = v => v.toLocaleString(ar ? 'ar' : 'en');
+    assert.equal(format({ min: 4750, max: 12000 }), n(4750) + '–' + n(12000));
+    assert.equal(format({ min: 5, max: 5 }), n(5));
+    assert.equal(format(0), n(0));
+    for (const v of [null, undefined, NaN, Infinity, {}, { min: 1, max: NaN }]) assert.equal(format(v), '—');
+  }
+  for (const key of ['stay', 'food', 'transport', 'tickets'])
+    assert.ok(travel.includes('fmtRange(bud.breakdown?.' + key + ')'));
+});
+
+test('static language switch updates Calm button and keeps app under 2100 lines', () => {
+  const lang = section('function applyStaticLang()', 'function ringSVG');
+  assert.match(lang, /#btnCalmCare/);
+  assert.match(lang, /العناية والهدوء/);
+  assert.match(lang, /Calm & Self-Care/);
+  assert.ok(app.trimEnd().split('\n').length < 2100);
+});
 test('app stays small and preserves the extracted onboarding factories verbatim', () => {
   const hashes = {
     defaultConsent: 'b20e814cea43a0644807e98b63e0bd9dddd05e9020368d630dcffc06bafc2fb5',

@@ -315,10 +315,14 @@ export function buildLocalAiFallback(context = {}, prompt = '', lang = '') {
       ? `Next concrete step: give “${openTitles[0]}” 5 focused minutes to build momentum (${done}/${total} done).`
       : `You have ${total - done} open goal(s) left — try just 5 gentle minutes on “${openTitles[0]}”.`;
     lines.push(isAr ? nudgeAr : nudgeEn);
-  } else if (total > 0) {
+  } else if (total > 0 && done >= total) {
     lines.push(isAr
       ? `أنجزتِ كل أهداف اليوم (${done}/${total})! استمتعي براحة بدون أي شعور بالذنب.`
       : `You finished every goal today (${done}/${total})! Enjoy guilt-free rest.`);
+  } else if (total > 0 && done < total) {
+    lines.push(isAr
+      ? `متبقٍ لكِ ${total - done} هدف اليوم (${done}/${total}) — اختاري خطوة صغيرة واحدة وابدئي بها.`
+      : `You have ${total - done} goal(s) left today (${done}/${total}) — pick one tiny step to start.`);
   }
 
   if (isHabit && habits.length && aiTone !== 'concise') {

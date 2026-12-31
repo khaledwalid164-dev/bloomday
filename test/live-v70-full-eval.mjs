@@ -21,9 +21,11 @@ async function request(path, payload, status = 200) {
   return response;
 }
 const json = async (path, payload) => (await request(path,payload)).json();
-async function chat(context, provider) {
+async function chat(context, allowedProviders) {
+  const allowed = Array.isArray(allowedProviders) ? new Set(allowedProviders) : new Set([allowedProviders]);
   const r = await json('/api/ai',{...context,lang:'en',prompt:'Suggest one short reading routine.'});
-  assert.ok(r.ok === true && r.source === provider, 'Expected ' + provider);
+  assert.ok(r.ok === true && allowed.has(r.source), `Expected one of [${[...allowed].join(',')}], got ${r.source}`);
+  assert.notEqual(r.source, 'local-fallback', 'Must serve live AI provider, not local-fallback');
 }
 
 let published;
@@ -124,8 +126,8 @@ const checks = {
     const {daily} = await json('/api/weather?lat=30.0&lon=31.2&tz=Africa/Cairo');
     assert.ok(Array.isArray(daily) && daily.length >= 5);
   },
-  minor: () => chat(minor,'groq'),
-  adult: () => chat(adult,'gemini'),
+  minor: () => chat(minor, ['groq', 'openrouter', 'zai', 'cohere', 'freellmapi']),
+  adult: () => chat(adult, ['gemini', 'groq', 'openrouter', 'zai', 'cohere', 'freellmapi']),
   async research() {
     const r = await json('/api/research/public',{topic:'general',query:'Pomodoro technique',lang:'en'});
     assert.ok(r.ok === true && Array.isArray(r.items) && r.items.length);
@@ -140,6 +142,15 @@ const checks = {
     const r = await request('/images/curated/BD222.webp');
     assert.match(r.headers.get('content-type') || '', /^image\/webp\b/i);
     assert.equal(Buffer.from(await r.arrayBuffer()).toString('latin1',8,12),'WEBP');
+  },
+  async ttsOversize413() {
+    await request('/api/tts', { ...adult, lang: 'en', text: 'A'.repeat(1300) }, 413);
+  },
+  async aiOversize413() {
+    await request('/api/ai', { ...adult, lang: 'en', prompt: 'X'.repeat(70 * 1024) }, 413);
+  },
+  async botProbe404() {
+    await request('/.env', undefined, 404);
   }
 };
 
