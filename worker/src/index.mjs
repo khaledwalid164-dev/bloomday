@@ -43,6 +43,7 @@ import {
   ensureExtendedSchema,
   checkIsolateRateLimit,
   rateLimitExceededResponse,
+  withEdgeCache,
   hashCacheKey,
   getMemoizedOtaManifest,
   getMemoizedEligibilitySummary,
@@ -688,8 +689,10 @@ export default {
       }
       if (request.method === 'GET' && pathname === '/api/health') {
         const policyFlags = resolvePolicyFlags(env);
-        const bridge = createBridgeClient({ env });
-        return json({
+        const bridgeEnabled = createBridgeClient({ env }).isEnabled();
+        const eligibilitySummary = getMemoizedEligibilitySummary(env, buildEligibilityReport);
+        const aiProviders = listConfiguredAiProviders(env);
+        const buildHealthRes = () => json({
           ok: true,
           service: 'bloomday',
           version: '10.0',
@@ -708,14 +711,34 @@ export default {
           transactionalDelete: true,
           deepResearchPublicOnly: true,
           quotaCeiling: true,
-          bridgeDispatchEnabled: bridge.isEnabled(),
-          eligibilitySummary: getMemoizedEligibilitySummary(env, buildEligibilityReport),
+          bridgeDispatchEnabled: bridgeEnabled,
+          eligibilitySummary,
           localOnlyDefault: policyFlags.BLOOM_LOCAL_ONLY,
           longContextTurns: 24,
           studyClassification: true,
           quotaShield: true,
-          aiProviders: listConfiguredAiProviders(env)
+          aiProviders
         }, 200, { 'Cache-Control': 'public, max-age=60' });
+        if (!globalThis.caches?.default) return buildHealthRes();
+        const envKeyHash = await hashCacheKey(JSON.stringify({
+          v: '10.0',
+          db: Boolean(env.DB),
+          push: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
+          tg: Boolean(env.TELEGRAM_BOT_TOKEN),
+          voice: Boolean(env.GROQ_API_KEY || env.GEMINI_API_KEY),
+          tts: Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY),
+          study: Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY || env.OPENROUTER_API_KEY),
+          bridge: bridgeEnabled,
+          policy: policyFlags,
+          elig: eligibilitySummary,
+          providers: aiProviders,
+        }));
+        return await withEdgeCache(
+          `https://cache.bloomday.internal/health/${envKeyHash}`,
+          60,
+          buildHealthRes,
+          ctx,
+        );
       }
       if (request.method === 'GET' && pathname === '/api/ota/manifest') return await handleOtaManifest(request, env);
       if (request.method === 'GET' && pathname === '/api/weather') {
@@ -783,12 +806,24 @@ export default {
         return await handleEmotionCheckin(request, env);
       }
       if (request.method === 'GET' && pathname === '/api/push/vapid-public-key') {
-        return json({
+        const buildVapidRes = () => json({
           ok: true,
           publicKey: env.VAPID_PUBLIC_KEY || '',
           configured: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
           telegramAvailable: Boolean(env.TELEGRAM_BOT_TOKEN)
         }, 200, { 'Cache-Control': 'public, max-age=3600' });
+        if (!globalThis.caches?.default) return buildVapidRes();
+        const keyHash = await hashCacheKey(JSON.stringify({
+          pub: env.VAPID_PUBLIC_KEY || '',
+          priv: Boolean(env.VAPID_PRIVATE_KEY),
+          tg: Boolean(env.TELEGRAM_BOT_TOKEN),
+        }));
+        return await withEdgeCache(
+          `https://cache.bloomday.internal/push/vapid-public-key/${keyHash}`,
+          3600,
+          buildVapidRes,
+          ctx,
+        );
       }
       if (request.method === 'POST' && pathname === '/api/push/subscribe') {
         const limited = guard('push', 15); if (limited) return limited;

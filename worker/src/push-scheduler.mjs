@@ -143,9 +143,30 @@ export async function runDueNudges(env, {
   const safeMaxSubs = Math.max(safePageSize, Math.floor(Number(maxSubsPerTick) || DEFAULT_PUSH_MAX_SUBS_PER_TICK));
   const cursorId = 'default';
 
-  const savedCursor = await env.DB.prepare(
-    'SELECT last_updated_at, last_sub_id FROM push_scheduler_cursor WHERE cursor_id = ?'
-  ).bind(cursorId).first().catch(() => null);
+  let savedCursor = null;
+  let prefetchedFirstPage = null;
+  if (typeof env.DB.batch === 'function') {
+    try {
+      const [cursorBatchRes, firstPageBatchRes] = await env.DB.batch([
+        env.DB.prepare(
+          'SELECT last_updated_at, last_sub_id FROM push_scheduler_cursor WHERE cursor_id = ?'
+        ).bind(cursorId),
+        env.DB.prepare(
+          'SELECT * FROM push_subscriptions ORDER BY updated_at ASC, id ASC LIMIT ?'
+        ).bind(safePageSize),
+      ]);
+      savedCursor = cursorBatchRes?.results?.[0] ?? null;
+      prefetchedFirstPage = firstPageBatchRes ?? null;
+    } catch {
+      savedCursor = await env.DB.prepare(
+        'SELECT last_updated_at, last_sub_id FROM push_scheduler_cursor WHERE cursor_id = ?'
+      ).bind(cursorId).first().catch(() => null);
+    }
+  } else {
+    savedCursor = await env.DB.prepare(
+      'SELECT last_updated_at, last_sub_id FROM push_scheduler_cursor WHERE cursor_id = ?'
+    ).bind(cursorId).first().catch(() => null);
+  }
 
   let cursorUpdatedAt = Number(savedCursor?.last_updated_at || 0);
   let cursorSubId = String(savedCursor?.last_sub_id || '');
@@ -160,13 +181,18 @@ export async function runDueNudges(env, {
     const remaining = Math.min(safePageSize, safeMaxSubs - checked);
     let pageRes;
     if (cursorUpdatedAt > 0 || cursorSubId) {
+      prefetchedFirstPage = null;
       pageRes = await env.DB.prepare(
         `SELECT * FROM push_subscriptions
          WHERE updated_at > ? OR (updated_at = ? AND id > ?)
          ORDER BY updated_at ASC, id ASC
          LIMIT ?`
       ).bind(cursorUpdatedAt, cursorUpdatedAt, cursorSubId, remaining).all();
+    } else if (prefetchedFirstPage && remaining === safePageSize) {
+      pageRes = prefetchedFirstPage;
+      prefetchedFirstPage = null;
     } else {
+      prefetchedFirstPage = null;
       pageRes = await env.DB.prepare(
         'SELECT * FROM push_subscriptions ORDER BY updated_at ASC, id ASC LIMIT ?'
       ).bind(remaining).all();
@@ -270,6 +296,7 @@ export async function runDueNudges(env, {
         });
 
         let deliveredChannel = '';
+        let subGone = false;
         if (s.endpoint && s.p256dh && s.auth && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) {
           const r = await sendWebPushNotification(
             { endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth },
@@ -282,9 +309,7 @@ export async function runDueNudges(env, {
             },
           );
           if (r.ok) deliveredChannel = 'webpush';
-          if (r.gone) {
-            await env.DB.prepare('DELETE FROM push_subscriptions WHERE id = ?').bind(s.id).run();
-          }
+          if (r.gone) subGone = true;
         }
         if (s.telegram_chat_id && env.TELEGRAM_BOT_TOKEN) {
           const r = await sendTelegramNotification({
@@ -298,26 +323,49 @@ export async function runDueNudges(env, {
         }
 
         if (deliveredChannel) {
-          await env.DB.prepare(
-            'UPDATE push_dispatch_slots SET status = ?, completed_at = ? WHERE due_slot_key = ?'
-          ).bind('sent', now.getTime(), slotKey).run();
+          const postSendStmts = [
+            env.DB.prepare(
+              'UPDATE push_dispatch_slots SET status = ?, completed_at = ? WHERE due_slot_key = ?'
+            ).bind('sent', now.getTime(), slotKey),
+          ];
           if (nudgeReserved && deliveryPolicy !== 'all_devices') {
-            await env.DB.prepare(
-              `UPDATE proactive_nudges SET channel = ?, status = 'sent', sent_at = ? WHERE id = ?`
-            ).bind(deliveredChannel, now.getTime(), nudgeId).run();
+            postSendStmts.push(
+              env.DB.prepare(
+                `UPDATE proactive_nudges SET channel = ?, status = 'sent', sent_at = ? WHERE id = ?`
+              ).bind(deliveredChannel, now.getTime(), nudgeId),
+            );
           } else {
-            await env.DB.prepare(
-              `INSERT OR IGNORE INTO proactive_nudges
-                 (id, sync_id_hash, nudge_key, channel, title, body, scheduled_day, sent_at, status)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'sent')`
-            ).bind(nudgeId, s.sync_id_hash, c.key, deliveredChannel, msg.title, msg.body, c.scheduledDay, now.getTime()).run();
+            postSendStmts.push(
+              env.DB.prepare(
+                `INSERT OR IGNORE INTO proactive_nudges
+                   (id, sync_id_hash, nudge_key, channel, title, body, scheduled_day, sent_at, status)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'sent')`
+              ).bind(nudgeId, s.sync_id_hash, c.key, deliveredChannel, msg.title, msg.body, c.scheduledDay, now.getTime()),
+            );
+          }
+          if (subGone) {
+            postSendStmts.push(env.DB.prepare('DELETE FROM push_subscriptions WHERE id = ?').bind(s.id));
+          }
+          if (typeof env.DB.batch === 'function' && postSendStmts.length > 1) {
+            await env.DB.batch(postSendStmts);
+          } else {
+            for (const st of postSendStmts) await st.run();
           }
           sent++;
         } else {
           // Release failed slot so a later tick can retry cleanly.
-          await env.DB.prepare('DELETE FROM push_dispatch_slots WHERE due_slot_key = ?').bind(slotKey).run();
+          const failStmts = [];
+          if (subGone) {
+            failStmts.push(env.DB.prepare('DELETE FROM push_subscriptions WHERE id = ?').bind(s.id));
+          }
+          failStmts.push(env.DB.prepare('DELETE FROM push_dispatch_slots WHERE due_slot_key = ?').bind(slotKey));
           if (nudgeReserved && deliveryPolicy !== 'all_devices') {
-            await env.DB.prepare('DELETE FROM proactive_nudges WHERE id = ?').bind(nudgeId).run();
+            failStmts.push(env.DB.prepare('DELETE FROM proactive_nudges WHERE id = ?').bind(nudgeId));
+          }
+          if (typeof env.DB.batch === 'function' && failStmts.length > 1) {
+            await env.DB.batch(failStmts);
+          } else {
+            for (const st of failStmts) await st.run();
           }
         }
       }
