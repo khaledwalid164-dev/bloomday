@@ -66,8 +66,8 @@ const checks = {
     assert.equal(bytes.toString('latin1', 8, 12), 'WEBP');
     assert.equal(bytes.readUInt32LE(4) + 8, bytes.length);
   },
-  async media1110Image() {
-    const r = await request('/images/media1110/BD-0001.webp');
+  async media1100Image() {
+    const r = await request('/images/media1100/BD-0001.webp');
     assert.match(r.headers.get('content-type') || '', /^image\/webp\b/i);
     const bytes = Buffer.from(await r.arrayBuffer());
     assert.equal(bytes.toString('latin1', 0, 4), 'RIFF');
@@ -81,7 +81,7 @@ const checks = {
     assert.equal(response.status, 200, '/privacy.html HTTP ' + response.status);
     assert.ok(response.url.startsWith(origin + '/privacy'), 'unexpected redirect ' + response.url);
     const html = await response.text();
-    for (const pattern of [/v11\.0\.0/, /vault/i, /AES-256-GCM/, /end-to-end encryption/i,
+    for (const pattern of [/v11\.1\.0/, /vault/i, /AES-256-GCM/, /end-to-end encryption/i,
       /developer telemetry/i, /visible seconds/i, /never includes chats, memories/i]) {
       assert.ok(pattern.test(html), 'Missing notice ' + pattern);
     }
