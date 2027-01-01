@@ -22,7 +22,7 @@ import { t, applyLang, toWesternDigits, CATS, MOODS, ENERGY, LEVELS, BADGES, LIB
   binOfHour, BIN_NAMES, DOW, MONTHS } from './i18n.js';
 import { searchCities, fetchWeather, describeWeather, weatherInsights, getWeatherHeroMood, setWeatherConsent, getWeatherOfflineMessage } from './weather.js';
 import { generateSyncId, normalizeSyncId, isValidSyncId, createDefaultLocalState, mergeVaultStatesNonDestructive,
-  saveLocalStateDurable, CONFLICT_MESSAGES, savePreUpdateBackupToIdb, loadLocalState, eraseLocalDevice,
+  getLastStateSeq, saveLocalStateDurable, CONFLICT_MESSAGES, savePreUpdateBackupToIdb, loadLocalState, eraseLocalDevice,
   deleteAllDataEverywhere, queryDeleteReceipt, retryPendingDelete, resetAfterConfirmedDelete,
   mergeStates, buildScrubbedExport, disableCycleTracking, stageDeviceLink, commitDeviceLink, cancelDeviceLink,
   getApiBase, getDoNotLearnCategories, setDoNotLearnCategory, hardDeleteTextEverywhere, deleteChatMessage,
@@ -178,7 +178,7 @@ function defState() {
     updatedAt: Date.now(),
     name: '',
     lang: 'ar',
-    profile: { isAdult18Plus: true, countryCode: 'EG', city: 'Cairo', cityDisplay: 'القاهرة', lat: 30.0444, lon: 31.2357, tz: 'Africa/Cairo' },
+    profile: { isAdult18Plus: false, countryCode: 'EG', city: 'Cairo', cityDisplay: 'القاهرة', lat: 30.0444, lon: 31.2357, tz: 'Africa/Cairo' },
     _v102AdvDefaults: true,
     created: null,
     onboarded: false,
@@ -243,7 +243,7 @@ function migrate(o) {
   const upgradedV102 = o._v102AdvDefaults !== true;
   out._v102AdvDefaults = true;
   const prevBoolOr = (val, fallback) => val === false ? false : (val === true ? true : fallback);
-  out.profile = { ...d.profile, ...(o.profile || {}), isAdult18Plus: prevBoolOr(o.profile?.isAdult18Plus, true) };
+  out.profile = { ...d.profile, ...(o.profile || {}), isAdult18Plus: prevBoolOr(o.profile?.isAdult18Plus, false) };
   out.days = o.days && typeof o.days === 'object' ? o.days : {};
   out.repeats = Array.isArray(o.repeats) ? o.repeats : [];
   out.habitRules = Array.isArray(o.habitRules) ? o.habitRules : [];
@@ -400,7 +400,7 @@ async function writeDevice() {
     // Drain directly. Calling writeDevice here would wait on our own lock.
     do {
       writeQueued = false;
-      try { saved = await saveLocalStateDurable(S) === true; }
+      try { saved = await saveLocalStateDurable(S) === true; if (saved) S.stateSeq = Math.max(Number(S.stateSeq || 0), Number(getLastStateSeq() || 0)); }
       catch { saved = false; }
     } while (writeQueued);
   } finally {
@@ -556,40 +556,39 @@ function detectPlatform() {
   if (/iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
   return /windows/i.test(ua) ? 'windows' : 'web';
 }
-const sectionMs = Object.create(null);
+const isRainyWmoCode = (c) => { const n = Number(c); return Number.isFinite(n) && ((n >= 51 && n <= 67) || (n >= 80 && n <= 82) || n >= 95); };
+const sectionMs = Object.create(null), lastSentSectionSec = Object.create(null);
+const telemetrySessionId = globalThis.crypto?.randomUUID?.() || `ts-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 let activeSection, sectionStart, timerOwner;
 function markSection() {
   const now = performance.now();
   const owner = S?.localOnly === false && globalThis.BLOOM_FLAGS?.BLOOM_LOCAL_ONLY !== true && S.consent?.telemetry === true && isValidSyncId(S.syncId) ? S.syncId : null;
-  if (timerOwner !== owner) { for (const key of Object.keys(sectionMs)) delete sectionMs[key]; timerOwner = owner; } else if (activeSection) { sectionMs[activeSection] = (sectionMs[activeSection] || 0) + now - sectionStart; }
-  sectionStart = now;
-  activeSection = null;
+  if (timerOwner !== owner) {
+    for (const k of Object.keys(sectionMs)) delete sectionMs[k];
+    for (const k of Object.keys(lastSentSectionSec)) delete lastSentSectionSec[k];
+    timerOwner = owner;
+  } else if (activeSection) sectionMs[activeSection] = (sectionMs[activeSection] || 0) + now - sectionStart;
+  sectionStart = now; activeSection = null;
   if (!owner || document.hidden) return;
   if (sheetState) { if (sheetState.type === 'study') activeSection = 'study'; if (sheetState.type === 'printable') activeSection = 'printable'; return; }
   if (['today', 'habits', 'weekly', 'ach'].includes(ui.tab)) activeSection = ui.tab;
   if (ui.tab === 'space') {
-    const sections = new Map(Object.entries({
-      overview: 'space', study: 'study', kitchen: 'kitchen',
-      travel: 'travel', outfit: 'style', palettes: 'style',
-      play: 'play', ideas: 'play', printable: 'printable'
-    }));
-    activeSection = sections.get(ui.spaceSection || 'overview');
+    const sections = { overview:'space', study:'study', kitchen:'kitchen', money:'money', spending:'money', fx:'money', travel:'travel', outfit:'style', palettes:'style', play:'play', ideas:'play', printable:'printable' };
+    activeSection = sections[ui.spaceSection || 'overview'];
   }
 }
 async function heartbeat({ reason = 'interval' } = {}) {
   markSection();
   if (!timerOwner || !continuity.sendDeveloperHeartbeat) return;
-  const now = Date.now();
-  const sectionSeconds = Object.fromEntries(Object.entries(sectionMs).map(([key, ms]) => [key, Math.floor(ms / 1000)]));
+  const now = Date.now(), sectionSeconds = Object.fromEntries(Object.entries(sectionMs).map(([k, ms]) => [k, Math.floor(ms / 1000)]));
+  const sectionDeltaSeconds = {};
+  for (const [k, v] of Object.entries(sectionSeconds)) { const d = Math.max(0, v - (lastSentSectionSec[k] || 0)); if (d > 0) sectionDeltaSeconds[k] = d; }
   const sig = JSON.stringify(sectionSeconds);
   if (lastHeartbeatAt > 0 && now - lastHeartbeatAt < HEARTBEAT_MIN_COOLDOWN_MS) return;
   if (reason !== 'hide' && sig === lastHeartbeatSectionsJson && now - lastHeartbeatAt < HEARTBEAT_SAME_DELTA_COOLDOWN_MS) return;
   try {
-    const res = await continuity.sendDeveloperHeartbeat({
-      syncId: S.syncId, displayName: S.name, countryCode: S.profile?.countryCode || S.profile?.country,
-      sectionSeconds, isOnline: !document.hidden, platform: detectPlatform(), appVersion: APP_VERSION, lang: L()
-    }, getApiBase(), { state: S, consent: S.consent });
-    if (res?.ok !== false) { lastHeartbeatAt = now; lastHeartbeatSectionsJson = sig; }
+    const res = await continuity.sendDeveloperHeartbeat({ syncId: S.syncId, displayName: S.name, countryCode: S.profile?.countryCode || S.profile?.country, sessionId: telemetrySessionId, sectionSeconds, sectionDeltaSeconds, isOnline: !document.hidden, platform: detectPlatform(), appVersion: APP_VERSION, lang: L() }, getApiBase(), { state: S, consent: S.consent });
+    if (res?.ok !== false) { lastHeartbeatAt = now; lastHeartbeatSectionsJson = sig; for (const [k, v] of Object.entries(sectionSeconds)) lastSentSectionSec[k] = v; }
   } catch { /* Optional diagnostics must never interrupt a save. */ }
 }
 setInterval(() => { if (!document.hidden) heartbeat(); }, 300000);
@@ -838,7 +837,7 @@ async function refreshWeather(force = false) {
     const w = await fetchWeather(S.profile.lat, S.profile.lon, S.profile.tz, getApiBase());
     S.weatherCache = w;
     const d = getDay(tKey(), false);
-    if (d && w.current) { d.weather = { fetchedAt: w.fetchedAt, temp: w.current.temp, code: w.current.code }; }
+    if (d && w.current) d.weather = { fetchedAt: w.fetchedAt, temp: w.current.temp, tempC: w.current.temp, code: w.current.code, isRainy: isRainyWmoCode(w.current.code) || Number(w.daily?.[0]?.rainProb || 0) >= 45 };
     void writeDevice();
     if (ui.tab === 'today') { renderWeatherCard(); renderSuggestions(); }
   } catch { renderWeatherCard(); }
@@ -1623,7 +1622,11 @@ function renderSpace() {
     const ctx = {state:S, lang:L(), esc, toast, saveNow, getApiBase, findCountry, getCountryFlagHtml:safeFlagHTML, printText,
       userCountry: String(S.profile?.countryCode || '').trim().toUpperCase(),
       initialTripId:ui.initialId, initialRecipeId:ui.initialId, initialId:ui.initialId, openFx:sec==='money'&&ui.initialId==='fx', onOpenAi:prompt => openAiSheet(prompt),
-      onLogExpense:() => goSpace('money'), getWeatherSummary:() => S.days[tKey()]?.weather};
+      onLogExpense:() => goSpace('money'), getWeatherSummary:() => {
+        const w = S.days[tKey()]?.weather || (S.weatherCache?.current ? { ...S.weatherCache.current, tempC: S.weatherCache.current.temp } : null);
+        if (!w) return null;
+        return { ...w, tempC: w.tempC ?? w.temp, isRainy: w.isRainy !== undefined ? Boolean(w.isRainy) : isRainyWmoCode(w.code) };
+      }};
     ui.initialId = undefined;
     Promise.resolve().then(() => studios[sec](root,ctx)).catch(() => { root.textContent = tr('hubFailed'); });
   } else if (sec === 'personal' || sec === 'faith') {
@@ -1951,7 +1954,8 @@ const _ctrl_ui_habits_and_modals_js = createHabitsAndModalsController(_appCtx);
 const _ctrl_ui_roadmap_bindings_js = createRoadmapBindingsController(_appCtx);
 const _ctrl_ui_settings_privacy_js = createSettingsPrivacyController(_appCtx);
 async function init() {
-  try { await continuity.requestPersistentStorage?.(); } catch { /* Storage may be denied. */ }
+  // BD-47: Never block startup waiting on Firefox's persistent-storage prompt.
+  void Promise.resolve().then(() => continuity.requestPersistentStorage?.()).catch(() => {});
   const loaded = await loadLocalState(defState, migrate);
   S = migrate(loaded.state);
   if (S._vaultOwner && Number.isSafeInteger(S._vaultRevision)) { vaultOwner = S._vaultOwner; vaultRevision = S._vaultRevision; }

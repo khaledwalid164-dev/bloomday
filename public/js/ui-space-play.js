@@ -264,7 +264,16 @@ export async function renderPlayStudio(container, ctx) {
   async function drawFiveMin() {
     const activities = await loadPlayPack().catch(() => []);
     if (!panel.isConnected || activeTab !== 'five') return;
-    let timer = 0; const stop = () => { window.clearInterval(timer); timer = 0; }; stopTimer = stop;
+    let timer = 0;
+    const stop = () => {
+      window.clearInterval(timer);
+      timer = 0;
+      const btn = /** @type {HTMLButtonElement|null} */ (panel.querySelector('#plTimerBtn'));
+      if (btn) btn.textContent = t('مؤقت 5 دقائق', 'Start 5-min timer');
+      const clock = panel.querySelector('#plClock');
+      if (clock) clock.textContent = '';
+    };
+    stopTimer = stop;
     const fiveTabBtn = root.querySelector('#plFiveTab');
     if (fiveTabBtn) fiveTabBtn.textContent = t(`استراحة 5 د وهوايات (${FIVE_MINUTE_HOBBIES.length})`, `5-Min Break & Hobbies (${FIVE_MINUTE_HOBBIES.length})`);
     panel.innerHTML = `<section class="card" style="display:grid;gap:10px;text-align:center"><div id="plFivePick"></div>
@@ -291,12 +300,12 @@ export async function renderPlayStudio(container, ctx) {
     panel.querySelector('#plTimerBtn')?.addEventListener('click', () => {
       const btn = /** @type {HTMLButtonElement|null} */ (panel.querySelector('#plTimerBtn'));
       const clock = panel.querySelector('#plClock');
-      if (timer) { stop(); if (btn) btn.textContent = t('مؤقت 5 دقائق', 'Start 5-min timer'); if (clock) clock.textContent = ''; return; }
+      if (timer) { stop(); return; }
       const end = Date.now() + 300000; if (btn) btn.textContent = t('إيقاف', 'Stop');
       const tick = () => {
         if (!clock?.isConnected) { stop(); return; }
         const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-        if (!left) { stop(); if (btn) btn.textContent = t('مؤقت 5 دقائق', 'Start 5-min timer'); clock.textContent = '0:00'; ctx.toast(t('انتهت الدقائق الخمس ♡', 'Five minutes are up ♡')); return; }
+        if (!left) { stop(); clock.textContent = '0:00'; ctx.toast(t('انتهت الدقائق الخمس ♡', 'Five minutes are up ♡')); return; }
         clock.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
       };
       timer = window.setInterval(tick, 1000); tick();

@@ -547,7 +547,7 @@ test('Domain 8: v11.0.0 Front-Facing 100 Starter Outfits, Zero Dead LOOK/Orphan 
   // 3. Static default-ON verification in app.js & ui-privacy-reminders.js (plus sensitive switches kept OFF)
   const appSrc = fs.readFileSync(path.join(PUB, 'js/app.js'), 'utf8');
   ok(appSrc.includes('push: true, sensitiveSync: false'), 'defaultConsent push must be true and sensitiveSync false');
-  ok(appSrc.includes('profile: { isAdult18Plus: true'), 'isAdult18Plus default must be true');
+  ok(appSrc.includes('profile: { isAdult18Plus: false'), 'isAdult18Plus default must be false until confirmed');
   ok(appSrc.includes('lockScreenPrivacy: true, faithEnabled: false, showReminderText: true, checkinNudges: true'), 'showReminderText & checkinNudges default true while faith stays false');
   ok(!appSrc.includes('faithAiSupport: false'), 'AI-hadith faithAiSupport toggle must be removed in v11');
   ok(appSrc.includes('pushSettings: { enabled: true, proactiveEnabled: true'), 'pushSettings default enabled & proactiveEnabled true');

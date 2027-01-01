@@ -62,11 +62,22 @@ function telemetryFields(input) {
     const value = input.sectionSeconds?.[key];
     if (Number.isFinite(value)) sectionSeconds[key] = Math.min(2147483647, Math.max(0, Math.trunc(value)));
   }
+  const sectionDeltaSeconds = {};
+  if (input.sectionDeltaSeconds && typeof input.sectionDeltaSeconds === 'object' && !Array.isArray(input.sectionDeltaSeconds)) {
+    for (const key of ALLOWED_TELEMETRY_SECTIONS) {
+      const value = input.sectionDeltaSeconds[key];
+      if (Number.isFinite(value) && value > 0) sectionDeltaSeconds[key] = Math.min(2147483647, Math.trunc(value));
+    }
+  }
   const text = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) : '';
   const version = text(input.appVersion, 32);
+  const sessionId = text(input.sessionId, 64).replace(/[^a-zA-Z0-9_-]/g, '');
   return {
     countryCode: text(input.countryCode, 8).toUpperCase().replace(/[^A-Z0-9-]/g, ''),
-    sectionSeconds, isOnline: input.isOnline === true,
+    sectionSeconds,
+    ...(Object.keys(sectionDeltaSeconds).length ? { sectionDeltaSeconds } : {}),
+    ...(sessionId ? { sessionId } : {}),
+    isOnline: input.isOnline === true,
     platform: ['web', 'android', 'ios', 'windows'].includes(input.platform) ? input.platform : 'web',
     appVersion: /^\d+\.\d+\.\d+(?:[-+][a-zA-Z0-9.-]+)?$/.test(version) ? version : '7.0.0',
     lang: input.lang === 'en' ? 'en' : 'ar'
@@ -278,6 +289,8 @@ const stagedLinkStore = new Map();
 let memStateSeq = 0;
 let lastKnownSeq = 0;
 let lastMergedSeq = 0;
+let loadedIdbTabId = null;
+let loadedIdbSeq = 0;
 let remoteStateDirty = false;
 let crossTabUnsub = null;
 
@@ -667,6 +680,8 @@ export async function loadLocalState(defStateFn, migrateFn) {
     }
     if (snapshot.source === 'idb') {
       lastMergedSeq = snapshot.stateSeq;
+      loadedIdbTabId = snapshot.meta?.tabId || null;
+      loadedIdbSeq = Number(snapshot.meta?.stateSeq ?? snapshot.stateSeq ?? 0);
       remoteStateDirty = false;
     }
     return {
@@ -766,7 +781,8 @@ async function commitLocalStateUnlocked(state, opts = {}, receiptSnapshot = read
     const idbState = parseCandidateState(idbRes?.raw, false);
     baseSeq = Number(idbMeta?.stateSeq ?? idbState?.stateSeq ?? 0);
     const localSeq = state?.stateSeq != null ? Number(state.stateSeq) : lastKnownSeq;
-    const foreignTabWrite = Boolean(idbMeta?.tabId && idbMeta.tabId !== tabId && baseSeq >= localSeq && baseSeq > 0);
+    const sameLoadedBaseline = Boolean(idbMeta?.tabId && idbMeta.tabId === loadedIdbTabId && baseSeq === loadedIdbSeq);
+    const foreignTabWrite = Boolean(idbMeta?.tabId && idbMeta.tabId !== tabId && !sameLoadedBaseline && baseSeq >= localSeq && baseSeq > 0);
     const needMerge = opts.skipMerge !== true && Boolean(idbState) && (opts.forceMerge === true || baseSeq > localSeq || foreignTabWrite || remoteStateDirty);
     if (needMerge) {
       const mergeFn = typeof opts.mergeFn === 'function' ? opts.mergeFn : mergeStates;
@@ -796,6 +812,8 @@ async function commitLocalStateUnlocked(state, opts = {}, receiptSnapshot = read
     memStateSeq = stateSeq;
     lastKnownSeq = stateSeq;
     lastMergedSeq = stateSeq;
+    loadedIdbTabId = tabId;
+    loadedIdbSeq = stateSeq;
     remoteStateDirty = false;
     clearLocalBlockIfUnchanged(receiptSnapshot);
     broadcastStateUpdated({ stateSeq, updatedAt, daysCount, tabId, source: idbPresent ? 'idb' : 'ls' });
@@ -1134,6 +1152,14 @@ export async function retryPendingDelete({ apiBase = getApiBase(), fetchImpl = g
 
 export function buildSafeSyncPayload(state, consent = {}) {
   const s = stripUnsafeObjectKeys(state && typeof state === 'object' ? state : {});
+  const ephemeralSessionIds = new Set(
+    (Array.isArray(s.chatSessions) ? s.chatSessions : [])
+      .filter(cs => cs && cs.ephemeral === true && cs.id != null)
+      .map(cs => String(cs.id))
+  );
+  const isEphemeralMsg = (m) => Boolean(
+    m && (m.ephemeral === true || (m.sessionId != null && ephemeralSessionIds.has(String(m.sessionId))))
+  );
   const out = {};
   for (const field of ALL_SAFE_SYNC_FIELDS) {
     if (!Object.prototype.hasOwnProperty.call(s, field) || s[field] === undefined) continue;
@@ -1142,7 +1168,11 @@ export function buildSafeSyncPayload(state, consent = {}) {
       continue;
     }
     if (field === 'aiChat') {
-      out.aiChat = (Array.isArray(s.aiChat) ? s.aiChat : []).filter(m => !isSensitiveMessage(m));
+      out.aiChat = (Array.isArray(s.aiChat) ? s.aiChat : []).filter(m => !isSensitiveMessage(m) && !isEphemeralMsg(m));
+      continue;
+    }
+    if (field === 'chat') {
+      out.chat = (Array.isArray(s.chat) ? s.chat : []).filter(m => !isSensitiveMessage(m) && !isEphemeralMsg(m));
       continue;
     }
     if (field === 'aiMemories') {

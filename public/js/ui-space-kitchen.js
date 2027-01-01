@@ -3,7 +3,7 @@ import {
   loadMenuDrafts, searchUsdaFoods, filterRecipes, scaleRecipe, buildShoppingList,
   refineKitchenSession, resetKitchenPreferences, maskCalories, createKitchenSession, createMealLogEntry,
 } from './kitchen.js';
-import { renderArabicUsdaTab, renderDietBuilderTab } from './ui-kitchen-nutrition.js';
+import { renderArabicUsdaTab, renderDietBuilderTab, buildSafeDietPlan, isDietPlanStaleForExclusions } from './ui-kitchen-nutrition.js';
 import { resolveMediaUrl } from './asset-url.js';
 /** @typedef {'ar'|'en'} Lang
  * @typedef {Record<Lang,string>} Label
@@ -190,8 +190,8 @@ export async function renderKitchenStudio(container, ctx) {
     button(action,label,key,`aria-pressed="${selected === key}"`)).join('')}</div>`;
   /** @param {Recipe} r */
   function servings(r) {
-    const n = portions[r.recipeId] ?? r.servings;
-    return Number.isInteger(n) && n > 0 && n <= 50 ? n : r.servings;
+    const n = Number(portions[r.recipeId] ?? r.servings);
+    return Number.isFinite(n) && n > 0 && n <= 50 ? Math.round(n * 100) / 100 : r.servings;
   }
   /** @param {Record<string,number|null>} nutrients @param {number} [factor] */
   function nutrition(nutrients,factor=1) {
@@ -243,8 +243,8 @@ export async function renderKitchenStudio(container, ctx) {
       ${perIngBtn}
       <div class="k-row k-meta"><span class="k-tag">${esc(badge)}</span><b>${Number(r.minutesEstimated)} ${t('د','min')}</b></div>
       <h3>${esc(r.title[lang])}</h3>
-      <div class="k-row">${button('minus','−',id,`aria-label="${t('تقليل الحصص','Fewer servings')}" ${n===1?'disabled':''}`)}
-        <b>${n} ${t('حصص','servings')}</b>${button('plus','+',id,`aria-label="${t('زيادة الحصص','More servings')}" ${n===50?'disabled':''}`)}
+      <div class="k-row">${button('minus','−',id,`aria-label="${t('تقليل الحصص','Fewer servings')}" ${n<=0.5?'disabled':''}`)}
+        <b>${n} ${t('حصص','servings')}</b>${button('plus','+',id,`aria-label="${t('زيادة الحصص','More servings')}" ${n>=50?'disabled':''}`)}
         <small dir="ltr">${Math.round(scaled.ingredients.reduce((/** @type {number} */ sum,/** @type {{grams:number}} */ i) => sum+i.grams,0)*10)/10} g</small></div>
       <details data-weights="${esc(id)}"><summary>⚖️ ${t('المقادير بالجرام','Ingredient weights')} ▾</summary>${weights(scaled.ingredients)}</details>
       ${stepsHtml}
@@ -302,7 +302,13 @@ export async function renderKitchenStudio(container, ctx) {
       .replace(/\b(?:i|have|with|a|an|and|in|meal|quick|recipe|for|minutes?|make|it|servings?|people)\b|\d+/g,' ')
       .split(/[^\p{L}]+/u).filter(Boolean);
     const matches = allowed(list,refined.session.allergensExclude,max).filter(r => {
-      if (ks.category==='veg' && (r.allergenTags.includes('fish') || r.allergenTags.includes('shellfish') || r.ingredients.some(i => /\b(?:beef|chicken|lamb|meat|tilapia|tuna|salmon|shrimp|squid|mussel|liver|turkey|hot ?dog|frankfurter|pepperoni|salami|sujuk|sausage|steak|burger|kofta|shawarma|tawook|zinger)\b/i.test(i.name.en)))) return false;
+      if (ks.category==='veg') {
+        const meatReEn = /\b(?:beef|chicken|lamb|meat|tilapia|tuna|salmon|shrimp|prawn|thigh|breast|drumstick|wing|steak|sirloin|ribeye|brisket|veal|pork|bacon|ham|anchov\w*|sardine|mackerel|cod|crab|lobster|clam|mussel|squid|calamari|octopus|liver|turkey|duck|quail|mutton|goat|mince|kebab|kabab|pastrami|mortadella|hot ?dog|frankfurter|pepperoni|salami|sujuk|sausage|burger|kofta|shawarma|tawook|zinger|gelatin|chicken broth|beef broth|bone broth)\b/i;
+        const meatReAr = /(?:دجاج|فراخ|لحم|لحمة|كفتة|كباب|شاورما|ستيك|برجر|سمك|تونة|سلمون|جمبري|روبيان|كابوريا|كاليماري|سبيط|كبدة|سجق|بسطرمة|لانشون|سلامي|بيبروني|رومي|بط|سمان|جيلاتين|مرق\s*دجاج|مرق\s*لحم|شوربة\s*دجاج|شوربة\s*لحم)/;
+        const vegHayEn = [r.title.en, ...r.ingredients.map(i => i.name.en)].join(' ');
+        const vegHayAr = [r.title.ar, ...r.ingredients.map(i => i.name.ar)].join(' ');
+        if (r.allergenTags.includes('fish') || r.allergenTags.includes('shellfish') || meatReEn.test(vegHayEn) || meatReAr.test(vegHayAr)) return false;
+      }
       if (!['all','quick','veg',r.mealCategory].includes(ks.category || 'all')) return false;
       const hay = [r.title.en,r.title.ar,...r.ingredients.flatMap(i => [i.name.en,i.name.ar])].join(' ').toLowerCase();
       return terms.every(word => hay.includes(word));
@@ -371,7 +377,8 @@ export async function renderKitchenStudio(container, ctx) {
       void renderArabicUsdaTab(host, { lang, esc, index, state, saveNow: () => saveNow(), toast });
     } else if (tab==='diet') {
       const host = /** @type {HTMLElement} */ (root.querySelector('#kCustomHost'));
-      renderDietBuilderTab(host, { lang, esc, recipes: list, state, saveNow: () => saveNow(), toast, onOpenRecipe: id => {
+      renderDietBuilderTab(host, { lang, esc, recipes: list, state, saveNow: () => saveNow(), toast, onOpenRecipe: (id, scale) => {
+        if (Number.isFinite(scale) && scale > 0) portions[id] = Math.round(Number(scale) * 100) / 100;
         picked = id; ks.activeSubTab = 'recipes'; ks.category = 'all'; ks.query = ''; limit = 12; draw('picked', id);
       } });
     }
@@ -472,6 +479,15 @@ export async function renderKitchenStudio(container, ctx) {
         }
         if (action==='reset') Object.assign(ks,resetKitchenPreferences({...createKitchenSession({locale:lang}),...ks}),
           {query:'',category:'all',maxMinutes:null,allergensExclude:[]});
+        if ((action==='exclude' || action==='reset') && state.dietPlan?.days?.length && isDietPlanStaleForExclusions(state.dietPlan, ks.allergensExclude, list)) {
+          state.dietPlan = buildSafeDietPlan({
+            goalId: state.dietPlan.goalId || 'clean',
+            mealsPerDay: state.dietPlan.mealsPerDay || 4,
+            activity: state.dietPlan.activity || 'mid',
+            recipes: list,
+            excludeAllergens: ks.allergensExclude
+          });
+        }
         break;
       case 'ask': ctx.onOpenAi?.(ks.query || t('اقترحي وصفة','Suggest a recipe')); return;
       case 'more': {
@@ -495,7 +511,12 @@ export async function renderKitchenStudio(container, ctx) {
       case 'open':
         picked = value; ks.activeSubTab = 'recipes'; ks.category = 'all'; ks.query = ''; limit = 12; focus = 'picked'; break;
       case 'minus': case 'plus':
-        if (r) portions[value] = Math.max(1,Math.min(50,servings(r)+(action==='plus'?1:-1)));
+        if (r) {
+          const cur = servings(r);
+          portions[value] = Number.isInteger(cur)
+            ? Math.max(1, Math.min(50, cur + (action === 'plus' ? 1 : -1)))
+            : Math.max(0.5, Math.min(50, Math.round((cur + (action === 'plus' ? 1 : -1)) * 100) / 100));
+        }
         break;
       case 'log': {
         if (!r) return;

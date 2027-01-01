@@ -59,6 +59,79 @@ export function loadUsdaArCatalog() {
   return arCatalogPromise;
 }
 
+const ALLERGEN_GROUPS = [
+  ['milk', 'dairy'],
+  ['egg', 'eggs'],
+  ['wheat', 'gluten'],
+  ['oat', 'oats'],
+  ['peanut', 'peanuts'],
+  ['nut', 'nuts', 'tree_nuts', 'tree_nut', 'almond', 'almonds'],
+  ['sesame', 'tahini'],
+  ['fish'],
+  ['shellfish', 'shrimp', 'seafood'],
+  ['soy', 'soya']
+];
+const ALLERGEN_REGEXES = {
+  milk: /milk|cheese|yogurt|(?<!peanut\s)(?<!sesame\s)(?<!almond\s)(?<!cocoa\s)(?<!nut\s)\bbutter\b|\bcream\b|ghee|whey|feta|cheddar|mozzarella|parmesan|labneh|ricotta|cottage|swiss|halloumi|gouda|roquefort|blue cheese|ranch|caesar|provolone|nutella|white chocolate|kinder|bechamel|alfredo|mascarpone|paneer|kefir|sour cream|buttermilk|حليب|لبن|جبن|زبادي|زبدة(?!\s*(?:الفول|فول|سمسم|لوز))|كريمة|سمن|لبنة|ريكوتا|قريش|حلوم|سويسري|رانش|سيزر|نوتيلا|كيندر|بشاميل|موتزاريلا|شيدر|بارميزان|فيتا/,
+  egg: /\begg|eggs|omelet|omelette|mayo|mayonnaise|caesar|aioli|بيض|مايونيز|سيزر|أومليت/,
+  eggs: /\begg|eggs|omelet|omelette|mayo|mayonnaise|caesar|aioli|بيض|مايونيز|سيزر|أومليت/,
+  wheat: /wheat|flour|bread|pasta|noodle|semolina|couscous|bulgur|baguette|tortilla|pizza|crepe|focaccia|ciabatta|brioche|sourdough|pita|phyllo|kunafa|calzone|crumb|bun|lotus|biscoff|oreo|cracker|bagel|ciabatta|naan|roti|paratha|flatbread|wrap|croissant|قمح|دقيق|خبز|معكرونة|باستا|نودلز|سميد|كسكس|برغل|بيتزا|كريب|فوكاتشيا|شيباتا|بريوش|باجيت|ساوردو|كنافة|بقسماط|لوتس|بسكوف|كالزوني|أوريو|تورتيلا|عيش/,
+  gluten: /wheat|flour|bread|pasta|noodle|semolina|couscous|bulgur|baguette|tortilla|pizza|crepe|focaccia|ciabatta|brioche|sourdough|pita|phyllo|kunafa|calzone|crumb|bun|lotus|biscoff|oreo|oat|oats|barley|rye|soy sauce|seitan|cracker|bagel|naan|roti|paratha|flatbread|wrap|croissant|قمح|دقيق|خبز|معكرونة|باستا|نودلز|سميد|كسكس|برغل|شوفان|شعير|صويا|بيتزا|كريب|فوكاتشيا|شيباتا|بريوش|باجيت|ساوردو|كنافة|بقسماط|لوتس|بسكوف|كالزوني|أوريو|تورتيلا|عيش/,
+  oats: /\boat|oats|oatmeal|porridge|granola|شوفان|جرانولا/,
+  sesame: /sesame|tahini|halva|hummus|baba\s*ghanoush|سمسم|طحينة|حلاوة|حمص/,
+  peanuts: /peanut|peanuts|satay|فول سوداني|سوداني/,
+  tree_nuts: /almond|walnut|pistachio|cashew|hazelnut|pecan|pine nut|macadamia|pesto|nutella|kinder|praline|marzipan|لوز|جوز|عين جمل|فستق|كاجو|بندق|صنوبر|بيستو|نوتيلا|كيندر/,
+  almonds: /almond|almonds|marzipan|لوز/,
+  fish: /salmon|tuna|cod|fish|sardine|tilapia|mackerel|trout|anchov|سلمون|تونة|سمك|سردين|بلطي|ماكريل/,
+  shellfish: /shrimp|prawn|crab|lobster|clam|mussel|squid|calamari|octopus|جمبري|روبيان|كابوريا|حبار|محار|أخطبوط/,
+  soy: /\bsoy|soya|tofu|edamame|miso|tempeh|صويا|توفو|إدامامي/,
+};
+/** @param {string[]} list */
+function expandAllergenExclusions(list) {
+  const raw = new Set((list || []).map(x => String(x).toLowerCase().trim()).filter(Boolean));
+  const out = new Set(raw);
+  for (const grp of ALLERGEN_GROUPS) {
+    if (grp.some(a => raw.has(a))) for (const a of grp) out.add(a);
+  }
+  return out;
+}
+/** @param {any} r @param {Set<string>} excl */
+function isRecipeAllergenSafe(r, excl) {
+  if (!r) return false;
+  const tags = (r.allergenTags || []).map(a => String(a).toLowerCase().trim());
+  if (tags.some(a => excl.has(a))) return false;
+  const ingTxt = [
+    r.title?.en || '',
+    r.title?.ar || '',
+    ...(r.ingredients || []).map(i => `${i.name?.en || ''} ${i.name?.ar || ''} ${i.usdaDescription || ''}`)
+  ].join(' ').toLowerCase();
+  for (const ex of excl) {
+    const re = ALLERGEN_REGEXES[ex];
+    if (re && re.test(ingTxt)) return false;
+  }
+  return true;
+}
+/**
+ * BD-36: Detect whether a saved diet plan contains excluded allergens or predates new exclusions.
+ * @param {any} plan @param {string[]} excludeAllergens @param {any[]} recipes
+ */
+export function isDietPlanStaleForExclusions(plan, excludeAllergens = [], recipes = []) {
+  if (!plan || !Array.isArray(plan.days) || !plan.days.length) return false;
+  const curNorm = [...new Set((excludeAllergens || []).map(x => String(x).toLowerCase().trim()).filter(Boolean))].sort();
+  if (!curNorm.length) return false;
+  const planExcl = new Set((Array.isArray(plan.excludedAllergens) ? plan.excludedAllergens : []).map(x => String(x).toLowerCase().trim()));
+  if (curNorm.some(a => !planExcl.has(a))) return true;
+  const excl = expandAllergenExclusions(curNorm);
+  const byId = new Map((recipes || []).map(r => [r.recipeId, r]));
+  for (const d of plan.days) {
+    for (const s of (d.slots || [])) {
+      const rec = byId.get(s.recipeId);
+      if (rec && !isRecipeAllergenSafe(rec, excl)) return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Generates a safe, non-ED, balanced 7-day plan from real catalog recipes.
  * @param {{goalId:string, mealsPerDay:number, activity:string, baseTdee?:number, recipes:any[], excludeAllergens?:string[]}} opts
@@ -69,52 +142,9 @@ export function buildSafeDietPlan(opts) {
   const rawTarget = Math.round(((Number(opts.baseTdee) || 1900) * actMult) + goal.targetOffset);
   // Safe medical floor: never recommend starvation diets
   const dailyKcal = Math.max(goal.minKcal, Math.min(3200, rawTarget));
-  const exclRaw = new Set((opts.excludeAllergens || []).map(x => String(x).toLowerCase().trim()).filter(Boolean));
-  const ALLERGEN_GROUPS = [
-    ['milk', 'dairy'],
-    ['egg', 'eggs'],
-    ['wheat', 'gluten'],
-    ['oat', 'oats'],
-    ['peanut', 'peanuts'],
-    ['nut', 'nuts', 'tree_nuts', 'tree_nut', 'almond', 'almonds'],
-    ['sesame', 'tahini'],
-    ['fish'],
-    ['shellfish', 'shrimp', 'seafood'],
-    ['soy', 'soya']
-  ];
-  const excl = new Set(exclRaw);
-  for (const grp of ALLERGEN_GROUPS) {
-    if (grp.some(a => exclRaw.has(a))) for (const a of grp) excl.add(a);
-  }
-  const allergenRegexes = {
-    milk: /milk|cheese|yogurt|(?<!peanut\s)(?<!sesame\s)(?<!almond\s)(?<!cocoa\s)(?<!nut\s)\bbutter\b|\bcream\b|ghee|whey|feta|cheddar|mozzarella|parmesan|labneh|ricotta|cottage|swiss|halloumi|gouda|roquefort|blue cheese|ranch|caesar|provolone|nutella|white chocolate|kinder|bechamel|alfredo|mascarpone|paneer|kefir|sour cream|buttermilk|حليب|لبن|جبن|زبادي|زبدة(?!\s*(?:الفول|فول|سمسم|لوز))|كريمة|سمن|لبنة|ريكوتا|قريش|حلوم|سويسري|رانش|سيزر|نوتيلا|كيندر|بشاميل|موتزاريلا|شيدر|بارميزان|فيتا/,
-    egg: /\begg|eggs|omelet|omelette|mayo|mayonnaise|caesar|aioli|بيض|مايونيز|سيزر|أومليت/,
-    eggs: /\begg|eggs|omelet|omelette|mayo|mayonnaise|caesar|aioli|بيض|مايونيز|سيزر|أومليت/,
-    wheat: /wheat|flour|bread|pasta|noodle|semolina|couscous|bulgur|baguette|tortilla|pizza|crepe|focaccia|ciabatta|brioche|sourdough|pita|phyllo|kunafa|calzone|crumb|bun|lotus|biscoff|oreo|cracker|bagel|ciabatta|naan|roti|paratha|flatbread|wrap|croissant|قمح|دقيق|خبز|معكرونة|باستا|نودلز|سميد|كسكس|برغل|بيتزا|كريب|فوكاتشيا|شيباتا|بريوش|باجيت|ساوردو|كنافة|بقسماط|لوتس|بسكوف|كالزوني|أوريو|تورتيلا|عيش/,
-    gluten: /wheat|flour|bread|pasta|noodle|semolina|couscous|bulgur|baguette|tortilla|pizza|crepe|focaccia|ciabatta|brioche|sourdough|pita|phyllo|kunafa|calzone|crumb|bun|lotus|biscoff|oreo|oat|oats|barley|rye|soy sauce|seitan|cracker|bagel|naan|roti|paratha|flatbread|wrap|croissant|قمح|دقيق|خبز|معكرونة|باستا|نودلز|سميد|كسكس|برغل|شوفان|شعير|صويا|بيتزا|كريب|فوكاتشيا|شيباتا|بريوش|باجيت|ساوردو|كنافة|بقسماط|لوتس|بسكوف|كالزوني|أوريو|تورتيلا|عيش/,
-    oats: /\boat|oats|oatmeal|porridge|granola|شوفان|جرانولا/,
-    sesame: /sesame|tahini|halva|hummus|baba\s*ghanoush|سمسم|طحينة|حلاوة|حمص/,
-    peanuts: /peanut|peanuts|satay|فول سوداني|سوداني/,
-    tree_nuts: /almond|walnut|pistachio|cashew|hazelnut|pecan|pine nut|macadamia|pesto|nutella|kinder|praline|marzipan|لوز|جوز|عين جمل|فستق|كاجو|بندق|صنوبر|بيستو|نوتيلا|كيندر/,
-    almonds: /almond|almonds|marzipan|لوز/,
-    fish: /salmon|tuna|cod|fish|sardine|tilapia|mackerel|trout|anchov|سلمون|تونة|سمك|سردين|بلطي|ماكريل/,
-    shellfish: /shrimp|prawn|crab|lobster|clam|mussel|squid|calamari|octopus|جمبري|روبيان|كابوريا|حبار|محار|أخطبوط/,
-    soy: /\bsoy|soya|tofu|edamame|miso|tempeh|صويا|توفو|إدامامي/,
-  };
-  const safe = (opts.recipes || []).filter(r => {
-    const tags = (r.allergenTags || []).map(a => String(a).toLowerCase().trim());
-    if (tags.some(a => excl.has(a))) return false;
-    const ingTxt = [
-      r.title?.en || '',
-      r.title?.ar || '',
-      ...(r.ingredients || []).map(i => `${i.name?.en || ''} ${i.name?.ar || ''} ${i.usdaDescription || ''}`)
-    ].join(' ').toLowerCase();
-    for (const ex of excl) {
-      const re = allergenRegexes[ex];
-      if (re && re.test(ingTxt)) return false;
-    }
-    return true;
-  });
+  const exclRaw = [...new Set((opts.excludeAllergens || []).map(x => String(x).toLowerCase().trim()).filter(Boolean))].sort();
+  const excl = expandAllergenExclusions(exclRaw);
+  const safe = (opts.recipes || []).filter(r => isRecipeAllergenSafe(r, excl));
   const pickPool = (cats) => {
     const p = safe.filter(r => cats.includes(r.mealCategory));
     return p.length ? p : safe;
@@ -165,7 +195,13 @@ export function buildSafeDietPlan(opts) {
   const slotPools = [bPool, lPool, dPool, ...(mealsN >= 4 ? [sPool] : [])];
 
   const days = Array.from({ length: 7 }, (_, i) => {
-    const pick = (pool, off) => pool[(i * 3 + off) % Math.max(1, pool.length)] || null;
+    // Rotate evenly across each pool using prime stride so 7-day plans showcase broad catalog diversity.
+    const pick = (pool, off) => {
+      const len = pool.length;
+      if (!len) return null;
+      const stride = len > 7 ? 7 : Math.max(1, Math.min(3, len - 1));
+      return pool[(i * stride + off) % len] || null;
+    };
     const rawSlots = [
       { slot: 'breakfast', time: '08:30', rec: pick(bPool, 0), poolIdx: 0 },
       { slot: 'lunch', time: '14:00', rec: pick(lPool, 1), poolIdx: 1 },
@@ -242,6 +278,7 @@ export function buildSafeDietPlan(opts) {
     fatG: Math.round((dailyKcal * (goal.fatPct / 100)) / 9),
     mealsPerDay: mealsN,
     activity: opts.activity || 'mid',
+    excludedAllergens: exclRaw,
     createdAt: Date.now(),
     days
   };
@@ -310,14 +347,22 @@ export async function renderArabicUsdaTab(host, ctx) {
         if (q.includes(arKey)) { enQ = String(enVal); break; }
       }
       const seen = new Set(rows.map(x => x.id));
-      for (const r of searchUsdaFoods(ctx.index, enQ, { limit: 48, offset: 0 }).rows || []) {
-        if (seen.has(r[0])) continue;
-        seen.add(r[0]);
+      const fallback = searchUsdaFoods(ctx.index, enQ, { limit: 48, offset: 0 });
+      for (const r of (fallback.results || fallback.rows || [])) {
+        const fid = Number(r.fdcId ?? r[0]);
+        if (!Number.isFinite(fid) || seen.has(fid)) continue;
+        seen.add(fid);
+        const desc = String(r.description ?? r[1] ?? '');
+        const nut = r.nutrients || null;
         rows.push({
-          id: r[0],
-          title: ar ? `${q} (${String(r[1]).slice(0, 38)})` : String(r[1]),
+          id: fid,
+          title: ar ? `${q} (${desc.slice(0, 38)})` : desc,
           sub: t('مرجع غذائي USDA', 'USDA SR Legacy'),
-          kcal: r[3] ?? null, p: r[4] ?? null, f: r[5] ?? null, c: r[6] ?? null, fb: r[7] ?? null
+          kcal: nut ? nut.kcal : (r[3] ?? null),
+          p: nut ? nut.protein_g : (r[4] ?? null),
+          f: nut ? nut.fat_g : (r[5] ?? null),
+          c: nut ? nut.carbohydrate_g : (r[6] ?? null),
+          fb: nut ? nut.fiber_g : (r[7] ?? null)
         });
       }
     }
@@ -379,6 +424,17 @@ export function renderDietBuilderTab(host, ctx) {
   let activity = existing?.activity || 'mid';
 
   const draw = () => {
+    const activeExcl = ctx.state.kitchenState?.allergensExclude || [];
+    if (ctx.state.dietPlan && isDietPlanStaleForExclusions(ctx.state.dietPlan, activeExcl, ctx.recipes)) {
+      ctx.state.dietPlan = buildSafeDietPlan({
+        goalId: ctx.state.dietPlan.goalId || goalId,
+        mealsPerDay: ctx.state.dietPlan.mealsPerDay || mealsPerDay,
+        activity: ctx.state.dietPlan.activity || activity,
+        recipes: ctx.recipes,
+        excludeAllergens: activeExcl
+      });
+      ctx.saveNow();
+    }
     const plan = ctx.state.dietPlan;
     const slotName = { breakfast: t('الإفطار', 'Breakfast'), lunch: t('الغداء', 'Lunch'), dinner: t('العشاء', 'Dinner'), snack: t('سناك / تحلية', 'Snack / Dessert') };
     host.innerHTML = `<section class="k-box" style="display:grid;gap:10px">
@@ -406,7 +462,7 @@ export function renderDietBuilderTab(host, ctx) {
       <div class="tiny muted">${esc(t('بروتين', 'Protein'))}: <b>${plan.proteinG}g</b> · ${esc(t('نشويات', 'Carbs'))}: <b>${plan.carbsG}g</b> · ${esc(t('دهون', 'Fat'))}: <b>${plan.fatG}g</b></div>
       <div class="k-grid">${plan.days.map(d => `<article class="k-box" style="padding:10px;gap:6px">
         <h4>${esc(t('اليوم', 'Day'))} ${d.day}</h4>
-        ${d.slots.map(s => `<button type="button" class="k-line" style="width:100%;border:0;background:transparent;text-align:start;min-height:36px" data-dp-open="${esc(s.recipeId)}"><span><b>${esc(slotName[s.slot] || s.slot)}</b> · <small class="muted">${esc(s.time)}${s.servingScale && s.servingScale !== 1 ? ` · ${s.servingScale}×` : ''}</small><br>${esc(s.title?.[ctx.lang] || '')}</span><small dir="ltr">${s.kcal ? Math.round(s.kcal) + ' kcal' : ''}</small></button>`).join('')}
+        ${d.slots.map(s => `<button type="button" class="k-line" style="width:100%;border:0;background:transparent;text-align:start;min-height:36px" data-dp-open="${esc(s.recipeId)}" data-dp-scale="${esc(String(s.servingScale || 1))}"><span><b>${esc(slotName[s.slot] || s.slot)}</b> · <small class="muted">${esc(s.time)}${s.servingScale && s.servingScale !== 1 ? ` · ${s.servingScale}×` : ''}</small><br>${esc(s.title?.[ctx.lang] || '')}</span><small dir="ltr">${s.kcal ? Math.round(s.kcal) + ' kcal' : ''}</small></button>`).join('')}
       </article>`).join('')}</div>
     </section>` : ''}`;
 
@@ -423,8 +479,10 @@ export function renderDietBuilderTab(host, ctx) {
       draw();
     });
     host.querySelectorAll('[data-dp-open]').forEach(b => b.addEventListener('click', () => {
-      const id = /** @type {HTMLElement} */ (b).dataset.dpOpen;
-      if (id) ctx.onOpenRecipe(id);
+      const el = /** @type {HTMLElement} */ (b);
+      const id = el.dataset.dpOpen;
+      const sc = Number(el.dataset.dpScale);
+      if (id) ctx.onOpenRecipe(id, Number.isFinite(sc) && sc > 0 ? sc : undefined);
     }));
   };
   draw();

@@ -241,7 +241,7 @@ test('app stays small and preserves the extracted onboarding factories verbatim'
   const hashes = {
     defaultConsent: 'b20e814cea43a0644807e98b63e0bd9dddd05e9020368d630dcffc06bafc2fb5',
     defaultSessions: '81cd18152d1513f8b83453c58f771355a4270156d7a32456df2506fdb1f13e71',
-    defState: '8400e9791a7f6c0ae71e74933061de179822d005a89f6b409eaa5861d4cb8e0b',
+    defState: '75c07eb8671b739a34252c05117a0290f2698c268e0e1ed7d40499b0fa35521f',
   };
   for (const [name, expected] of Object.entries(hashes)) {
     const start = app.indexOf('function ' + name + '() {');
@@ -301,7 +301,7 @@ test('overlapping writeDevice and saveNow callers wait through the last durable 
   const pending = [], snapshots = [], resolved = [];
   const ctx = {
     S: { value: 1 }, saveTimer: null, syncTimer: null, clearTimeout, syncReady: () => false,
-    updateSyncPill() {}, saveLocalStateDurable(state) {
+    updateSyncPill() {}, getLastStateSeq: () => snapshots.length, saveLocalStateDurable(state) {
       snapshots.push(state.value);
       return new Promise(resolve => pending.push(resolve));
     },

@@ -29,7 +29,8 @@ export const ALLOWED_TELEMETRY_SECTIONS = new Set([
   'play', 'printable', 'ach', 'fx', 'outfit', 'palettes', 'ideas', 'roadmap', 'customize',
 ]);
 export const ALLOWED_HEARTBEAT_FIELDS = new Set([
-  'syncId', 'displayName', 'countryCode', 'sectionSeconds', 'isOnline', 'platform', 'appVersion', 'lang',
+  'syncId', 'displayName', 'countryCode', 'sectionSeconds', 'sectionDeltaSeconds', 'sessionId',
+  'isOnline', 'platform', 'appVersion', 'lang',
 ]);
 
 export function corsHeaders() {
@@ -725,12 +726,22 @@ export function telemetryFields(input) {
     const value = input.sectionSeconds?.[key];
     if (Number.isFinite(value)) sectionSeconds[key] = Math.min(2147483647, Math.max(0, Math.trunc(value)));
   }
+  const sectionDeltaSeconds = {};
+  if (input.sectionDeltaSeconds && typeof input.sectionDeltaSeconds === 'object' && !Array.isArray(input.sectionDeltaSeconds)) {
+    for (const key of ALLOWED_TELEMETRY_SECTIONS) {
+      const value = input.sectionDeltaSeconds[key];
+      if (Number.isFinite(value) && value > 0) sectionDeltaSeconds[key] = Math.min(2147483647, Math.trunc(value));
+    }
+  }
   const text = (value, limit) => (typeof value === 'string' ? value.trim().slice(0, limit) : '');
   const version = text(input.appVersion, 32);
+  const sessionId = text(input.sessionId, 64).replace(/[^a-zA-Z0-9_-]/g, '');
   return {
     displayName: text(input.displayName, 64),
     countryCode: text(input.countryCode, 8).toUpperCase().replace(/[^A-Z0-9-]/g, ''),
     sectionSeconds,
+    ...(Object.keys(sectionDeltaSeconds).length ? { sectionDeltaSeconds } : {}),
+    ...(sessionId ? { sessionId } : {}),
     isOnline: input.isOnline === true,
     platform: ['web', 'android', 'ios', 'windows'].includes(input.platform) ? input.platform : 'web',
     appVersion: /^\d+\.\d+\.\d+(?:[-+][a-zA-Z0-9.-]+)?$/.test(version) ? version : 'unknown',
@@ -742,7 +753,7 @@ export async function developerOverview(request, env) {
   const token = String(env.BLOOMDAY_ADMIN_TOKEN || '').trim();
   if (!token || !safeEqual(token, extractAdminToken(request))) return json({ ok: false, error: 'Unauthorized' }, 401);
   await ensureExtendedSchema(env.DB);
-  const cutoff = Date.now() - 180000;
+  const cutoff = Date.now() - 360000;
 
   // Full-table SQL aggregates (zero 250-user / 500-complaint truncation).
   const totalsSql = `SELECT COUNT(*) AS total_users,

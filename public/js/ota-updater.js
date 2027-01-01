@@ -12,8 +12,8 @@
 // requires read-back verified backup before staging/applying, and calls notifyAppReady().
 // 100% pure ESM & Node.js-safe.
 
-export const APP_VERSION = '12.1.0';
-export const NATIVE_VERSION_CODE = 1210;
+export const APP_VERSION = '12.2.0';
+export const NATIVE_VERSION_CODE = 1220;
 export const PRE_UPDATE_BACKUP_KEY = 'bloomday.v2.pre_update_bak';
 
 const ALLOWED_OTA_HOSTS = new Set([
@@ -216,6 +216,30 @@ export function savePreUpdateBackup(state, version = APP_VERSION) {
   return lsOk;
 }
 
+/** @param {any} state */
+function hasCloudExcludedLocalData(state) {
+  if (!state || typeof state !== 'object') return false;
+  if (Array.isArray(state.ledgerState?.entries) && state.ledgerState.entries.length > 0) return true;
+  if (Array.isArray(state.incomeEntries) && state.incomeEntries.length > 0) return true;
+  if (Array.isArray(state.expenses) && state.expenses.length > 0) return true;
+  if (Array.isArray(state.transactions) && state.transactions.length > 0) return true;
+  if (Array.isArray(state.faithFavorites) && state.faithFavorites.length > 0) return true;
+  if (Array.isArray(state.mushafSessions) && state.mushafSessions.length > 0) return true;
+  if (state.mushafBookmark && typeof state.mushafBookmark === 'object' && Object.keys(state.mushafBookmark).length > 0) return true;
+  if (state.mushafActiveSession && typeof state.mushafActiveSession === 'object') return true;
+  if (Array.isArray(state.pendingFeedback) && state.pendingFeedback.length > 0) return true;
+  if (Array.isArray(state.chatSessions) && state.chatSessions.some(c => c && c.ephemeral === true)) return true;
+  if (Array.isArray(state.aiChat) && state.aiChat.some(m => m && m.ephemeral === true)) return true;
+  const hasWellness = Boolean(
+    state.wellness?.cycleEnabled === true
+    || (typeof state.wellness?.notes === 'string' && state.wellness.notes.trim())
+    || (state.wellness?.symptomLogs && typeof state.wellness.symptomLogs === 'object' && Object.keys(state.wellness.symptomLogs).length > 0)
+    || (Array.isArray(state.wellness?.periods) && state.wellness.periods.length > 0)
+  );
+  if (hasWellness && state.consent?.sensitiveSync !== true) return true;
+  return false;
+}
+
 /** @param {CloudAck} res */
 function isVerifiedCloudAck(res) {
   if (res === true) return true;
@@ -285,11 +309,13 @@ export async function savePreUpdateBackupVerified(state, version = APP_VERSION, 
     }
   }
 
-  const verified = lsOk || idbOk || cloudOk;
+  const localVerified = lsOk || idbOk;
+  const partialCloudOnly = !localVerified && cloudOk && hasCloudExcludedLocalData(state);
+  const verified = localVerified || (cloudOk && !partialCloudOnly);
   return {
     ok: verified,
     verified,
-    ...(verified ? {} : { reason: 'backup_failed' }),
+    ...(partialCloudOnly ? { partialCloudOnly: true, reason: 'partial_cloud_backup' } : (verified ? {} : { reason: 'backup_failed' })),
     estimatedBytes,
     requiredBytes,
     stores: { ls: lsOk, idb: idbOk, cloud: cloudOk },

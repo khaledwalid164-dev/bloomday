@@ -31,16 +31,35 @@ function openStagedLinkModal(candidateId, remoteState, { onDone, revision } = {}
     type: 'staged-link',
     onClose: () => { cancelDeviceLink(staged); }
   });
-  const applyCommit = (mode) => {
+  const applyCommit = async (mode) => {
+    const replaceBtn = $('#linkReplaceBtn');
+    const mergeBtn = $('#linkMergeBtn');
+    const cancelBtn = $('#linkCancelBtn');
+    if (replaceBtn) replaceBtn.disabled = true;
+    if (mergeBtn) mergeBtn.disabled = true;
+    if (cancelBtn) cancelBtn.disabled = true;
     const res = commitDeviceLink(staged, mode);
-    if (!res.ok) { toast(res.error || tr('setSyncFail')); return; }
+    if (!res.ok) {
+      if (replaceBtn) replaceBtn.disabled = false;
+      if (mergeBtn) mergeBtn.disabled = false;
+      if (cancelBtn) cancelBtn.disabled = false;
+      toast(res.error || tr('setSyncFail'));
+      return;
+    }
     _bdCtx.S = migrate(res.state);
     _bdCtx.vaultOwner = _bdCtx.S.syncId;
     _bdCtx.vaultRevision = revision ?? 0;
     _bdCtx.S.localOnly = false;
     _bdCtx.S.consent = { ...(_bdCtx.S.consent || {}), sync: true };
     _bdCtx.S.onboarded = true;
-    saveNow(true);
+    const saved = await saveNow(true);
+    if (saved !== true) {
+      if (replaceBtn) replaceBtn.disabled = false;
+      if (mergeBtn) mergeBtn.disabled = false;
+      if (cancelBtn) cancelBtn.disabled = false;
+      toast(tr('storage_full'));
+      return;
+    }
     applyTheme();
     applyStaticLang();
     if (isNativeApp()) { reconcileOnLifecycleEvent('restore', _bdCtx.S.reminders, L(), { privacyMode: _bdCtx.S.settings?.lockScreenPrivacy !== false, tz: tz() }); }

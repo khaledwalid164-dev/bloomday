@@ -418,7 +418,10 @@ export function mountStyleEvaluator(panel, ctx) {
   panel.querySelector('#evSyncWeatherBtn')?.addEventListener('click', () => {
     const w = ctx.getWeatherSummary?.();
     if (w && Number.isFinite(Number(w.tempC ?? w.temp))) {
-      tempVal = Math.round(Number(w.tempC ?? w.temp)); isRainy = Boolean(w.isRainy);
+      const code = Number(w.code);
+      const rainFromCode = Number.isFinite(code) && ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95);
+      tempVal = Math.round(Number(w.tempC ?? w.temp));
+      isRainy = w.isRainy !== undefined ? Boolean(w.isRainy) : rainFromCode;
       /** @type {HTMLInputElement} */ (panel.querySelector('#evTempIn')).value = String(tempVal);
       /** @type {HTMLInputElement} */ (panel.querySelector('#evRainIn')).checked = isRainy;
       feedback();

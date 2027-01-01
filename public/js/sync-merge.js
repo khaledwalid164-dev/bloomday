@@ -32,6 +32,7 @@ const VAULT_ENTITIES = Object.freeze({
   repeats: 'repeat', reminders: 'reminder'
 });
 const isPlainObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const recordIdOf = (x) => x?.id ?? x?.entryId ?? x?.receiptId ?? x?.uuid ?? x?.opId ?? x?.key;
 const entityOf = (name) => VAULT_ENTITIES[name] ?? name;
 const rowTime = (row) => {
   const t = row?.deletedAt ?? row?.updatedAt ?? row?.ts ?? row?.createdAt ?? row?.at ?? row?.doneAt;
@@ -178,7 +179,7 @@ function collectTombstoneIndex(states) {
     return `${entStr.length}:${entStr}:${sid}`;
   };
   const mark = (entity, entry) => {
-    const id = isPlainObj(entry) ? (entry.entityId ?? entry.id) : entry;
+    const id = isPlainObj(entry) ? (entry.entityId ?? entry.entryId ?? entry.receiptId ?? entry.id) : entry;
     if (id == null || typeof id === 'object') return;
     const key = keyFor(entityOf(entity), String(id));
     const marker = isPlainObj(entry) ? entry : { id: String(id) };
@@ -238,7 +239,7 @@ function unionIdOrObjectList(a, b) {
   for (const item of [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])]) {
     if (item == null || item === '') continue;
     if (typeof item === 'object') {
-      const id = item.id ?? item.entityId ?? item.uuid;
+      const id = item.id ?? item.entryId ?? item.receiptId ?? item.entityId ?? item.uuid;
       if (id == null) continue;
       const key = `o:${String(id)}`;
       const prev = map.get(key);
@@ -319,19 +320,19 @@ function mergeGoalList(a, b, tomb, inlineLog) {
 }
 
 function mergeCollectionById(a, b, entityName, tomb, inlineLog, { idFn, tsFn, nestedArrays = [], sortFn } = {}) {
-  const getId = idFn || (x => x?.id ?? x?.uuid ?? x?.opId ?? x?.key);
+  const getId = idFn || recordIdOf;
   const getTs = tsFn || rowTime;
   const map = new Map();
   for (const row of [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])]) {
     if (!isPlainObj(row)) continue;
     const rawId = getId(row);
-    if (rawId == null || rawId === '') continue;
-    const id = String(rawId);
-    if (isInlineDeleted(row)) {
+    const hasExplicitId = !(rawId == null || rawId === '');
+    const id = hasExplicitId ? String(rawId) : `anon:${canonicalString(row)}`;
+    if (hasExplicitId && isInlineDeleted(row)) {
       const m = { entity: entityOf(entityName), id, deletedAt: rowTime(row), ...(row.rev ?? row.revision ? { rev: row.rev ?? row.revision } : {}) };
       inlineLog.push(m); tomb.mark(entityName, m); continue;
     }
-    if (tomb.isDeleted(entityName, id, row)) continue;
+    if (hasExplicitId && tomb.isDeleted(entityName, id, row)) continue;
     const prev = map.get(id);
     if (!prev) {
       map.set(id, row);
@@ -348,7 +349,7 @@ function mergeCollectionById(a, b, entityName, tomb, inlineLog, { idFn, tsFn, ne
     }
   }
   const items = Array.from(map.values());
-  return items.sort(sortFn || ((x, y) => compareCodeUnits(String(getId(x)), String(getId(y)))));
+  return items.sort(sortFn || ((x, y) => compareCodeUnits(String(getId(x) ?? canonicalString(x)), String(getId(y) ?? canonicalString(y)))));
 }
 
 function mergeSettingsAndConsent(L, R, older, newer, fieldMeta) {
@@ -558,7 +559,19 @@ export function mergeStates(localState, remoteState) {
   if (Array.isArray(L.lightDays) || Array.isArray(R.lightDays)) optionalSlices.lightDays = unionSorted(L.lightDays, R.lightDays);
   if (Array.isArray(L.faithFavorites) || Array.isArray(R.faithFavorites)) optionalSlices.faithFavorites = mergeFavorites(L.faithFavorites, R.faithFavorites, 'faithFav', tomb);
   if (Array.isArray(L.reframeFavorites) || Array.isArray(R.reframeFavorites)) optionalSlices.reframeFavorites = mergeFavorites(L.reframeFavorites, R.reframeFavorites, 'reframeFav', tomb);
-  if (isPlainObj(L.ledgerState) || isPlainObj(R.ledgerState)) optionalSlices.ledgerState = mergeGenericBranch(L.ledgerState, R.ledgerState, tomb, inlineLog);
+  if (isPlainObj(L.ledgerState) || isPlainObj(R.ledgerState)) {
+    optionalSlices.ledgerState = mergeGenericBranch(L.ledgerState, R.ledgerState, tomb, inlineLog);
+    const lDel = Array.isArray(L.ledgerState?.deletedIds) ? L.ledgerState.deletedIds : [];
+    const rDel = Array.isArray(R.ledgerState?.deletedIds) ? R.ledgerState.deletedIds : [];
+    if (lDel.length || rDel.length) {
+      optionalSlices.ledgerState.deletedIds = unionSorted(lDel, rDel);
+    }
+  }
+  if (isPlainObj(L.moneyState) || isPlainObj(R.moneyState)) {
+    optionalSlices.moneyState = mergeGenericBranch(L.moneyState, R.moneyState, tomb, inlineLog);
+    if (L.moneyState?.hideTotals === true && R.moneyState?.hideTotals === undefined) optionalSlices.moneyState.hideTotals = true;
+    else if (R.moneyState?.hideTotals === true && L.moneyState?.hideTotals === undefined) optionalSlices.moneyState.hideTotals = true;
+  }
   if (isPlainObj(L.roadmapState) || isPlainObj(R.roadmapState)) optionalSlices.roadmapState = mergeGenericBranch(L.roadmapState, R.roadmapState, tomb, inlineLog);
 
   const mergedWatermarks = { ...(older.deviceAckWatermarks || {}), ...(newer.deviceAckWatermarks || {}) };
@@ -618,7 +631,7 @@ export function mergeVaultStatesNonDestructive(localState, remoteState) {
     const rows = new Map();
     const markers = /^(tombstones|tombstoneLog|deleted.*Ids)$/.test(name);
     for (const row of [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])]) {
-      const id = row?.id ?? row?.uuid ?? row?.key;
+      const id = recordIdOf(row);
       const key = markers || id == null ? canonicalString(row) : String(id);
       if (!markers && id != null && isInlineDeleted(row)) {
         const marker = { entity: entityOf(name), id, deletedAt: rowTime(row), ...((row.rev ?? row.revision) != null ? { rev: row.rev ?? row.revision } : {}) };

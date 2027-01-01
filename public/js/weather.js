@@ -226,20 +226,37 @@ function normalizeWeatherPayload(data, cityLat, cityLon, tz = 'auto') {
   const cur = data?.current || {};
   const isPreNormalized = cur && typeof cur.temp === 'number' && !('temperature_2m' in cur);
 
+  const curHourPrefix = typeof cur?.time === 'string' && cur.time.length >= 13
+    ? cur.time.slice(0, 13)
+    : '';
+  const findStartIdx = (times) => {
+    if (!curHourPrefix || !Array.isArray(times) || !times.length) return 0;
+    const idx = times.findIndex(t => typeof t === 'string' && t.slice(0, 13) >= curHourPrefix);
+    return idx >= 0 ? idx : Math.max(0, times.length - 18);
+  };
   const hourly = Array.isArray(data?.hourly)
-    ? data.hourly.slice(0, 18).map((h) => ({
-      time: h.time,
-      temp: Math.round(Number(h.temp ?? 0)),
-      code: Number(h.code ?? 0),
-      rainProb: Number(h.rainProb ?? 0)
-    }))
+    ? (() => {
+      const start = findStartIdx(data.hourly.map(h => h?.time));
+      return data.hourly.slice(start, start + 18).map((h) => ({
+        time: h.time,
+        temp: Math.round(Number(h.temp ?? 0)),
+        code: Number(h.code ?? 0),
+        rainProb: Number(h.rainProb ?? 0)
+      }));
+    })()
     : (Array.isArray(data?.hourly?.time)
-      ? data.hourly.time.slice(0, 18).map((time, i) => ({
-        time,
-        temp: Math.round(Number(/** @type {ForecastSeries} */ (data.hourly).temperature_2m?.[i] ?? 0)),
-        code: Number(/** @type {ForecastSeries} */ (data.hourly).weather_code?.[i] ?? 0),
-        rainProb: Number(/** @type {ForecastSeries} */ (data.hourly).precipitation_probability?.[i] ?? 0)
-      }))
+      ? (() => {
+        const start = findStartIdx(data.hourly.time);
+        return data.hourly.time.slice(start, start + 18).map((time, off) => {
+          const i = start + off;
+          return {
+            time,
+            temp: Math.round(Number(/** @type {ForecastSeries} */ (data.hourly).temperature_2m?.[i] ?? 0)),
+            code: Number(/** @type {ForecastSeries} */ (data.hourly).weather_code?.[i] ?? 0),
+            rainProb: Number(/** @type {ForecastSeries} */ (data.hourly).precipitation_probability?.[i] ?? 0)
+          };
+        });
+      })()
       : []);
 
   const daily = Array.isArray(data?.daily)

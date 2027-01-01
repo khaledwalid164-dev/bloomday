@@ -54,9 +54,9 @@ const checks = {
       if (id === 'windows') assert.match(section, /Install-BloomDay\.bat/);
     }
     assert.match(html, /<svg\b[^>]*aria-labelledby="scan"[^>]*>\s*(?:<rect\b[^>]*>\s*)?<path\b[^>]*d="[^"]{500,}"[^>]*>\s*<\/svg>\s*<figcaption id="scan">/i);
-    const base = 'https://github.com/khaledwalid164-dev/bloomday/releases/download/v12.1.0/';
+    const base = 'https://github.com/khaledwalid164-dev/bloomday/releases/download/v12.2.0/';
     const links = [...html.matchAll(/\bhref\s*=\s*["']([^"']+)["']/gi)].map(m => m[1]);
-    for (const asset of ['BloomDay-v12.1.0-installable.apk', 'BloomDay-v12.1.0-windows-portable.zip']) {
+    for (const asset of ['BloomDay-v12.2.0-installable.apk', 'BloomDay-v12.2.0-windows-portable.zip']) {
       assert.ok(links.includes(base + asset), 'Missing release link for ' + asset);
     }
   },
@@ -99,8 +99,8 @@ const checks = {
     const r = await request('/api/ota/manifest');
     published = await r.json();
     assert.match(r.headers.get('cache-control') || '', /(?:^|,)\s*no-store\s*(?:,|$)/i);
-    assert.equal(published.version,'12.1.0');
-    assert.equal(published.minNativeVersionCode,1210);
+    assert.equal(published.version,'12.2.0');
+    assert.equal(published.minNativeVersionCode,1220);
     assert.match(published.sha256,/^[a-f0-9]{64}$/);
     assert.ok(Number.isSafeInteger(published.sizeBytes) && published.sizeBytes > 0);
     const local = JSON.parse(readFileSync(new URL('../public/ota/manifest.json',import.meta.url),'utf8'));

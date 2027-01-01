@@ -573,7 +573,9 @@ export function mountFaithV10(container, opts) {
     }
 
     async function drawPage(target) {
-      const nextPage = Math.min(604, Math.max(1, Number(target) || 1));
+      const rawNum = Number(target);
+      const cleanInt = Number.isFinite(rawNum) ? Math.trunc(rawNum) : 1;
+      const nextPage = Math.min(604, Math.max(1, cleanInt));
       const myToken = ++renderToken;
       pageNum = nextPage;
       pageIn.value = String(pageNum);
@@ -642,12 +644,24 @@ export function mountFaithV10(container, opts) {
     }
 
     surahSel.addEventListener('change', () => { void drawPage(Number(surahSel.value)); });
-    goBtn.addEventListener('click', () => { void drawPage(Number(pageIn.value)); });
+    goBtn.addEventListener('click', () => {
+      const raw = String(pageIn.value ?? '').trim();
+      const n = Number(raw);
+      if (!raw || !Number.isInteger(n) || n < 1 || n > 604) {
+        opts.toast?.(t('أدخلي رقم صفحة صحيحًا بين 1 و604.', 'Enter a valid whole page number between 1 and 604.'));
+        pageIn.value = String(pageNum);
+        return;
+      }
+      void drawPage(n);
+    });
     prevBtn.addEventListener('click', () => { void drawPage(pageNum - 1); });
     nextBtn.addEventListener('click', () => { void drawPage(pageNum + 1); });
 
-    startHereBtn.addEventListener('click', () => {
+    startHereBtn.addEventListener('click', async () => {
       const info = getSelectedAyahInfo();
+      const prevAct = opts.state.mushafActiveSession;
+      const prevPage = bm.currentPage;
+      const prevUpd = bm.updatedAt;
       opts.state.mushafActiveSession = {
         id: `s-${Date.now()}`,
         startedAt: Date.now(),
@@ -658,7 +672,14 @@ export function mountFaithV10(container, opts) {
       };
       bm.currentPage = info.page;
       bm.updatedAt = Date.now();
-      opts.saveNow(false);
+      const saved = await opts.saveNow(false);
+      if (saved === false) {
+        opts.state.mushafActiveSession = prevAct;
+        bm.currentPage = prevPage;
+        bm.updatedAt = prevUpd;
+        opts.toast?.(t('تعذّر حفظ موضع القراءة — لم يُعتمد التغيير.', 'Could not save reading position — storage error.'));
+        return;
+      }
       updateActiveBanner();
       updateProgressUI();
       opts.toast?.(t(
@@ -667,9 +688,13 @@ export function mountFaithV10(container, opts) {
       ));
     });
 
-    endHereBtn.addEventListener('click', () => {
+    endHereBtn.addEventListener('click', async () => {
       const endInfo = getSelectedAyahInfo();
       const act = opts.state.mushafActiveSession;
+      const prevSessions = opts.state.mushafSessions;
+      const prevPage = bm.currentPage;
+      const prevDone = bm.completedEnd;
+      const prevUpd = bm.updatedAt;
       const now = Date.now();
       const sess = {
         id: act?.id || `s-${now}`,
@@ -688,7 +713,16 @@ export function mountFaithV10(container, opts) {
       const ep = Math.min(604, Math.max(Number(bm.startPage) || 1, Number(bm.endPage) || 604));
       if (endInfo.page >= ep) bm.completedEnd = true;
       bm.updatedAt = now;
-      opts.saveNow(false);
+      const saved = await opts.saveNow(false);
+      if (saved === false) {
+        opts.state.mushafSessions = prevSessions;
+        opts.state.mushafActiveSession = act;
+        bm.currentPage = prevPage;
+        bm.completedEnd = prevDone;
+        bm.updatedAt = prevUpd;
+        opts.toast?.(t('تعذّر حفظ الجلسة — تحقّقي من مساحة التخزين.', 'Could not save reading session — storage error.'));
+        return;
+      }
       updateActiveBanner();
       updateProgressUI();
       renderSessionsLog();
@@ -698,21 +732,33 @@ export function mountFaithV10(container, opts) {
       ));
     });
 
-    setStartRangeBtn.addEventListener('click', () => {
+    setStartRangeBtn.addEventListener('click', async () => {
+      const prev = { s: bm.startPage, c: bm.currentPage, d: bm.completedEnd, u: bm.updatedAt };
       bm.startPage = pageNum;
       bm.currentPage = pageNum;
       bm.completedEnd = false;
       bm.updatedAt = Date.now();
-      opts.saveNow(false);
+      const saved = await opts.saveNow(false);
+      if (saved === false) {
+        bm.startPage = prev.s; bm.currentPage = prev.c; bm.completedEnd = prev.d; bm.updatedAt = prev.u;
+        opts.toast?.(t('تعذّر حفظ بداية الختمة.', 'Could not save khatmah start.'));
+        return;
+      }
       updateProgressUI();
       opts.toast?.(t(`تم تحديد بداية الختمة: ص ${fmtNum(pageNum, true)} ✓`, `Khatmah start set to p.${pageNum} ✓`));
     });
 
-    setEndRangeBtn.addEventListener('click', () => {
+    setEndRangeBtn.addEventListener('click', async () => {
+      const prev = { e: bm.endPage, d: bm.completedEnd, u: bm.updatedAt };
       bm.endPage = Math.max(Number(bm.startPage) || 1, pageNum);
       bm.completedEnd = false;
       bm.updatedAt = Date.now();
-      opts.saveNow(false);
+      const saved = await opts.saveNow(false);
+      if (saved === false) {
+        bm.endPage = prev.e; bm.completedEnd = prev.d; bm.updatedAt = prev.u;
+        opts.toast?.(t('تعذّر حفظ نهاية الختمة.', 'Could not save khatmah end.'));
+        return;
+      }
       updateProgressUI();
       opts.toast?.(t(`تم تحديد نهاية الختمة: ص ${fmtNum(bm.endPage, true)} ✓`, `Khatmah end set to p.${bm.endPage} ✓`));
     });

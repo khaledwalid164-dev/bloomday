@@ -761,13 +761,49 @@ export async function handleVaultRoute(request, url, env) {
   const now = Date.now();
   if (heartbeat) {
     const sections = body.sectionSeconds ?? {};
+    const deltas = body.sectionDeltaSeconds;
+    const validMap = (obj) => obj && typeof obj === 'object' && !Array.isArray(obj)
+      && Object.keys(obj).every(key => ALLOWED_TELEMETRY_SECTIONS.has(key) && Number.isFinite(obj[key]));
     if (Object.keys(body).some(key => !ALLOWED_HEARTBEAT_FIELDS.has(key))
-      || typeof sections !== 'object' || Array.isArray(sections)
-      || Object.keys(sections).some(key => !ALLOWED_TELEMETRY_SECTIONS.has(key) || !Number.isFinite(sections[key]))) {
+      || !validMap(sections)
+      || (deltas !== undefined && !validMap(deltas))) {
       return json({ ok: false, error: 'Invalid telemetry fields' }, 400);
     }
     const t = telemetryFields(body);
     const shortId = 'USR-' + hash.slice(0, 8).toUpperCase();
+    // BD-49: Accumulate section durations across sessions instead of overwriting prior sections.
+    const existingRow = await db.prepare(
+      'SELECT section_seconds_json FROM developer_telemetry WHERE sync_id_hash = ?'
+    ).bind(hash).first().catch(() => null);
+    const existingRaw = parseJsonSafe(existingRow?.section_seconds_json, {});
+    const mergedSections = {};
+    for (const key of ALLOWED_TELEMETRY_SECTIONS) {
+      const prev = Number(existingRaw?.[key]);
+      if (Number.isFinite(prev) && prev > 0) mergedSections[key] = Math.min(2147483647, Math.trunc(prev));
+    }
+    const prevSid = typeof existingRaw?._sid === 'string' ? existingRaw._sid : '';
+    const nextSid = t.sessionId || '';
+    if (t.sectionDeltaSeconds && Object.keys(t.sectionDeltaSeconds).length > 0) {
+      for (const [k, d] of Object.entries(t.sectionDeltaSeconds)) {
+        mergedSections[k] = Math.min(2147483647, (mergedSections[k] || 0) + Math.max(0, Math.trunc(d)));
+      }
+    } else if (!Object.keys(t.sectionDeltaSeconds || {}).length && Object.keys(t.sectionSeconds).length > 0) {
+      const isNewSession = Boolean(nextSid && nextSid !== prevSid) || !nextSid;
+      for (const [k, cur] of Object.entries(t.sectionSeconds)) {
+        const prev = mergedSections[k] || 0;
+        if (cur <= 0) continue;
+        if (nextSid && prevSid && nextSid === prevSid) {
+          mergedSections[k] = Math.min(2147483647, Math.max(prev, cur));
+        } else if (isNewSession && prev > 0 && cur < prev) {
+          mergedSections[k] = Math.min(2147483647, prev + cur);
+        } else if (isNewSession && prev > 0 && prevSid && nextSid && nextSid !== prevSid) {
+          mergedSections[k] = Math.min(2147483647, prev + cur);
+        } else {
+          mergedSections[k] = Math.min(2147483647, Math.max(prev, cur));
+        }
+      }
+    }
+    if (nextSid) mergedSections._sid = nextSid;
     const saved = await db.prepare(
       `INSERT INTO developer_telemetry
       (sync_id_hash,short_id,display_name,country_code,section_seconds_json,last_active_at,is_online,platform,app_version,lang,updated_at)
@@ -776,7 +812,7 @@ export async function handleVaultRoute(request, url, env) {
         section_seconds_json=excluded.section_seconds_json,last_active_at=excluded.last_active_at,is_online=excluded.is_online,
         platform=excluded.platform,app_version=excluded.app_version,lang=excluded.lang,updated_at=excluded.updated_at
       RETURNING short_id`,
-    ).bind(hash, shortId, t.displayName, t.countryCode, JSON.stringify(t.sectionSeconds), now, Number(t.isOnline), t.platform, t.appVersion, t.lang, now, hash).first();
+    ).bind(hash, shortId, t.displayName, t.countryCode, JSON.stringify(mergedSections), now, Number(t.isOnline), t.platform, t.appVersion, t.lang, now, hash).first();
     return saved ? json({ ok: true, shortId }) : gone();
   }
   const { envelope, baseRevision } = body;

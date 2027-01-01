@@ -984,7 +984,8 @@ function donutHtml(slices, centerLabel, emptyText, esc) {
 }
 
 const styles = `<style>
-.bd-money-v10{display:grid;gap:14px;color:var(--ink)}
+.bd-money-v10{display:grid;gap:14px;color:var(--ink);min-width:0;max-width:100%;box-sizing:border-box;overflow-x:clip}
+.bd-money-v10 .card,.bd-money-v10 .money-fx-box,.bd-money-v10 .m-fx-pair{min-width:0;max-width:100%;box-sizing:border-box}
 .bd-money-v10 .m-hero{display:grid;gap:10px;padding:16px;border-radius:20px;background:linear-gradient(135deg,var(--cream),var(--blush));border:1px solid var(--line)}
 .bd-money-v10 .m-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
 .bd-money-v10 .m-stat-box{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:8px 4px}
@@ -1322,8 +1323,8 @@ export function renderMoneyStudio(container, ctx) {
       <section class="card" style="display:grid;gap:8px">
         <h3>🎯 ${esc(t('مبلغ أرغب في ادخاره شهريًا', 'Monthly Savings Target'))}</h3>
         <div class="m-row">
-          <input id="mGoalIn" class="m-inp" type="text" inputmode="decimal" value="${goalMinor ? esc(formatMinorUnits(goalMinor, activeCur)) : ''}" placeholder="${esc(t('مثال: 2000', 'e.g. 2000'))}" style="flex:1 1 120px">
-          <button type="button" class="btn soft sm" id="mGoalSave">${esc(t('حفظ الهدف', 'Save goal'))}</button>
+          <input id="mGoalIn" class="m-inp" type="text" inputmode="decimal" value="${hidden ? '' : (goalMinor ? esc(formatMinorUnits(goalMinor, activeCur)) : '')}" placeholder="${hidden ? '••••' : esc(t('مثال: 2000', 'e.g. 2000'))}" ${hidden ? 'disabled aria-label="' + esc(t('هدف الادخار مخفي', 'Savings target hidden')) + '"' : ''} style="flex:1 1 120px">
+          <button type="button" class="btn soft sm" id="mGoalSave" ${hidden ? 'disabled' : ''}>${esc(t('حفظ الهدف', 'Save goal'))}</button>
         </div>
       </section>
 
@@ -1371,6 +1372,7 @@ export function renderMoneyStudio(container, ctx) {
           <textarea id="mCsvIn" class="m-inp" style="width:100%;min-height:84px" placeholder="${esc(t('التاريخ,الوصف,المبلغ,الفئة,العملة,النوع', 'date,note,amount,category,currency,type'))}"></textarea>
           <button type="button" class="btn soft sm" id="mCsvBtn">${esc(t('استيراد', 'Import'))}</button>
           <input id="mPhotoIn" type="file" accept="image/*" capture="environment">
+          <small class="tiny muted">${esc(t('معاينة محلية فقط — أدخلي المبلغ يدويًا.', 'Local preview only — enter the amount manually.'))}</small>
           <div id="mPhotoPreview"></div>
         </div>
       </details>`;
@@ -1417,7 +1419,7 @@ export function renderMoneyStudio(container, ctx) {
           : (fxFailed ? t('تعذّر التحديث · ', 'Refresh failed · ') : '') + (fxLive ? `${fxLive.source || 'Frankfurter'} · ${fxLive.date || ''}` : '');
   }
 
-  function handleSaveEdit(id, kind) {
+  async function handleSaveEdit(id, kind) {
     const rawAmt = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mEditAmt'))?.value || '').trim();
     const editCur = (/** @type {HTMLSelectElement|null} */ (root.querySelector('#mEditCur'))?.value || baseCurrency).toUpperCase();
     const editCat = /** @type {HTMLSelectElement|null} */ (root.querySelector('#mEditCat'))?.value || (kind === 'income' ? 'other_inc' : 'other');
@@ -1474,12 +1476,16 @@ export function renderMoneyStudio(container, ctx) {
       pushDeltaUndo(state, { op: 'edit', kind: 'expense', id, prev, next });
     }
     editingEntry = null;
-    ctx.saveNow();
-    toast(t('تم تعديل الحركة ✓', 'Entry updated ✓'));
+    const saved = await ctx.saveNow();
+    if (saved === false) {
+      toast(t('تعذّر الحفظ — تحقّقي من مساحة التخزين.', 'Save failed — check device storage.'));
+    } else {
+      toast(t('تم تعديل الحركة ✓', 'Entry updated ✓'));
+    }
     render();
   }
 
-  function handleDeleteEntry(id, kind) {
+  async function handleDeleteEntry(id, kind) {
     if (kind === 'income') {
       const list = incomeList();
       const idx = list.findIndex(x => String(x.id) === id);
@@ -1497,7 +1503,8 @@ export function renderMoneyStudio(container, ctx) {
       pushDeltaUndo(state, { op: 'delete', kind: 'expense', id, prev: removed, next: null });
     }
     if (editingEntry && editingEntry.id === id && editingEntry.kind === kind) editingEntry = null;
-    ctx.saveNow();
+    const saved = await ctx.saveNow();
+    if (saved === false) toast(t('تعذّر الحفظ — تحقّقي من مساحة التخزين.', 'Save failed — check device storage.'));
     render();
   }
 
@@ -1554,7 +1561,8 @@ export function renderMoneyStudio(container, ctx) {
       root.querySelectorAll('[data-m-cat]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     }));
     root.querySelector('#mAddBtn')?.addEventListener('click', handleAdd);
-    root.querySelector('#mGoalSave')?.addEventListener('click', () => {
+    root.querySelector('#mGoalSave')?.addEventListener('click', async () => {
+      if (hidden) return;
       const raw = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mGoalIn'))?.value || '').trim();
       let minor = 0;
       if (raw) {
@@ -1566,14 +1574,31 @@ export function renderMoneyStudio(container, ctx) {
         minor = Math.max(0, res.amountMinor);
       }
       state.savingsGoal ??= {};
+      const prevGoal = state.savingsGoal[baseCurrency];
       state.savingsGoal[baseCurrency] = minor;
-      ctx.saveNow(); toast(t('تم حفظ هدف الادخار ✓', 'Savings goal saved ✓')); render();
+      const saved = await ctx.saveNow();
+      if (saved === false) {
+        state.savingsGoal[baseCurrency] = prevGoal;
+        toast(t('تعذّر حفظ هدف الادخار.', 'Could not save savings target.'));
+        return;
+      }
+      toast(t('تم حفظ هدف الادخار ✓', 'Savings goal saved ✓')); render();
     });
-    root.querySelector('#mUndoBtn')?.addEventListener('click', () => {
-      if (popDeltaUndo(state).ok) { editingEntry = null; ctx.saveNow(); render(); }
+    root.querySelector('#mUndoBtn')?.addEventListener('click', async () => {
+      if (popDeltaUndo(state).ok) {
+        editingEntry = null;
+        const saved = await ctx.saveNow();
+        if (saved === false) toast(t('تعذّر حفظ التراجع.', 'Could not persist undo.'));
+        render();
+      }
     });
-    root.querySelector('#mRedoBtn')?.addEventListener('click', () => {
-      if (popDeltaUndo(state, { redo: true }).ok) { editingEntry = null; ctx.saveNow(); render(); }
+    root.querySelector('#mRedoBtn')?.addEventListener('click', async () => {
+      if (popDeltaUndo(state, { redo: true }).ok) {
+        editingEntry = null;
+        const saved = await ctx.saveNow();
+        if (saved === false) toast(t('تعذّر حفظ الإعادة.', 'Could not persist redo.'));
+        render();
+      }
     });
     root.querySelector('#mEntryList')?.addEventListener('click', e => {
       const target = /** @type {HTMLElement|null} */ (e.target instanceof Element ? e.target : null);
@@ -1621,7 +1646,7 @@ export function renderMoneyStudio(container, ctx) {
     bindFxAndAdvanced(monthExpenses, monthIncomes);
   }
 
-  function handleAdd() {
+  async function handleAdd() {
     try {
       const amtRaw = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mAmountIn'))?.value || '').trim();
       const noteRaw = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mNoteIn'))?.value || '').trim();
@@ -1661,7 +1686,9 @@ export function renderMoneyStudio(container, ctx) {
         pushDeltaUndo(state, { op: 'add', kind: 'income', id: rec.id, prev: null, next: rec });
         if (explicitDateJump) { month = saveDate.slice(0, 7); entryDate = saveDate; }
         draftAmount = ''; draftNote = ''; entryIsRefund = false;
-        ctx.saveNow(); toast(t('تم تسجيل الدخل ♡', 'Income added ♡')); render();
+        const saved = await ctx.saveNow();
+        toast(saved === false ? t('تعذّر حفظ الدخل — تحقّقي من التخزين.', 'Could not save income — storage error.') : t('تم تسجيل الدخل ♡', 'Income added ♡'));
+        render();
       } else {
         const catObj = EXP_CATS.find(c => c.id === entryCat) || EXP_CATS[EXP_CATS.length - 1];
         const draft = createReceiptDraft({
@@ -1675,7 +1702,11 @@ export function renderMoneyStudio(container, ctx) {
         if (commitExpenseNoSnapshot(state, draft).saved) {
           if (explicitDateJump) { month = saveDate.slice(0, 7); entryDate = saveDate; }
           draftAmount = ''; draftNote = ''; entryIsRefund = false;
-          ctx.saveNow(); toast(isRef ? t('تم تسجيل المرتجع ♡', 'Refund added ♡') : t('تم تسجيل المصروف ♡', 'Expense added ♡')); render();
+          const saved = await ctx.saveNow();
+          toast(saved === false
+            ? t('تعذّر حفظ المصروف — تحقّقي من التخزين.', 'Could not save expense — storage error.')
+            : (isRef ? t('تم تسجيل المرتجع ♡', 'Refund added ♡') : t('تم تسجيل المصروف ♡', 'Expense added ♡')));
+          render();
         }
       }
     } catch { toast(t('أدخلي مبلغًا صحيحًا أكبر من صفر.', 'Enter a valid amount greater than zero.')); }
@@ -1700,7 +1731,7 @@ export function renderMoneyStudio(container, ctx) {
     root.querySelector('#fxLiveBtn')?.addEventListener('click', e => {
       runLiveFxFetch(/** @type {HTMLButtonElement} */ (e.currentTarget), monthExpenses, monthIncomes);
     });
-    root.querySelector('#mCsvBtn')?.addEventListener('click', () => {
+    root.querySelector('#mCsvBtn')?.addEventListener('click', async () => {
       const raw = (/** @type {HTMLTextAreaElement|null} */ (root.querySelector('#mCsvIn'))?.value || '').trim();
       if (!raw) return;
       try {
@@ -1718,7 +1749,9 @@ export function renderMoneyStudio(container, ctx) {
             if (!detectDuplicateReceipts(draft, ledger().entries).hasDuplicates && commitExpenseNoSnapshot(state, draft).saved) added++;
           }
         }
-        ctx.saveNow(); toast(t(`تم استيراد ${added} بند ✓`, `Imported ${added} entries ✓`)); render();
+        const saved = await ctx.saveNow();
+        toast(saved === false ? t('تعذّر حفظ بيانات CSV.', 'Could not save imported CSV.') : t(`تم استيراد ${added} بند ✓`, `Imported ${added} entries ✓`));
+        render();
       } catch { toast(t('تعذّر قراءة ملف CSV.', 'Could not parse CSV.')); }
     });
     root.querySelector('#mPhotoIn')?.addEventListener('change', async e => {

@@ -140,7 +140,12 @@ export function filterTrips(pack, { country, hub, days, arrivalHour = null, depa
     for (const day of trip.schedule) {
       const start = day.ordinal === 1 ? arrivalHour ?? 0 : 0;
       const end = day.ordinal === trip.days ? departureHour ?? 24 : 24;
-      if (!(start >= 0 && end <= 24 && end > start && (end - start) * 60 >= day.activityMinutesOnly)) {
+      const sched = Array.isArray(day.stopSchedule) && day.stopSchedule.length ? day.stopSchedule : null;
+      const spanMin = sched ? (sched[sched.length - 1].endMin - sched[0].startMin) : day.activityMinutesOnly;
+      const startOk = !(day.ordinal === 1 && arrivalHour != null && sched && sched[0].startMin < arrivalHour * 60);
+      const endOk = !(day.ordinal === trip.days && departureHour != null && sched && sched[sched.length - 1].endMin > departureHour * 60);
+      const fitsDuration = start >= 0 && end <= 24 && end > start && (end - start) * 60 >= Math.max(day.activityMinutesOnly, spanMin);
+      if (!fitsDuration || !startOk || !endOk) {
         warnings.push('day_' + day.ordinal + '_insufficient_time');
       }
     }
@@ -154,8 +159,10 @@ function publicName(place, lang = 'en') {
   const p = typeof place === 'string' ? { name: place } : place;
   if (!p || p.private || p.isPrivate || p.isHome || p.home || p.privateHome || p.isPrivateHome) return '';
   const labels = [p.kind, p.type, p.id, p.label, p.name, p.ar, p.en];
-  const sensitive = /(?:^|[^\p{L}])(?:home|private|house address|المنزل|منزلي|البيت|بيتي)(?:$|[^\p{L}])|^\s*(?:منزل|بيت)(?:\s|$)|privatehome|homeaddress|[-+]?\d+(?:\.\d+)?\s*[,،]\s*[-+]?\d/iu;
-  if (labels.some(label => label && sensitive.test(label))) return '';
+  const isPublicHeritage = p.cat === 'museum' || p.cat === 'heritage' || /(?:تراث|متحف|أثري|الأدبي|ثقافي|heritage|museum|literary|cultural)/i.test(String(p.ar || '') + ' ' + String(p.en || '') + ' ' + String(p.kindLabel_ar || '') + ' ' + String(p.kindLabel_en || ''));
+  const sensitive = /(?:^|[^\p{L}])(?:home|private|house address|المنزل|منزلي|البيت|بيتي|بيت\s+خاص|منزل\s+خاص|بيت\s+العائلة|منزل\s+العائلة)(?:$|[^\p{L}])|privatehome|homeaddress|[-+]?\d+(?:\.\d+)?\s*[,،]\s*[-+]?\d/iu;
+  const bareHomeStart = /^\s*(?:منزل|بيت)(?:\s|$)/u;
+  if (labels.some(label => label && (sensitive.test(label) || (!isPublicHeritage && bareHomeStart.test(label))))) return '';
   return ((lang === 'ar' ? p.ar : p.en) || p.en || p.ar || p.name || p.label || '').trim();
 }
 
