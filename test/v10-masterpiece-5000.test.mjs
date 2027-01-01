@@ -412,9 +412,9 @@ test('Domain 6: v10.0 Deep AI Personalization, add_habit Safety, BD-22 Allowlist
   eq(faithPreview.outboundAllowed, false);
   eq(faithPreview.fields.length, 0);
 
-  // 3. System prompt accuracy (v11.0 studios present, stale v8.0 claims removed)
+  // 3. System prompt accuracy (v12.3 studios present, stale v8.0 claims removed)
   const { system } = buildHumanCompanionMessages('رتبي يومي', ctx, null, [], 'ar', { assistantName: 'رفيقتي' });
-  ok(system.includes('470 global bilingual USDA recipes'), 'missing 470 recipes in prompt');
+  ok(system.includes('530 global bilingual USDA recipes'), 'missing 530 recipes in prompt');
   ok(system.includes('add_habit'), 'missing add_habit in prompt');
   ok(!system.includes('60 USDA recipes'), 'stale 60 USDA recipes remains');
   ok(!system.includes('224 travel programs'), 'stale 224 travel programs remains');

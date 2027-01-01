@@ -204,8 +204,10 @@ export async function pushEncryptedVault(state, apiBase = getApiBase(), opts = {
     if (!finalGate.ok || normalizeSyncId(state.syncId) !== syncId || state.consent?.sync === false ||
         (includeSensitive && ((opts.consent ?? state.consent)?.sensitiveSync !== true ||
           state.consent?.sensitiveSync === false))) return { ok: false, blocked: true };
+    const ownershipProof = getOwnershipProof({ createIfMissing: true, pairingCode: syncId });
     const result = await vaultRequest(apiBase + '/api/vault/push', opts, {
-      syncId: address, envelope, baseRevision, expectedRevision: baseRevision
+      syncId: address, envelope, baseRevision, expectedRevision: baseRevision,
+      ...(ownershipProof ? { ownershipProof } : {})
     });
     if (result.ok && (!Number.isSafeInteger(result.revision) || result.revision < 1 ||
         result.sha256 !== envelope.sha256)) return { ok: false, error: 'Invalid vault acknowledgement' };
@@ -886,7 +888,8 @@ export async function saveSensitiveState(sensitiveData) {
   memSensitiveState = deepClone(record);
   const lsOk = writeLsJson(SENSITIVE_LS_KEY, record);
   const idbOk = hasIDB() ? await idbPutKey(IDB_SENSITIVE_KEY, record) : false;
-  return lsOk || idbOk || true;
+  const hasDurableStore = typeof globalThis.localStorage !== 'undefined' || hasIDB();
+  return hasDurableStore ? (lsOk || idbOk) : true;
 }
 
 export async function loadSensitiveState() {
@@ -1280,7 +1283,8 @@ async function persistOutboxOps(ops) {
   memOutboxOps = deepClone(list);
   const lsOk = writeLsJson(OUTBOX_LS_KEY, list);
   const idbOk = hasIDB() ? await idbPutKey(IDB_OUTBOX_KEY, list) : false;
-  return lsOk || idbOk || true;
+  const hasDurableStore = typeof globalThis.localStorage !== 'undefined' || hasIDB();
+  return hasDurableStore ? (lsOk || idbOk) : true;
 }
 
 /**
@@ -1298,7 +1302,8 @@ export async function enqueueOutboxOp(op, { consent = {} } = {}) {
   if (!existing.some(item => item && item.opId === normalized.opId)) {
     existing.push(normalized);
   }
-  await persistOutboxOps(existing);
+  const persisted = await persistOutboxOps(existing);
+  if (!persisted) return { ok: false, reason: 'storage_write_failed', op: normalized, queueLength: existing.length };
   return { ok: true, op: normalized, queueLength: existing.length };
 }
 
@@ -1309,16 +1314,16 @@ export async function purgeSensitiveOutboxOps(outboxList = null) {
   const current = await loadOutboxOps();
   const kept = current.filter(op => op && !op.sensitive && !SENSITIVE_ENTITY_TYPES.has(String(op.entity || '').toLowerCase()));
   const droppedCount = current.length - kept.length;
-  await persistOutboxOps(kept);
-  return { ok: true, droppedCount, remaining: kept.length };
+  const persisted = await persistOutboxOps(kept);
+  return { ok: persisted, ...(persisted ? {} : { reason: 'storage_write_failed' }), droppedCount, remaining: kept.length };
 }
 
 export async function ackOutboxOps(appliedOpIds = [], serverRevision = 0) {
   const acked = new Set(Array.isArray(appliedOpIds) ? appliedOpIds.map(String) : []);
   const current = await loadOutboxOps();
   const kept = current.filter(op => op && !acked.has(String(op.opId)));
-  await persistOutboxOps(kept);
-  return { ok: true, ackedCount: current.length - kept.length, remaining: kept.length, serverRevision };
+  const persisted = await persistOutboxOps(kept);
+  return { ok: persisted, ...(persisted ? {} : { reason: 'storage_write_failed' }), ackedCount: current.length - kept.length, remaining: kept.length, serverRevision };
 }
 
 /**
@@ -1523,7 +1528,8 @@ export async function disableCycleTracking(state, { deleteHistory = false, outbo
       symptomLogs: state.wellness.symptomLogs ? deepClone(state.wellness.symptomLogs) : {},
       cycleArchive: state.wellness.cycleArchive ? deepClone(state.wellness.cycleArchive) : []
     };
-    await saveSensitiveState({ wellness: hist });
+    const savedSens = await saveSensitiveState({ wellness: hist });
+    if (!savedSens) return { ok: false, reason: 'storage_write_failed', deletedHistory: false, purged };
     state.wellness = { cycleEnabled: false, shareCycleWithAi: false };
   }
   state.updatedAt = Date.now();

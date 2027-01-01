@@ -38,6 +38,13 @@ const styles = `<style>
 .bd-play-v10 .pl-hobby-emo{font-size:2rem;line-height:1;display:grid;place-items:center;aspect-ratio:16/10;border-radius:12px;background:var(--blush)}
 </style>`;
 
+export const MATURE_RATING_RE = /^(R|TV-MA|NC-17)$/i;
+export const isMatureRating = r => MATURE_RATING_RE.test(String(r || '').trim());
+export function filterEntertainmentForAge(items, isAdult18Plus) {
+  const list = Array.isArray(items) ? items : [];
+  return isAdult18Plus === true ? list : list.filter(it => !isMatureRating(it?.rating));
+}
+
 /** @type {Promise<any[]>|null} */
 let entCache = null;
 function loadEntertainment() {
@@ -93,10 +100,13 @@ export async function renderPlayStudio(container, ctx) {
   </nav><p class="pl-subtitle" id="plSubtitle">${esc(t('(أفلام، هوايات، ألعاب)', '(Movies, Hobbies, Games)'))}</p><div class="space-stack" id="plPanel"></div>`;
   container.replaceChildren(root);
   const panel = /** @type {HTMLElement} */ (root.querySelector('#plPanel'));
+  const isAdult = state?.profile?.isAdult18Plus === true;
+  const ratingChips = ['all', 'G', 'PG', 'PG-13', ...(isAdult ? ['R', 'TV-MA'] : [])];
   void loadEntertainment().then(list => {
-    if (!root.isConnected || !list.length) return;
+    const safeList = filterEntertainmentForAge(list, isAdult);
+    if (!root.isConnected || !safeList.length) return;
     const libTabBtn = root.querySelector('#plLibTab');
-    if (libTabBtn) libTabBtn.textContent = t(`أفلام وكرتون وأنمي (${list.length})`, `Movies, Cartoons & Anime (${list.length})`);
+    if (libTabBtn) libTabBtn.textContent = t(`أفلام وكرتون وأنمي (${safeList.length})`, `Movies, Cartoons & Anime (${safeList.length})`);
   });
 
   function setTab(tab) {
@@ -142,7 +152,7 @@ export async function renderPlayStudio(container, ctx) {
 
   async function drawLibrary() {
     panel.innerHTML = `<p class="tiny muted">${esc(t('جارٍ تحميل المكتبة…', 'Loading library…'))}</p>`;
-    const items = await loadEntertainment();
+    const items = filterEntertainmentForAge(await loadEntertainment(), isAdult);
     if (!panel.isConnected || activeTab !== 'library') return;
     const libTabBtn = root.querySelector('#plLibTab');
     if (libTabBtn) libTabBtn.textContent = t(`أفلام وكرتون وأنمي (${items.length})`, `Movies, Cartoons & Anime (${items.length})`);
@@ -249,7 +259,7 @@ export async function renderPlayStudio(container, ctx) {
       <div class="pl-filters">${Object.entries(kindLabels).map(([k, lbl]) => `<button type="button" class="pill btn-pill" data-pl-kind="${k}" aria-pressed="${kindFilter === k}">${esc(lbl)}</button>`).join('')}</div>
       <div class="pl-filters">${GENRE_FILTERS.map(([k, a, e]) => `<button type="button" class="tab" data-pl-genre="${k}" aria-pressed="${genreFilter === k}">${esc(ar ? a : e)}</button>`).join('')}</div>
       <div class="pl-filters">
-        ${['all', 'G', 'PG', 'PG-13'].map(r => `<button type="button" class="tab" data-pl-rate="${r}" aria-pressed="${ratingFilter === r}">${esc(r === 'all' ? t('كل الأعمار', 'All Ratings') : r)}</button>`).join('')}
+        ${ratingChips.map(r => `<button type="button" class="tab" data-pl-rate="${r}" aria-pressed="${ratingFilter === r}">${esc(r === 'all' ? t('كل الأعمار', 'All Ratings') : r)}</button>`).join('')}
         <button type="button" class="tab" id="plSavedBtn" aria-pressed="${onlySaved}">${esc(t(`قائمتي فقط (${entState.watchlist.length})`, `My list (${entState.watchlist.length})`))}</button>
       </div><div id="plGridHost"></div>`;
     panel.querySelector('#plSearchIn')?.addEventListener('input', e => { query = /** @type {HTMLInputElement} */ (e.target).value; limit = 20; drawGrid(); });
@@ -318,7 +328,7 @@ export async function renderPlayStudio(container, ctx) {
 
 /** @param {string} lang */
 export async function pickSpotlightPlayCard(lang) {
-  const items = await loadEntertainment(); const ar = lang === 'ar';
+  const items = filterEntertainmentForAge(await loadEntertainment(), false); const ar = lang === 'ar';
   if (!items.length) return { id: 'C01', title: ar ? 'مكتبة الأفلام والأنمي' : 'Movies & Anime', subtitle: '', photoSrc: 'images/covers/play.webp', photoAlt: ar ? 'وقتي' : 'Play' };
   const it = items[(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) / 86400000) % items.length];
   return { id: it.id, title: it.title[ar ? 'ar' : 'en'], subtitle: `${it.year} · ${it.rating}`, photoSrc: resolveMediaUrl(it.posterAvailable === false ? 'images/covers/play.webp' : it.poster || 'images/covers/play.webp'), photoAlt: it.title[ar ? 'ar' : 'en'] };

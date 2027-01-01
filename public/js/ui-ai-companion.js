@@ -367,6 +367,8 @@ function openAiSheet(initialPrompt = '') {
     const accBtn = $('#aiAcceptRem');
     if (accBtn && pendingSuggestedRem) {
       accBtn.onclick = () => {
+        if (_bdCtx.S._cleared?.reminders) _bdCtx.S._cleared.reminders = false;
+        if (_bdCtx.S.fieldMeta?.reminders?.cleared) _bdCtx.S.fieldMeta.reminders = { ..._bdCtx.S.fieldMeta.reminders, cleared: false, updatedAt: Date.now() };
         _bdCtx.S.reminders.push({
           id: `rem_${uid()}`,
           time: pendingSuggestedRem.time,

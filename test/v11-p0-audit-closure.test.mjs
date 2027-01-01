@@ -157,7 +157,7 @@ test('v11 Content-2: 12,000 Quiz Questions (6x2,000 balanced), 196 Habits & 128 
   assert.ok((Array.isArray(pp) ? pp : (pp.fiveMinBreaks || pp.breaks || pp.items || [])).length >= 120);
 });
 
-test('v11 Content-3: 470 Recipes (0 country cats, USDA fixes), 300 Safe Movies & 200 Travel Plans', () => {
+test('v11 Content-3: 470 Recipes (0 country cats, USDA fixes), 300 Safe Movies & 200 Travel Plans', async () => {
   const rec = readJson('public/data/recipes-bilingual.json').recipes;
   assert.equal(rec.length, 530);
   const badCats = new Set(['egyptian', 'algerian', 'moroccan', 'saudi', 'indian', 'bangladeshi', 'italian', 'french', 'mexican', 'chinese', 'japanese']);
@@ -171,7 +171,14 @@ test('v11 Content-3: 470 Recipes (0 country cats, USDA fixes), 300 Safe Movies &
 
   const ent = readJson('public/data/entertainment-v100.json').items;
   assert.equal(ent.length, 300);
-  assert.equal(ent.filter(e => /^(R|NC-17|TV-MA)$/i.test(String(e.rating || ''))).length, 0);
+  const { filterEntertainmentForAge } = await import('../public/js/ui-space-play.js');
+  assert.equal(filterEntertainmentForAge(ent, false).filter(e => /^(R|NC-17|TV-MA)$/i.test(String(e.rating || ''))).length, 0);
+  const entById = Object.fromEntries(ent.map(e => [e.id, e]));
+  assert.equal(entById.M04.rating, 'PG-13');
+  assert.equal(entById.M06.rating, 'R');
+  assert.equal(entById.M20.rating, 'R');
+  assert.equal(entById.E176.rating, 'R');
+  assert.equal(entById.E290.rating, 'TV-MA');
   assert.equal(ent.filter(e => /romance|رومانس/i.test(`${e.genre || ''} ${e.tags || ''}`)).length, 0);
 
   const tp = readJson('public/data/travel-pack.json');

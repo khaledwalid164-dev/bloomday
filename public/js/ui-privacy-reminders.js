@@ -332,6 +332,8 @@ export function openPrivacyRemindersSheet(ctx) {
       const title = (titleIn?.value || '').trim();
       const time = timeIn?.value || '16:00';
       if (!title) return;
+      if (S._cleared?.reminders) S._cleared.reminders = false;
+      if (S.fieldMeta?.reminders?.cleared) S.fieldMeta.reminders = { ...S.fieldMeta.reminders, cleared: false, updatedAt: Date.now() };
       S.reminders.push({ id: `rem_${uid()}`, time, enabled: true, label: { ar: title, en: title }, title });
       save(); syncPushPrefsIfActive();
       if (isNativeApp()) reconcileOnLifecycleEvent('add', S.reminders, L(), { privacyMode: S.settings?.lockScreenPrivacy !== false, tz: tz() });

@@ -123,6 +123,8 @@ function executeAiActions(actions) {
       }
     } else if (act.type === 'add_reminder' && act.title && act.time) {
       const remId = `rem_${uid()}`;
+      if (_appCtx.S._cleared?.reminders) _appCtx.S._cleared.reminders = false;
+      if (_appCtx.S.fieldMeta?.reminders?.cleared) _appCtx.S.fieldMeta.reminders = { ..._appCtx.S.fieldMeta.reminders, cleared: false, updatedAt: Date.now() };
       _appCtx.S.reminders.push({ id: remId, time: act.time, enabled: true, label: { ar: act.title, en: act.title }, title: act.title });
       undoTx.addedReminders.push(remId);
       if (isNativeApp()) scheduleNativeReminders(_appCtx.S.reminders, L());

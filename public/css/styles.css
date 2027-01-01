@@ -48,6 +48,8 @@ input,textarea,select{font:inherit;color:var(--ink)}
 svg{display:block}
 .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip-link{position:fixed;inset-inline-start:12px;top:-80px;z-index:200;padding:10px 16px;border-radius:14px;background:var(--primary-strong);color:var(--surface-2);font-weight:700;text-decoration:none;box-shadow:var(--shadow);transition:top .15s}
+.skip-link:focus,.skip-link:focus-visible{top:12px;outline:3px solid var(--gold);outline-offset:2px}
 [hidden]{display:none!important}
 .num{font-family:var(--font-head);font-variant-numeric:tabular-nums}
 
