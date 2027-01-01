@@ -90,30 +90,122 @@ function nearestPaletteKey(hex) {
 }
 
 /**
- * Extracts 4 local dominant garment band colors strictly on-device from the blurred canvas.
- * @param {HTMLCanvasElement} canvas
+ * Pure pixel-level 4-band garment color extractor with:
+ * - transparent image guard (opaque ratio < 8%)
+ * - uniform/blank image guard (low luminance + chroma spread)
+ * - studio background estimation from outer border + exclusion (keeps black garment black on white bg)
+ * - quantized 24-bucket RGB histogram mode (avoids half-red/half-blue -> purple averaging)
+ * @param {Uint8ClampedArray|Uint8Array} rgba
+ * @param {number} width
+ * @param {number} height
  */
-function extractGarmentBands(canvas) {
-  const ctx = canvas.getContext('2d');
-  if (!ctx || !canvas.width || !canvas.height) return [];
-  const bands = [
+export function extractGarmentBandsFromPixels(rgba, width, height) {
+  if (!rgba || !width || !height || rgba.length < width * height * 4) {
+    return { ok: false, reason: 'invalid', bands: [] };
+  }
+  const px = (x, y) => {
+    const idx = (y * width + x) * 4;
+    return [rgba[idx], rgba[idx + 1], rgba[idx + 2], rgba[idx + 3]];
+  };
+
+  // Sample overall opacity + central garment region spread.
+  const stepX = Math.max(1, Math.floor(width / 48));
+  const stepY = Math.max(1, Math.floor(height / 64));
+  let totalSampled = 0, opaqueCount = 0;
+  let minLum = 255, maxLum = 0, minR = 255, maxR = 0, minG = 255, maxG = 0, minB = 255, maxB = 0;
+  for (let y = 0; y < height; y += stepY) {
+    for (let x = 0; x < width; x += stepX) {
+      const [r, g, b, a] = px(x, y);
+      totalSampled++;
+      if (a < 128) continue;
+      opaqueCount++;
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (lum < minLum) minLum = lum;
+      if (lum > maxLum) maxLum = lum;
+      if (r < minR) minR = r; if (r > maxR) maxR = r;
+      if (g < minG) minG = g; if (g > maxG) maxG = g;
+      if (b < minB) minB = b; if (b > maxB) maxB = b;
+    }
+  }
+  if (!totalSampled || opaqueCount / totalSampled < 0.08) {
+    return { ok: false, reason: 'transparent', bands: [] };
+  }
+  const lumSpread = maxLum - minLum;
+  const maxChromaSpread = Math.max(maxR - minR, maxG - minG, maxB - minB);
+  if (lumSpread < 16 && maxChromaSpread < 18) {
+    return { ok: false, reason: 'uniform_blank', bands: [] };
+  }
+
+  // Estimate border background color from outer 4% perimeter pixels (mode bucket).
+  const borderBuckets = new Map();
+  const mx = Math.max(1, Math.round(width * 0.04));
+  const my = Math.max(1, Math.round(height * 0.04));
+  const addBorder = (x, y) => {
+    const [r, g, b, a] = px(x, y);
+    if (a < 128) return;
+    const key = `${Math.floor(r / 24)}:${Math.floor(g / 24)}:${Math.floor(b / 24)}`;
+    const e = borderBuckets.get(key) || { n: 0, rs: 0, gs: 0, bs: 0 };
+    e.n++; e.rs += r; e.gs += g; e.bs += b;
+    borderBuckets.set(key, e);
+  };
+  for (let x = 0; x < width; x += stepX) { addBorder(x, 0); addBorder(x, Math.min(height - 1, my - 1)); addBorder(x, height - 1); }
+  for (let y = 0; y < height; y += stepY) { addBorder(0, y); addBorder(Math.min(width - 1, mx - 1), y); addBorder(width - 1, y); }
+  let bg = null, bestBg = null;
+  for (const e of borderBuckets.values()) if (!bestBg || e.n > bestBg.n) bestBg = e;
+  if (bestBg && bestBg.n >= 3) bg = [bestBg.rs / bestBg.n, bestBg.gs / bestBg.n, bestBg.bs / bestBg.n];
+
+  const bandDefs = [
     { cat: 'hijab', y0: 0.14, y1: 0.28, ar: 'حجاب / أعلى', en: 'Hijab / Top' },
     { cat: 'top', y0: 0.30, y1: 0.54, ar: 'بلوزة / معطف', en: 'Top / Coat' },
     { cat: 'bottom', y0: 0.56, y1: 0.80, ar: 'بنطال / تنورة', en: 'Bottom / Skirt' },
     { cat: 'shoes', y0: 0.82, y1: 0.96, ar: 'حذاء / لمسة', en: 'Shoes / Accent' }
   ];
-  return bands.map(b => {
-    const x = Math.round(canvas.width * 0.25), w = Math.max(1, Math.round(canvas.width * 0.5));
-    const y = Math.round(canvas.height * b.y0), h = Math.max(1, Math.round(canvas.height * (b.y1 - b.y0)));
-    const data = ctx.getImageData(x, y, w, h).data;
-    let rs = 0, gs = 0, bs = 0, n = 0;
-    for (let i = 0; i < data.length; i += 16) {
-      if (data[i + 3] < 120) continue;
-      rs += data[i]; gs += data[i + 1]; bs += data[i + 2]; n++;
+
+  const bands = [];
+  for (const b of bandDefs) {
+    const x0 = Math.round(width * 0.20), x1 = Math.max(x0 + 1, Math.round(width * 0.80));
+    const y0 = Math.round(height * b.y0), y1 = Math.max(y0 + 1, Math.round(height * b.y1));
+    const fgBuckets = new Map();
+    const allBuckets = new Map();
+    let fgCount = 0, allCount = 0;
+    const bsX = Math.max(1, Math.floor((x1 - x0) / 36));
+    const bsY = Math.max(1, Math.floor((y1 - y0) / 28));
+    for (let y = y0; y < y1; y += bsY) {
+      for (let x = x0; x < x1; x += bsX) {
+        const [r, g, bCh, a] = px(x, y);
+        if (a < 128) continue;
+        allCount++;
+        const key = `${Math.floor(r / 24)}:${Math.floor(g / 24)}:${Math.floor(bCh / 24)}`;
+        const ae = allBuckets.get(key) || { n: 0, rs: 0, gs: 0, bs: 0 };
+        ae.n++; ae.rs += r; ae.gs += g; ae.bs += bCh; allBuckets.set(key, ae);
+        const distBg = bg ? Math.hypot(r - bg[0], g - bg[1], bCh - bg[2]) : 999;
+        if (distBg >= 28) {
+          fgCount++;
+          const fe = fgBuckets.get(key) || { n: 0, rs: 0, gs: 0, bs: 0 };
+          fe.n++; fe.rs += r; fe.gs += g; fe.bs += bCh; fgBuckets.set(key, fe);
+        }
+      }
     }
-    const hex = n ? toHex(rs / n, gs / n, bs / n) : '#D99AA8';
-    return { ...b, hex, paletteKey: nearestPaletteKey(hex) };
-  });
+    const useBuckets = fgCount >= Math.max(4, Math.floor(allCount * 0.04)) ? fgBuckets : allBuckets;
+    let mode = null;
+    for (const e of useBuckets.values()) if (!mode || e.n > mode.n) mode = e;
+    if (!mode || mode.n === 0) continue;
+    const hex = toHex(mode.rs / mode.n, mode.gs / mode.n, mode.bs / mode.n);
+    bands.push({ ...b, hex, paletteKey: nearestPaletteKey(hex) });
+  }
+  if (!bands.length) return { ok: false, reason: 'no_foreground', bands: [] };
+  return { ok: true, reason: null, bands };
+}
+
+/**
+ * Extracts 4 local dominant garment band colors strictly on-device from the blurred canvas.
+ * @param {HTMLCanvasElement} canvas
+ */
+function extractGarmentBands(canvas) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx || !canvas.width || !canvas.height) return { ok: false, reason: 'invalid', bands: [] };
+  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  return extractGarmentBandsFromPixels(imgData.data, canvas.width, canvas.height);
 }
 
 /** @param {File} file */
@@ -161,7 +253,7 @@ export function mountStyleEvaluator(panel, ctx) {
   let activePieceIdx = 0;
   let blocked = false;
   let generation = 0;
-  let detectedBands = /** @type {ReturnType<typeof extractGarmentBands>} */ ([]);
+  let detectedBands = /** @type {Array<{cat:string,y0:number,y1:number,ar:string,en:string,hex:string,paletteKey:string}>} */ ([]);
 
   const tempEmoji = (c) => (c <= 10 ? '🥶' : c <= 18 ? '🧥' : c <= 26 ? '🌤️' : '☀️');
 
@@ -316,7 +408,12 @@ export function mountStyleEvaluator(panel, ctx) {
     panel.querySelectorAll('[data-ev-occ]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     feedback();
   }));
-  panel.querySelector('#evTempIn')?.addEventListener('input', e => { tempVal = Number(/** @type {HTMLInputElement} */ (e.target).value) || 22; feedback(); });
+  panel.querySelector('#evTempIn')?.addEventListener('input', e => {
+    const raw = String(/** @type {HTMLInputElement} */ (e.target).value ?? '').trim();
+    const n = raw === '' ? NaN : Number(raw);
+    tempVal = Number.isFinite(n) ? Math.max(-30, Math.min(55, Math.round(n))) : 22;
+    feedback();
+  });
   panel.querySelector('#evRainIn')?.addEventListener('change', e => { isRainy = /** @type {HTMLInputElement} */ (e.target).checked; feedback(); });
   panel.querySelector('#evSyncWeatherBtn')?.addEventListener('click', () => {
     const w = ctx.getWeatherSummary?.();
@@ -355,7 +452,8 @@ export function mountStyleEvaluator(panel, ctx) {
       const canvas = await protectedPreview(img);
       if (token !== generation || !blur.checked || !panel.contains(preview)) { canvas.width = 0; return; }
       preview.append(canvas);
-      detectedBands = extractGarmentBands(canvas);
+      const extracted = extractGarmentBands(canvas);
+      detectedBands = extracted.ok ? extracted.bands : [];
       if (detectedBands.length) {
         items.length = 0;
         for (const b of detectedBands) items.push({ cat: b.cat, colorKey: b.paletteKey, hex: b.hex, pattern: 'solid' });

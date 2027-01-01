@@ -542,7 +542,12 @@ export function prepareReceiptImageContract(imageMeta) {
  */
 export function parseFreeTextExpense(rawText, options = {}) {
   const redaction = redactSensitiveReceiptText(rawText);
-  const normalized = normalizeDigits(redaction.redactedText).trim();
+  const normalized = normalizeDigits(redaction.redactedText)
+    .replace(/\u066B/g, '.')
+    .replace(/\u066C/g, ',')
+    .replace(/(?<=\d)[\u00A0\u202F\u2009'](?=\d{3}(?!\d))/g, '')
+    .replace(/(?<=\d),(?=\d{3}(?!\d))/g, '')
+    .trim();
   const lower = normalized.toLowerCase();
 
   const negated = /(didn'?t\s+(?:actually\s+)?pay|never\s+paid|cancelled|canceled|مش\s*دفعت|مدفعتش|ملغيتش|اتلغت|لم\s*أدفع)/i.test(lower);
@@ -551,27 +556,67 @@ export function parseFreeTextExpense(rawText, options = {}) {
   const currencyCode = currency || 'EGP';
   const isSplit = /\bsplit\b|قسمنا|بيننا|بينا|مشاركة/i.test(lower);
 
-  /** @type {Array<{ label: string, amountMinor: number }>} */
-  const amounts = [];
-  if (/\btenner\b/i.test(lower)) amounts.push({ label: 'tenner', amountMinor: toMinorUnits('10', currencyCode) });
-  if (/\bfiver\b/i.test(lower)) amounts.push({ label: 'fiver', amountMinor: toMinorUnits('5', currencyCode) });
-
-  const numMatches = [...normalized.matchAll(/\b\d+(?:\.\d{1,3})?\b/g)];
-  for (const m of numMatches) {
+  const safeToMinor = (numStr) => {
     try {
-      amounts.push({ label: m[0], amountMinor: toMinorUnits(m[0], currencyCode) });
+      const clean = String(numStr || '').replace(',', '.');
+      if (!/^\d+(?:\.\d{1,3})?$/.test(clean)) return null;
+      return toMinorUnits(clean, currencyCode);
     } catch {
-      // Skip non-monetary numbers with >currency decimals
+      return null;
     }
-  }
+  };
+
+  // Strip explicit dates and day markers ("يوم 5", "day 5", "2027-01-01", "01/05") before fallback number picking.
+  const withoutDates = normalized
+    .replace(/\b\d{4}-\d{1,2}-\d{1,2}\b/g, ' ')
+    .replace(/\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/g, ' ')
+    .replace(/(?:يوم|بتاريخ|\bday|\bon)\s+\d{1,2}\b/gi, ' ');
 
   // Handle "دفعت ١٢٠ وبعدين رجعولي ٢٠" / "paid 120 got 20 back" / "paid 120 refunded 20" (net X - Y)
   const refundMatch = lower.match(/(?:رجعولي|رجعلي|رجعوا\s*لي|رجع\s*لي|ردولي|ردلي|استرديت|استرداد|refunded?|refund\s+of|cashback|مرتجع|returned)\s*(?:لي|مبلغ)?\s*(?:[\$€£₹৳₺]|egp|usd|eur|gbp|sar|aed)?\s*(\d+(?:[.,]\d{1,3})?)/i)
     || lower.match(/(?:got|received|had|took)\s+(?:[\$€£₹৳₺]|egp|usd|eur|gbp|sar|aed)?\s*(\d+(?:[.,]\d{1,3})?)\s*(?:[\$€£₹৳₺]|egp|usd|eur|gbp|sar|aed|جنيه|دولار|ريال|درهم)?\s*(?:back|refunded|return(?:ed)?|رجعولي|رجعلي)/i);
-  let grossMinor = amounts.length > 0 ? amounts[0].amountMinor : null;
+
+  let grossMinor = null;
+  if (/\btenner\b/i.test(lower)) grossMinor = toMinorUnits('10', currencyCode);
+  else if (/\bfiver\b/i.test(lower)) grossMinor = toMinorUnits('5', currencyCode);
+
+  // 1. Explicit total/payment anchor wins over leading item counts ("اشتريت 2 قهوة بإجمالي 10 جنيه" -> 10, "يوم 5 دفعت 10 جنيه" -> 10).
+  const explicitTotalMatch = withoutDates.match(
+    /(?:بإجمالي|باجمالي|إجمالي|اجمالي|المجموع|توتال|\btotal(?:\s+of)?|دفعت|سددت|صرفت|حاسبت|\bpaid|\bspent|\bcost)\s*[:=]?\s*(?:حوالي|تقريبا|حوالى|about|around)?\s*(?:[\$€£₹৳₺]|egp|usd|eur|gbp|sar|aed|kwd|bhd|omr|jod|mad|jpy|cad|aud|inr|ngn|sgd|try)?\s*(\d+(?:\.\d{1,3})?)/i
+  );
+  if (grossMinor === null && explicitTotalMatch) {
+    grossMinor = safeToMinor(explicitTotalMatch[1]);
+  }
+
+  // 2. Quantity × unit-price patterns ("3 قهوة الواحدة ب 20" -> 60, "3 coffee at 20 each" -> 60, "2 × 15" -> 30).
+  if (grossMinor === null) {
+    const qtyUnitMatch =
+      withoutDates.match(/(?:^|\s)(\d{1,4})\s+[^\d\n]{0,28}?(?:الواحد[ةه]?|للواحد[ةه]?|القطعة|للقطعة|الحبة|للحبة|الواحد|\beach\b|\bper\b|\bat\b)\s*(?:بـ?|ب\s+|for\s+|=\s*)?(?:[\$€£₹৳₺]|egp|usd|eur|gbp|sar|aed)?\s*(\d+(?:\.\d{1,3})?)(?:\s*(?:each|apiece|الواحد[ةه]?|للواحد[ةه]?))?/i)
+      || withoutDates.match(/(?:^|\s)(\d{1,4})\s*[x×*]\s*(\d+(?:\.\d{1,3})?)(?=\s|$|[^\d.])/i)
+      || withoutDates.match(/(?:^|\s)(\d{1,4})\s+[^\d\n]{0,20}?\bبـ?\s*(\d+(?:\.\d{1,3})?)\s*(?:للواحد[ةه]?|الواحد[ةه]?|للحبة|للقطعة|each)/i);
+    if (qtyUnitMatch) {
+      const qty = Number(qtyUnitMatch[1]);
+      const unitMinor = safeToMinor(qtyUnitMatch[2]);
+      if (Number.isInteger(qty) && qty >= 1 && qty <= 9999 && unitMinor !== null && Number.isSafeInteger(qty * unitMinor)) {
+        grossMinor = qty * unitMinor;
+      }
+    }
+  }
+
+  // 3. Fallback: first monetary number remaining after stripping dates & refund clause.
+  if (grossMinor === null) {
+    const candidateText = refundMatch ? withoutDates.replace(refundMatch[0], ' ') : withoutDates;
+    const numMatches = [...candidateText.matchAll(/(?<![\d.])\d+(?:\.\d{1,3})?(?![\d.])/g)];
+    for (const m of numMatches) {
+      const v = safeToMinor(m[0]);
+      if (v !== null) { grossMinor = v; break; }
+    }
+  }
+
   let refundMinor = 0;
   if (refundMatch) {
-    try { refundMinor = toMinorUnits(refundMatch[1].replace(',', '.'), currencyCode); } catch { refundMinor = 0; }
+    const rv = safeToMinor(refundMatch[1]);
+    refundMinor = rv !== null ? rv : 0;
   }
   let netMinor = grossMinor !== null ? grossMinor - refundMinor : null;
 

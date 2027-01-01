@@ -69,26 +69,46 @@ export function buildSafeDietPlan(opts) {
   const rawTarget = Math.round(((Number(opts.baseTdee) || 1900) * actMult) + goal.targetOffset);
   // Safe medical floor: never recommend starvation diets
   const dailyKcal = Math.max(goal.minKcal, Math.min(3200, rawTarget));
-  const excl = new Set((opts.excludeAllergens || []).map(x => String(x).toLowerCase()));
+  const exclRaw = new Set((opts.excludeAllergens || []).map(x => String(x).toLowerCase().trim()).filter(Boolean));
+  const ALLERGEN_GROUPS = [
+    ['milk', 'dairy'],
+    ['egg', 'eggs'],
+    ['wheat', 'gluten'],
+    ['oat', 'oats'],
+    ['peanut', 'peanuts'],
+    ['nut', 'nuts', 'tree_nuts', 'tree_nut', 'almond', 'almonds'],
+    ['sesame', 'tahini'],
+    ['fish'],
+    ['shellfish', 'shrimp', 'seafood'],
+    ['soy', 'soya']
+  ];
+  const excl = new Set(exclRaw);
+  for (const grp of ALLERGEN_GROUPS) {
+    if (grp.some(a => exclRaw.has(a))) for (const a of grp) excl.add(a);
+  }
   const allergenRegexes = {
-    milk: /milk|cheese|yogurt|(?<!peanut\s)(?<!sesame\s)(?<!almond\s)(?<!cocoa\s)(?<!nut\s)\bbutter\b|\bcream\b|ghee|whey|feta|cheddar|mozzarella|parmesan|labneh|ricotta|cottage|swiss|halloumi|gouda|roquefort|blue cheese|ranch|caesar|provolone|nutella|white chocolate|kinder|حليب|لبن|جبن|زبادي|زبدة(?!\s*(?:الفول|فول|سمسم|لوز))|كريمة|سمن|لبنة|ريكوتا|قريش|حلوم|سويسري|رانش|سيزر|نوتيلا|كيندر/,
-    egg: /\begg|eggs|mayo|caesar|بيض|مايونيز|سيزر/,
-    eggs: /\begg|eggs|mayo|caesar|بيض|مايونيز|سيزر/,
-    wheat: /wheat|flour|bread|pasta|noodle|semolina|couscous|bulgur|baguette|tortilla|pizza|crepe|focaccia|ciabatta|brioche|sourdough|pita|phyllo|kunafa|calzone|crumb|bun|lotus|biscoff|oreo|قمح|دقيق|خبز|معكرونة|باستا|نودلز|سميد|بيتزا|كريب|فوكاتشيا|شيباتا|بريوش|باجيت|ساوردو|كنافة|بقسماط|لوتس|بسكوف|كالزوني|أوريو/,
-    gluten: /wheat|flour|bread|pasta|noodle|semolina|couscous|bulgur|baguette|tortilla|pizza|crepe|focaccia|ciabatta|brioche|sourdough|pita|phyllo|kunafa|calzone|crumb|bun|lotus|biscoff|oreo|oat|barley|soy sauce|قمح|دقيق|خبز|معكرونة|باستا|نودلز|سميد|شوفان|شعير|صويا|بيتزا|كريب|فوكاتشيا|شيباتا|بريوش|باجيت|ساوردو|كنافة|بقسماط|لوتس|بسكوف|كالزوني|أوريو/,
-    oats: /\boat|oats|شوفان/,
-    sesame: /sesame|tahini|halva|سمسم|طحينة/,
-    peanuts: /peanut|فول سوداني|سوداني/,
-    tree_nuts: /almond|walnut|pistachio|cashew|hazelnut|pecan|pine nut|pesto|nutella|kinder|لوز|جوز|فستق|كاجو|بندق|صنوبر|بيستو|نوتيلا|كيندر/,
-    almonds: /almond|لوز/,
-    fish: /salmon|tuna|cod|fish|sardine|tilapia|سلمون|تونة|سمك|سردين|بلطي/,
-    shellfish: /shrimp|prawn|crab|lobster|clam|mussel|squid|جمبري|روبيان|كابوريا|حبار|محار/,
-    soy: /\bsoy|tofu|edamame|miso|صويا|توفو/,
+    milk: /milk|cheese|yogurt|(?<!peanut\s)(?<!sesame\s)(?<!almond\s)(?<!cocoa\s)(?<!nut\s)\bbutter\b|\bcream\b|ghee|whey|feta|cheddar|mozzarella|parmesan|labneh|ricotta|cottage|swiss|halloumi|gouda|roquefort|blue cheese|ranch|caesar|provolone|nutella|white chocolate|kinder|bechamel|alfredo|mascarpone|paneer|kefir|sour cream|buttermilk|حليب|لبن|جبن|زبادي|زبدة(?!\s*(?:الفول|فول|سمسم|لوز))|كريمة|سمن|لبنة|ريكوتا|قريش|حلوم|سويسري|رانش|سيزر|نوتيلا|كيندر|بشاميل|موتزاريلا|شيدر|بارميزان|فيتا/,
+    egg: /\begg|eggs|omelet|omelette|mayo|mayonnaise|caesar|aioli|بيض|مايونيز|سيزر|أومليت/,
+    eggs: /\begg|eggs|omelet|omelette|mayo|mayonnaise|caesar|aioli|بيض|مايونيز|سيزر|أومليت/,
+    wheat: /wheat|flour|bread|pasta|noodle|semolina|couscous|bulgur|baguette|tortilla|pizza|crepe|focaccia|ciabatta|brioche|sourdough|pita|phyllo|kunafa|calzone|crumb|bun|lotus|biscoff|oreo|cracker|bagel|ciabatta|naan|roti|paratha|flatbread|wrap|croissant|قمح|دقيق|خبز|معكرونة|باستا|نودلز|سميد|كسكس|برغل|بيتزا|كريب|فوكاتشيا|شيباتا|بريوش|باجيت|ساوردو|كنافة|بقسماط|لوتس|بسكوف|كالزوني|أوريو|تورتيلا|عيش/,
+    gluten: /wheat|flour|bread|pasta|noodle|semolina|couscous|bulgur|baguette|tortilla|pizza|crepe|focaccia|ciabatta|brioche|sourdough|pita|phyllo|kunafa|calzone|crumb|bun|lotus|biscoff|oreo|oat|oats|barley|rye|soy sauce|seitan|cracker|bagel|naan|roti|paratha|flatbread|wrap|croissant|قمح|دقيق|خبز|معكرونة|باستا|نودلز|سميد|كسكس|برغل|شوفان|شعير|صويا|بيتزا|كريب|فوكاتشيا|شيباتا|بريوش|باجيت|ساوردو|كنافة|بقسماط|لوتس|بسكوف|كالزوني|أوريو|تورتيلا|عيش/,
+    oats: /\boat|oats|oatmeal|porridge|granola|شوفان|جرانولا/,
+    sesame: /sesame|tahini|halva|hummus|baba\s*ghanoush|سمسم|طحينة|حلاوة|حمص/,
+    peanuts: /peanut|peanuts|satay|فول سوداني|سوداني/,
+    tree_nuts: /almond|walnut|pistachio|cashew|hazelnut|pecan|pine nut|macadamia|pesto|nutella|kinder|praline|marzipan|لوز|جوز|عين جمل|فستق|كاجو|بندق|صنوبر|بيستو|نوتيلا|كيندر/,
+    almonds: /almond|almonds|marzipan|لوز/,
+    fish: /salmon|tuna|cod|fish|sardine|tilapia|mackerel|trout|anchov|سلمون|تونة|سمك|سردين|بلطي|ماكريل/,
+    shellfish: /shrimp|prawn|crab|lobster|clam|mussel|squid|calamari|octopus|جمبري|روبيان|كابوريا|حبار|محار|أخطبوط/,
+    soy: /\bsoy|soya|tofu|edamame|miso|tempeh|صويا|توفو|إدامامي/,
   };
   const safe = (opts.recipes || []).filter(r => {
-    const tags = (r.allergenTags || []).map(a => String(a).toLowerCase());
-    if (tags.some(a => excl.has(a) || (excl.has('milk') && a === 'dairy') || (excl.has('egg') && a === 'eggs') || (excl.has('eggs') && a === 'egg') || (excl.has('wheat') && a === 'gluten'))) return false;
-    const ingTxt = (r.ingredients || []).map(i => `${i.name?.en || ''} ${i.name?.ar || ''} ${i.usdaDescription || ''}`).join(' ').toLowerCase();
+    const tags = (r.allergenTags || []).map(a => String(a).toLowerCase().trim());
+    if (tags.some(a => excl.has(a))) return false;
+    const ingTxt = [
+      r.title?.en || '',
+      r.title?.ar || '',
+      ...(r.ingredients || []).map(i => `${i.name?.en || ''} ${i.name?.ar || ''} ${i.usdaDescription || ''}`)
+    ].join(' ').toLowerCase();
     for (const ex of excl) {
       const re = allergenRegexes[ex];
       if (re && re.test(ingTxt)) return false;
@@ -139,24 +159,51 @@ export function buildSafeDietPlan(opts) {
     ? mergeUnique(safeByIds(sweetCrepeIds), pickPool(['desserts_baking', 'snacks_sweets', 'drinks']))
     : mergeUnique(safeByIds(['R509', 'R510', 'R530']), pickPool(['drinks', 'desserts_baking', 'snacks_sweets']));
   const mealsN = Math.min(4, Math.max(3, Number(opts.mealsPerDay) || 3));
+  const kcalOf = (r) => Math.max(0, Number(r?.perServing?.kcal) || 0);
+  const byHighKcal = (pool) => [...pool].sort((a, b) => kcalOf(b) - kcalOf(a));
+  const byLowKcal = (pool) => [...pool].sort((a, b) => kcalOf(a) - kcalOf(b));
+  const slotPools = [bPool, lPool, dPool, ...(mealsN >= 4 ? [sPool] : [])];
 
   const days = Array.from({ length: 7 }, (_, i) => {
     const pick = (pool, off) => pool[(i * 3 + off) % Math.max(1, pool.length)] || null;
-    const breakfast = pick(bPool, 0);
-    const lunch = pick(lPool, 1);
-    const dinner = pick(dPool, 2);
-    const snack = mealsN >= 4 ? pick(sPool, 0) : null;
     const rawSlots = [
-      { slot: 'breakfast', time: '08:30', rec: breakfast },
-      { slot: 'lunch', time: '14:00', rec: lunch },
-      { slot: 'dinner', time: '19:30', rec: dinner },
-      ...(snack ? [{ slot: 'snack', time: '16:30', rec: snack }] : [])
+      { slot: 'breakfast', time: '08:30', rec: pick(bPool, 0), poolIdx: 0 },
+      { slot: 'lunch', time: '14:00', rec: pick(lPool, 1), poolIdx: 1 },
+      { slot: 'dinner', time: '19:30', rec: pick(dPool, 2), poolIdx: 2 },
+      ...(mealsN >= 4 ? [{ slot: 'snack', time: '16:30', rec: pick(sPool, 0), poolIdx: 3 }] : [])
     ];
-    const baseSum = rawSlots.reduce((s, x) => s + Math.max(0, Number(x.rec?.perServing?.kcal) || 0), 0);
-    const mult = baseSum > 0 ? Math.max(0.6, Math.min(2.2, dailyKcal / baseSum)) : 1;
-    const scale = Math.round(mult * 20) / 20;
-    const slots = rawSlots.map(x => {
-      const k = Math.max(0, Number(x.rec?.perServing?.kcal) || 0);
+    let baseSum = rawSlots.reduce((s, x) => s + kcalOf(x.rec), 0);
+    // Greedy swap pass: keep daily baseSum cleanly inside [dailyKcal / 2.2, dailyKcal / 0.65]
+    // so reasonable serving scales converge within ±10% of dailyKcal without starving or over-scaling.
+    for (let step = 0; step < 6 && baseSum > 0; step++) {
+      if (baseSum < dailyKcal / 2.15) {
+        let lowIdx = 0;
+        for (let j = 1; j < rawSlots.length; j++) if (kcalOf(rawSlots[j].rec) < kcalOf(rawSlots[lowIdx].rec)) lowIdx = j;
+        const pool = byHighKcal(slotPools[rawSlots[lowIdx].poolIdx] || safe);
+        const upgrade = pool[(i + step) % Math.min(8, Math.max(1, pool.length))];
+        const fallbackHigh = byHighKcal(safe)[i % Math.min(10, Math.max(1, safe.length))];
+        const cand = (upgrade && kcalOf(upgrade) > kcalOf(rawSlots[lowIdx].rec)) ? upgrade : fallbackHigh;
+        if (cand && kcalOf(cand) > kcalOf(rawSlots[lowIdx].rec)) {
+          rawSlots[lowIdx].rec = cand;
+          baseSum = rawSlots.reduce((s, x) => s + kcalOf(x.rec), 0);
+        } else break;
+      } else if (baseSum > dailyKcal / 0.65) {
+        let hiIdx = 0;
+        for (let j = 1; j < rawSlots.length; j++) if (kcalOf(rawSlots[j].rec) > kcalOf(rawSlots[hiIdx].rec)) hiIdx = j;
+        const pool = byLowKcal(slotPools[rawSlots[hiIdx].poolIdx] || safe).filter(r => kcalOf(r) >= 60);
+        const down = pool[(i + step) % Math.min(8, Math.max(1, pool.length))];
+        const fallbackLow = byLowKcal(safe).filter(r => kcalOf(r) >= 60)[i % Math.min(10, Math.max(1, safe.length))];
+        const cand = (down && kcalOf(down) < kcalOf(rawSlots[hiIdx].rec)) ? down : fallbackLow;
+        if (cand && kcalOf(cand) < kcalOf(rawSlots[hiIdx].rec)) {
+          rawSlots[hiIdx].rec = cand;
+          baseSum = rawSlots.reduce((s, x) => s + kcalOf(x.rec), 0);
+        } else break;
+      } else break;
+    }
+    const rawScale = baseSum > 0 ? dailyKcal / baseSum : 1;
+    let scale = Math.round(Math.max(0.55, Math.min(2.6, rawScale)) * 20) / 20;
+    let slots = rawSlots.map(x => {
+      const k = kcalOf(x.rec);
       return {
         slot: x.slot, time: x.time,
         recipeId: x.rec?.recipeId || '', title: x.rec?.title || null,
@@ -164,9 +211,24 @@ export function buildSafeDietPlan(opts) {
         kcal: Math.round(k * scale)
       };
     });
+    let totalKcal = slots.reduce((s, x) => s + x.kcal, 0);
+    // Fine-tune scale to 0.01 precision if 0.05 rounding left total outside ±8%.
+    if (baseSum > 0 && Math.abs(totalKcal - dailyKcal) / dailyKcal > 0.08) {
+      scale = Math.round(Math.max(0.5, Math.min(3.0, dailyKcal / baseSum)) * 100) / 100;
+      slots = rawSlots.map(x => {
+        const k = kcalOf(x.rec);
+        return {
+          slot: x.slot, time: x.time,
+          recipeId: x.rec?.recipeId || '', title: x.rec?.title || null,
+          servingScale: scale,
+          kcal: Math.round(k * scale)
+        };
+      });
+      totalKcal = slots.reduce((s, x) => s + x.kcal, 0);
+    }
     return {
       day: i + 1,
-      totalKcal: slots.reduce((s, x) => s + x.kcal, 0),
+      totalKcal,
       targetKcal: dailyKcal,
       slots
     };

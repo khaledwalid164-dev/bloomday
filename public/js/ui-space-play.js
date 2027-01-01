@@ -22,6 +22,7 @@ const styles = `<style>
 .bd-play-v10 .pl-toolbar input{flex:1 1 180px}
 .bd-play-v10 .pl-toolbar select{min-height:42px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:0 10px;font:inherit;font-size:.82rem}
 .bd-play-v10 .pl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,172px),1fr));gap:12px;align-items:start}
+.bd-play-v10 .pl-grid.pl-single{grid-template-columns:minmax(0,340px);justify-content:center}
 .bd-play-v10 .pl-card{background:var(--surface-2);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:grid;box-shadow:var(--shadow-sm);min-width:0}
 .bd-play-v10 .pl-card.pl-picked{outline:3px solid var(--primary-strong);outline-offset:2px}
 .bd-play-v10 .pl-poster{width:100%;aspect-ratio:300/440;object-fit:cover;display:block;background:linear-gradient(155deg,var(--blush),var(--surface))}
@@ -214,7 +215,7 @@ export async function renderPlayStudio(container, ctx) {
         lastFiltered = getFiltered();
         shown = Math.min(limit, lastFiltered.length);
         gridHost.innerHTML = `<p class="tiny muted" id="plCountEl">${lastFiltered.length} ${esc(t('عنوان متاح', 'titles available'))}</p>
-          <div class="pl-grid" id="plGridBox">${lastFiltered.slice(0, shown).map(it => renderCardHtml(it, false)).join('')}</div>
+          <div class="pl-grid${lastFiltered.length === 1 ? ' pl-single' : ''}" id="plGridBox">${lastFiltered.slice(0, shown).map(it => renderCardHtml(it, false)).join('')}</div>
           <button type="button" class="btn soft" id="plMoreBtn" style="width:100%;margin-top:10px" ${lastFiltered.length > shown ? '' : 'hidden'}>${esc(t(`عرض المزيد (${lastFiltered.length - shown})`, `Show more (${lastFiltered.length - shown})`))}</button>`;
         bindCardBtns(gridHost);
         gridHost.querySelector('#plMoreBtn')?.addEventListener('click', () => {

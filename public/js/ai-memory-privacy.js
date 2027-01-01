@@ -1199,6 +1199,52 @@ export async function synthesizeVoiceTts({ text, gender = 'female', voiceName = 
   }
 }
 
+export const CLOUD_STUDY_MAX_SOURCES = 6;
+export const CLOUD_STUDY_MAX_BINARY_BYTES = 6 * 1024 * 1024;
+export const CLOUD_STUDY_MAX_TEXT_CHARS = 200_000;
+
+/**
+ * Clips outgoing cloud study sources strictly to Worker caps (6 sources, 6 MiB total binary, 200k text chars)
+ * while leaving full local notebook sources untouched for local BM25 RAG search.
+ * @param {Array<Record<string, any>>} sources
+ * @param {{maxSources?:number,maxBinaryBytes?:number,maxTextChars?:number}} [limits]
+ */
+export function clipStudySourcesForCloud(sources, limits = {}) {
+  const maxSources = Math.max(1, Number(limits.maxSources) || CLOUD_STUDY_MAX_SOURCES);
+  const maxBinaryBytes = Math.max(1024, Number(limits.maxBinaryBytes) || CLOUD_STUDY_MAX_BINARY_BYTES);
+  const maxTextChars = Math.max(1000, Number(limits.maxTextChars) || CLOUD_STUDY_MAX_TEXT_CHARS);
+  const list = Array.isArray(sources) ? sources : [];
+  const out = [];
+  let totalBinaryBytes = 0;
+  let clippedCount = 0;
+  let clippedTextCount = 0;
+
+  for (const src of list) {
+    if (!src || typeof src !== 'object') { clippedCount++; continue; }
+    if (out.length >= maxSources) { clippedCount++; continue; }
+    const kind = String(src.kind || 'text').toLowerCase();
+    if ((kind === 'pdf' || kind === 'image') && typeof src.dataBase64 === 'string' && src.dataBase64.trim()) {
+      const clean = src.dataBase64.replace(/^data:[^;,]+;base64,/i, '').replace(/\s+/g, '');
+      const approxBytes = Math.floor((clean.length * 3) / 4) - (clean.endsWith('==') ? 2 : clean.endsWith('=') ? 1 : 0);
+      if (approxBytes <= 0 || totalBinaryBytes + approxBytes > maxBinaryBytes) {
+        clippedCount++;
+        continue;
+      }
+      totalBinaryBytes += approxBytes;
+      out.push({ ...src, dataBase64: clean });
+    } else {
+      const rawTxt = String(src.text ?? src.content ?? '');
+      if (rawTxt.length > maxTextChars) {
+        clippedTextCount++;
+        out.push({ ...src, kind: 'text', text: rawTxt.slice(0, maxTextChars), truncatedForCloud: true });
+      } else {
+        out.push({ ...src });
+      }
+    }
+  }
+  return { sources: out, clippedCount, clippedTextCount, totalBinaryBytes };
+}
+
 export async function analyzeStudySources(
   { syncId = '', sources = [], goal = '', context = null, lang = 'ar', companionGender = 'female' } = {},
   apiBase = getApiBase(),
@@ -1209,6 +1255,10 @@ export async function analyzeStudySources(
   if (!Array.isArray(sources) || sources.length === 0) {
     return { ok: false, error: 'No study sources provided' };
   }
+  const clipped = clipStudySourcesForCloud(sources);
+  if (clipped.sources.length === 0) {
+    return { ok: false, error: 'Study sources exceed cloud cap (6 MiB)', cloudClippedCount: clipped.clippedCount, fallback: 'local_bm25' };
+  }
   try {
     const normId = isValidSyncId(syncId) ? normalizeSyncId(syncId) : '';
     const res = await fetch(`${apiBase}/api/study/analyze`, {
@@ -1217,7 +1267,7 @@ export async function analyzeStudySources(
       body: JSON.stringify({
         ...classifyOutboundPayload({ ...opts, category: 'study_ai', context }),
         syncId: normId,
-        sources,
+        sources: clipped.sources,
         goal: String(goal || '').trim().slice(0, 300),
         context: context && typeof context === 'object' ? context : null,
         lang: lang === 'en' ? 'en' : 'ar',
@@ -1230,12 +1280,14 @@ export async function analyzeStudySources(
       return {
         ok: true,
         analysis: data.analysis || data,
-        source: data.source || 'api'
+        source: data.source || 'api',
+        cloudClippedCount: clipped.clippedCount,
+        cloudClippedTextCount: clipped.clippedTextCount
       };
     }
-    return { ok: false, status: res.status, error: data.error || `HTTP ${res.status}` };
+    return { ok: false, status: res.status, error: data.error || `HTTP ${res.status}`, cloudClippedCount: clipped.clippedCount };
   } catch (e) {
-    return { ok: false, error: e?.message || 'offline' };
+    return { ok: false, error: e?.message || 'offline', cloudClippedCount: clipped.clippedCount };
   }
 }
 
@@ -1248,6 +1300,7 @@ export async function askStudyQuestion(
   if (!gate.ok) return { ok: false, blocked: true, error: gate.reason };
   const cleanQuestion = String(question || '').trim().slice(0, 2000);
   if (!cleanQuestion) return { ok: false, error: 'empty' };
+  const clipped = clipStudySourcesForCloud(sources);
   try {
     const normId = isValidSyncId(syncId) ? normalizeSyncId(syncId) : '';
     const res = await fetch(`${apiBase}/api/study/ask`, {
@@ -1256,7 +1309,7 @@ export async function askStudyQuestion(
       body: JSON.stringify({
         ...classifyOutboundPayload({ ...opts, category: 'study_ai', context }),
         syncId: normId,
-        sources: Array.isArray(sources) ? sources : [],
+        sources: clipped.sources,
         question: cleanQuestion,
         history: Array.isArray(history) ? history.slice(-12) : [],
         context: context && typeof context === 'object' ? context : null,

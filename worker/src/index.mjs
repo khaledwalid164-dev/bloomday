@@ -674,8 +674,8 @@ async function handleOtaManifest(request, env) {
   const noStore = { 'Cache-Control': 'no-store, max-age=0' };
   const fallback = {
     schema: 1,
-    version: '12.0.0',
-    minNativeVersionCode: 1200,
+    version: '12.1.0',
+    minNativeVersionCode: 1210,
     bundleUrl: '',
     sha256: '',
     sizeBytes: 0,
