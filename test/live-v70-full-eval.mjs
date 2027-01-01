@@ -83,7 +83,7 @@ const checks = {
     assert.equal(response.status, 200, '/privacy.html HTTP ' + response.status);
     assert.ok(response.url.startsWith(origin + '/privacy'), 'unexpected redirect ' + response.url);
     const html = await response.text();
-    for (const pattern of [/v12\.1\.0/, /vault/i, /AES-256-GCM/, /end-to-end encryption/i,
+    for (const pattern of [/v12\.2\.0/, /vault/i, /AES-256-GCM/, /end-to-end encryption/i,
       /developer telemetry/i, /visible seconds/i, /never includes chats, memories/i]) {
       assert.ok(pattern.test(html), 'Missing notice ' + pattern);
     }
