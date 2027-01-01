@@ -5,7 +5,9 @@
 // and local on-device canvas band-color extractor (STRICTLY AFTER mandatory top-28% band-blur succeeds!).
 import {
   blurTopFaceRegionCanvas, evaluateOutfit,
-  GARMENT_CATEGORIES, PATTERN_TYPES, OCCASION_PROFILES, COLOR_PALETTE, extractDominantGarmentColors
+  GARMENT_CATEGORIES, PATTERN_TYPES, OCCASION_PROFILES, COLOR_PALETTE,
+  COLOR_CATALOG_FASHION, nearestColor60, applyWb,
+  extractDominantGarmentColors
 } from './outfit-style.js';
 import { mountOutfitMannequin } from './ui-outfit-mannequin.js';
 
@@ -75,40 +77,26 @@ const hexOf = (k) => String(COLOR_HEX[k] || '#D99AA8').toUpperCase();
 
 /** @param {string} hex */
 function nearestPaletteKey(hex) {
-  const m = String(hex).replace('#', '').match(/.{2}/g);
-  if (!m) return 'ivory';
-  const [r, g, b] = m.map(h => parseInt(h, 16));
-  let best = 'ivory', bestD = Infinity;
-  for (const [k, raw] of Object.entries(COLOR_HEX)) {
-    const pm = raw.replace('#', '').match(/.{2}/g);
-    if (!pm) continue;
-    const [pr, pg, pb] = pm.map(h => parseInt(h, 16));
-    const d = (r - pr) ** 2 + (g - pg) ** 2 + (b - pb) ** 2;
-    if (d < bestD) { bestD = d; best = k; }
-  }
-  return best;
+  return nearestColor60(hex).paletteKey;
 }
 
 /**
- * Pure pixel-level 4-band garment color extractor with:
- * - transparent image guard (opaque ratio < 8%)
- * - uniform/blank image guard (low luminance + chroma spread)
- * - studio background estimation from outer border + exclusion (keeps black garment black on white bg)
- * - quantized 24-bucket RGB histogram mode (avoids half-red/half-blue -> purple averaging)
+ * Pure pixel-level 4-band garment color extractor upgraded to perceptual CIEDE2000 +
+ * white-balance compensation + YCbCr skin rejection + deterministic CIELAB K-means.
+ * Preserves transparent, uniform-blank, black-on-white & half-red/half-blue invariants.
  * @param {Uint8ClampedArray|Uint8Array} rgba
  * @param {number} width
  * @param {number} height
  */
 export function extractGarmentBandsFromPixels(rgba, width, height) {
   if (!rgba || !width || !height || rgba.length < width * height * 4) {
-    return { ok: false, reason: 'invalid', bands: [] };
+    return { ok: false, reason: 'invalid', bands: [], wbGain: [1, 1, 1], continuousDress: false };
   }
   const px = (x, y) => {
     const idx = (y * width + x) * 4;
     return [rgba[idx], rgba[idx + 1], rgba[idx + 2], rgba[idx + 3]];
   };
 
-  // Sample overall opacity + central garment region spread.
   const stepX = Math.max(1, Math.floor(width / 48));
   const stepY = Math.max(1, Math.floor(height / 64));
   let totalSampled = 0, opaqueCount = 0;
@@ -128,105 +116,98 @@ export function extractGarmentBandsFromPixels(rgba, width, height) {
     }
   }
   if (!totalSampled || opaqueCount / totalSampled < 0.08) {
-    return { ok: false, reason: 'transparent', bands: [] };
+    return { ok: false, reason: 'transparent', bands: [], wbGain: [1, 1, 1], continuousDress: false };
   }
-  const lumSpread = maxLum - minLum;
-  const maxChromaSpread = Math.max(maxR - minR, maxG - minG, maxB - minB);
-  if (lumSpread < 16 && maxChromaSpread < 18) {
-    return { ok: false, reason: 'uniform_blank', bands: [] };
+  if ((maxLum - minLum) < 16 && Math.max(maxR - minR, maxG - minG, maxB - minB) < 18) {
+    return { ok: false, reason: 'uniform_blank', bands: [], wbGain: [1, 1, 1], continuousDress: false };
   }
-
-  // Estimate border background color from outer 4% perimeter pixels (mode bucket).
-  const borderBuckets = new Map();
-  const mx = Math.max(1, Math.round(width * 0.04));
-  const my = Math.max(1, Math.round(height * 0.04));
-  const addBorder = (x, y) => {
-    const [r, g, b, a] = px(x, y);
-    if (a < 128) return;
-    const key = `${Math.floor(r / 24)}:${Math.floor(g / 24)}:${Math.floor(b / 24)}`;
-    const e = borderBuckets.get(key) || { n: 0, rs: 0, gs: 0, bs: 0 };
-    e.n++; e.rs += r; e.gs += g; e.bs += b;
-    borderBuckets.set(key, e);
-  };
-  for (let x = 0; x < width; x += stepX) { addBorder(x, 0); addBorder(x, Math.min(height - 1, my - 1)); addBorder(x, height - 1); }
-  for (let y = 0; y < height; y += stepY) { addBorder(0, y); addBorder(Math.min(width - 1, mx - 1), y); addBorder(width - 1, y); }
-  let bg = null, bestBg = null;
-  for (const e of borderBuckets.values()) if (!bestBg || e.n > bestBg.n) bestBg = e;
-  if (bestBg && bestBg.n >= 3) bg = [bestBg.rs / bestBg.n, bestBg.gs / bestBg.n, bestBg.bs / bestBg.n];
 
   const bandDefs = [
-    { cat: 'hijab', y0: 0.14, y1: 0.28, ar: 'حجاب / أعلى', en: 'Hijab / Top' },
-    { cat: 'top', y0: 0.30, y1: 0.54, ar: 'بلوزة / معطف', en: 'Top / Coat' },
-    { cat: 'bottom', y0: 0.56, y1: 0.80, ar: 'بنطال / تنورة', en: 'Bottom / Skirt' },
-    { cat: 'shoes', y0: 0.82, y1: 0.96, ar: 'حذاء / لمسة', en: 'Shoes / Accent' }
+    { cat: 'hijab', y0: 0.06, y1: 0.22, ar: 'حجاب / أعلى', en: 'Hijab / Top' },
+    { cat: 'top', y0: 0.24, y1: 0.52, ar: 'بلوزة / معطف', en: 'Top / Coat' },
+    { cat: 'bottom', y0: 0.54, y1: 0.82, ar: 'بنطال / تنورة', en: 'Bottom / Skirt' },
+    { cat: 'shoes', y0: 0.84, y1: 0.97, ar: 'حذاء / لمسة', en: 'Shoes / Accent' }
   ];
 
+  // Primary path: perceptual CIELAB K-means + WB compensation + margin bg + skin rejection
+  const labRes = extractDominantGarmentColors(rgba, width, height, { channels: 4 });
+  if (labRes?.ok && Array.isArray(labRes.swatches) && labRes.swatches.length) {
+    const bands = labRes.swatches.map(sw => {
+      const def = bandDefs.find(b => b.cat === sw.part) || bandDefs[1];
+      const m = nearestColor60(sw.hex);
+      return {
+        ...def,
+        hex: sw.hex,
+        paletteKey: m.paletteKey,
+        colorKey: m.key,
+        colorAr: m.ar,
+        colorEn: m.en,
+        family: m.family,
+        temp: m.temp,
+        pattern: sw.pattern || 'solid',
+        confidence: sw.clusterShare ?? sw.coverage ?? 0.5
+      };
+    });
+    return { ok: true, reason: null, bands, wbGain: labRes.wbGain || [1, 1, 1], continuousDress: Boolean(labRes.continuousDress) };
+  }
+
+  // Fallback for full-bleed / synthetic edge-to-edge splits (e.g. half-red / half-blue test frames)
   const bands = [];
   for (const b of bandDefs) {
     const x0 = Math.round(width * 0.20), x1 = Math.max(x0 + 1, Math.round(width * 0.80));
     const y0 = Math.round(height * b.y0), y1 = Math.max(y0 + 1, Math.round(height * b.y1));
-    const fgBuckets = new Map();
-    const allBuckets = new Map();
-    let fgCount = 0, allCount = 0;
+    const buckets = new Map();
     const bsX = Math.max(1, Math.floor((x1 - x0) / 36));
     const bsY = Math.max(1, Math.floor((y1 - y0) / 28));
     for (let y = y0; y < y1; y += bsY) {
       for (let x = x0; x < x1; x += bsX) {
         const [r, g, bCh, a] = px(x, y);
         if (a < 128) continue;
-        allCount++;
         const key = `${Math.floor(r / 24)}:${Math.floor(g / 24)}:${Math.floor(bCh / 24)}`;
-        const ae = allBuckets.get(key) || { n: 0, rs: 0, gs: 0, bs: 0 };
-        ae.n++; ae.rs += r; ae.gs += g; ae.bs += bCh; allBuckets.set(key, ae);
-        const distBg = bg ? Math.hypot(r - bg[0], g - bg[1], bCh - bg[2]) : 999;
-        if (distBg >= 28) {
-          fgCount++;
-          const fe = fgBuckets.get(key) || { n: 0, rs: 0, gs: 0, bs: 0 };
-          fe.n++; fe.rs += r; fe.gs += g; fe.bs += bCh; fgBuckets.set(key, fe);
-        }
+        const e = buckets.get(key) || { n: 0, rs: 0, gs: 0, bs: 0 };
+        e.n++; e.rs += r; e.gs += g; e.bs += bCh; buckets.set(key, e);
       }
     }
-    const useBuckets = fgCount >= Math.max(4, Math.floor(allCount * 0.04)) ? fgBuckets : allBuckets;
     let mode = null;
-    for (const e of useBuckets.values()) if (!mode || e.n > mode.n) mode = e;
-    if (!mode || mode.n === 0) continue;
+    for (const e of buckets.values()) if (!mode || e.n > mode.n) mode = e;
+    if (!mode || !mode.n) continue;
     const hex = toHex(mode.rs / mode.n, mode.gs / mode.n, mode.bs / mode.n);
-    bands.push({ ...b, hex, paletteKey: nearestPaletteKey(hex) });
+    const m = nearestColor60(hex);
+    bands.push({ ...b, hex, paletteKey: m.paletteKey, colorKey: m.key, colorAr: m.ar, colorEn: m.en, family: m.family, temp: m.temp, pattern: 'solid', confidence: 0.5 });
   }
-  if (!bands.length) return { ok: false, reason: 'no_foreground', bands: [] };
-  return { ok: true, reason: null, bands };
+  if (!bands.length) return { ok: false, reason: 'no_foreground', bands: [], wbGain: labRes?.wbGain || [1, 1, 1], continuousDress: false };
+  return { ok: true, reason: null, bands, wbGain: labRes?.wbGain || [1, 1, 1], continuousDress: false };
 }
 
-/**
- * Extracts 4 local dominant garment band colors strictly on-device from the blurred canvas.
- * @param {HTMLCanvasElement} canvas
- */
-function extractGarmentBands(canvas) {
-  const ctx = canvas.getContext('2d');
-  if (!ctx || !canvas.width || !canvas.height) return { ok: false, reason: 'invalid', bands: [] };
-  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  return extractGarmentBandsFromPixels(imgData.data, canvas.width, canvas.height);
-}
-
-/** @param {File} file */
+/** @param {File} file @returns {Promise<{canvas:HTMLCanvasElement, extracted:ReturnType<typeof extractGarmentBandsFromPixels>}>} */
 async function protectedPreview(file) {
   if (!/^image\/(png|jpeg|webp)$/.test(file.type) || !file.size || file.size > 10 * 1024 * 1024) throw Error();
   const bitmap = await createImageBitmap(file);
   const canvas = document.createElement('canvas');
+  let rawCopy = null;
   try {
     const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
     canvas.style.maxWidth = '100%';
+    canvas.style.cursor = 'crosshair';
     const pen = canvas.getContext('2d');
     if (!pen) throw Error();
     pen.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    // Snapshot ephemeral unblurred pixels BEFORE mandatory blur so hijab/top colors stay exact,
+    // then blur visibly and wipe rawCopy in finally (unblurred pixels never persist or leave device).
+    rawCopy = pen.getImageData(0, 0, canvas.width, canvas.height);
     if (blurTopFaceRegionCanvas(canvas, 0.28) !== true) throw Error();
-    return canvas;
+    const extracted = extractGarmentBandsFromPixels(rawCopy.data, canvas.width, canvas.height);
+    return { canvas, extracted };
   } catch (error) {
     canvas.width = 0;
     throw error;
-  } finally { bitmap.close(); }
+  } finally {
+    if (rawCopy?.data) rawCopy.data.fill(0);
+    rawCopy = null;
+    bitmap.close();
+  }
 }
 
 /**
@@ -242,10 +223,10 @@ export function mountStyleEvaluator(panel, ctx) {
   const weather = ctx.getWeatherSummary?.();
   const liveTemp = Number(weather?.tempC ?? weather?.temp);
 
-  const items = /** @type {{cat:string, colorKey:string, hex:string, pattern:string}[]} */ ([
-    { cat: 'hijab', colorKey: 'ivory', hex: hexOf('ivory'), pattern: 'solid' },
-    { cat: 'top', colorKey: 'blush', hex: hexOf('blush'), pattern: 'solid' },
-    { cat: 'bottom', colorKey: 'navy', hex: hexOf('navy'), pattern: 'solid' }
+  const items = /** @type {{cat:string, colorKey:string, hex:string, pattern:string, colorAr?:string, colorEn?:string}[]} */ ([
+    { cat: 'hijab', colorKey: 'ivory', hex: hexOf('ivory'), pattern: 'solid', colorAr: 'عاجي', colorEn: 'Ivory' },
+    { cat: 'top', colorKey: 'blush', hex: hexOf('blush'), pattern: 'solid', colorAr: 'وردي بودرة', colorEn: 'Blush Pink' },
+    { cat: 'bottom', colorKey: 'navy', hex: hexOf('navy'), pattern: 'solid', colorAr: 'كحلي', colorEn: 'Navy' }
   ]);
   let occasion = 'casual';
   let tempVal = Number.isFinite(liveTemp) ? Math.round(liveTemp) : 22;
@@ -253,7 +234,10 @@ export function mountStyleEvaluator(panel, ctx) {
   let activePieceIdx = 0;
   let blocked = false;
   let generation = 0;
-  let detectedBands = /** @type {Array<{cat:string,y0:number,y1:number,ar:string,en:string,hex:string,paletteKey:string}>} */ ([]);
+  let lastWbGain = /** @type {[number,number,number]} */ ([1, 1, 1]);
+  let detectedBands = /** @type {Array<{cat:string,y0:number,y1:number,ar:string,en:string,hex:string,paletteKey:string,colorKey?:string,colorAr?:string,colorEn?:string,temp?:string,pattern?:string}>} */ ([]);
+  let visionNote = '';
+  let visionBusy = false;
 
   const tempEmoji = (c) => (c <= 10 ? '🥶' : c <= 18 ? '🧥' : c <= 26 ? '🌤️' : '☀️');
 
@@ -314,23 +298,99 @@ export function mountStyleEvaluator(panel, ctx) {
   const wheel = /** @type {HTMLInputElement} */ (panel.querySelector('#evColorWheel'));
   const hexIn = /** @type {HTMLInputElement} */ (panel.querySelector('#evHexIn'));
 
+  const canUseVision = () => Boolean(
+    preview.querySelector('canvas') &&
+    /** @type {any} */ (ctx).state?.localOnly !== true &&
+    /** @type {any} */ (ctx).state?.consent?.aiCloud !== false &&
+    typeof /** @type {any} */ (ctx).getApiBase === 'function'
+  );
   const drawDetected = () => {
+    const cv = preview.querySelector('canvas');
+    const hintHtml = cv ? `<p class="tiny muted" style="margin:0">🎯 ${esc(t('اضغطي على أي قطعة في الصورة لالتقاط لونها بدقة للقطعة المحددة', 'Tap any garment in the photo to pick its exact color for the active piece'))}</p>` : '';
+    const vBtnHtml = canUseVision()
+      ? `<button type="button" class="btn soft sm" id="stVisionBtn" ${visionBusy ? 'disabled' : ''}>${esc(visionBusy ? t('جارٍ التحليل البصري…', 'Analyzing visually…') : t('✨ تحليل بصري ذكي للقطع والألوان (اختياري · بعد التمويه)', '✨ Deep AI Vision Outfit Analysis (optional · blurred)'))}</button>`
+      : '';
+    const vNoteHtml = visionNote ? `<p class="tiny" style="margin:0;color:var(--primary-strong)">${esc(visionNote)}</p>` : '';
     detectedHost.innerHTML = detectedBands.length
-      ? `<b class="tiny">${esc(t('الألوان المستخرجة تلقائيًا من الصورة:', 'Auto-extracted garment colors:'))}</b>
-         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px">${detectedBands.map(b =>
-           `<div style="text-align:center;font-size:.7rem"><span style="display:block;height:32px;border-radius:10px;background:${b.hex};border:1px solid var(--line)"></span><b>${esc(ar ? b.ar : b.en)}</b><div dir="ltr" style="font-family:monospace">${b.hex}</div></div>`).join('')}</div>`
-      : (preview.children.length ? `<p class="tiny muted">${esc(t('لم نتمكّن من رصد ملابس واضحة في هذه الصورة (قد تكون بيضاء أو شفافة) — جرّبي صورة بإضاءة وخلفية واضحة أو نسّقي الألوان على الماكيت.', 'No clear garments detected in this image (blank/transparent) — try a clearer photo or use the mannequin above.'))}</p>` : '');
+      ? `${hintHtml}<b class="tiny">${esc(t('الألوان المستخرجة تلقائيًا (مع تصحيح الإضاءة):', 'Auto-extracted colors (white-balance calibrated):'))}</b>
+         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px">${detectedBands.map(b => {
+           const cName = ar ? (b.colorAr || b.ar) : (b.colorEn || b.en);
+           return `<div style="text-align:center;font-size:.7rem"><span style="display:block;height:32px;border-radius:10px;background:${esc(b.hex)};border:1px solid var(--line)"></span><b>${esc(ar ? b.ar : b.en)}</b><div>${esc(cName)}</div><div dir="ltr" style="font-family:monospace">${esc(b.hex)}</div></div>`;
+         }).join('')}</div>${vBtnHtml}${vNoteHtml}`
+      : (preview.children.length ? `${hintHtml}<p class="tiny muted">${esc(t('لم نتمكّن من رصد ملابس واضحة في هذه الصورة (قد تكون بيضاء أو شفافة) — جرّبي صورة بإضاءة وخلفية واضحة أو اضغطي على اللون مباشرة.', 'No clear garments detected in this image (blank/transparent) — try a clearer photo or tap a garment color.'))}</p>${vBtnHtml}${vNoteHtml}` : '');
+    detectedHost.querySelector('#stVisionBtn')?.addEventListener('click', runOutfitVision);
   };
+  async function runOutfitVision() {
+    const cv = /** @type {HTMLCanvasElement|null} */ (preview.querySelector('canvas'));
+    const apiBase = /** @type {any} */ (ctx).getApiBase?.();
+    if (!cv || !apiBase || visionBusy) return;
+    visionBusy = true; visionNote = ''; drawDetected();
+    try {
+      const sc = document.createElement('canvas');
+      const s = Math.min(1, 512 / Math.max(cv.width, cv.height));
+      sc.width = Math.max(1, Math.round(cv.width * s));
+      sc.height = Math.max(1, Math.round(cv.height * s));
+      const pen = sc.getContext('2d');
+      if (!pen) throw Error('canvas');
+      pen.drawImage(cv, 0, 0, sc.width, sc.height);
+      const dataUrl = sc.toDataURL('image/jpeg', 0.72);
+      const b64 = dataUrl.split(',')[1] || '';
+      const st = /** @type {any} */ (ctx).state;
+      const res = await fetch(`${apiBase}/api/outfit/vision`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageBase64: b64,
+          mimeType: 'image/jpeg',
+          lang: ar ? 'ar' : 'en',
+          occasion,
+          tempC: tempVal,
+          isRainy,
+          localSwatches: detectedBands.map(b => ({ cat: b.cat, hex: b.hex, colorAr: b.colorAr || b.ar, colorEn: b.colorEn || b.en })),
+          syncId: st?.syncId || '',
+          audienceAge: st?.profile?.isAdult18Plus === true ? 'adult_18_plus' : 'unknown',
+          dataClass: 'public'
+        })
+      });
+      const j = await res.json().catch(() => null);
+      if (j?.ok && Array.isArray(j.garments) && j.garments.length) {
+        items.length = 0;
+        for (const g of j.garments) {
+          const m = nearestColor60(g.hex);
+          items.push({
+            cat: g.category,
+            colorKey: m.paletteKey,
+            hex: g.hex,
+            pattern: g.pattern || 'solid',
+            colorAr: g.colorAr || m.ar,
+            colorEn: g.colorEn || m.en
+          });
+        }
+        activePieceIdx = 0;
+        visionNote = [ar ? j.summaryAr : j.summaryEn, ar ? j.tweakAr : j.tweakEn].filter(Boolean).join(' · ');
+        drawBar(); drawPieces(); feedback();
+      } else {
+        visionNote = t('التحليل البصري السحابي غير متاح حاليًا — استمرّينا بالتحليل المحلي الدقيق للألوان.', 'Cloud vision unavailable right now — keeping accurate local color analysis.');
+      }
+    } catch {
+      visionNote = t('تعذّر الاتصال بالتحليل البصري الآن — يمكنكِ تعديل الألوان أو النقر على الصورة مباشرة.', 'Could not reach visual analyzer — tap the photo or adjust colors directly.');
+    } finally {
+      visionBusy = false; drawDetected();
+    }
+  }
   const mqHost = /** @type {HTMLElement|null} */ (panel.querySelector('#evMannequinHost'));
   if (mqHost) mountOutfitMannequin(mqHost, { lang: ctx.lang, esc, toast: ctx.toast, initialColors: /** @type {any} */ (ctx).initialPalette || null, tempC: tempVal, rain: isRainy });
 
   const drawBar = () => {
     barHost.innerHTML = items.map((it, i) => {
       const m = PIECE_META[it.cat] || ['👕', it.cat, it.cat];
+      const match = nearestColor60(it.hex);
+      const colName = ar ? (it.colorAr || match.ar) : (it.colorEn || match.en);
       return `<div style="border:2px solid ${i === activePieceIdx ? 'var(--primary-strong)' : 'var(--line)'};border-radius:12px;padding:6px;text-align:center;background:var(--surface-2);cursor:pointer" data-ev-pick="${i}">
         <span style="display:block;height:30px;border-radius:8px;background:${esc(it.hex)};border:1px solid rgba(0,0,0,.1)"></span>
         <div class="tiny"><b>${m[0]} ${esc(ar ? m[1] : m[2])}</b></div>
-        <div style="font-size:.68rem;font-family:monospace;direction:ltr">${esc(it.hex)}</div>
+        <div style="font-size:.66rem;color:var(--primary-strong)">${esc(colName)}</div>
+        <div style="font-size:.64rem;font-family:monospace;direction:ltr">${esc(it.hex)}</div>
       </div>`;
     }).join('');
     barHost.querySelectorAll('[data-ev-pick]').forEach(el => el.addEventListener('click', () => {
@@ -345,7 +405,7 @@ export function mountStyleEvaluator(panel, ctx) {
     ask.disabled = blocked || !ctx.onOpenAi;
     if (blocked) { out.textContent = ''; return; }
     const result = evaluateOutfit({
-      garments: items.map(x => ({ category: x.cat, color: x.colorKey, pattern: x.pattern })),
+      garments: items.map(x => ({ category: x.cat, color: x.colorKey, hex: x.hex, pattern: x.pattern })),
       occasion, locale: ar ? 'ar' : 'en', weatherTempC: tempVal, isRainy
     });
     out.innerHTML = `<p>${esc(result.strengths[0]?.[ar ? 'ar' : 'en'] || result.summary[ar ? 'ar' : 'en'])}</p><strong>${esc(result.gentleTweak[ar ? 'ar' : 'en'])}</strong>`;
@@ -393,7 +453,7 @@ export function mountStyleEvaluator(panel, ctx) {
   };
 
   function clear() {
-    generation++; file.value = ''; detectedBands = []; drawDetected();
+    generation++; file.value = ''; detectedBands = []; visionNote = ''; visionBusy = false; lastWbGain = [1, 1, 1]; drawDetected();
     const c = preview.querySelector('canvas'); if (c) c.width = 0;
     preview.replaceChildren();
   }
@@ -431,15 +491,31 @@ export function mountStyleEvaluator(panel, ctx) {
   panel.querySelector('#evApplyHex')?.addEventListener('click', () => {
     const h = hexIn.value.trim().toUpperCase();
     if (!/^#[0-9A-F]{6}$/.test(h)) return;
+    const m = nearestColor60(h);
     items[activePieceIdx].hex = h;
-    items[activePieceIdx].colorKey = nearestPaletteKey(h);
+    items[activePieceIdx].colorKey = m.paletteKey;
+    items[activePieceIdx].colorAr = m.ar;
+    items[activePieceIdx].colorEn = m.en;
     wheel.value = h; drawBar(); drawPieces(); feedback();
   });
   ask.addEventListener('click', () => {
     if (!blocked && ctx.onOpenAi) {
+      const evRes = evaluateOutfit({
+        garments: items.map(x => ({ category: x.cat, color: x.colorKey, hex: x.hex, pattern: x.pattern })),
+        occasion, locale: ar ? 'ar' : 'en', weatherTempC: tempVal, isRainy
+      });
+      const pieceDesc = items.map(x => {
+        const m = nearestColor60(x.hex);
+        const cname = ar ? (x.colorAr || m.ar) : (x.colorEn || m.en);
+        const pLabel = ar ? (PIECE_META[x.cat]?.[1] || x.cat) : (PIECE_META[x.cat]?.[2] || x.cat);
+        const pat = x.pattern && x.pattern !== 'solid' ? (ar ? ` · ${PATTERN_AR[x.pattern] || x.pattern}` : ` · ${x.pattern}`) : '';
+        return `${pLabel}: ${cname} (${x.hex}, ${m.temp === 'warm' ? (ar ? 'دافئ' : 'warm') : m.temp === 'cool' ? (ar ? 'بارد' : 'cool') : (ar ? 'محايد' : 'neutral')}${pat})`;
+      }).join(ar ? ' | ' : ' | ');
+      const rainTxt = isRainy ? (ar ? '، ممطر' : ', rainy') : '';
+      const scoreTxt = evRes?.colorHarmony ? ` (${ar ? 'تناغم' : 'harmony'}: ${evRes.colorHarmony.score}/100, ${evRes.colorHarmony.scheme})` : '';
       ctx.onOpenAi(t(
-        `قيّمي إطلالتي لمناسبة ${OCC_META[occasion][1]} وحرارة ${tempVal}°C: ${items.map(x => `${PIECE_META[x.cat][1]} (${x.hex})`).join('، ')}`,
-        `Evaluate my ${occasion} outfit at ${tempVal}°C: ${items.map(x => `${x.cat} (${x.hex})`).join(', ')}`
+        `قيّمي إطلالتي لمناسبة ${OCC_META[occasion][1]} وحرارة ${tempVal}°C${rainTxt}${scoreTxt}. اعتمدي هذه الألوان الدقيقة المستخرجة من القطع ولا تخمّني ألوانًا أخرى: ${pieceDesc}`,
+        `Evaluate my ${occasion} outfit at ${tempVal}°C${rainTxt}${scoreTxt}. Use these exact extracted garment colors without guessing conflicting colors: ${pieceDesc}`
       ));
     }
   });
@@ -452,15 +528,53 @@ export function mountStyleEvaluator(panel, ctx) {
     const img = file.files?.[0]; clear(); const token = generation; blocked = true; feedback();
     try {
       if (!img || !blur.checked) throw Error();
-      const canvas = await protectedPreview(img);
+      const { canvas, extracted } = await protectedPreview(img);
       if (token !== generation || !blur.checked || !panel.contains(preview)) { canvas.width = 0; return; }
+      lastWbGain = /** @type {[number,number,number]} */ (extracted.wbGain || [1, 1, 1]);
+      canvas.addEventListener('click', (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const cx = Math.max(0, Math.min(canvas.width - 1, Math.round((ev.clientX - rect.left) * (canvas.width / rect.width))));
+        const cy = Math.max(0, Math.min(canvas.height - 1, Math.round((ev.clientY - rect.top) * (canvas.height / rect.height))));
+        const pen = canvas.getContext('2d');
+        if (!pen || !items[activePieceIdx]) return;
+        const x0 = Math.max(0, cx - 3), y0 = Math.max(0, cy - 3);
+        const w = Math.min(canvas.width - x0, 7), h = Math.min(canvas.height - y0, 7);
+        const patch = pen.getImageData(x0, y0, w, h).data;
+        const rs = [], gs = [], bs = [];
+        for (let i = 0; i < patch.length; i += 4) {
+          if (patch[i + 3] < 128) continue;
+          const [wr, wg, wb] = applyWb(patch[i], patch[i + 1], patch[i + 2], lastWbGain);
+          rs.push(wr); gs.push(wg); bs.push(wb);
+        }
+        if (!rs.length) return;
+        rs.sort((a, b) => a - b); gs.sort((a, b) => a - b); bs.sort((a, b) => a - b);
+        const mid = rs.length >> 1;
+        const hex = toHex(rs[mid], gs[mid], bs[mid]);
+        const m = nearestColor60(hex);
+        items[activePieceIdx].hex = hex;
+        items[activePieceIdx].colorKey = m.paletteKey;
+        items[activePieceIdx].colorAr = m.ar;
+        items[activePieceIdx].colorEn = m.en;
+        wheel.value = hex; hexIn.value = hex;
+        drawBar(); drawPieces(); feedback();
+      });
       preview.append(canvas);
-      const extracted = extractGarmentBands(canvas);
       detectedBands = extracted.ok ? extracted.bands : [];
       if (detectedBands.length) {
         items.length = 0;
-        for (const b of detectedBands) items.push({ cat: b.cat, colorKey: b.paletteKey, hex: b.hex, pattern: 'solid' });
+        for (const b of detectedBands) {
+          items.push({
+            cat: b.cat,
+            colorKey: b.paletteKey,
+            hex: b.hex,
+            pattern: b.pattern || 'solid',
+            colorAr: b.colorAr || b.ar,
+            colorEn: b.colorEn || b.en
+          });
+        }
         activePieceIdx = 0;
+        wheel.value = items[0].hex; hexIn.value = items[0].hex;
       }
       blocked = false; drawDetected(); drawBar(); drawPieces(); feedback();
     } catch {

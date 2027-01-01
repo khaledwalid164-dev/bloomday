@@ -36,6 +36,18 @@ import {
   pickSpotlightPlayCard,
 } from '../public/js/ui-space-play.js';
 import { encryptVaultPayload } from '../public/js/vault-crypto.js';
+import {
+  COLOR_CATALOG_60,
+  COLOR_CATALOG_FASHION,
+  deltaE2000,
+  nearestColor60,
+  estimateNeutralIlluminantGain,
+  extractDominantGarmentColors,
+  evaluateOutfit,
+} from '../public/js/outfit-style.js';
+import { extractGarmentBandsFromPixels } from '../public/js/ui-style-evaluator.js';
+import { analyzeOutfitVisionCascade } from '../worker/src/outfit-vision.mjs';
+import worker from '../worker/src/index.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readText = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -411,4 +423,139 @@ test('v12.3 [11] P1 (BD-16): bilingual skip-to-main-content link present', () =>
   assert.match(html, /<main id="mainContent" tabindex="-1">/);
   assert.match(css, /\.skip-link:focus/);
   assert.match(app, /Skip to main content/);
+});
+
+test('v12.3 [12] Outfit Color Science: CIEDE2000 & 76-color catalog distinguish real fashion shades accurately', () => {
+  assert.equal(COLOR_CATALOG_60.length, 60);
+  assert.equal(COLOR_CATALOG_FASHION.length, 76);
+  assert.equal(deltaE2000([50, 0, 0], [50, 0, 0]), 0);
+  assert.equal(nearestColor60('#D32F2F').key, 'bright_red');
+  assert.equal(nearestColor60('#1E2A4A').key, 'navy');
+  assert.notEqual(nearestColor60('#1E2A4A').key, 'black');
+  assert.equal(nearestColor60('#3F4247').key, 'charcoal');
+  assert.notEqual(nearestColor60('#3F4247').key, 'navy');
+  assert.equal(nearestColor60('#1E4DB7').key, 'cobalt_blue');
+  assert.equal(nearestColor60('#7A1F2B').key, 'maroon');
+  assert.notEqual(nearestColor60('#7A1F2B').family, 'brown');
+  assert.equal(nearestColor60('#686D42').key, 'olive');
+  assert.notEqual(nearestColor60('#686D42').family, 'grey');
+  assert.equal(nearestColor60('#EBC8CA').key, 'blush');
+  assert.equal(nearestColor60('#F7F7F5').key, 'pure_white');
+  assert.equal(nearestColor60('#243B5A').key, 'dark_denim');
+  assert.equal(nearestColor60('#1FA8A8').key, 'turquoise');
+  assert.equal(nearestColor60('#C5A3D6').key, 'lilac');
+});
+
+test('v12.3 [13] Outfit WB compensation recovers white/navy/beige under warm tungsten cast', () => {
+  const W = 80, H = 120;
+  const buf = new Uint8ClampedArray(W * H * 4);
+  const cast = (r, g, b) => [
+    Math.min(255, Math.round(r * 1.12)),
+    Math.min(255, Math.round(g * 1.00)),
+    Math.min(255, Math.round(b * 0.78)),
+  ];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      let rgb = [242, 242, 240]; // studio neutral wall
+      if (x >= 22 && x <= 58) {
+        if (y >= 8 && y <= 26) rgb = [246, 245, 242]; // white hijab
+        else if (y >= 29 && y <= 62) rgb = [30, 48, 86]; // navy top
+        else if (y >= 65 && y <= 98) rgb = [198, 174, 146]; // beige pants
+        else if (y >= 101 && y <= 116) rgb = [36, 36, 40]; // black shoes
+      }
+      const [cr, cg, cb] = cast(...rgb);
+      const i = (y * W + x) * 4;
+      buf[i] = cr; buf[i + 1] = cg; buf[i + 2] = cb; buf[i + 3] = 255;
+    }
+  }
+  const gain = estimateNeutralIlluminantGain(buf, W, H, 4, 2);
+  assert.ok(gain[2] > gain[0], `blue gain (${gain[2]}) should boost warm cast over red gain (${gain[0]})`);
+  const res = extractGarmentBandsFromPixels(buf, W, H);
+  assert.equal(res.ok, true);
+  const top = res.bands.find(b => b.cat === 'top');
+  const bottom = res.bands.find(b => b.cat === 'bottom');
+  assert.ok(top && ['blue', 'denim', 'navy'].includes(top.paletteKey), `expected navy/blue top, got ${top?.hex} (${top?.colorKey})`);
+  assert.ok(bottom && ['beige', 'cream', 'brown'].includes(bottom.paletteKey), `expected beige bottom, got ${bottom?.hex} (${bottom?.colorKey})`);
+});
+
+test('v12.3 [14] Outfit privacy blur order, raw-buffer wipe, exact hex & colorHex compat', () => {
+  const evalSrc = readText('public/js/ui-style-evaluator.js');
+  const snapIdx = evalSrc.indexOf('rawCopy = pen.getImageData');
+  const blurIdx = evalSrc.indexOf('if (blurTopFaceRegionCanvas(canvas, 0.28) !== true) throw Error();');
+  const extractIdx = evalSrc.indexOf('extractGarmentBandsFromPixels(rawCopy.data');
+  const wipeIdx = evalSrc.indexOf('rawCopy.data.fill(0)');
+  assert.ok(snapIdx > 0 && blurIdx > snapIdx && extractIdx > blurIdx && wipeIdx > extractIdx, 'must snapshot -> mandatory blur -> extract -> wipe raw pixels');
+  assert.match(evalSrc, /garments:\s*items\.map\(x\s*=>\s*\(\{\s*category:\s*x\.cat,\s*color:\s*x\.colorKey,\s*hex:\s*x\.hex,\s*pattern:\s*x\.pattern\s*\}\)\)/);
+  assert.match(evalSrc, /stVisionBtn/);
+
+  const mqSrc = readText('public/js/ui-outfit-mannequin.js');
+  assert.ok(!mqSrc.includes('colorHex:'), 'mannequin must pass hex:, not colorHex:');
+  assert.ok(mqSrc.includes('hex: state.colors.top'));
+
+  // evaluateOutfit accepts legacy colorHex transparently too
+  const r = evaluateOutfit({ garments: [{ category: 'top', colorHex: '#1E2A4A' }, { category: 'bottom', colorHex: '#EBC8CA' }], locale: 'en' });
+  assert.ok(r.colorHarmony.paletteSummary.some(p => p.key === 'navy'));
+  assert.ok(r.colorHarmony.paletteSummary.some(p => p.key === 'blush'));
+});
+
+test('v12.3 [15] Outfit pattern detection & continuous dress/abaya hint', () => {
+  const W = 80, H = 120;
+  const buf = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      let rgb = [248, 248, 248];
+      if (x >= 22 && x <= 58 && y >= 8 && y <= 116) {
+        if (y >= 28 && y <= 98) rgb = (Math.floor(x / 6) % 2 === 0) ? [28, 42, 74] : [188, 72, 92]; // navy & rose striped dress
+        else rgb = [245, 240, 232];
+      }
+      const i = (y * W + x) * 4;
+      buf[i] = rgb[0]; buf[i + 1] = rgb[1]; buf[i + 2] = rgb[2]; buf[i + 3] = 255;
+    }
+  }
+  const ex = extractDominantGarmentColors(buf, W, H, { channels: 4 });
+  assert.equal(ex.ok, true);
+  assert.equal(ex.continuousDress, true);
+  assert.equal(ex.swatches.find(s => s.part === 'top')?.pattern, 'printed');
+});
+
+test('v12.3 [16] POST /api/outfit/vision validation, local-only gate & Gemini multimodal sanitization', async () => {
+  // 400 on missing image
+  const rBad = await worker.fetch(jsonReq('https://bloomday.test/api/outfit/vision', { mimeType: 'image/jpeg' }), {}, {});
+  assert.equal(rBad.status, 400);
+  // 413 on oversized base64 (350,000 b64 chars = ~262.5 KB decoded > 260 KB limit)
+  const rBig = await worker.fetch(jsonReq('https://bloomday.test/api/outfit/vision', { imageBase64: 'A'.repeat(356000), mimeType: 'image/jpeg' }), {}, {});
+  assert.equal(rBig.status, 413);
+  // local_only fail-closed
+  const rLoc = await worker.fetch(jsonReq('https://bloomday.test/api/outfit/vision', { imageBase64: 'AAAA', mimeType: 'image/jpeg' }), { BLOOM_LOCAL_ONLY: 'true' }, {});
+  assert.equal((await rLoc.json()).reason, 'local_only');
+
+  // Mocked Gemini multimodal response strips forbidden body/skin-tone words
+  const mockRes = await analyzeOutfitVisionCascade({
+    imageBase64: 'AQID',
+    mimeType: 'image/jpeg',
+    occasion: 'work',
+    tempC: 20,
+    env: { GEMINI_API_KEY: 'fixture', BLOOM_LOCAL_ONLY: 'false', BLOOM_AI_CLOUD: 'true' },
+    policyOpts: { audienceAge: 'adult_18_plus', dataClass: 'public', distributionMode: 'public_store' },
+    fetchImpl: async () => Response.json({
+      candidates: [{ content: { parts: [{ text: JSON.stringify({
+        garments: [
+          { category: 'dress', colorAr: 'أزرق كوبالت', colorEn: 'Cobalt Blue', hex: '#1E4DB7', pattern: 'solid' },
+          { category: 'hijab', colorAr: 'عاجي', colorEn: 'Ivory', hex: '#F2ECDF', pattern: 'solid' },
+          { category: 'invalid_cat', colorAr: 'x', colorEn: 'x', hex: '#000000', pattern: 'solid' }
+        ],
+        summaryAr: 'تنسيق أنيق ومرتب يليق بلون البشرة والعمل',
+        summaryEn: 'Clean cobalt dress great for your slim waist and work.',
+        tweakAr: 'أضيفي حقيبة بيج لإكمال التوازن',
+        tweakEn: 'Add a beige bag for balance.'
+      }) }] } }]
+    })
+  });
+  assert.equal(mockRes.ok, true);
+  assert.equal(mockRes.source, 'gemini-vision');
+  assert.equal(mockRes.garments.length, 2);
+  assert.equal(mockRes.garments[0].category, 'dress');
+  assert.equal(mockRes.garments[0].hex, '#1E4DB7');
+  assert.doesNotMatch(mockRes.summaryEn, /slim|waist/i);
+  assert.doesNotMatch(mockRes.summaryAr, /لون البشرة/);
 });
