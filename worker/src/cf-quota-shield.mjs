@@ -331,56 +331,36 @@ export async function consumeDailyAiQuota(
   try {
     const validSync = Boolean(isValidSyncIdFormat?.(syncId));
     const hash = validSync ? await hashSyncId(syncId) : null;
+    const userLimit = Math.max(1, Math.floor(Number(dailyUserLimit) || 120));
 
-    let gCount = 0;
-    let uCount = 0;
-    if (typeof env.DB.batch === 'function' && hash) {
-      const [gRes, uRes] = await env.DB.batch([
-        env.DB.prepare('SELECT req_count FROM ai_global_usage_daily WHERE day_key = ?').bind(dayKey),
-        env.DB.prepare('SELECT req_count FROM ai_usage_daily WHERE day_key = ? AND sync_id_hash = ?').bind(dayKey, hash),
-      ]);
-      gCount = Number(gRes?.results?.[0]?.req_count || 0);
-      uCount = Number(uRes?.results?.[0]?.req_count || 0);
-    } else {
-      const g = await env.DB.prepare('SELECT req_count FROM ai_global_usage_daily WHERE day_key = ?').bind(dayKey).first();
-      gCount = Number(g?.req_count || 0);
-      if (gCount >= globalLimit) {
-        globalCeilingState = { dayKey, limit: globalLimit, exhausted: true };
-        return { allowed: false, reason: 'global-quota-ceiling' };
-      }
-      if (hash) {
-        const q = await env.DB.prepare('SELECT req_count FROM ai_usage_daily WHERE day_key = ? AND sync_id_hash = ?').bind(dayKey, hash).first();
-        uCount = Number(q?.req_count || 0);
-      }
-    }
-
-    if (gCount >= globalLimit) {
-      globalCeilingState = { dayKey, limit: globalLimit, exhausted: true };
-      return { allowed: false, reason: 'global-quota-ceiling' };
-    }
-    if (hash && uCount >= dailyUserLimit) {
-      return { allowed: false, reason: 'quota-fallback' };
-    }
-
-    const writeStmts = [];
+    // Atomically claim per-user slot FIRST so rate-limited users never burn global quota.
     if (hash) {
-      writeStmts.push(
-        env.DB.prepare(
-          `INSERT INTO ai_usage_daily (day_key, sync_id_hash, req_count) VALUES (?, ?, 1)
-           ON CONFLICT(day_key, sync_id_hash) DO UPDATE SET req_count = req_count + 1`
-        ).bind(dayKey, hash),
-      );
+      const uRow = await env.DB.prepare(
+        `INSERT INTO ai_usage_daily (day_key, sync_id_hash, req_count) VALUES (?, ?, 1)
+         ON CONFLICT(day_key, sync_id_hash) DO UPDATE SET req_count = req_count + 1 WHERE ai_usage_daily.req_count < ?
+         RETURNING req_count`,
+      ).bind(dayKey, hash, userLimit).first();
+      if (!uRow) {
+        return { allowed: false, reason: 'quota-fallback' };
+      }
     }
-    writeStmts.push(
-      env.DB.prepare(
-        `INSERT INTO ai_global_usage_daily (day_key, req_count, max_cost_usd) VALUES (?, 1, 0)
-         ON CONFLICT(day_key) DO UPDATE SET req_count = req_count + 1`
-      ).bind(dayKey),
-    );
-    if (typeof env.DB.batch === 'function' && writeStmts.length > 1) {
-      await env.DB.batch(writeStmts);
-    } else {
-      for (const st of writeStmts) await st.run();
+
+    // Atomically claim global slot SECOND; roll back per-user slot on global ceiling exhaustion.
+    const gRow = await env.DB.prepare(
+      `INSERT INTO ai_global_usage_daily (day_key, req_count, max_cost_usd) VALUES (?, 1, 0)
+       ON CONFLICT(day_key) DO UPDATE SET req_count = req_count + 1 WHERE ai_global_usage_daily.req_count < ?
+       RETURNING req_count`,
+    ).bind(dayKey, globalLimit).first();
+    if (!gRow) {
+      globalCeilingState = { dayKey, limit: globalLimit, exhausted: true };
+      if (hash) {
+        try {
+          await env.DB.prepare(
+            'UPDATE ai_usage_daily SET req_count = MAX(0, req_count - 1) WHERE day_key = ? AND sync_id_hash = ?',
+          ).bind(dayKey, hash).run();
+        } catch { /* best-effort rollback */ }
+      }
+      return { allowed: false, reason: 'global-quota-ceiling' };
     }
     return { allowed: true };
   } catch {

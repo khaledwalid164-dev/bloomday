@@ -275,28 +275,42 @@ function migrate(o) {
   out.mushafBookmark = o.mushafBookmark && typeof o.mushafBookmark === 'object' ? o.mushafBookmark : null;
   out.faithFavorites = Array.isArray(o.faithFavorites) ? o.faithFavorites : [];
   out.reframeFavorites = Array.isArray(o.reframeFavorites) ? o.reframeFavorites : [];
-  out.settings.voiceName = VOICE_PRESETS[out.settings.voiceGender].includes(out.settings.voiceName) ? out.settings.voiceName : VOICE_PRESETS[out.settings.voiceGender][0];
+  const presetList = VOICE_PRESETS[out.settings.voiceGender] || VOICE_PRESETS.female;
+  out.settings.voiceName = presetList.includes(out.settings.voiceName) ? out.settings.voiceName : presetList[0];
   out.settings.cardOrder = Array.isArray(out.settings.cardOrder) && out.settings.cardOrder.length ? out.settings.cardOrder : d.settings.cardOrder;
   out.consent = { ...defaultConsent(), ...(o.consent || {}) };
   if (prevV < 6 && o._userSetLocalOnly !== true) {
-    // Automatic working defaults for legacy saves; never enable sensitive consents.
-    out.localOnly = false;
-    out._userSetLocalOnly = false;
+    // Automatic working defaults for legacy saves without overriding explicit refusals; never enable sensitive consents.
+    out.localOnly = o.localOnly === true;
+    out._userSetLocalOnly = o.localOnly === true;
     out.consent = {
       ...out.consent,
-      sync: true, telemetry: true, weather: true, ai: true, aiCloud: true,
-      studyAi: true, voice: true, externalMedia: true, push: true
+      sync: prevBoolOr(o.consent?.sync, true),
+      telemetry: prevBoolOr(o.consent?.telemetry, true),
+      weather: prevBoolOr(o.consent?.weather, true),
+      ai: prevBoolOr(o.consent?.ai, true),
+      aiCloud: prevBoolOr(o.consent?.aiCloud, true),
+      studyAi: prevBoolOr(o.consent?.studyAi, true),
+      voice: prevBoolOr(o.consent?.voice, true),
+      externalMedia: prevBoolOr(o.consent?.externalMedia, true),
+      push: prevBoolOr(o.consent?.push, true)
     };
   } else if (upgradedV102) {
     out.consent = { ...out.consent, telemetry: prevBoolOr(o.consent?.telemetry, true), push: prevBoolOr(o.consent?.push, true) };
   }
   out.wellness = { ...defWellness(), ...(o.wellness || {}), cycleEnabled:o.wellness?.cycleEnabled === true };
-  out.reminders = o._cleared?.reminders ? [] : (Array.isArray(o.reminders) ? o.reminders : defReminders(out.lang));
+  const hasIncomingReminders = Array.isArray(o.reminders) && o.reminders.length > 0;
+  if (hasIncomingReminders && out._cleared?.reminders) {
+    out._cleared = { ...out._cleared, reminders: false };
+    if (out.fieldMeta?.reminders) out.fieldMeta = { ...out.fieldMeta, reminders: { ...out.fieldMeta.reminders, cleared: false } };
+  }
+  out.reminders = (o._cleared?.reminders && !hasIncomingReminders) ? [] : (Array.isArray(o.reminders) ? o.reminders : defReminders(out.lang));
   out.lastReminderFired = o.lastReminderFired && typeof o.lastReminderFired === 'object' ? o.lastReminderFired : {};
   out.aiChat = Array.isArray(o.aiChat) ? o.aiChat : [];
   out.aiMemories = Array.isArray(o.aiMemories) ? o.aiMemories : [];
   out.chatSessions = Array.isArray(o.chatSessions) && o.chatSessions.length ? o.chatSessions : defaultSessions();
-  out.activeSessionId = typeof o.activeSessionId === 'string' && o.activeSessionId ? o.activeSessionId : out.chatSessions[0].id;
+  const rawSid = typeof o.activeSessionId === 'string' && o.activeSessionId ? o.activeSessionId : '';
+  out.activeSessionId = out.chatSessions.some(s => s && s.id === rawSid) ? rawSid : out.chatSessions[0].id;
   out.doNotLearnCategories = Array.isArray(o.doNotLearnCategories) ? o.doNotLearnCategories : [];
   out.reportedAiOutputs = Array.isArray(o.reportedAiOutputs) ? o.reportedAiOutputs : [];
   out.deletedChatIds = Array.isArray(o.deletedChatIds) ? o.deletedChatIds : [];
@@ -916,6 +930,7 @@ function applyStaticLang() {
   const isAr = L() === 'ar';
   applyLang(L());
   $('#brandSub').textContent = isAr ? 'مساحتكِ اليومية الهادئة' : 'Your calm local-first daily space';
+  const skip = $('#skipToMain'); if (skip) skip.textContent = isAr ? 'تخطي إلى المحتوى الرئيسي' : 'Skip to main content';
   const lang = $('#btnLangTop');
   lang.textContent = isAr ? 'EN' : 'AR';
   lang.lang = isAr ? 'en' : 'ar';

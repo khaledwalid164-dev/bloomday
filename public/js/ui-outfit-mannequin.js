@@ -348,11 +348,11 @@ export function mountOutfitMannequin(host, ctx = {}) {
     root.querySelector('#mqRainChk')?.addEventListener('change', ev => { state.rain = /** @type {HTMLInputElement} */ (ev.target).checked; });
     root.querySelector('#mqEvalBtn')?.addEventListener('click', () => {
       const garments = [
-        { category: 'hijab', color: state.colors.hijab, colorHex: state.colors.hijab },
-        { category: 'top', color: state.colors.top, colorHex: state.colors.top },
-        ...(state.cuts.outer !== 'none' ? [{ category: state.cuts.outer === 'trench' || state.cuts.outer === 'puffer' ? 'coat' : 'jacket', color: state.colors.outer, colorHex: state.colors.outer }] : []),
-        { category: state.cuts.bottom === 'maxi' ? 'dress' : 'pants', color: state.colors.bottom, colorHex: state.colors.bottom },
-        { category: 'shoes', color: state.colors.shoes, colorHex: state.colors.shoes },
+        { category: 'hijab', color: state.colors.hijab, hex: state.colors.hijab },
+        { category: 'top', color: state.colors.top, hex: state.colors.top },
+        ...(state.cuts.outer !== 'none' ? [{ category: state.cuts.outer === 'trench' || state.cuts.outer === 'puffer' ? 'coat' : 'jacket', color: state.colors.outer, hex: state.colors.outer }] : []),
+        { category: state.cuts.bottom === 'maxi' ? 'dress' : 'pants', color: state.colors.bottom, hex: state.colors.bottom },
+        { category: 'shoes', color: state.colors.shoes, hex: state.colors.shoes },
       ];
       state.evalResult = evaluateOutfit({
         garments,

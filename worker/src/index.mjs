@@ -40,6 +40,7 @@ import {
   resolvePolicyFlags
 } from './provider-registry.mjs';
 import { createBridgeClient } from './bridge-contract.mjs';
+import { analyzeOutfitVisionCascade, OUTFIT_VISION_MAX_BYTES } from './outfit-vision.mjs';
 import {
   ensureExtendedSchema,
   checkIsolateRateLimit,
@@ -102,6 +103,7 @@ const CHAT_CIRCUIT_BREAKER = createCircuitBreaker();
 const TRANSCRIBE_CIRCUIT_BREAKER = createCircuitBreaker();
 const TTS_CIRCUIT_BREAKER = createCircuitBreaker();
 const STUDY_CIRCUIT_BREAKER = createCircuitBreaker();
+const OUTFIT_VISION_CIRCUIT_BREAKER = createCircuitBreaker();
 
 async function readBoundedJson(request, maxBytes) {
   const tooLarge = () => ({ errorResponse: json({ ok: false, error: 'Payload too large' }, 413) });
@@ -111,6 +113,31 @@ async function readBoundedJson(request, maxBytes) {
   if (result.badBody) return { errorResponse: json({ ok: false, error: 'Bad body' }, 400) };
   try { return { body: JSON.parse(result.text) }; }
   catch { return { errorResponse: json({ ok: false, error: 'Invalid JSON' }, 400) }; }
+}
+
+async function handleOutfitVision(request, env) {
+  const { body, errorResponse } = await readBoundedJson(request, 360 * 1024);
+  if (errorResponse) return errorResponse;
+  if (String(env.BLOOM_LOCAL_ONLY || '').toLowerCase() === 'true' || String(env.BLOOM_AI_CLOUD || '').toLowerCase() === 'false') {
+    return json({ ok: false, fallbackLocal: true, reason: 'local_only' }, 200);
+  }
+  const b64 = String(body?.imageBase64 || '').replace(/^data:image\/[a-z+]+;base64,/i, '').trim();
+  const mime = String(body?.mimeType || 'image/jpeg').trim().toLowerCase();
+  if (!b64 || !/^image\/(jpeg|png|webp)$/.test(mime)) return json({ ok: false, error: 'Valid imageBase64 and mimeType required' }, 400);
+  const pad = b64.endsWith('==') ? 2 : (b64.endsWith('=') ? 1 : 0);
+  if (Math.floor((b64.length * 3) / 4) - pad > OUTFIT_VISION_MAX_BYTES) return json({ ok: false, error: 'Image too large (max 260 KB)' }, 413);
+  const syncId = String(body?.syncId || '').trim();
+  if (env.DB) {
+    const quota = await consumeDailyAiQuota(env, syncId);
+    if (!quota.allowed) return json({ ok: false, fallbackLocal: true, reason: quota.reason || 'quota-fallback' }, 200);
+  }
+  const result = await analyzeOutfitVisionCascade({
+    imageBase64: b64, mimeType: mime, occasion: body?.occasion, tempC: body?.tempC, isRainy: body?.isRainy,
+    localSwatches: Array.isArray(body?.localSwatches) ? body.localSwatches : [], env,
+    policyOpts: { dataClass: body?.dataClass ?? env?.BLOOM_DATA_CLASS, audienceAge: body?.audienceAge ?? env?.BLOOM_AUDIENCE_AGE, distributionMode: env?.BLOOM_DISTRIBUTION_MODE },
+    circuitBreaker: OUTFIT_VISION_CIRCUIT_BREAKER
+  });
+  return json(result, 200);
 }
 
 async function handleAi(request, env) {
@@ -674,8 +701,8 @@ async function handleOtaManifest(request, env) {
   const noStore = { 'Cache-Control': 'no-store, max-age=0' };
   const fallback = {
     schema: 1,
-    version: '12.2.0',
-    minNativeVersionCode: 1220,
+    version: '12.3.0',
+    minNativeVersionCode: 1230,
     bundleUrl: '',
     sha256: '',
     sizeBytes: 0,
@@ -823,6 +850,10 @@ export default {
       if (request.method === 'POST' && pathname === '/api/study/ask') {
         const limited = guard('ai', 20); if (limited) return limited;
         return await handleStudyAsk(request, env);
+      }
+      if (request.method === 'POST' && pathname === '/api/outfit/vision') {
+        const limited = guard('ai', 15); if (limited) return limited;
+        return await handleOutfitVision(request, env);
       }
       if (request.method === 'GET' && pathname === '/api/profile/understanding') {
         const limited = guard('sync', 30); if (limited) return limited;

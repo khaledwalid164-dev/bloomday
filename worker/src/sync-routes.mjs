@@ -32,6 +32,15 @@ const MAX_SYNC_BYTES = 512 * 1024;
 const MAX_VAULT_BYTES = 1_572_864;
 const MAX_OPS_BATCH_BYTES = 64 * 1024;
 const MAX_OPS_PER_BATCH = 50;
+const UNSAFE_OP_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const isUnsafeOpKey = k => UNSAFE_OP_KEYS.has(String(k || '').trim());
+
+function didStateCasFail(res) {
+  if (!res || typeof res !== 'object') return false;
+  if (res.meta && typeof res.meta.changes === 'number') return res.meta.changes === 0;
+  if (typeof res.changes === 'number') return res.changes === 0;
+  return false;
+}
 
 export async function getRevocationRecord(db, hash) {
   try {
@@ -252,9 +261,8 @@ export async function handleSyncPush(request, env) {
     const proofHash = await sha256Hex(`proof:${ownershipProof}`);
     const nowTs = Date.now();
     await env.DB.prepare(
-      `INSERT INTO sync_ownership (sync_id_hash, ownership_proof_hash, created_at, updated_at)
-       VALUES (?, ?, ?, ?)
-       ON CONFLICT(sync_id_hash) DO UPDATE SET ownership_proof_hash = excluded.ownership_proof_hash, updated_at = excluded.updated_at`,
+      `INSERT OR IGNORE INTO sync_ownership (sync_id_hash, ownership_proof_hash, created_at, updated_at)
+       VALUES (?, ?, ?, ?)`,
     ).bind(hash, proofHash, nowTs, nowTs).run();
   }
 
@@ -312,37 +320,66 @@ export async function handleSyncPush(request, env) {
   };
 
   const writeStmts = [
-    env.DB.prepare(
-      `INSERT INTO user_states (sync_id_hash, revision, updated_at, payload_json, lang, country_code, city)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(sync_id_hash) DO UPDATE SET
-         revision = excluded.revision, updated_at = excluded.updated_at, payload_json = excluded.payload_json,
-         lang = excluded.lang, country_code = excluded.country_code, city = excluded.city`,
-    ).bind(hash, nextRev, incomingUpdatedAt, payloadJson, lang, countryCode, city),
+    existing
+      ? env.DB.prepare(
+        `UPDATE user_states
+         SET revision = ?, updated_at = ?, payload_json = ?, lang = ?, country_code = ?, city = ?
+         WHERE sync_id_hash = ? AND revision = ?`,
+      ).bind(nextRev, incomingUpdatedAt, payloadJson, lang, countryCode, city, hash, currentRev)
+      : env.DB.prepare(
+        `INSERT OR IGNORE INTO user_states (sync_id_hash, revision, updated_at, payload_json, lang, country_code, city)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(hash, nextRev, incomingUpdatedAt, payloadJson, lang, countryCode, city),
     env.DB.prepare(
       `INSERT OR REPLACE INTO sync_payload_hashes (sync_id_hash, payload_sha256, revision, updated_at, response_json)
-       VALUES (?, ?, ?, ?, ?)`,
-    ).bind(hash, payloadSha256, nextRev, incomingUpdatedAt, JSON.stringify(ack)),
+       SELECT ?, ?, ?, ?, ?
+       WHERE EXISTS (SELECT 1 FROM user_states WHERE sync_id_hash = ? AND revision = ? AND payload_json = ?)`,
+    ).bind(hash, payloadSha256, nextRev, incomingUpdatedAt, JSON.stringify(ack), hash, nextRev, payloadJson),
     env.DB.prepare(
       `INSERT OR IGNORE INTO sync_changes (sync_id_hash, revision, op_id, kind, body_json, created_at)
-       VALUES (?, ?, ?, 'state', ?, ?)`,
-    ).bind(hash, nextRev, opId, payloadJson, nowMs),
+       SELECT ?, ?, ?, 'state', ?, ?
+       WHERE EXISTS (SELECT 1 FROM user_states WHERE sync_id_hash = ? AND revision = ? AND payload_json = ?)`,
+    ).bind(hash, nextRev, opId, payloadJson, nowMs, hash, nextRev, payloadJson),
   ];
   // Complete-revision-boundary pruning: never truncate partial multi-op revisions.
   if (nextRev > 20) {
     writeStmts.push(
-      env.DB.prepare('DELETE FROM sync_changes WHERE sync_id_hash = ? AND revision <= ?').bind(hash, nextRev - 20),
+      env.DB.prepare(
+        `DELETE FROM sync_changes
+         WHERE sync_id_hash = ? AND revision <= ?
+           AND EXISTS (SELECT 1 FROM user_states WHERE sync_id_hash = ? AND revision = ? AND payload_json = ?)`,
+      ).bind(hash, nextRev - 20, hash, nextRev, payloadJson),
     );
   }
   if (nextRev > 5) {
     writeStmts.push(
-      env.DB.prepare('DELETE FROM sync_payload_hashes WHERE sync_id_hash = ? AND revision <= ?').bind(hash, nextRev - 5),
+      env.DB.prepare(
+        `DELETE FROM sync_payload_hashes
+         WHERE sync_id_hash = ? AND revision <= ?
+           AND EXISTS (SELECT 1 FROM user_states WHERE sync_id_hash = ? AND revision = ? AND payload_json = ?)`,
+      ).bind(hash, nextRev - 5, hash, nextRev, payloadJson),
     );
   }
+  let firstWriteRes = null;
   if (typeof env.DB.batch === 'function') {
-    await env.DB.batch(writeStmts);
+    const batchRes = await env.DB.batch(writeStmts);
+    firstWriteRes = Array.isArray(batchRes) ? batchRes[0] : null;
   } else {
-    for (const st of writeStmts) await st.run();
+    firstWriteRes = await writeStmts[0].run();
+    if (!didStateCasFail(firstWriteRes)) {
+      for (let i = 1; i < writeStmts.length; i++) await writeStmts[i].run();
+    }
+  }
+  if (didStateCasFail(firstWriteRes)) {
+    const latest = await env.DB.prepare('SELECT revision, updated_at FROM user_states WHERE sync_id_hash = ?').bind(hash).first();
+    const latestRev = Number(latest?.revision || currentRev);
+    const baseExp = hasExpectedRev ? expectedRevision : currentRev;
+    return json({
+      ok: false, conflict: true, error: 'Revision conflict', expectedRevision: baseExp,
+      serverRevision: latestRev, serverUpdatedAt: latest ? Number(latest.updated_at || 0) : null,
+      conflicts: [{ reason: 'concurrent_revision_conflict', expectedRevision: baseExp, serverRevision: latestRev }],
+      changesSince: await getChangesSince(env.DB, hash, baseExp),
+    }, 409);
   }
 
   try {
@@ -356,6 +393,7 @@ export function applySingleOpToState(state, op) {
   const entity = String(op.entity || '').trim().toLowerCase();
   const entityId = String(op.entityId || '').trim();
   const operation = String(op.operation || '').trim().toLowerCase();
+  if (!entity || !entityId || isUnsafeOpKey(entity) || isUnsafeOpKey(entityId) || isUnsafeOpKey(op.dayKey)) return;
   const val = stripUnsafeKeys(op.value);
 
   if (entity === 'day_goal' && op.dayKey) {
@@ -388,6 +426,7 @@ export function applySingleOpToState(state, op) {
     const idx = list.findIndex(r => String(r?.id || '') === entityId);
     if (operation === 'delete') {
       if (idx >= 0) list.splice(idx, 1);
+      state.deletedReminderIds = [...new Set([...(Array.isArray(state.deletedReminderIds) ? state.deletedReminderIds : []), entityId])];
     } else {
       const next = { ...(idx >= 0 ? list[idx] : {}), ...(val && typeof val === 'object' ? val : {}), id: entityId };
       if (idx >= 0) list[idx] = next;
@@ -411,8 +450,10 @@ export function applySingleOpToState(state, op) {
     return;
   }
 
-  state.opRecords = state.opRecords && typeof state.opRecords === 'object' ? state.opRecords : {};
-  state.opRecords[entity] = state.opRecords[entity] && typeof state.opRecords[entity] === 'object' ? state.opRecords[entity] : {};
+  if (!state.opRecords || typeof state.opRecords !== 'object') state.opRecords = Object.create(null);
+  if (!Object.hasOwn(state.opRecords, entity) || !state.opRecords[entity] || typeof state.opRecords[entity] !== 'object') {
+    state.opRecords[entity] = Object.create(null);
+  }
   if (operation === 'delete') delete state.opRecords[entity][entityId];
   else if (operation === 'increment') {
     const cur = Number(state.opRecords[entity][entityId] || 0);
@@ -491,6 +532,9 @@ export async function handleSyncOps(request, env) {
     if (!opId || !entity || !entityId || !['upsert', 'set', 'increment', 'delete'].includes(operation)) {
       return json({ ok: false, error: 'Op requires opId, entity, entityId, and valid operation' }, 400);
     }
+    if (isUnsafeOpKey(entity) || isUnsafeOpKey(entityId) || isUnsafeOpKey(op.dayKey)) {
+      return json({ ok: false, error: 'Unsafe key in sync operation' }, 400);
+    }
     validOps.push({ ...op, opId, entity, entityId, operation });
   }
 
@@ -539,18 +583,20 @@ export async function handleSyncOps(request, env) {
 
   const nextRev = currentRev + 1;
   const payloadJson = JSON.stringify(nextState);
+  const nextLang = String(nextState.lang || 'ar').slice(0, 8);
+  const nextCc = String(nextState.profile?.countryCode || '').slice(0, 8);
+  const nextCity = String(nextState.profile?.city || '').slice(0, 80);
   const stmts = [
-    env.DB.prepare(
-      `INSERT INTO user_states (sync_id_hash, revision, updated_at, payload_json, lang, country_code, city)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(sync_id_hash) DO UPDATE SET
-         revision = excluded.revision, updated_at = excluded.updated_at, payload_json = excluded.payload_json`,
-    ).bind(
-      hash, nextRev, nowMs, payloadJson,
-      String(nextState.lang || 'ar').slice(0, 8),
-      String(nextState.profile?.countryCode || '').slice(0, 8),
-      String(nextState.profile?.city || '').slice(0, 80),
-    ),
+    existing
+      ? env.DB.prepare(
+        `UPDATE user_states
+         SET revision = ?, updated_at = ?, payload_json = ?, lang = ?, country_code = ?, city = ?
+         WHERE sync_id_hash = ? AND revision = ?`,
+      ).bind(nextRev, nowMs, payloadJson, nextLang, nextCc, nextCity, hash, currentRev)
+      : env.DB.prepare(
+        `INSERT OR IGNORE INTO user_states (sync_id_hash, revision, updated_at, payload_json, lang, country_code, city)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(hash, nextRev, nowMs, payloadJson, nextLang, nextCc, nextCity),
   ];
 
   for (const op of pendingOps) {
@@ -558,18 +604,39 @@ export async function handleSyncOps(request, env) {
     stmts.push(
       env.DB.prepare(
         `INSERT OR IGNORE INTO applied_ops (sync_id_hash, op_id, batch_id, revision, receipt_json, applied_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-      ).bind(hash, op.opId, batchId, nextRev, receiptJson, nowMs),
+         SELECT ?, ?, ?, ?, ?, ?
+         WHERE EXISTS (SELECT 1 FROM user_states WHERE sync_id_hash = ? AND revision = ? AND payload_json = ?)`,
+      ).bind(hash, op.opId, batchId, nextRev, receiptJson, nowMs, hash, nextRev, payloadJson),
       env.DB.prepare(
         `INSERT OR IGNORE INTO sync_changes (sync_id_hash, revision, op_id, kind, body_json, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-      ).bind(hash, nextRev, op.opId, `${op.entity}:${op.operation}`, JSON.stringify(op), nowMs),
+         SELECT ?, ?, ?, ?, ?, ?
+         WHERE EXISTS (SELECT 1 FROM user_states WHERE sync_id_hash = ? AND revision = ? AND payload_json = ?)`,
+      ).bind(hash, nextRev, op.opId, `${op.entity}:${op.operation}`, JSON.stringify(op), nowMs, hash, nextRev, payloadJson),
     );
     appliedOpIds.push(op.opId);
   }
 
-  if (typeof env.DB.batch === 'function') await env.DB.batch(stmts);
-  else for (const st of stmts) await st.run();
+  let firstOpsRes = null;
+  if (typeof env.DB.batch === 'function') {
+    const batchRes = await env.DB.batch(stmts);
+    firstOpsRes = Array.isArray(batchRes) ? batchRes[0] : null;
+  } else {
+    firstOpsRes = await stmts[0].run();
+    if (!didStateCasFail(firstOpsRes)) {
+      for (let i = 1; i < stmts.length; i++) await stmts[i].run();
+    }
+  }
+  if (didStateCasFail(firstOpsRes)) {
+    const latest = await env.DB.prepare('SELECT revision, updated_at FROM user_states WHERE sync_id_hash = ?').bind(hash).first();
+    const latestRev = Number(latest?.revision || currentRev);
+    const baseExp = hasExpectedRev ? expectedRevision : currentRev;
+    return json({
+      ok: false, conflict: true, error: 'Revision conflict', expectedRevision: baseExp,
+      serverRevision: latestRev, serverUpdatedAt: latest ? Number(latest.updated_at || 0) : null,
+      conflicts: [{ reason: 'concurrent_revision_conflict', expectedRevision: baseExp, serverRevision: latestRev }],
+      changesSince: await getChangesSince(env.DB, hash, baseExp),
+    }, 409);
+  }
 
   return json({
     ok: true, batchId, appliedOpIds, deduplicatedOpIds,
@@ -832,7 +899,19 @@ export async function handleVaultRoute(request, url, env) {
     WHERE payload_sha256 <> excluded.payload_sha256 AND (? IS NULL OR revision = ?)
     RETURNING revision`,
   ).bind(hash, JSON.stringify(envelope), envelope.sha256, now, hash, expectedRevision, expectedRevision, hash, expectedRevision, expectedRevision).first();
-  if (saved) return json({ ok: true, revision: saved.revision, sha256: envelope.sha256 });
+  if (saved) {
+    if (typeof body?.ownershipProof === 'string') {
+      const proof = body.ownershipProof.trim();
+      if (proof.length >= 8 && proof.toUpperCase() !== id.toUpperCase()) {
+        const proofHash = await sha256Hex(`proof:${proof}`);
+        await db.prepare(
+          `INSERT OR IGNORE INTO sync_ownership (sync_id_hash, ownership_proof_hash, created_at, updated_at)
+           VALUES (?, ?, ?, ?)`,
+        ).bind(hash, proofHash, now, now).run();
+      }
+    }
+    return json({ ok: true, revision: saved.revision, sha256: envelope.sha256 });
+  }
   if (await revoked()) return gone();
   const current = await db.prepare('SELECT revision,payload_sha256,updated_at FROM sync_vaults WHERE sync_id_hash = ?').bind(hash).first();
   if (current?.payload_sha256 === envelope.sha256 && (baseRevision === undefined || baseRevision === current.revision)) {

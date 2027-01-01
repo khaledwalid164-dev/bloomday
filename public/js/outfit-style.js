@@ -167,6 +167,49 @@ export const COLOR_CATALOG_60 = Object.freeze([
 
 // Note: exact count = 6+7+6+7+7+6+5+7+7+2 = 60 colors!
 
+export const COLOR_CATALOG_EXT = Object.freeze([
+  { key: 'bright_red', hex: '#D32F2F', ar: 'أحمر زاهي', en: 'Bright Red', family: 'red', neutral: false, temp: 'warm', hue: 0, legacyKey: 'red' },
+  { key: 'maroon', hex: '#7A1F2B', ar: 'عنابي داكن', en: 'Maroon', family: 'burgundy', neutral: false, temp: 'warm', hue: 352, legacyKey: 'burgundy' },
+  { key: 'cobalt_blue', hex: '#1E4DB7', ar: 'أزرق كوبالت', en: 'Cobalt Blue', family: 'blue', neutral: false, temp: 'cool', hue: 221, legacyKey: 'blue' },
+  { key: 'dark_denim', hex: '#243B5A', ar: 'جينز داكن', en: 'Dark Denim', family: 'blue', neutral: true, temp: 'cool', hue: 214, legacyKey: 'denim' },
+  { key: 'light_denim', hex: '#7A9BB8', ar: 'جينز فاتح', en: 'Light Denim', family: 'blue', neutral: true, temp: 'cool', hue: 208, legacyKey: 'denim' },
+  { key: 'turquoise', hex: '#1FA8A8', ar: 'تركواز', en: 'Turquoise', family: 'blue', neutral: false, temp: 'cool', hue: 180, legacyKey: 'teal' },
+  { key: 'cyan', hex: '#2EA7C9', ar: 'سماوي فيروزي', en: 'Cyan Blue', family: 'blue', neutral: false, temp: 'cool', hue: 193, legacyKey: 'teal' },
+  { key: 'kelly_green', hex: '#2E8B57', ar: 'أخضر زاهي', en: 'Bright Green', family: 'green', neutral: false, temp: 'cool', hue: 146, legacyKey: 'green' },
+  { key: 'dark_green', hex: '#1F4E3D', ar: 'أخضر داكن', en: 'Dark Green', family: 'green', neutral: false, temp: 'cool', hue: 158, legacyKey: 'green' },
+  { key: 'bright_orange', hex: '#E66A2C', ar: 'برتقالي', en: 'Orange', family: 'orange', neutral: false, temp: 'warm', hue: 20, legacyKey: 'orange' },
+  { key: 'burnt_orange', hex: '#C45124', ar: 'برتقالي محروق', en: 'Burnt Orange', family: 'orange', neutral: false, temp: 'warm', hue: 17, legacyKey: 'orange' },
+  { key: 'bright_yellow', hex: '#E8C53A', ar: 'أصفر', en: 'Yellow', family: 'yellow', neutral: false, temp: 'warm', hue: 48, legacyKey: 'yellow' },
+  { key: 'lemon_yellow', hex: '#F3E07A', ar: 'أصفر ليموني', en: 'Lemon Yellow', family: 'yellow', neutral: false, temp: 'warm', hue: 51, legacyKey: 'yellow' },
+  { key: 'lilac', hex: '#C5A3D6', ar: 'ليلاك', en: 'Lilac', family: 'purple', neutral: false, temp: 'cool', hue: 280, legacyKey: 'lavender' },
+  { key: 'violet', hex: '#6D4C9E', ar: 'بنفسجي', en: 'Violet', family: 'purple', neutral: false, temp: 'cool', hue: 264, legacyKey: 'purple' },
+  { key: 'hot_pink', hex: '#D84A84', ar: 'وردي فاقع', en: 'Hot Pink', family: 'pink', neutral: false, temp: 'cool', hue: 335, legacyKey: 'pink' }
+]);
+
+export const COLOR_CATALOG_FASHION = Object.freeze([...COLOR_CATALOG_60, ...COLOR_CATALOG_EXT]);
+
+const LEGACY_PALETTE_MAP = Object.freeze({
+  off_black: 'black', pure_white: 'white', snow_white: 'white',
+  dark_denim: 'denim', light_denim: 'denim', cobalt_blue: 'blue', royal_blue: 'blue',
+  ice_blue: 'sky_blue', powder_blue: 'sky_blue', bright_red: 'red', crimson: 'red',
+  maroon: 'burgundy', rosewood: 'burgundy', berry: 'burgundy',
+  kelly_green: 'green', emerald: 'green', forest: 'green', moss: 'green', dark_green: 'green', mint: 'green', pistachio: 'sage',
+  lilac: 'lavender', violet: 'purple', plum: 'purple', dusty_mauve: 'purple',
+  bright_orange: 'orange', burnt_orange: 'orange', terracotta: 'orange', rust: 'orange', peach: 'coral',
+  bright_yellow: 'yellow', lemon_yellow: 'yellow', butter_yellow: 'yellow', ochre: 'mustard', champagne: 'cream',
+  turquoise: 'teal', cyan: 'teal', hot_pink: 'pink', fuchsia: 'pink', petal_pink: 'pink', dusty_rose: 'pink',
+  slate_grey: 'gray', dove_grey: 'gray', pearl_grey: 'gray',
+  espresso: 'brown', chocolate: 'brown', cocoa: 'brown', mocha: 'brown', cognac: 'brown',
+  sand: 'beige', oatmeal: 'beige', khaki: 'beige', stone: 'beige', taupe: 'beige'
+});
+
+/** Map a fashion catalog color key to a valid COLOR_PALETTE legacy key. @param {string} key @param {string} family */
+function toLegacyPaletteKey(key, family) {
+  if (LEGACY_PALETTE_MAP[/** @type {keyof typeof LEGACY_PALETTE_MAP} */ (key)]) return LEGACY_PALETTE_MAP[/** @type {keyof typeof LEGACY_PALETTE_MAP} */ (key)];
+  if (Object.prototype.hasOwnProperty.call(COLOR_PALETTE, key)) return key;
+  return Object.prototype.hasOwnProperty.call(COLOR_PALETTE, family) ? family : 'beige';
+}
+
 /** @type {Readonly<Record<string, { hue: number | null, neutral: boolean, temp: 'warm' | 'cool' | 'neutral', ar: string, en: string }>>} */
 export const COLOR_PALETTE = Object.freeze({
   black: { hue: null, neutral: true, temp: 'neutral', ar: 'أسود', en: 'black' },
@@ -293,6 +336,44 @@ export function deltaE(l1, l2) {
   return Math.hypot(l1[0] - l2[0], l1[1] - l2[1], l1[2] - l2[2]);
 }
 
+/** Standard CIEDE2000 perceptual color distance (Sharma 2005).
+ * @param {[number,number,number]} lab1 @param {[number,number,number]} lab2 */
+export function deltaE2000(lab1, lab2) {
+  const [L1, a1, b1] = lab1, [L2, a2, b2] = lab2;
+  const rad = Math.PI / 180, deg = 180 / Math.PI;
+  const C1 = Math.hypot(a1, b1), C2 = Math.hypot(a2, b2);
+  const Cbar7 = Math.pow((C1 + C2) / 2, 7);
+  const G = 0.5 * (1 - Math.sqrt(Cbar7 / (Cbar7 + 6103515625)));
+  const a1p = (1 + G) * a1, a2p = (1 + G) * a2;
+  const C1p = Math.hypot(a1p, b1), C2p = Math.hypot(a2p, b2);
+  const hp = (a, b) => (a === 0 && b === 0 ? 0 : ((Math.atan2(b, a) * deg) + 360) % 360);
+  const h1p = hp(a1p, b1), h2p = hp(a2p, b2);
+  const dLp = L2 - L1, dCp = C2p - C1p;
+  let dhp = 0;
+  if (C1p * C2p !== 0) {
+    if (Math.abs(h2p - h1p) <= 180) dhp = h2p - h1p;
+    else dhp = h2p - h1p > 180 ? h2p - h1p - 360 : h2p - h1p + 360;
+  }
+  const dHp = 2 * Math.sqrt(C1p * C2p) * Math.sin((dhp * rad) / 2);
+  const Lbp = (L1 + L2) / 2, Cbp = (C1p + C2p) / 2;
+  let hbp = h1p + h2p;
+  if (C1p * C2p !== 0) {
+    if (Math.abs(h1p - h2p) <= 180) hbp = (h1p + h2p) / 2;
+    else hbp = (h1p + h2p < 360 ? h1p + h2p + 360 : h1p + h2p - 360) / 2;
+  }
+  const T = 1 - 0.17 * Math.cos((hbp - 30) * rad) + 0.24 * Math.cos(2 * hbp * rad)
+    + 0.32 * Math.cos((3 * hbp + 6) * rad) - 0.20 * Math.cos((4 * hbp - 63) * rad);
+  const dTheta = 30 * Math.exp(-Math.pow((hbp - 275) / 25, 2));
+  const Cbp7 = Math.pow(Cbp, 7);
+  const Rc = 2 * Math.sqrt(Cbp7 / (Cbp7 + 6103515625));
+  const Lbp50 = Math.pow(Lbp - 50, 2);
+  const Sl = 1 + (0.015 * Lbp50) / Math.sqrt(20 + Lbp50);
+  const Sc = 1 + 0.045 * Cbp;
+  const Sh = 1 + 0.015 * Cbp * T;
+  const Rt = -Math.sin(2 * dTheta * rad) * Rc;
+  return Math.sqrt(Math.pow(dLp / Sl, 2) + Math.pow(dCp / Sc, 2) + Math.pow(dHp / Sh, 2) + Rt * (dCp / Sc) * (dHp / Sh));
+}
+
 /** @param {number} h 0..360 @param {number} s 0..1 @param {number} v 0..1 @returns {[number,number,number]} */
 export function hsvToRgb(h, s, v) {
   const hue = ((h % 360) + 360) % 360;
@@ -316,7 +397,7 @@ export function rgbToHsv(r, g, b) {
   return { h, s: max === 0 ? 0 : d / max, v: max };
 }
 
-const CATALOG_LAB = COLOR_CATALOG_60.map(entry => {
+const CATALOG_LAB = COLOR_CATALOG_FASHION.map(entry => {
   const rgb = hexToRgb(entry.hex) || [128, 128, 128];
   return { entry, lab: rgbToLab(rgb[0], rgb[1], rgb[2]) };
 });
@@ -325,13 +406,20 @@ const CATALOG_LAB = COLOR_CATALOG_60.map(entry => {
 export function nearestColor60(hex) {
   const rgb = hexToRgb(hex) || [200, 190, 180];
   const lab = rgbToLab(rgb[0], rgb[1], rgb[2]);
-  let best = CATALOG_LAB[0], bestD = Infinity;
+  const chroma = Math.hypot(lab[1], lab[2]);
+  const { s: hsvS } = rgbToHsv(rgb[0], rgb[1], rgb[2]);
+  const isAchromatic = hsvS < 0.09 || chroma < 6.5;
+  const isChromatic = chroma >= 14 && lab[0] > 10;
+  let best = CATALOG_LAB[0], bestD = Infinity, bestDe = Infinity;
   for (const item of CATALOG_LAB) {
-    // Slightly emphasize chroma difference so navy/black/brown don't collapse.
-    const d = Math.hypot((lab[0] - item.lab[0]) * 0.9, (lab[1] - item.lab[1]) * 1.15, (lab[2] - item.lab[2]) * 1.15);
-    if (d < bestD) { bestD = d; best = item; }
+    const de = deltaE2000(lab, item.lab);
+    let score = de;
+    if (isAchromatic && !item.entry.neutral) score += 10;
+    if (isChromatic && item.entry.hue === null) score += 7;
+    if (score < bestD) { bestD = score; bestDe = de; best = item; }
   }
-  return { ...best.entry, deltaE: Math.round(bestD * 10) / 10 };
+  const paletteKey = toLegacyPaletteKey(best.entry.key, best.entry.family);
+  return { ...best.entry, paletteKey, deltaE: Math.round(bestDe * 10) / 10 };
 }
 
 /** @param {string} hex */
@@ -445,28 +533,85 @@ function kMeansLab(samplesRgb, k = 3) {
     .sort((a, b) => b.count - a.count);
 }
 
+/** @param {number} v */
+function linearToSrgbByte(v) {
+  const c = Math.max(0, Math.min(1, v));
+  const enc = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+  return Math.max(0, Math.min(255, Math.round(enc * 255)));
+}
+
+/** Estimate neutral illuminant white-balance gain from bright low-saturation pixels (border + scene).
+ * Returns [1,1,1] when no reliable neutral reference exists or cast is <= 3% (zero distortion on synthetic graphics).
+ * @param {Uint8Array | Uint8ClampedArray} data @param {number} w @param {number} h @param {number} ch @param {number} step
+ * @returns {[number, number, number]} */
+export function estimateNeutralIlluminantGain(data, w, h, ch = 4, step = 1) {
+  if (!data || !w || !h) return [1, 1, 1];
+  const s = Math.max(1, step);
+  let rSum = 0, gSum = 0, bSum = 0, count = 0;
+  for (let y = 0; y < h; y += s) {
+    const isRowBorder = y < Math.max(2, h * 0.12) || y >= h - Math.max(2, h * 0.12);
+    for (let x = 0; x < w; x += s) {
+      const isBorder = isRowBorder || x < Math.max(2, w * 0.12) || x >= w - Math.max(2, w * 0.12);
+      const i = (y * w + x) * ch;
+      if (ch >= 4 && data[i + 3] < 180) continue;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      const sat = max === 0 ? 0 : (max - min) / max;
+      const val = max / 255;
+      if (val > 0.62 && sat < (isBorder ? 0.34 : 0.24)) {
+        rSum += srgbToLinear(r); gSum += srgbToLinear(g); bSum += srgbToLinear(b);
+        count++;
+      }
+    }
+  }
+  if (count < 20) return [1, 1, 1];
+  const rAvg = rSum / count, gAvg = gSum / count, bAvg = bSum / count;
+  const lumAvg = (rAvg + gAvg + bAvg) / 3;
+  if (lumAvg < 0.08) return [1, 1, 1];
+  const clamp = (/** @type {number} */ x) => Math.max(0.82, Math.min(1.22, x));
+  const rawG = [clamp(lumAvg / Math.max(1e-4, rAvg)), clamp(lumAvg / Math.max(1e-4, gAvg)), clamp(lumAvg / Math.max(1e-4, bAvg))];
+  const spread = Math.max(...rawG) / Math.max(1e-4, Math.min(...rawG));
+  return spread > 1.03 ? /** @type {[number, number, number]} */ (rawG) : [1, 1, 1];
+}
+
+/** Apply linear-RGB white-balance gain.
+ * @param {number} r @param {number} g @param {number} b @param {[number,number,number]} gain
+ * @returns {[number, number, number]} */
+export function applyWb(r, g, b, gain) {
+  if (!gain || (gain[0] === 1 && gain[1] === 1 && gain[2] === 1)) return [r, g, b];
+  return [
+    linearToSrgbByte(srgbToLinear(r) * gain[0]),
+    linearToSrgbByte(srgbToLinear(g) * gain[1]),
+    linearToSrgbByte(srgbToLinear(b) * gain[2])
+  ];
+}
+
 /**
- * Sample median background RGB inside a horizontal margin region of a band or image corners.
+ * Sample up to 2 CIELAB background clusters from horizontal margin regions of a band.
  * @param {Uint8Array | Uint8ClampedArray} data @param {number} w @param {number} h @param {number} ch
- * @param {number} y0 @param {number} y1 @param {number} step
+ * @param {number} y0 @param {number} y1 @param {number} step @param {[number,number,number]} [wbGain]
+ * @returns {Array<[number,number,number]>}
  */
-function sampleBandBgLab(data, w, h, ch, y0, y1, step) {
-  const rs = [], gs = [], bs = [];
+function sampleBandBgLabs(data, w, h, ch, y0, y1, step, wbGain = [1, 1, 1]) {
+  /** @type {Array<[number,number,number]>} */
+  const pts = [];
   const xLeftEnd = Math.max(2, Math.round(w * 0.14));
   const xRightStart = Math.min(w - 2, Math.round(w * 0.86));
   for (let y = Math.max(0, y0); y < Math.min(h, y1); y += step) {
     for (let x = 0; x < xLeftEnd; x += step) {
       const i = (y * w + x) * ch;
-      if (ch < 4 || data[i + 3] >= 180) { rs.push(data[i]); gs.push(data[i + 1]); bs.push(data[i + 2]); }
+      if (ch < 4 || data[i + 3] >= 180) pts.push(applyWb(data[i], data[i + 1], data[i + 2], wbGain));
     }
     for (let x = xRightStart; x < w; x += step) {
       const i = (y * w + x) * ch;
-      if (ch < 4 || data[i + 3] >= 180) { rs.push(data[i]); gs.push(data[i + 1]); bs.push(data[i + 2]); }
+      if (ch < 4 || data[i + 3] >= 180) pts.push(applyWb(data[i], data[i + 1], data[i + 2], wbGain));
     }
   }
-  if (!rs.length) return null;
-  rs.sort((a, b) => a - b); gs.sort((a, b) => a - b); bs.sort((a, b) => a - b);
-  return rgbToLab(median(rs), median(gs), median(bs));
+  if (!pts.length) return [];
+  const stride = Math.max(1, Math.floor(pts.length / 240));
+  const sampled = stride > 1 ? pts.filter((_, idx) => idx % stride === 0) : pts;
+  const clusters = kMeansLab(sampled, 2);
+  return clusters.filter(c => c.share >= 0.18).map(c => c.lab);
 }
 
 /**
@@ -488,6 +633,7 @@ export function extractDominantGarmentColors(rgba, width, height, opts = {}) {
   }
 
   const step = Math.max(1, Math.floor(Math.min(width, height) / 180));
+  const wbGain = estimateNeutralIlluminantGain(rgba, width, height, ch, step);
   // 1. Sample 4 corners for global background color & check overall alpha coverage
   const cw = Math.max(2, Math.round(width * 0.10)), chH = Math.max(2, Math.round(height * 0.10));
   const cR = [], cG = [], cB = [];
@@ -496,7 +642,10 @@ export function extractDominantGarmentColors(rgba, width, height, opts = {}) {
     for (let y = cy; y < cy + chH; y += step) {
       for (let x = cx; x < cx + cw; x += step) {
         const i = (y * width + x) * ch;
-        if (ch < 4 || rgba[i + 3] >= 180) { cR.push(rgba[i]); cG.push(rgba[i + 1]); cB.push(rgba[i + 2]); }
+        if (ch < 4 || rgba[i + 3] >= 180) {
+          const [wr, wg, wb] = applyWb(rgba[i], rgba[i + 1], rgba[i + 2], wbGain);
+          cR.push(wr); cG.push(wg); cB.push(wb);
+        }
       }
     }
   }
@@ -516,7 +665,7 @@ export function extractDominantGarmentColors(rgba, width, height, opts = {}) {
       const i = (y * width + x) * ch;
       if (ch >= 4 && rgba[i + 3] < 160) continue;
       opaqueSampled++;
-      const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+      const [r, g, b] = applyWb(rgba[i], rgba[i + 1], rgba[i + 2], wbGain);
       sumR += r; sumG += g; sumB += b;
       sumR2 += r * r; sumG2 += g * g; sumB2 += b * b;
       const lab = rgbToLab(r, g, b);
@@ -552,7 +701,8 @@ export function extractDominantGarmentColors(rgba, width, height, opts = {}) {
 
   const bands = bandDefs.map(bd => {
     const by0 = Math.round(height * bd.y0), by1 = Math.max(by0 + 1, Math.round(height * bd.y1));
-    const localBg = sampleBandBgLab(rgba, width, height, ch, by0, by1, step) || globalBgLab;
+    const localBgLabs = sampleBandBgLabs(rgba, width, height, ch, by0, by1, step, wbGain);
+    const localBg = localBgLabs[0] || globalBgLab;
     const baseThresh = bd.part === 'hijab' ? 7.5 : bd.part === 'shoes' ? 11.5 : 8.5;
     /** @type {Array<[number,number,number]>} */
     const strictFg = [];
@@ -568,9 +718,9 @@ export function extractDominantGarmentColors(rgba, width, height, opts = {}) {
         bandTotal++;
         const i = (y * width + x) * ch;
         if (ch >= 4 && rgba[i + 3] < 180) continue;
-        const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+        const [r, g, b] = applyWb(rgba[i], rgba[i + 1], rgba[i + 2], wbGain);
         const lab = rgbToLab(r, g, b);
-        const dLocal = localBg ? deltaE(lab, localBg) : 99;
+        const dLocal = localBgLabs.length ? Math.min(...localBgLabs.map(bg => deltaE(lab, bg))) : 99;
         const dGlob = globalBgLab ? deltaE(lab, globalBgLab) : 99;
         const dBg = Math.min(dLocal, dGlob);
         const isBrightWhiteBg = bgIsBright && lab[0] > 97.5 && Math.hypot(lab[1], lab[2]) < 3;
@@ -631,6 +781,8 @@ export function extractDominantGarmentColors(rgba, width, height, opts = {}) {
     const clusters = kMeansLab(sampled, 3);
     // Avoid picking a cluster that looks purely like studio bg in fallback mode
     const dominant = (!fallbackLowContrast && clusters[0]) || clusters.find(c => !localBg || deltaE(c.lab, localBg) >= 4.0) || clusters[0];
+    const second = clusters.find(c => c !== dominant) || null;
+    const hasPattern = Boolean(second && second.share >= 0.24 && deltaE(dominant.lab, second.lab) >= 22);
     const match = nearestColor60(dominant.hex);
     return {
       part: bd.part,
@@ -639,10 +791,13 @@ export function extractDominantGarmentColors(rgba, width, height, opts = {}) {
       ar: match.ar,
       en: match.en,
       colorKey: match.key,
+      paletteKey: match.paletteKey,
       colorAr: match.ar,
       colorEn: match.en,
       family: match.family,
+      temp: match.temp,
       hex: dominant.hex,
+      pattern: hasPattern ? 'printed' : 'solid',
       deltaE: match.deltaE,
       coverage: +(pool.length / Math.max(1, bandTotal)).toFixed(3),
       clusterShare: +dominant.share.toFixed(3),
@@ -654,16 +809,23 @@ export function extractDominantGarmentColors(rgba, width, height, opts = {}) {
   if (validBands.length < 2) {
     return {
       ok: false, reason: 'no_garment_detected',
+      wbGain,
       metrics: { alphaCoverage: +alphaCoverage.toFixed(3), fgRatio: +fgRatio.toFixed(3), rgbStd: +rgbStd.toFixed(2) },
       messageAr: 'لم يتم اكتشاف قطع كافية في الصورة. اختاري الألوان مباشرة أو جربي صورة إطلالة أوضح.',
       messageEn: 'Not enough garment bands detected. Please select colors directly or try a clearer photo.'
     };
   }
 
+  const topSw = bands.find(b => b.part === 'top' && b.detected && b.hex);
+  const botSw = bands.find(b => b.part === 'bottom' && b.detected && b.hex);
+  const continuousDress = Boolean(topSw && botSw && deltaE(rgbToLab(...(hexToRgb(topSw.hex) || [0, 0, 0])), rgbToLab(...(hexToRgb(botSw.hex) || [0, 0, 0]))) < 9.5);
+
   return {
     ok: true,
+    wbGain,
+    continuousDress,
     metrics: { alphaCoverage: +alphaCoverage.toFixed(3), fgRatio: +fgRatio.toFixed(3), rgbStd: +rgbStd.toFixed(2) },
-    swatches: bands.map(b => b.detected ? b : { ...b, hex: validBands[0].hex, ar: validBands[0].ar, en: validBands[0].en, colorKey: validBands[0].colorKey, colorAr: validBands[0].colorAr, colorEn: validBands[0].colorEn })
+    swatches: bands.map(b => b.detected ? b : { ...b, hex: validBands[0].hex, ar: validBands[0].ar, en: validBands[0].en, colorKey: validBands[0].colorKey, paletteKey: validBands[0].paletteKey, colorAr: validBands[0].colorAr, colorEn: validBands[0].colorEn, family: validBands[0].family, temp: validBands[0].temp, pattern: validBands[0].pattern })
   };
 }
 
@@ -746,11 +908,12 @@ export function sanitizeOutfitInput(rawInput) {
 }
 
 /** Resolve color metadata from hex or palette key (garment-to-garment only).
- * @param {{ color?: string, hex?: string }} g */
+ * @param {{ color?: string, hex?: string, colorHex?: string }} g */
 function resolveGarmentColorInfo(g) {
-  const hexRgb = g.hex ? hexToRgb(g.hex) : null;
+  const rawHex = g.hex || g.colorHex || '';
+  const hexRgb = rawHex ? hexToRgb(rawHex) : null;
   if (hexRgb) {
-    const match = nearestColor60(g.hex || '');
+    const match = nearestColor60(rawHex);
     const lab = rgbToLab(...hexRgb);
     const hsv = rgbToHsv(...hexRgb);
     return {
@@ -765,7 +928,7 @@ function resolveGarmentColorInfo(g) {
     };
   }
   const key = normalizeColorKey(g.color || '');
-  const cat60 = COLOR_CATALOG_60.find(c => c.key === key);
+  const cat60 = COLOR_CATALOG_FASHION.find(c => c.key === key);
   const legacy = COLOR_PALETTE[/** @type {keyof typeof COLOR_PALETTE} */ (key)];
   const hex = cat60?.hex || (key === 'grey' || key === 'gray' ? '#9A9EA4' : key === 'white' ? '#F7F7F5' : key === 'blue' ? '#3B6EA5' : key === 'green' ? '#4F7F52' : key === 'red' ? '#A52728' : key === 'pink' ? '#E2A9B6' : key === 'purple' ? '#6D4C7D' : key === 'yellow' ? '#F2D06B' : key === 'orange' ? '#D97E41' : '#CBB59B');
   const rgb = hexToRgb(hex) || [180, 170, 160];
@@ -789,7 +952,7 @@ export function analyzeColorHarmony(garments) {
   const paletteEntries = [];
   const uniqueColors = new Set();
   for (const g of garments) {
-    if (!g.color && !g.hex) continue;
+    if (!g.color && !g.hex && !g.colorHex) continue;
     const info = resolveGarmentColorInfo(g);
     uniqueColors.add(info.hex || info.key);
     paletteEntries.push({ ...info, category: g.category });
