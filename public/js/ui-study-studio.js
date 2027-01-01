@@ -6,7 +6,7 @@ import { buildLocalBm25Index, searchNotebookLocal } from './study-rag.js';
 import { defPrintable, applyPrintablePatch } from './printable.js';
 
 const WORKER_MAX_SOURCES = 12;
-const WORKER_MAX_BINARY_BYTES = 8 * 1024 * 1024;
+const WORKER_MAX_BINARY_BYTES = 6 * 1024 * 1024;
 const WORKER_MAX_TEXT_CHARS_PER_SOURCE = 48000;
 const WORKER_MAX_TOTAL_TEXT_CHARS = 96000;
 const COMPANION_TONE_VOICES = {
@@ -210,6 +210,7 @@ function openStudyStudio() {
     ui.studyActiveNb = buildActiveNotebookObject(_bdCtx.S.studyNotebooks[0].analysis, _bdCtx.S.studyNotebooks[0]);
     ui.studyQa = Array.isArray(_bdCtx.S.studyNotebooks[0].qaHistory) ? _bdCtx.S.studyNotebooks[0].qaHistory.slice() : [];
   }
+  let lastCoverage = null;
   const getSourcesForRequest = () => {
     if (ui.studySources.length) return ui.studySources;
     const saved = ui.studyActiveNb?.notebook?.sources || [];
@@ -241,9 +242,9 @@ function openStudyStudio() {
     } else if (ui.studyTab === 'summary') {
       const kps = nbView.rawKeyPoints?.length ? nbView.rawKeyPoints : (a.keyPoints || []).map(p => ({ point: p, citation: '' }));
       const cls = nb.classification || null;
-      const metaHtml = cls ? ` <div class="study-meta-row"> <span class="study-meta-badge">${esc(domLabels[cls.domain] || cls.domain)}</span> ${cls.subject ? `<span class="study-meta-badge">${esc(cls.subject)}</span>` : ''}
+      const metaHtml = (cls || lastCoverage) ? ` <div class="study-meta-row"> ${cls ? `<span class="study-meta-badge">${esc(domLabels[cls.domain] || cls.domain)}</span> ${cls.subject ? `<span class="study-meta-badge">${esc(cls.subject)}</span>` : ''}
           <span class="study-meta-badge">${esc(diffLabels[cls.difficulty] || cls.difficulty)}</span> <span class="study-meta-badge">${esc(tr('studyEstMins', { m: cls.estimatedStudyMins }))}</span>
-          ${(cls.tags || []).map(tg => `<span class="study-tag">#${esc(tg)}</span>`).join('')} </div>` : '';
+          ${(cls.tags || []).map(tg => `<span class="study-tag">#${esc(tg)}</span>`).join('')}` : ''} ${lastCoverage ? `<span class="study-meta-badge">${esc(L() === 'en' ? `Sources sent: ${lastCoverage.included}/${lastCoverage.total}` : `المصادر المرسلة: ${lastCoverage.included}/${lastCoverage.total}`)}</span>` : ''} </div>` : '';
       panelHtml = ` <div class="study-panel"> <div> ${metaHtml} <h3 style="font-size:1rem;margin-bottom:6px">${esc(nb.title)}</h3> <p class="study-summary-text">${esc(a.summary || '')}</p> </div> ${kps.length ? ` <div>
               <h4 style="font-size:.92rem;color:var(--rose-text);margin-bottom:6px">${esc(tr('studyKeyPoints'))}</h4> <ul class="study-kp-list">
                 ${kps.map(kp => `<li class="study-kp-item">${esc(kp.point)}${kp.citation ? `<span class="study-cite">${esc(kp.citation)}</span>` : ''}</li>`).join('')} </ul> </div>` : ''} ${a.mindMap ? ` <div>
@@ -302,7 +303,7 @@ function openStudyStudio() {
     }
     setSheetBody(` <div class="ai-head-row"> ${ico('s-study')} <div style="min-width:0"><h2 style="margin:0;font-size:1.2rem">${esc(tr('studyTitle'))}</h2><p class="muted tiny">${esc(tr('studySub'))}</p></div> </div> <div class="study-hero-banner">
         <img src="./images/study-hero.webp" alt="BloomDay Study Studio" width="480" height="300" decoding="async"> <div class="study-hero-overlay"> <span class="study-badge">✨ NotebookLM-Grade · ${esc(tr('studyBadge'))}</span>
-          <span class="tiny" style="font-weight:700">${ui.studySources.length}/${MAX_STUDY_SOURCES}</span> </div> </div> <div class="study-drop">
+          <span class="tiny" style="font-weight:700">${ui.studySources.length}/${MAX_STUDY_SOURCES}${lastCoverage ? ` · ${lastCoverage.included}/${lastCoverage.total}` : ''}</span> </div> </div> <div class="study-drop">
         <label class="study-upload-lbl" for="studyFileIn">${ico('s-up')}<span>${esc(tr('studyUpload'))}</span></label> <input type="file" id="studyFileIn" accept=".pdf,.txt,.md,.csv,.docx,image/*" multiple hidden>
         <span class="tiny muted">${esc(tr('studyUploadHint'))}</span> ${ui.studySources.length ? `<div class="study-src-list">${ui.studySources.map((src, i) => ` <span class="study-src-pill" title="${esc(src.title)}">
             <span>${src.kind === 'pdf' ? '📄' : src.kind === 'image' ? '🖼️' : '📝'} ${esc(src.title)}</span> <button type="button" data-src-rm="${i}" aria-label="${esc(tr('cancel'))}">×</button> </span>`).join('')}</div>` : ''}
@@ -314,7 +315,7 @@ function openStudyStudio() {
           <input id="studyGoalIn" class="inp" style="min-height:40px;font-size:.88rem" maxlength="300" value="${esc(ui.studyGoal)}" placeholder="${esc(tr('studyGoalPh'))}"> </div>
         <button type="button" class="btn" id="studyAnalyzeBtn" ${ui.studyAnalyzing ? 'disabled' : ''}>${ico('s-ai')}<span>${esc(ui.studyAnalyzing ? tr('studyAnalyzing') : tr('studyAnalyze'))}</span></button> </div>
       <div class="study-tabs" role="tablist">
-        ${tabs.map(([id, label]) => `<button type="button" class="tab" role="tab" data-study-tab="${id}" aria-selected="${ui.studyTab === id}" aria-pressed="${ui.studyTab === id}">${esc(label)}</button>`).join('')} </div> ${panelHtml}
+        ${tabs.map(([id, label]) => `<button type="button" class="tab" role="tab" data-study-tab="${id}" aria-selected="${ui.studyTab === id}">${esc(label)}</button>`).join('')} </div> ${panelHtml}
       <div style="margin-top:14px"> <h3 style="font-size:.94rem;margin-bottom:6px">${esc(tr('studySavedTitle'))} (${savedNbs.length})</h3> ${nbDomains.length > 1 ? `<div class="study-filter-row">
           <button type="button" class="tab" data-nb-filter="all" aria-pressed="${ui.studyFilter === 'all'}" style="min-height:30px;padding:4px 10px;font-size:.76rem">${esc(tr('studyFilterAll'))}</button>
           ${nbDomains.map(dom => `<button type="button" class="tab" data-nb-filter="${esc(dom)}" aria-pressed="${ui.studyFilter === dom}" style="min-height:30px;padding:4px 10px;font-size:.76rem">${esc(domLabels[dom] || dom)}</button>`).join('')}
@@ -380,11 +381,19 @@ function openStudyStudio() {
         if (ui.studyPaste.trim() && ui.studySources.length < MAX_STUDY_SOURCES) addTextSource();
         if (!ui.studySources.length) { toast(tr('studyNoSources')); return; }
         ui.studyAnalyzing = true;
-        draw();
+        const totalSources = ui.studySources.length;
+        const oversizedBinaryCount = ui.studySources.filter(s => (s?.kind === 'pdf' || s?.kind === 'image') && estimateBinarySourceBytes(s) > WORKER_MAX_BINARY_BYTES).length;
         const packed = compactSourcesForWorker(ui.studySources, ui.studyGoal);
+        const includedCount = Math.max(0, totalSources - packed.droppedBinaries);
+        lastCoverage = { included: includedCount, total: totalSources, skippedLarge: oversizedBinaryCount };
+        draw();
         let r = null;
         if (packed.sources.length) {
-          if (packed.compacted) {
+          if (oversizedBinaryCount > 0 || packed.droppedBinaries > 0) {
+            toast(L() === 'en'
+              ? `Skipped ${Math.max(oversizedBinaryCount, packed.droppedBinaries)} source(s) exceeding 6 MiB cloud cap`
+              : `تم تخطي ${Math.max(oversizedBinaryCount, packed.droppedBinaries)} مصدر يتجاوز حد السحابة (6 ميجابايت)`);
+          } else if (packed.compacted) {
             toast(L() === 'en' ? 'Large sources condensed locally via BM25 before analysis' : 'تم تكثيف المصادر الكبيرة محليًا عبر BM25 قبل التحليل');
           }
           r = await analyzeStudySources({
@@ -395,6 +404,13 @@ function openStudyStudio() {
             lang: L(),
             companionGender: cGender
           }, getApiBase(), { state: _bdCtx.S, consent: _bdCtx.S.consent || {} });
+          if (Number.isInteger(r?.cloudClippedCount) && r.cloudClippedCount > 0) {
+            const actualIncluded = Math.max(0, includedCount - r.cloudClippedCount);
+            lastCoverage = { included: actualIncluded, total: totalSources, skippedLarge: Math.max(oversizedBinaryCount, packed.droppedBinaries + r.cloudClippedCount) };
+            toast(L() === 'en'
+              ? `Cloud limit (6 MiB): analyzed ${actualIncluded}/${totalSources} sources`
+              : `حد السحابة (6 ميجابايت): تم تحليل ${actualIncluded}/${totalSources} مصدر`);
+          }
         } else {
           const idx = buildLocalBm25Index(ui.studySources.map(s => ({ ...s, text: s.text || s.textPreview || s.title || '' })));
           const hits = searchNotebookLocal(ui.studyGoal || 'summary', idx, { topK: 6, maxQuoteChars: 500 });
@@ -402,12 +418,13 @@ function openStudyStudio() {
             ok: true,
             analysis: {
               title: ui.studySources[0]?.title || (L() === 'en' ? 'Study Notebook' : 'دفتر مذاكرة'),
-              summary: hits.length ? hits.map(h => h.quote || h.text).join('\n\n') : (L() === 'en' ? 'File exceeds cloud limit (8 MB). Add text notes for full AI synthesis.' : 'حجم الملف يتجاوز حد السحابة (8 ميجابايت). أضيفي ملاحظات نصية للتحليل الكامل.'),
+              summary: hits.length ? hits.map(h => h.quote || h.text).join('\n\n') : (L() === 'en' ? 'File exceeds cloud limit (6 MiB). Add text notes for full AI synthesis.' : 'حجم الملف يتجاوز حد السحابة (6 ميجابايت). أضيفي ملاحظات نصية للتحليل الكامل.'),
               keyPoints: hits.slice(0, 5).map(h => ({ point: (h.quote || h.text || '').slice(0, 180), citation: h.citation || '' })),
               flashcards: [], quiz: [], studyPlan: []
             }
           };
-          toast(L() === 'en' ? 'Saved local digest (file > 8 MB cloud limit)' : 'تم حفظ ملخص محلي (الملف يتجاوز 8 ميجابايت)');
+          lastCoverage = { included: 0, total: totalSources, skippedLarge: oversizedBinaryCount || totalSources };
+          toast(L() === 'en' ? 'Saved local digest (file > 6 MiB cloud limit)' : 'تم حفظ ملخص محلي (الملف يتجاوز 6 ميجابايت)');
         }
         ui.studyAnalyzing = false;
         if (r?.ok && r.analysis) {

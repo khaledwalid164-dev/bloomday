@@ -86,6 +86,8 @@ export function compactCss(css) {
   });
 }
 
+const TEXT_EXTS = new Set(['.html', '.js', '.mjs', '.css', '.svg', '.txt', '.xml', '.webmanifest', '.json', '.md']);
+
 export function buildZipBuffer(entries) {
   const sorted = entries
     .map((e) => ({ full: e.full, rel: normalizePosixPath(e.rel) }))
@@ -100,14 +102,18 @@ export function buildZipBuffer(entries) {
   for (const { full, rel } of sorted) {
     const nameBuf = Buffer.from(rel, 'utf8');
     const rawFile = fs.readFileSync(full);
-    let raw = rawFile;
+    const ext = path.posix.extname(rel).toLowerCase();
+    const normalizedFile = TEXT_EXTS.has(ext)
+      ? Buffer.from(rawFile.toString('utf8').replace(/\r\n/g, '\n'), 'utf8')
+      : rawFile;
+    let raw = normalizedFile;
     if (rel.endsWith('.css')) {
-      raw = Buffer.from(compactCss(rawFile.toString('utf8')));
+      raw = Buffer.from(compactCss(normalizedFile.toString('utf8')), 'utf8');
     } else if (rel.endsWith('.json')) {
       try {
-        const min = Buffer.from(JSON.stringify(JSON.parse(rawFile.toString('utf8'))));
-        if (min.length < rawFile.length) raw = min;
-      } catch { raw = rawFile; }
+        const min = Buffer.from(JSON.stringify(JSON.parse(normalizedFile.toString('utf8'))), 'utf8');
+        if (min.length < normalizedFile.length) raw = min;
+      } catch { raw = normalizedFile; }
     }
     const crc = crc32(raw);
     const deflated = zlib.deflateRawSync(raw, { level: 9, memLevel: 9 });

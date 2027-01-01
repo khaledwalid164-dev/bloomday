@@ -222,6 +222,31 @@ function collectTombstoneIndex(states) {
     if (Array.isArray(st.ledgerState?.deletedIds)) {
       for (const id of st.ledgerState.deletedIds) mark('entry', id);
     }
+    if (Array.isArray(st.ledgerState?.deletedExpenseIds)) {
+      for (const id of st.ledgerState.deletedExpenseIds) mark('expense', id);
+    }
+    if (Array.isArray(st.moneyState?.deletedIncomeIds)) {
+      for (const id of st.moneyState.deletedIncomeIds) mark('income', id);
+    }
+    if (Array.isArray(st.removedRestDays)) {
+      for (const d of st.removedRestDays) mark('restDay', d);
+    }
+    if (Array.isArray(st.removedLightDays)) {
+      for (const d of st.removedLightDays) mark('lightDay', d);
+    }
+    if (Array.isArray(st.moneyRedoStack)) {
+      const expIds = new Set((Array.isArray(st.ledgerState?.entries) ? st.ledgerState.entries : []).map(e => String(recordIdOf(e) ?? '')));
+      const incIds = new Set((Array.isArray(st.incomeEntries) ? st.incomeEntries : []).map(e => String(recordIdOf(e) ?? '')));
+      for (const d of st.moneyRedoStack) {
+        if (!isPlainObj(d) || d.op !== 'add' || !d.id) continue;
+        const sid = String(d.id);
+        const isInc = d.kind === 'income';
+        if (!(isInc ? incIds : expIds).has(sid)) {
+          const ts = rowTime(d) || rowTime(d.next);
+          mark(isInc ? 'income' : 'entry', { id: sid, ...(ts ? { deletedAt: ts } : {}) });
+        }
+      }
+    }
   }
   const isDeleted = (entityName, id, row = null) => {
     const sid = String(id);
@@ -276,10 +301,11 @@ function mergeFavorites(a, b, entityName, tomb) {
 
 function goalHabitKey(g) {
   if (!isPlainObj(g)) return null;
-  if (g.occurrenceId) return `occ:${String(g.occurrenceId)}`;
-  if (g.rid) return `rid:${String(g.rid)}`;
-  if (g.ruleId) return `rule:${String(g.ruleId)}`;
-  if (g.habitId) return `habit:${String(g.habitId)}`;
+  const dk = g.dayKey || g.date ? `@${String(g.dayKey || g.date)}` : '';
+  if (g.occurrenceId) return `occ:${String(g.occurrenceId)}${dk}`;
+  if (g.rid) return `rid:${String(g.rid)}${dk}`;
+  if (g.ruleId) return `rule:${String(g.ruleId)}${dk}`;
+  if (g.habitId) return `habit:${String(g.habitId)}${dk}`;
   return null;
 }
 
@@ -294,6 +320,48 @@ function compareGoalWinner(a, b) {
   return compareCodeUnits(canonicalString(b), canonicalString(a));
 }
 
+function mergeGoalPair(a, b) {
+  const defCmp = (a?.defUpdatedAt != null || b?.defUpdatedAt != null)
+    ? compareRecords(a, b, r => Number(r?.defUpdatedAt ?? r?.updatedAt ?? r?.at ?? 0))
+    : compareGoalWinner(a, b);
+  const win = defCmp > 0 ? b : a;
+  const lose = win === b ? a : b;
+  const out = { ...lose, ...win };
+  for (const dk of ['t', 'title', 'target', 'unit', 'cat', 'time', 'atTime', 'rep', 'rid', 'note', 'kind']) {
+    if (win[dk] !== undefined) out[dk] = win[dk];
+    else if (lose[dk] !== undefined) out[dk] = lose[dk];
+  }
+  const hasProgTs = a?.progressUpdatedAt != null || b?.progressUpdatedAt != null;
+  if (hasProgTs) {
+    const pA = Number(a?.progressUpdatedAt || 0), pB = Number(b?.progressUpdatedAt || 0);
+    const pWin = pB > pA ? b : (pA > pB ? a : (Number(b?.count || 0) >= Number(a?.count || 0) ? b : a));
+    if (pWin.count !== undefined) out.count = pWin.count;
+    out.progressUpdatedAt = Math.max(pA, pB);
+  } else if (typeof a?.count === 'number' || typeof b?.count === 'number') {
+    out.count = Math.max(Number(a?.count || 0), Number(b?.count || 0));
+  }
+  const targetNum = Number(out.target);
+  if (out.kind !== 'check' && Number.isFinite(targetNum) && targetNum > 0 && typeof out.count === 'number') {
+    out.done = out.count >= targetNum || Boolean(a?.done && b?.done);
+  } else if (a?.done !== undefined || b?.done !== undefined) {
+    out.done = hasProgTs
+      ? (Number(b?.progressUpdatedAt || 0) > Number(a?.progressUpdatedAt || 0) ? Boolean(b.done)
+        : (Number(a?.progressUpdatedAt || 0) > Number(b?.progressUpdatedAt || 0) ? Boolean(a.done) : Boolean(a?.done || b?.done)))
+      : Boolean(win.done);
+  }
+  if (out.done) {
+    const doneSide = a?.done && b?.done ? (Number(a.doneAt || 0) >= Number(b.doneAt || 0) ? a : b) : (a?.done ? a : b);
+    if (doneSide?.doneAt != null) out.doneAt = doneSide.doneAt;
+    if (doneSide?.doneH != null) out.doneH = doneSide.doneH;
+  } else if (out.done === false && (a?.doneAt !== undefined || b?.doneAt !== undefined)) {
+    out.doneAt = null;
+    if (a?.doneH !== undefined || b?.doneH !== undefined) out.doneH = null;
+  }
+  if (a?.updatedAt !== undefined || b?.updatedAt !== undefined) out.updatedAt = Math.max(Number(a?.updatedAt || 0), Number(b?.updatedAt || 0));
+  if (a?._mergedFromConflictAt || b?._mergedFromConflictAt) out._mergedFromConflictAt = { ...(lose._mergedFromConflictAt || {}), ...(win._mergedFromConflictAt || {}) };
+  return out;
+}
+
 function mergeGoalList(a, b, tomb, inlineLog) {
   const byId = new Map();
   for (const g of [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])]) {
@@ -305,18 +373,99 @@ function mergeGoalList(a, b, tomb, inlineLog) {
     }
     if (tomb.isDeleted('goal', gid, g)) continue;
     const prev = byId.get(gid);
-    if (!prev || compareGoalWinner(prev, g) > 0) byId.set(gid, g);
+    byId.set(gid, prev ? mergeGoalPair(prev, g) : g);
   }
-  // Deduplicate same habit+date goals symmetrically (rid / ruleId / habitId / occurrenceId)
+  // Deduplicate same habit+date goals symmetrically preserving progress & definition
   const byHabit = new Map();
   const standalone = [];
   for (const g of byId.values()) {
     const hk = goalHabitKey(g);
     if (!hk) { standalone.push(g); continue; }
     const prev = byHabit.get(hk);
-    if (!prev || compareGoalWinner(prev, g) > 0) byHabit.set(hk, g);
+    byHabit.set(hk, prev ? mergeGoalPair(prev, g) : g);
   }
   return [...standalone, ...byHabit.values()].sort((x, y) => compareCodeUnits(String(x.id), String(y.id)));
+}
+
+function collectAllGoalsById(st) {
+  const out = new Map();
+  if (!isPlainObj(st)) return out;
+  const add = (g) => { if (isPlainObj(g) && g.id != null) out.set(String(g.id), g); };
+  if (Array.isArray(st.goals)) for (const g of st.goals) add(g);
+  if (isPlainObj(st.days)) for (const d of Object.values(st.days)) if (Array.isArray(d?.goals)) for (const g of d.goals) add(g);
+  return out;
+}
+
+function collectCancelledRepeatIds(L, R, tomb, inlineLog) {
+  const gL = collectAllGoalsById(L), gR = collectAllGoalsById(R);
+  const cancelled = new Map();
+  for (const [gid, a] of gL) {
+    const b = gR.get(gid); if (!b) continue;
+    const ta = rowTime(a), tb = rowTime(b);
+    if (a.rep === false && b.rep === true && b.rid && ta > tb) cancelled.set(String(b.rid), Math.max(cancelled.get(String(b.rid)) || 0, ta));
+    else if (b.rep === false && a.rep === true && a.rid && tb > ta) cancelled.set(String(a.rid), Math.max(cancelled.get(String(a.rid)) || 0, tb));
+  }
+  if (!cancelled.size) return;
+  const repById = new Map();
+  for (const r of [...(Array.isArray(L?.repeats) ? L.repeats : []), ...(Array.isArray(R?.repeats) ? R.repeats : [])]) {
+    if (isPlainObj(r) && r.id != null) repById.set(String(r.id), Math.max(repById.get(String(r.id)) || 0, rowTime(r)));
+  }
+  const allGoals = [...gL.values(), ...gR.values()];
+  for (const [rid, cTs] of cancelled) {
+    if ((repById.get(rid) || 0) > cTs) continue;
+    if (allGoals.some(g => g.rep === true && String(g.rid || '') === rid && rowTime(g) >= cTs)) continue;
+    const m = { entity: 'repeat', id: rid, deletedAt: cTs };
+    tomb.mark('repeat', m); inlineLog.push(m);
+  }
+}
+
+function mergeDayModeMeta(L, R) {
+  const mL = isPlainObj(L?.dayModeMeta) ? L.dayModeMeta : {};
+  const mR = isPlainObj(R?.dayModeMeta) ? R.dayModeMeta : {};
+  const dates = Array.from(new Set([...Object.keys(mL), ...Object.keys(mR)])).sort(compareCodeUnits);
+  const out = {};
+  for (const d of dates) {
+    const a = isPlainObj(mL[d]) ? mL[d] : {}, b = isPlainObj(mR[d]) ? mR[d] : {};
+    const entry = {};
+    for (const [fk, tk] of [['rest', 'restTs'], ['light', 'lightTs']]) {
+      const hasA = typeof a[fk] === 'boolean', hasB = typeof b[fk] === 'boolean';
+      if (!hasA && !hasB) continue;
+      if (hasA && !hasB) { entry[fk] = a[fk]; entry[tk] = Number(a[tk] || 0); }
+      else if (!hasA && hasB) { entry[fk] = b[fk]; entry[tk] = Number(b[tk] || 0); }
+      else {
+        const ta = Number(a[tk] || 0), tb = Number(b[tk] || 0);
+        entry[fk] = ta > tb ? a[fk] : (tb > ta ? b[fk] : (a[fk] && b[fk]));
+        entry[tk] = Math.max(ta, tb);
+      }
+    }
+    if (Object.keys(entry).length) out[d] = entry;
+  }
+  return out;
+}
+
+function mergeDayFlagList(L, R, listKey, flagKey, removedKey, tombEntity, mergedMeta, tomb) {
+  const hasAny = Array.isArray(L?.[listKey]) || Array.isArray(R?.[listKey]) || Array.isArray(L?.[removedKey]) || Array.isArray(R?.[removedKey])
+    || Object.values(mergedMeta).some(v => typeof v?.[flagKey] === 'boolean');
+  if (!hasAny) return null;
+  const maxTs = Math.max(Number(L?.updatedAt || 0), Number(R?.updatedAt || 0));
+  const dates = new Set([...(Array.isArray(L?.[listKey]) ? L[listKey] : []), ...(Array.isArray(R?.[listKey]) ? R[listKey] : []), ...Object.keys(mergedMeta)]);
+  const out = [];
+  for (const d of Array.from(dates).filter(Boolean).map(String).sort(compareCodeUnits)) {
+    if (typeof mergedMeta[d]?.[flagKey] === 'boolean') { if (mergedMeta[d][flagKey]) out.push(d); continue; }
+    if (tomb.isDeleted(tombEntity, d, { updatedAt: maxTs })) continue;
+    out.push(d);
+  }
+  return out;
+}
+
+function stripDeletedPostedKeys(ledgerState, L, R, tomb) {
+  if (!ledgerState || !Array.isArray(ledgerState.postedKeys)) return;
+  const deadKeys = new Set();
+  for (const row of [...(Array.isArray(L?.ledgerState?.entries) ? L.ledgerState.entries : []), ...(Array.isArray(R?.ledgerState?.entries) ? R.ledgerState.entries : [])]) {
+    const id = recordIdOf(row);
+    if (row?.idempotencyKey && id != null && tomb.isDeleted('entry', String(id), row)) deadKeys.add(row.idempotencyKey);
+  }
+  if (deadKeys.size) ledgerState.postedKeys = ledgerState.postedKeys.filter(k => !deadKeys.has(k));
 }
 
 function mergeCollectionById(a, b, entityName, tomb, inlineLog, { idFn, tsFn, nestedArrays = [], sortFn } = {}) {
@@ -448,12 +597,14 @@ export function mergeStates(localState, remoteState) {
 
   const tomb = collectTombstoneIndex([L, R]);
   const inlineLog = [];
+  collectCancelledRepeatIds(L, R, tomb, inlineLog);
   const deletedChatIds = unionSorted(L.deletedChatIds, R.deletedChatIds);
   const deletedMemoryIds = unionSorted(L.deletedMemoryIds, R.deletedMemoryIds);
   const deletedGoalIds = unionSorted(L.deletedGoalIds, R.deletedGoalIds);
   const deletedApptIds = unionSorted(L.deletedApptIds, R.deletedApptIds);
   const deletedNotebookIds = unionSorted(L.deletedNotebookIds, R.deletedNotebookIds);
-  const deletedRepeatIds = unionSorted(L.deletedRepeatIds, R.deletedRepeatIds);
+  const cancelledReps = inlineLog.filter(x => x.entity === 'repeat').map(x => x.id);
+  const deletedRepeatIds = unionSorted(unionSorted(L.deletedRepeatIds, R.deletedRepeatIds), cancelledReps);
   const deletedReminderIds = unionSorted(L.deletedReminderIds, R.deletedReminderIds);
   const hasDeletedHabitRuleIds = Array.isArray(L.deletedHabitRuleIds) || Array.isArray(R.deletedHabitRuleIds);
   const deletedHabitRuleIds = hasDeletedHabitRuleIds ? unionIdOrObjectList(L.deletedHabitRuleIds, R.deletedHabitRuleIds) : [];
@@ -555,22 +706,34 @@ export function mergeStates(localState, remoteState) {
       sortFn: (a, b) => (Number(a.createdAt || 0) - Number(b.createdAt || 0)) || compareCodeUnits(String(a.id), String(b.id))
     });
   }
-  if (Array.isArray(L.restDays) || Array.isArray(R.restDays)) optionalSlices.restDays = unionSorted(L.restDays, R.restDays);
-  if (Array.isArray(L.lightDays) || Array.isArray(R.lightDays)) optionalSlices.lightDays = unionSorted(L.lightDays, R.lightDays);
+  const dayModeMeta = mergeDayModeMeta(L, R);
+  if (Object.keys(dayModeMeta).length) optionalSlices.dayModeMeta = dayModeMeta;
+  const mergedRest = mergeDayFlagList(L, R, 'restDays', 'rest', 'removedRestDays', 'restDay', dayModeMeta, tomb);
+  const mergedLight = mergeDayFlagList(L, R, 'lightDays', 'light', 'removedLightDays', 'lightDay', dayModeMeta, tomb);
+  if (mergedRest !== null) optionalSlices.restDays = mergedRest;
+  if (mergedLight !== null) optionalSlices.lightDays = mergedLight;
+  if (Array.isArray(L.removedRestDays) || Array.isArray(R.removedRestDays)) optionalSlices.removedRestDays = unionSorted(L.removedRestDays, R.removedRestDays).filter(d => dayModeMeta[d]?.rest !== true);
+  if (Array.isArray(L.removedLightDays) || Array.isArray(R.removedLightDays)) optionalSlices.removedLightDays = unionSorted(L.removedLightDays, R.removedLightDays).filter(d => dayModeMeta[d]?.light !== true);
   if (Array.isArray(L.faithFavorites) || Array.isArray(R.faithFavorites)) optionalSlices.faithFavorites = mergeFavorites(L.faithFavorites, R.faithFavorites, 'faithFav', tomb);
   if (Array.isArray(L.reframeFavorites) || Array.isArray(R.reframeFavorites)) optionalSlices.reframeFavorites = mergeFavorites(L.reframeFavorites, R.reframeFavorites, 'reframeFav', tomb);
+  const undoneExpIds = [...(Array.isArray(L.moneyRedoStack) ? L.moneyRedoStack : []), ...(Array.isArray(R.moneyRedoStack) ? R.moneyRedoStack : [])]
+    .filter(d => isPlainObj(d) && d.op === 'add' && d.kind !== 'income' && d.id && tomb.isDeleted('entry', String(d.id), d.next || null)).map(d => String(d.id));
+  const undoneIncIds = [...(Array.isArray(L.moneyRedoStack) ? L.moneyRedoStack : []), ...(Array.isArray(R.moneyRedoStack) ? R.moneyRedoStack : [])]
+    .filter(d => isPlainObj(d) && d.op === 'add' && d.kind === 'income' && d.id && tomb.isDeleted('income', String(d.id), d.next || null)).map(d => String(d.id));
   if (isPlainObj(L.ledgerState) || isPlainObj(R.ledgerState)) {
     optionalSlices.ledgerState = mergeGenericBranch(L.ledgerState, R.ledgerState, tomb, inlineLog);
     const lDel = Array.isArray(L.ledgerState?.deletedIds) ? L.ledgerState.deletedIds : [];
     const rDel = Array.isArray(R.ledgerState?.deletedIds) ? R.ledgerState.deletedIds : [];
-    if (lDel.length || rDel.length) {
-      optionalSlices.ledgerState.deletedIds = unionSorted(lDel, rDel);
-    }
+    if (lDel.length || rDel.length || undoneExpIds.length) optionalSlices.ledgerState.deletedIds = unionSorted(unionSorted(lDel, rDel), undoneExpIds);
+    stripDeletedPostedKeys(optionalSlices.ledgerState, L, R, tomb);
   }
-  if (isPlainObj(L.moneyState) || isPlainObj(R.moneyState)) {
+  if (isPlainObj(L.moneyState) || isPlainObj(R.moneyState) || undoneIncIds.length) {
     optionalSlices.moneyState = mergeGenericBranch(L.moneyState, R.moneyState, tomb, inlineLog);
     if (L.moneyState?.hideTotals === true && R.moneyState?.hideTotals === undefined) optionalSlices.moneyState.hideTotals = true;
     else if (R.moneyState?.hideTotals === true && L.moneyState?.hideTotals === undefined) optionalSlices.moneyState.hideTotals = true;
+    const lIncDel = Array.isArray(L.moneyState?.deletedIncomeIds) ? L.moneyState.deletedIncomeIds : [];
+    const rIncDel = Array.isArray(R.moneyState?.deletedIncomeIds) ? R.moneyState.deletedIncomeIds : [];
+    if (lIncDel.length || rIncDel.length || undoneIncIds.length) optionalSlices.moneyState.deletedIncomeIds = unionSorted(unionSorted(lIncDel, rIncDel), undoneIncIds);
   }
   if (isPlainObj(L.roadmapState) || isPlainObj(R.roadmapState)) optionalSlices.roadmapState = mergeGenericBranch(L.roadmapState, R.roadmapState, tomb, inlineLog);
 
@@ -626,6 +789,7 @@ export function mergeVaultStatesNonDestructive(localState, remoteState) {
   const [left, right] = [localState, remoteState].map(s => JSON.parse(canonicalString(s || {})));
   const tomb = collectTombstoneIndex([left, right]);
   const inline = [];
+  collectCancelledRepeatIds(left, right, tomb, inline);
 
   function mergeRows(a, b, name) {
     const rows = new Map();
@@ -638,7 +802,16 @@ export function mergeVaultStatesNonDestructive(localState, remoteState) {
         inline.push(marker); tomb.mark(name, marker); continue;
       }
       const prev = rows.get(key);
-      rows.set(key, isPlainObj(row) && !markers ? combine(prev || {}, row, name) : row);
+      if (isPlainObj(row) && !markers) {
+        if (name === 'goals' && prev) {
+          const mg = mergeGoalPair(prev, row);
+          const titles = [...new Set([prev.t ?? prev.title, row.t ?? row.title].filter(v => typeof v === 'string'))].sort();
+          if (titles.length > 1) mg._mergedFromConflictAt = { ...(mg._mergedFromConflictAt || {}), [row.t !== undefined || prev.t !== undefined ? 't' : 'title']: titles };
+          rows.set(key, mg);
+        } else {
+          rows.set(key, combine(prev || {}, row, name));
+        }
+      } else rows.set(key, row);
     }
     const result = [];
     for (const [key, row] of [...rows].sort(([x], [y]) => compareCodeUnits(x, y))) {
@@ -654,7 +827,7 @@ export function mergeVaultStatesNonDestructive(localState, remoteState) {
       const hk = goalHabitKey(g);
       if (!hk) { out.push(g); continue; }
       const prev = byHabit.get(hk);
-      if (!prev || compareGoalWinner(prev, g) > 0) byHabit.set(hk, g);
+      byHabit.set(hk, prev ? mergeGoalPair(prev, g) : g);
     }
     return [...out, ...byHabit.values()].sort((a, b) => compareCodeUnits(String(a?.id ?? ''), String(b?.id ?? '')));
   }
@@ -693,7 +866,18 @@ export function mergeVaultStatesNonDestructive(localState, remoteState) {
   }
 
   const result = combine(left, right, 'root');
-  if (inline.length) result.tombstoneLog = mergeRows(result.tombstoneLog || [], inline, 'tombstoneLog');
+  if (inline.length) {
+    result.tombstoneLog = mergeRows(result.tombstoneLog || [], inline, 'tombstoneLog');
+    const cReps = inline.filter(x => x.entity === 'repeat').map(x => x.id);
+    if (cReps.length) result.deletedRepeatIds = unionSorted(result.deletedRepeatIds, cReps);
+  }
+  const dayModeMeta = mergeDayModeMeta(left, right);
+  if (Object.keys(dayModeMeta).length) result.dayModeMeta = dayModeMeta;
+  const vRest = mergeDayFlagList(left, right, 'restDays', 'rest', 'removedRestDays', 'restDay', dayModeMeta, tomb);
+  const vLight = mergeDayFlagList(left, right, 'lightDays', 'light', 'removedLightDays', 'lightDay', dayModeMeta, tomb);
+  if (vRest !== null) result.restDays = vRest;
+  if (vLight !== null) result.lightDays = vLight;
+  if (isPlainObj(result.ledgerState)) stripDeletedPostedKeys(result.ledgerState, left, right, tomb);
   if (left.fieldMeta || right.fieldMeta) {
     result.fieldMeta = mergeFieldMeta(left.fieldMeta, right.fieldMeta);
     const themeMeta = result.fieldMeta['settings.theme'] || result.fieldMeta.theme;

@@ -24,6 +24,7 @@ const OCC_LABELS = {
 const styles = `<style>
 .bd-style-v10{display:grid;gap:14px;color:var(--ink)}
 .bd-style-v10 .st-tabs,.bd-style-v10 .st-filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bd-style-v10 .st-tabs .btn[aria-selected="true"]{background:var(--primary-strong);color:var(--surface-2);border-color:var(--primary-strong);font-weight:700;box-shadow:var(--shadow-sm)}
 .bd-style-v10 .st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px;align-items:start}
 .bd-style-v10 .st-card{background:var(--surface-2);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:grid;box-shadow:var(--shadow-sm);min-width:0}
 .bd-style-v10 .st-card.st-picked{outline:3px solid var(--primary-strong);outline-offset:2px}
@@ -70,8 +71,8 @@ export function renderStyleStudio(container, ctx) {
   root.className = 'bd-style-v10';
   root.dir = ar ? 'rtl' : 'ltr';
   root.innerHTML = `${styles}<nav class="st-tabs" role="tablist">
-    <button type="button" class="btn sm" role="tab" data-st-tab="lookbook" aria-pressed="true">${esc(t('إلهام محجبات', 'Modest Looks'))}</button>
-    <button type="button" class="btn soft sm" role="tab" data-st-tab="evaluate" aria-pressed="false">${esc(t('تقييم إطلالتي', 'Evaluate Outfit'))}</button>
+    <button type="button" class="btn sm" role="tab" data-st-tab="lookbook" aria-selected="true">${esc(t('إلهام محجبات', 'Modest Looks'))}</button>
+    <button type="button" class="btn soft sm" role="tab" data-st-tab="evaluate" aria-selected="false">${esc(t('تقييم إطلالتي', 'Evaluate Outfit'))}</button>
   </nav><div class="space-stack" id="stPanel"></div>`;
   container.replaceChildren(root);
   const panel = /** @type {HTMLElement} */ (root.querySelector('#stPanel'));
@@ -89,7 +90,7 @@ export function renderStyleStudio(container, ctx) {
     root.querySelectorAll('[data-st-tab]').forEach(b => {
       const on = /** @type {HTMLElement} */ (b).dataset.stTab === tab;
       b.className = on ? 'btn sm' : 'btn soft sm';
-      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-selected', String(on));
     });
     if (tab === 'lookbook') void drawLookbook();
     else cleanup = mountStyleEvaluator(panel, ctx);

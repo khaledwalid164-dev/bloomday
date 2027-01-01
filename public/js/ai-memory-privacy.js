@@ -1199,13 +1199,14 @@ export async function synthesizeVoiceTts({ text, gender = 'female', voiceName = 
   }
 }
 
-export const CLOUD_STUDY_MAX_SOURCES = 6;
+export const CLOUD_STUDY_MAX_SOURCES = 12;
 export const CLOUD_STUDY_MAX_BINARY_BYTES = 6 * 1024 * 1024;
 export const CLOUD_STUDY_MAX_TEXT_CHARS = 200_000;
 
 /**
- * Clips outgoing cloud study sources strictly to Worker caps (6 sources, 6 MiB total binary, 200k text chars)
- * while leaving full local notebook sources untouched for local BM25 RAG search.
+ * Clips outgoing cloud study sources strictly to Worker caps (12 sources, 6 MiB total binary, 200k text chars per chunk)
+ * while deterministically packing excess text sources into labeled multi-source chunks so all short sources survive.
+ * Local notebook sources remain untouched for local BM25 RAG search.
  * @param {Array<Record<string, any>>} sources
  * @param {{maxSources?:number,maxBinaryBytes?:number,maxTextChars?:number}} [limits]
  */
@@ -1214,35 +1215,102 @@ export function clipStudySourcesForCloud(sources, limits = {}) {
   const maxBinaryBytes = Math.max(1024, Number(limits.maxBinaryBytes) || CLOUD_STUDY_MAX_BINARY_BYTES);
   const maxTextChars = Math.max(1000, Number(limits.maxTextChars) || CLOUD_STUDY_MAX_TEXT_CHARS);
   const list = Array.isArray(sources) ? sources : [];
-  const out = [];
+  const sourceCountTotal = list.length;
+  const keptBinary = [];
+  const textCandidates = [];
   let totalBinaryBytes = 0;
   let clippedCount = 0;
   let clippedTextCount = 0;
+  let sourcesIncludedCount = 0;
 
   for (const src of list) {
     if (!src || typeof src !== 'object') { clippedCount++; continue; }
-    if (out.length >= maxSources) { clippedCount++; continue; }
     const kind = String(src.kind || 'text').toLowerCase();
     if ((kind === 'pdf' || kind === 'image') && typeof src.dataBase64 === 'string' && src.dataBase64.trim()) {
       const clean = src.dataBase64.replace(/^data:[^;,]+;base64,/i, '').replace(/\s+/g, '');
       const approxBytes = Math.floor((clean.length * 3) / 4) - (clean.endsWith('==') ? 2 : clean.endsWith('=') ? 1 : 0);
-      if (approxBytes <= 0 || totalBinaryBytes + approxBytes > maxBinaryBytes) {
+      if (approxBytes <= 0 || keptBinary.length >= maxSources || totalBinaryBytes + approxBytes > maxBinaryBytes) {
         clippedCount++;
         continue;
       }
       totalBinaryBytes += approxBytes;
-      out.push({ ...src, dataBase64: clean });
+      keptBinary.push({ ...src, dataBase64: clean });
+      sourcesIncludedCount++;
     } else {
+      textCandidates.push(src);
+    }
+  }
+
+  const slotsLeft = Math.max(0, maxSources - keptBinary.length);
+  const outText = [];
+  if (slotsLeft === 0) {
+    clippedCount += textCandidates.length;
+  } else if (textCandidates.length <= slotsLeft) {
+    for (const src of textCandidates) {
       const rawTxt = String(src.text ?? src.content ?? '');
       if (rawTxt.length > maxTextChars) {
         clippedTextCount++;
-        out.push({ ...src, kind: 'text', text: rawTxt.slice(0, maxTextChars), truncatedForCloud: true });
+        outText.push({ ...src, kind: 'text', text: rawTxt.slice(0, maxTextChars), truncatedForCloud: true });
       } else {
-        out.push({ ...src });
+        outText.push({ ...src });
       }
+      sourcesIncludedCount++;
     }
+  } else {
+    /** @type {Array<Array<Record<string, any>>>} */
+    const grouped = Array.from({ length: slotsLeft }, () => []);
+    textCandidates.forEach((src, idx) => grouped[idx % slotsLeft].push(src));
+    grouped.forEach((group, gi) => {
+      if (group.length === 1) {
+        const src = group[0];
+        const rawTxt = String(src.text ?? src.content ?? '');
+        if (rawTxt.length > maxTextChars) {
+          clippedTextCount++;
+          outText.push({ ...src, kind: 'text', text: rawTxt.slice(0, maxTextChars), truncatedForCloud: true });
+        } else {
+          outText.push({ ...src });
+        }
+        sourcesIncludedCount++;
+        return;
+      }
+      const sections = group.map((src, si) => {
+        const title = String(src.title || src.id || `Source ${si + 1}`).trim();
+        const body = String(src.text ?? src.content ?? '');
+        return { title, header: `[Source: ${title}]\n`, body };
+      });
+      const fullJoined = sections.map(s => s.header + s.body).join('\n\n');
+      let packedText = fullJoined;
+      let truncated = false;
+      if (fullJoined.length > maxTextChars) {
+        truncated = true;
+        clippedTextCount++;
+        const sepTotal = (sections.length - 1) * 2;
+        const headerTotal = sections.reduce((sum, s) => sum + s.header.length, 0);
+        const usable = Math.max(0, maxTextChars - sepTotal - headerTotal);
+        const perBudget = Math.max(0, Math.floor(usable / sections.length));
+        packedText = sections.map(s => s.header + s.body.slice(0, perBudget)).join('\n\n').slice(0, maxTextChars);
+      }
+      sourcesIncludedCount += group.length;
+      outText.push({
+        id: group[0].id ? `packed_${gi + 1}_${String(group[0].id)}` : `packed_${gi + 1}`,
+        kind: 'text',
+        mimeType: 'text/plain',
+        title: `Combined Sources ${gi + 1} (${group.length})`,
+        packedTitles: sections.map(s => s.title),
+        text: packedText,
+        ...(truncated ? { truncatedForCloud: true } : {})
+      });
+    });
   }
-  return { sources: out, clippedCount, clippedTextCount, totalBinaryBytes };
+
+  return {
+    sources: [...keptBinary, ...outText],
+    sourceCountTotal,
+    sourcesIncludedCount,
+    clippedCount,
+    clippedTextCount,
+    totalBinaryBytes
+  };
 }
 
 export async function analyzeStudySources(
@@ -1281,13 +1349,15 @@ export async function analyzeStudySources(
         ok: true,
         analysis: data.analysis || data,
         source: data.source || 'api',
+        sourceCountTotal: clipped.sourceCountTotal,
+        sourcesIncludedCount: clipped.sourcesIncludedCount,
         cloudClippedCount: clipped.clippedCount,
         cloudClippedTextCount: clipped.clippedTextCount
       };
     }
-    return { ok: false, status: res.status, error: data.error || `HTTP ${res.status}`, cloudClippedCount: clipped.clippedCount };
+    return { ok: false, status: res.status, error: data.error || `HTTP ${res.status}`, sourceCountTotal: clipped.sourceCountTotal, sourcesIncludedCount: clipped.sourcesIncludedCount, cloudClippedCount: clipped.clippedCount };
   } catch (e) {
-    return { ok: false, error: e?.message || 'offline', cloudClippedCount: clipped.clippedCount };
+    return { ok: false, error: e?.message || 'offline', sourceCountTotal: clipped.sourceCountTotal, sourcesIncludedCount: clipped.sourcesIncludedCount, cloudClippedCount: clipped.clippedCount };
   }
 }
 

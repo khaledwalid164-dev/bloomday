@@ -360,6 +360,8 @@ export function mountGamesStudio(container, ctx) {
       const opts = ar ? oAr : oEn;
       const exp = ar ? expAr : expEn;
       const d = Math.max(0, Math.min(3, Number(diff) | 0));
+      const isChoiceRight = (/** @type {number} */ i) => i === ansIdx
+        || (opts[i] !== undefined && opts[ansIdx] !== undefined && String(opts[i]).trim().toLowerCase() === String(opts[ansIdx]).trim().toLowerCase());
       const pct = Math.round(((idx + (locked ? 1 : 0)) / items.length) * 100);
       body.innerHTML = `<section class="ge-card">
         <div class="ge-between"><div class="ge-row">${tierBadge(d)}<span class="tiny muted">${idx + 1} / ${items.length}</span></div>
@@ -369,10 +371,10 @@ export function mountGamesStudio(container, ctx) {
         <div class="ge-prog"><i style="width:${pct}%"></i></div>
         <div class="ge-q" dir="${isLtrText(q) ? 'ltr' : (ar ? 'rtl' : 'ltr')}">${esc(q)}</div>
         <div class="ge-opts">${opts.map((opt, i) => {
-          const cls = locked ? (i === ansIdx ? ' is-ok' : (i === chosen ? ' is-bad' : '')) : '';
+          const cls = locked ? (isChoiceRight(i) ? ' is-ok' : (i === chosen ? ' is-bad' : '')) : '';
           return `<button type="button" class="ge-opt${cls}" data-oi="${i}" dir="${isLtrText(opt) ? 'ltr' : (ar ? 'rtl' : 'ltr')}" ${locked ? 'disabled' : ''}>${esc(opt)}</button>`;
         }).join('')}</div>
-        ${locked ? (chosen === ansIdx
+        ${locked ? (isChoiceRight(chosen)
           ? `<div class="ge-exp is-ok" role="status"><strong>✓ ${esc(t(`إجابة صحيحة! +${TIER_POINTS[d]} نقطة`, `Correct! +${TIER_POINTS[d]} pts`))}</strong>
               <details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700">${esc(t('عرض التفسير', 'Show Explanation'))}</summary><p style="margin:6px 0 0">${esc(exp)}</p></details></div>`
           : `<div class="ge-exp is-bad" role="status"><strong>✕ ${esc(t('التفسير:', 'Explanation:'))}</strong> ${esc(exp)}</div>`) : ''}
@@ -383,7 +385,7 @@ export function mountGamesStudio(container, ctx) {
         if (locked) return;
         chosen = Number(/** @type {HTMLElement} */ (ob).dataset.oi);
         locked = true; tierTot[d]++;
-        if (chosen === ansIdx) { correct++; tierHit[d]++; streak++; score += TIER_POINTS[d]; }
+        if (isChoiceRight(chosen)) { correct++; tierHit[d]++; streak++; score += TIER_POINTS[d]; }
         else { streak = 0; missed.push({ q, chosen: opts[chosen] ?? '', answer: opts[ansIdx] ?? '', exp }); }
         drawQ();
       }));

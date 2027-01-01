@@ -17,8 +17,9 @@ import {
 } from './sync-utils.js';
 import {
   SYNC_CHANNEL_NAME, WRITE_LOCK_NAME, LS_META_KEY, IDB_META_KEY, STORAGE_NOTIFY_KEY,
+  WIPE_EPOCH_LS_KEY, IDB_WIPE_EPOCH_KEY, getWipeEpoch, getLoadedWipeEpoch, setLoadedWipeEpoch, bumpWipeEpoch,
   getTabId, countStateDays, buildLocalStateMeta, readLsMirrorMeta,
-  writeLsMirrorWithTrim, withWriteLock, broadcastStateUpdated, subscribeStateUpdates, closeSyncChannel,
+  writeLsMirrorWithTrim, withWriteLock, broadcastStateUpdated, broadcastWipe, subscribeStateUpdates, closeSyncChannel,
 } from './storage-lock.js';
 import { mergeStates, mergeVaultStatesNonDestructive } from './sync-merge.js';
 export {
@@ -29,7 +30,8 @@ export {
 } from './sync-utils.js';
 export {
   SYNC_CHANNEL_NAME, WRITE_LOCK_NAME, LS_META_KEY, IDB_META_KEY, STORAGE_NOTIFY_KEY,
-  getTabId, countStateDays, withWriteLock, broadcastStateUpdated, subscribeStateUpdates, closeSyncChannel,
+  WIPE_EPOCH_LS_KEY, IDB_WIPE_EPOCH_KEY, getWipeEpoch, getLoadedWipeEpoch, setLoadedWipeEpoch, bumpWipeEpoch,
+  getTabId, countStateDays, withWriteLock, broadcastStateUpdated, broadcastWipe, subscribeStateUpdates, closeSyncChannel,
 } from './storage-lock.js';
 export * from './sync-merge.js';
 export * from './ai-memory-privacy.js';
@@ -137,7 +139,7 @@ function pickWellnessCycleOnly(wellness) {
 }
 
 function buildEncryptedVaultSnapshot(state, consent, opts = {}) {
-  const includeSensitive = consent?.sensitiveSync === true && state?.consent?.sensitiveSync !== false;
+  const includeSensitive = consent?.sensitiveSync === true && state?.consent?.sensitiveSync !== false && state?.wellness?.cycleEnabled === true;
   const snapshot = buildSafeSyncPayload(state, { sensitiveSync: includeSensitive });
   for (const key of NON_SENSITIVE_EXCLUDED_VAULT_KEYS) delete snapshot[key];
   delete snapshot.sensitiveState;
@@ -295,6 +297,9 @@ let loadedIdbTabId = null;
 let loadedIdbSeq = 0;
 let remoteStateDirty = false;
 let crossTabUnsub = null;
+let loadedFromDegradedPreview = false;
+let pendingIdbHydration = null;
+const IDB_TIMEOUT = Symbol('idb_timeout');
 
 export function getLastStateSeq() {
   return lastKnownSeq;
@@ -516,21 +521,20 @@ async function idbGetStateAndMeta() {
     return await new Promise((res) => {
       const tx = db.transaction(IDB_STORE, 'readonly');
       const store = tx.objectStore(IDB_STORE);
-      let raw = null;
-      let meta = null;
-      let pending = 2;
-      const done = () => {
-        if (--pending === 0) { db.close(); res({ raw, meta }); }
-      };
+      let raw = null, meta = null, wipeEpoch = 0, pending = 3;
+      const done = () => { if (--pending === 0) { db.close(); res({ raw, meta, wipeEpoch }); } };
       const qState = store.get(IDB_STATE_KEY);
       qState.onsuccess = () => { raw = qState.result ?? null; done(); };
       qState.onerror = () => done();
       const qMeta = store.get(IDB_META_KEY);
       qMeta.onsuccess = () => { meta = qMeta.result && typeof qMeta.result === 'object' ? qMeta.result : null; done(); };
       qMeta.onerror = () => done();
+      const qEpoch = store.get(IDB_WIPE_EPOCH_KEY);
+      qEpoch.onsuccess = () => { const n = Number(qEpoch.result || 0); wipeEpoch = Number.isInteger(n) && n >= 0 ? n : 0; done(); };
+      qEpoch.onerror = () => done();
     });
   } catch {
-    return { raw: null, meta: null };
+    return { raw: null, meta: null, wipeEpoch: 0, failed: true };
   }
 }
 
@@ -620,79 +624,86 @@ function readLsCandidate() {
 }
 
 export async function readLatestAuthoritativeState({ migrateFn, idbTimeoutMs = 2500 } = {}) {
-  let idbCand = null;
-  let storageOK = false;
+  let idbCand = null, storageOK = false, idbTimedOut = false, idbPromise = null;
   if (hasIDB()) {
-    const res = await Promise.race([
-      idbGetStateAndMeta(),
-      new Promise(r => setTimeout(() => r(null), idbTimeoutMs))
-    ]);
-    if (res && res.raw !== null && res.raw !== undefined) storageOK = true;
-    const parsed = res ? parseCandidateState(res.raw, false) : null;
-    if (parsed) {
-      const meta = res.meta && typeof res.meta === 'object' ? res.meta : null;
-      idbCand = {
-        state: parsed,
-        meta,
-        source: 'idb',
-        seq: Number(meta?.stateSeq ?? parsed.stateSeq ?? 0),
-        daysCount: countStateDays(parsed),
-        updatedAt: Number(meta?.updatedAt ?? parsed.updatedAt ?? 0),
-        trimmed: false
-      };
+    idbPromise = idbGetStateAndMeta();
+    let timer = null;
+    const res = await Promise.race([idbPromise, new Promise(r => { timer = setTimeout(() => r(IDB_TIMEOUT), idbTimeoutMs); timer?.unref?.(); })])
+      .finally(() => { if (timer !== null) clearTimeout(timer); });
+    if (res === IDB_TIMEOUT) {
+      idbTimedOut = true;
+    } else {
+      if (res && res.raw !== null && res.raw !== undefined) storageOK = true;
+      if (res?.wipeEpoch) setLoadedWipeEpoch(Math.max(getWipeEpoch(), res.wipeEpoch));
+      const parsed = res ? parseCandidateState(res.raw, false) : null;
+      if (parsed) {
+        const meta = res.meta && typeof res.meta === 'object' ? res.meta : null;
+        idbCand = { state: parsed, meta, source: 'idb', seq: Number(meta?.stateSeq ?? parsed.stateSeq ?? 0), daysCount: countStateDays(parsed), updatedAt: Number(meta?.updatedAt ?? parsed.updatedAt ?? 0), trimmed: false };
+      }
     }
   }
   const lsRes = readLsCandidate();
   if (lsRes.ok) storageOK = true;
+  const hydration = idbTimedOut && idbPromise ? idbPromise.then((r) => {
+    if (r?.wipeEpoch) setLoadedWipeEpoch(Math.max(getWipeEpoch(), r.wipeEpoch));
+    const parsed = r ? parseCandidateState(r.raw, false) : null;
+    if (!parsed) return null;
+    const meta = r.meta && typeof r.meta === 'object' ? r.meta : null;
+    return { state: typeof migrateFn === 'function' ? migrateFn(parsed) : parsed, meta, stateSeq: Number(meta?.stateSeq ?? parsed.stateSeq ?? 0), daysCount: countStateDays(parsed), wipeEpoch: Number(r.wipeEpoch || 0) };
+  }).catch(() => null) : null;
   const winner = pickAuthoritativeSnapshot(idbCand, lsRes.candidate);
-  if (!winner) return { snapshot: null, storageOK };
+  if (!winner) return { snapshot: null, storageOK, idbTimedOut, degradedPreview: idbTimedOut, pendingIdbHydration: hydration };
+  if (!hasIDB() && winner.trimmed) storageOK = false;
   const state = typeof migrateFn === 'function' ? migrateFn(winner.state) : winner.state;
+  const degradedPreview = idbTimedOut;
   return {
-    snapshot: {
-      state,
-      meta: winner.meta,
-      source: winner.source,
-      stateSeq: winner.seq,
-      daysCount: winner.daysCount,
-      updatedAt: winner.updatedAt,
-      trimmed: winner.trimmed
-    },
-    storageOK
+    snapshot: { state, meta: winner.meta, source: winner.source, stateSeq: winner.seq, daysCount: winner.daysCount, updatedAt: winner.updatedAt, trimmed: winner.trimmed, degradedPreview, idbTimedOut },
+    storageOK, idbTimedOut, degradedPreview, pendingIdbHydration: hydration
   };
 }
 
 export async function loadLocalState(defStateFn, migrateFn) {
+  setLoadedWipeEpoch(getWipeEpoch());
   // BD-01: Never resurrect data from backups/pre_update_bak after a wipe or global delete receipt!
   const receipt = readLocalDeleteReceipt();
   if (receipt && (receipt.scope === 'everywhere' || receipt.scope === 'local') && receipt.blockResurrection === true) {
     const hasFreshLs = hasLS() && Boolean(parseCandidateState(window.localStorage.getItem(LS_KEY), false));
     const hasFreshIdb = !hasFreshLs && hasIDB() && Boolean(parseCandidateState(await Promise.race([idbGet(), new Promise(r => setTimeout(() => r(null), 500))]), false));
     if (!hasFreshLs && !hasFreshIdb) {
-      return { state: defStateFn(), storageOK: hasLS() || hasIDB(), wiped: true, deleteReceipt: receipt };
+      return { state: defStateFn(), storageOK: hasLS() || hasIDB(), wiped: true, deleteReceipt: receipt, wipeEpoch: getWipeEpoch() };
     }
   }
 
   // Always await authoritative IndexedDB FIRST; never let older/smaller/_lsTrimmed LS override IDB.
-  const { snapshot, storageOK: primaryOK } = await readLatestAuthoritativeState({ migrateFn });
-  let storageOK = primaryOK;
+  const primary = await readLatestAuthoritativeState({ migrateFn });
+  const { snapshot } = primary;
+  let storageOK = primary.storageOK;
   if (snapshot) {
     if (snapshot.stateSeq > lastKnownSeq) {
       lastKnownSeq = snapshot.stateSeq;
       memStateSeq = Math.max(memStateSeq, snapshot.stateSeq);
     }
-    if (snapshot.source === 'idb') {
+    if (primary.idbTimedOut) {
+      loadedFromDegradedPreview = true;
+      pendingIdbHydration = primary.pendingIdbHydration;
+    } else if (snapshot.source === 'idb') {
+      loadedFromDegradedPreview = false;
+      pendingIdbHydration = null;
       lastMergedSeq = snapshot.stateSeq;
       loadedIdbTabId = snapshot.meta?.tabId || null;
       loadedIdbSeq = Number(snapshot.meta?.stateSeq ?? snapshot.stateSeq ?? 0);
       remoteStateDirty = false;
     }
     return {
-      state: snapshot.state,
-      storageOK,
-      source: snapshot.source,
-      stateSeq: snapshot.stateSeq,
-      daysCount: snapshot.daysCount
+      state: snapshot.state, storageOK, source: snapshot.source, stateSeq: snapshot.stateSeq, daysCount: snapshot.daysCount,
+      ...(snapshot.trimmed ? { trimmed: true } : {}),
+      ...(primary.idbTimedOut ? { degradedPreview: true, idbTimedOut: true, pendingIdbHydration: primary.pendingIdbHydration } : {})
     };
+  }
+  if (primary.idbTimedOut) {
+    loadedFromDegradedPreview = true;
+    pendingIdbHydration = primary.pendingIdbHydration;
+    return { state: defStateFn(), storageOK, source: 'default', degradedPreview: true, idbTimedOut: true, pendingIdbHydration: primary.pendingIdbHydration };
   }
 
   // Recovery fallback: pre-update snapshot from localStorage or IndexedDB (only when NOT wiped!)
@@ -776,21 +787,42 @@ async function commitLocalStateUnlocked(state, opts = {}, receiptSnapshot = read
   let stateToPersist = state;
   let didMerge = false;
   let baseSeq = 0;
+  let idbRes = null;
+  let idbState = null;
+  const hasActiveWipe = Boolean(receiptSnapshot && receiptSnapshot.blockResurrection === true && (receiptSnapshot.scope === 'local' || receiptSnapshot.scope === 'everywhere'));
 
   if (idbPresent) {
-    const idbRes = await idbGetStateAndMeta();
+    idbRes = await idbGetStateAndMeta();
+    const curWipe = Math.max(getWipeEpoch(), Number(idbRes?.wipeEpoch || 0));
+    if (curWipe > getLoadedWipeEpoch() && opts.allowStaleWipe !== true) {
+      return { ok: false, staleWipeEpoch: true, wipeEpoch: curWipe, state, stateSeq: lastKnownSeq, daysCount: countStateDays(state), merged: false, lsTrimmed: false, idbOk: false, lsOk: false };
+    }
     const idbMeta = idbRes?.meta && typeof idbRes.meta === 'object' ? idbRes.meta : null;
-    const idbState = parseCandidateState(idbRes?.raw, false);
+    idbState = parseCandidateState(idbRes?.raw, false);
+    const idbDays = countStateDays(idbState);
+    const localDays = countStateDays(state);
     baseSeq = Number(idbMeta?.stateSeq ?? idbState?.stateSeq ?? 0);
     const localSeq = state?.stateSeq != null ? Number(state.stateSeq) : lastKnownSeq;
     const sameLoadedBaseline = Boolean(idbMeta?.tabId && idbMeta.tabId === loadedIdbTabId && baseSeq === loadedIdbSeq);
     const foreignTabWrite = Boolean(idbMeta?.tabId && idbMeta.tabId !== tabId && !sameLoadedBaseline && baseSeq >= localSeq && baseSeq > 0);
-    const needMerge = opts.skipMerge !== true && Boolean(idbState) && (opts.forceMerge === true || baseSeq > localSeq || foreignTabWrite || remoteStateDirty);
+    const needMerge = opts.skipMerge !== true && Boolean(idbState) && (opts.forceMerge === true || loadedFromDegradedPreview || state?._lsTrimmed === true || (!hasActiveWipe && idbDays > localDays) || baseSeq > localSeq || foreignTabWrite || remoteStateDirty);
     if (needMerge) {
       const mergeFn = typeof opts.mergeFn === 'function' ? opts.mergeFn : mergeStates;
       stateToPersist = mergeFn(idbState, state);
       didMerge = true;
     }
+    if (idbState && !hasActiveWipe && idbDays > countStateDays(stateToPersist)) {
+      await idbPutKey(IDB_PRE_UPDATE_KEY, { savedAt: Date.now(), fromVersion: 'shrink_guard', state: stripUnsafeObjectKeys({ ...idbState }) });
+      stateToPersist = { ...stateToPersist, days: { ...idbState.days, ...(stateToPersist.days || {}) } };
+      didMerge = true;
+    }
+  } else if (getWipeEpoch() > getLoadedWipeEpoch() && opts.allowStaleWipe !== true) {
+    return { ok: false, staleWipeEpoch: true, wipeEpoch: getWipeEpoch(), state, stateSeq: lastKnownSeq, daysCount: countStateDays(state), merged: false, lsTrimmed: false, idbOk: false, lsOk: false };
+  }
+  if (stateToPersist && (stateToPersist._lsTrimmed !== undefined || stateToPersist.mirrorDaysCount !== undefined)) {
+    stateToPersist = { ...stateToPersist };
+    delete stateToPersist._lsTrimmed;
+    delete stateToPersist.mirrorDaysCount;
   }
 
   const lsMeta = readLsMirrorMeta(LS_KEY);
@@ -806,30 +838,20 @@ async function commitLocalStateUnlocked(state, opts = {}, receiptSnapshot = read
   const mirror = writeLsMirrorWithTrim(LS_KEY, stateToPersist, meta);
 
   let idbOk = false;
-  if (idbPresent) {
-    idbOk = await idbPutStateAndMeta(payloadJson, meta);
-  }
-  const ok = idbPresent ? idbOk : mirror.ok;
+  if (idbPresent) idbOk = await idbPutStateAndMeta(payloadJson, meta);
+  const partialMirror = !idbPresent && mirror.trimmed === true;
+  const ok = idbPresent ? idbOk : (mirror.ok && !mirror.trimmed);
   if (ok) {
-    memStateSeq = stateSeq;
-    lastKnownSeq = stateSeq;
-    lastMergedSeq = stateSeq;
-    loadedIdbTabId = tabId;
-    loadedIdbSeq = stateSeq;
-    remoteStateDirty = false;
+    if (idbPresent && idbOk) { loadedFromDegradedPreview = false; pendingIdbHydration = null; }
+    memStateSeq = stateSeq; lastKnownSeq = stateSeq; lastMergedSeq = stateSeq;
+    loadedIdbTabId = tabId; loadedIdbSeq = stateSeq; remoteStateDirty = false;
     clearLocalBlockIfUnchanged(receiptSnapshot);
     broadcastStateUpdated({ stateSeq, updatedAt, daysCount, tabId, source: idbPresent ? 'idb' : 'ls' });
   }
   return {
-    ok,
-    state: stateToPersist,
-    stateSeq,
-    daysCount,
-    updatedAt,
-    merged: didMerge,
-    lsTrimmed: mirror.trimmed,
-    idbOk,
-    lsOk: mirror.ok
+    ok, ...(partialMirror ? { partial: true, durability: 'partial_mirror' } : {}),
+    state: stateToPersist, stateSeq, daysCount, updatedAt, merged: didMerge,
+    lsTrimmed: mirror.trimmed, idbOk, lsOk: mirror.ok
   };
 }
 
@@ -844,7 +866,7 @@ export function commitLocalState(state, opts = {}) {
  * NEVER returns `true` when IndexedDB is present (since IDB has not resolved synchronously yet!).
  */
 export function saveLocalState(state) {
-  if (isWriteFrozen()) return false;
+  if (isWriteFrozen() || getWipeEpoch() > getLoadedWipeEpoch()) return false;
   const receiptSnapshot = readLocalDeleteReceipt();
   const lsMeta = readLsMirrorMeta(LS_KEY);
   const pendingSeq = Math.max(memStateSeq, lastKnownSeq, Number(state?.stateSeq || 0), Number(lsMeta?.stateSeq || 0)) + 1;
@@ -857,13 +879,13 @@ export function saveLocalState(state) {
     // IndexedDB is authoritative: do NOT claim ok:true before the IDB transaction resolves.
     return false;
   }
-  if (mirror.ok) {
+  if (mirror.ok && !mirror.trimmed) {
     memStateSeq = pendingSeq;
     lastKnownSeq = pendingSeq;
     clearLocalBlockIfUnchanged(receiptSnapshot);
     broadcastStateUpdated({ stateSeq: pendingSeq, updatedAt, daysCount, source: 'ls' });
   }
-  return mirror.ok;
+  return mirror.ok && !mirror.trimmed;
 }
 
 export async function saveLocalStateDurable(state, opts = {}) {
@@ -915,67 +937,41 @@ export async function clearSensitiveState() {
  * Erase ALL BloomDay data on this local device ONLY (does NOT touch remote server). (BD-01)
  */
 export async function eraseLocalDevice(opts = {}) {
-  const wipedAt = Date.now();
-  const receiptId = `local_${randomToken(12)}`;
-  const revocationEpoch = bumpRevocationEpoch();
-  const clearedStores = [];
-
-  const lsKeys = [
-    LS_KEY, `${LS_KEY}.bak`, LS_META_KEY, STORAGE_NOTIFY_KEY, LEGACY_LS_KEY, `${LEGACY_LS_KEY}.bak`,
-    PRE_UPDATE_LS_KEY, SENSITIVE_LS_KEY, OUTBOX_LS_KEY, OWNERSHIP_PROOF_LS_KEY
-  ];
-  for (const k of lsKeys) {
-    removeLsKey(k);
-    clearedStores.push(`ls:${k}`);
-  }
-  if (hasLS()) {
-    try {
-      const extraKeys = [];
-      for (let i = 0; i < window.localStorage.length; i++) {
-        const key = window.localStorage.key(i);
-        if (key && key.startsWith('bloomday.') && key !== DELETE_RECEIPT_LS_KEY && key !== PENDING_DELETE_LS_KEY && key !== REVOCATION_EPOCH_LS_KEY) {
-          extraKeys.push(key);
+  return withWriteLock(async () => {
+    const wipedAt = Date.now(), receiptId = `local_${randomToken(12)}`, revocationEpoch = bumpRevocationEpoch();
+    const idbEpoch = hasIDB() ? Number(await idbGetKey(IDB_WIPE_EPOCH_KEY) || 0) : 0;
+    const wipeEpoch = bumpWipeEpoch(Number.isInteger(idbEpoch) ? idbEpoch : 0);
+    const clearedStores = [];
+    for (const k of [LS_KEY, `${LS_KEY}.bak`, LS_META_KEY, STORAGE_NOTIFY_KEY, LEGACY_LS_KEY, `${LEGACY_LS_KEY}.bak`, PRE_UPDATE_LS_KEY, SENSITIVE_LS_KEY, OUTBOX_LS_KEY, OWNERSHIP_PROOF_LS_KEY]) {
+      removeLsKey(k); clearedStores.push(`ls:${k}`);
+    }
+    if (hasLS()) {
+      try {
+        const extraKeys = [];
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const key = window.localStorage.key(i);
+          if (key && key.startsWith('bloomday.') && key !== DELETE_RECEIPT_LS_KEY && key !== PENDING_DELETE_LS_KEY && key !== REVOCATION_EPOCH_LS_KEY && key !== WIPE_EPOCH_LS_KEY) extraKeys.push(key);
         }
-      }
-      for (const k of extraKeys) {
-        removeLsKey(k);
-        clearedStores.push(`ls:${k}`);
-      }
-    } catch { /* ignore */ }
-  }
-
-  memSensitiveState = null;
-  memOutboxOps = [];
-  memOwnershipProof = null;
-  memStateSeq = 0;
-  lastKnownSeq = 0;
-  lastMergedSeq = 0;
-  remoteStateDirty = false;
-  stagedLinkStore.clear();
-
-  if (hasIDB()) {
-    const idbOk = await idbClearAll();
-    if (idbOk) clearedStores.push(`idb:${IDB_NAME}`);
-  }
-  const removedCaches = await clearBloomCaches();
-  if (removedCaches.length) clearedStores.push(...removedCaches.map(c => `cache:${c}`));
-  const pushUnsubscribed = opts?.unsubscribePush === false ? false : await unsubscribeLocalPush();
-  if (pushUnsubscribed) clearedStores.push('push_subscription');
-
-  setWriteFrozen(false, 'local_erase_complete');
-
-  const receipt = {
-    ok: true,
-    receiptId,
-    scope: 'local',
-    status: 'completed',
-    wipedAt,
-    revocationEpoch,
-    blockResurrection: true,
-    clearedStores
-  };
-  writeLocalDeleteReceipt(receipt);
-  return receipt;
+        for (const k of extraKeys) { removeLsKey(k); clearedStores.push(`ls:${k}`); }
+      } catch { /* ignore */ }
+    }
+    memSensitiveState = null; memOutboxOps = []; memOwnershipProof = null;
+    memStateSeq = 0; lastKnownSeq = 0; lastMergedSeq = 0; remoteStateDirty = false;
+    loadedFromDegradedPreview = false; pendingIdbHydration = null; stagedLinkStore.clear();
+    if (hasIDB()) {
+      if (await idbClearAll()) clearedStores.push(`idb:${IDB_NAME}`);
+      await idbPutKey(IDB_WIPE_EPOCH_KEY, wipeEpoch);
+    }
+    const removedCaches = await clearBloomCaches();
+    if (removedCaches.length) clearedStores.push(...removedCaches.map(c => `cache:${c}`));
+    if (opts?.unsubscribePush !== false && await unsubscribeLocalPush()) clearedStores.push('push_subscription');
+    setWriteFrozen(false, 'local_erase_complete');
+    setLoadedWipeEpoch(wipeEpoch);
+    const receipt = { ok: true, receiptId, scope: 'local', status: 'completed', wipedAt, revocationEpoch, wipeEpoch, blockResurrection: true, clearedStores };
+    writeLocalDeleteReceipt(receipt);
+    broadcastWipe({ wipeEpoch });
+    return receipt;
+  });
 }
 
 /**
@@ -1155,13 +1151,13 @@ export async function retryPendingDelete({ apiBase = getApiBase(), fetchImpl = g
 
 export function buildSafeSyncPayload(state, consent = {}) {
   const s = stripUnsafeObjectKeys(state && typeof state === 'object' ? state : {});
-  const ephemeralSessionIds = new Set(
+  const privateSessionIds = new Set(
     (Array.isArray(s.chatSessions) ? s.chatSessions : [])
-      .filter(cs => cs && cs.ephemeral === true && cs.id != null)
+      .filter(cs => cs && cs.id != null && (cs.ephemeral === true || cs.private === true || cs.isPrivate === true))
       .map(cs => String(cs.id))
   );
-  const isEphemeralMsg = (m) => Boolean(
-    m && (m.ephemeral === true || (m.sessionId != null && ephemeralSessionIds.has(String(m.sessionId))))
+  const isEphemeralOrPrivateMsg = (m) => Boolean(
+    m && (m.ephemeral === true || m.private === true || m.isPrivate === true || (m.sessionId != null && privateSessionIds.has(String(m.sessionId))))
   );
   const out = {};
   for (const field of ALL_SAFE_SYNC_FIELDS) {
@@ -1171,11 +1167,11 @@ export function buildSafeSyncPayload(state, consent = {}) {
       continue;
     }
     if (field === 'aiChat') {
-      out.aiChat = (Array.isArray(s.aiChat) ? s.aiChat : []).filter(m => !isSensitiveMessage(m) && !isEphemeralMsg(m));
+      out.aiChat = (Array.isArray(s.aiChat) ? s.aiChat : []).filter(m => !isSensitiveMessage(m) && !isEphemeralOrPrivateMsg(m));
       continue;
     }
     if (field === 'chat') {
-      out.chat = (Array.isArray(s.chat) ? s.chat : []).filter(m => !isSensitiveMessage(m) && !isEphemeralMsg(m));
+      out.chat = (Array.isArray(s.chat) ? s.chat : []).filter(m => !isSensitiveMessage(m) && !isEphemeralOrPrivateMsg(m));
       continue;
     }
     if (field === 'aiMemories') {
@@ -1183,7 +1179,7 @@ export function buildSafeSyncPayload(state, consent = {}) {
       continue;
     }
     if (field === 'chatSessions') {
-      out.chatSessions = (Array.isArray(s.chatSessions) ? s.chatSessions : []).filter(cs => cs && !cs.ephemeral);
+      out.chatSessions = (Array.isArray(s.chatSessions) ? s.chatSessions : []).filter(cs => cs && !cs.ephemeral && !cs.private && !cs.isPrivate);
       continue;
     }
     if (field === 'settings' && s.settings && typeof s.settings === 'object') {
@@ -1204,6 +1200,9 @@ export function buildSafeSyncPayload(state, consent = {}) {
     out[field] = deepClone(s[field]);
   }
 
+  if (s.dayModeMeta && typeof s.dayModeMeta === 'object' && !Array.isArray(s.dayModeMeta)) out.dayModeMeta = deepClone(s.dayModeMeta);
+  if (Array.isArray(s.removedRestDays)) out.removedRestDays = deepClone(s.removedRestDays);
+  if (Array.isArray(s.removedLightDays)) out.removedLightDays = deepClone(s.removedLightDays);
   // BD-02: Cycle / wellness ONLY included when BOTH cycleEnabled === true AND explicit sensitiveSync consent === true!
   if (s.wellness?.cycleEnabled === true && consent?.sensitiveSync === true) {
     out.wellness = deepClone(s.wellness);
@@ -1228,6 +1227,8 @@ export function buildScrubbedExport(state, opts = {}) {
   if (opts?.includeChat !== true) {
     delete safe.aiChat;
     delete safe.aiMemories;
+    delete safe.chatSessions;
+    delete safe.chat;
   }
   return {
     exportSchema: 1,

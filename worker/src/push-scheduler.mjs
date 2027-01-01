@@ -11,6 +11,91 @@ const DEFAULT_PUSH_PAGE_SIZE = 200;
 const DEFAULT_PUSH_MAX_SUBS_PER_TICK = 5000;
 const DEFAULT_PUSH_MAX_SUBREQUESTS_PER_TICK = 40;
 const REMINDERS_BATCH_IDS_CHUNK = 80;
+const DEFAULT_OUTBOX_TTL_MS = 6 * 60 * 60 * 1000;
+const MAX_OUTBOX_ATTEMPTS = 3;
+
+const OUTBOX_SCHEMA_DBS = new WeakSet();
+const PUSH_DUE_OUTBOX_DDL = `CREATE TABLE IF NOT EXISTS push_due_outbox (
+  outbox_key TEXT PRIMARY KEY,
+  sub_id TEXT NOT NULL,
+  reminder_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  due_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  payload_json TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'pending',
+  last_error TEXT,
+  updated_at INTEGER NOT NULL
+)`;
+const PUSH_DUE_OUTBOX_IDX_DDL =
+  `CREATE INDEX IF NOT EXISTS idx_push_due_outbox_status_due ON push_due_outbox(status, due_at ASC, outbox_key ASC)`;
+
+async function ensureDueOutboxTable(db) {
+  if (!db || typeof db.prepare !== 'function' || OUTBOX_SCHEMA_DBS.has(db)) return;
+  try {
+    const chk = await db.prepare(
+      `SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = 'push_due_outbox'`
+    ).first();
+    if (chk?.ok) {
+      OUTBOX_SCHEMA_DBS.add(db);
+      return;
+    }
+  } catch {
+    // Proceed to idempotent CREATE TABLE IF NOT EXISTS on mocks without sqlite_master
+  }
+  await db.prepare(PUSH_DUE_OUTBOX_DDL).run();
+  try {
+    await db.prepare(PUSH_DUE_OUTBOX_IDX_DDL).run();
+  } catch { /* Non-fatal if mocked DB omits index DDL */ }
+  OUTBOX_SCHEMA_DBS.add(db);
+}
+
+async function runBatchOrSeq(db, stmts) {
+  if (!stmts.length) return [];
+  if (typeof db.batch === 'function' && stmts.length > 1) {
+    return db.batch(stmts);
+  }
+  const out = [];
+  for (const st of stmts) out.push(await st.run());
+  return out;
+}
+
+async function loadExistingSlotKeys(db, slotKeys) {
+  const existing = new Set();
+  const unique = [...new Set(slotKeys.filter(Boolean))];
+  if (!unique.length) return existing;
+  for (let i = 0; i < unique.length; i += REMINDERS_BATCH_IDS_CHUNK) {
+    const chunk = unique.slice(i, i + REMINDERS_BATCH_IDS_CHUNK);
+    const placeholders = chunk.map(() => '?').join(',');
+    try {
+      const res = await db.prepare(
+        `SELECT due_slot_key FROM push_dispatch_slots WHERE due_slot_key IN (${placeholders})`
+      ).bind(...chunk).all();
+      for (const r of (res?.results || [])) {
+        if (r?.due_slot_key) existing.add(String(r.due_slot_key));
+      }
+    } catch { /* Fall back to INSERT OR IGNORE atomic guard */ }
+  }
+  return existing;
+}
+
+async function loadSubscriptionsByIds(db, subIds) {
+  const byId = new Map();
+  const unique = [...new Set(subIds.filter(Boolean))];
+  if (!unique.length) return byId;
+  for (let i = 0; i < unique.length; i += REMINDERS_BATCH_IDS_CHUNK) {
+    const chunk = unique.slice(i, i + REMINDERS_BATCH_IDS_CHUNK);
+    const placeholders = chunk.map(() => '?').join(',');
+    const res = await db.prepare(
+      `SELECT * FROM push_subscriptions WHERE id IN (${placeholders})`
+    ).bind(...chunk).all();
+    for (const s of (res?.results || [])) {
+      if (s?.id) byId.set(String(s.id), s);
+    }
+  }
+  return byId;
+}
 
 function parseJsonSafe(raw, fallback) {
   if (typeof raw !== 'string') return fallback;
@@ -187,16 +272,22 @@ export async function runDueNudges(env, {
 
   let persistedUpdatedAt = Number(savedCursor?.last_updated_at || 0);
   let persistedSubId = String(savedCursor?.last_sub_id || '');
-  let completedUpdatedAt = persistedUpdatedAt;
-  let completedSubId = persistedSubId;
+  let scanCompletedUpdatedAt = persistedUpdatedAt;
+  let scanCompletedSubId = persistedSubId;
   const scanCursor = { updatedAt: persistedUpdatedAt, subId: persistedSubId };
   const canWrap = Boolean(persistedUpdatedAt || persistedSubId);
   let wrappedOnce = false;
-  let wrapPending = false;
+  let scanWrapPending = false;
   let checked = 0;
+  let enqueued = 0;
   let sent = 0;
+  let pendingCount = 0;
   const seenSubIds = new Set();
+  const nowMs = now.getTime();
+  const nowMinuteMs = Math.floor(nowMs / 60_000) * 60_000;
 
+  // Phase 1: Zero-subrequest due scan — persist ALL due reminders inside the grace window
+  // into durable push_due_outbox before any external fetch calls occur.
   while (checked < safeMaxSubs) {
     const remaining = Math.min(safePageSize, safeMaxSubs - checked);
     let pageRes;
@@ -234,14 +325,18 @@ export async function runDueNudges(env, {
     }
 
     const remindersBySub = await loadRemindersBatchBySubId(env.DB, activeIds);
+    const pageCandidates = [];
 
-    subscribers: for (const { s, dayKey, totalMin, quiet } of entries) {
+    for (const { s, dayKey, totalMin, quiet } of entries) {
       checked++;
-      if (quiet) {
-        completedUpdatedAt = Number(s.updated_at || 0);
-        completedSubId = String(s.id || '');
-        continue;
-      }
+      scanCompletedUpdatedAt = Number(s.updated_at || 0);
+      scanCompletedSubId = String(s.id || '');
+      if (quiet) continue;
+
+      const webPush = Boolean(s.endpoint && s.p256dh && s.auth && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
+      const telegram = Boolean(s.telegram_chat_id && env.TELEGRAM_BOT_TOKEN);
+      if (!webPush && !telegram) continue;
+
       let reminders = remindersBySub.get(s.id) || [];
       if (!reminders.length) {
         const parsed = parseJsonSafe(s.reminders_json, []);
@@ -259,9 +354,16 @@ export async function runDueNudges(env, {
           diff = totalMin + 1440 - rMin;
           schedDay = shiftDayKey(dayKey, -1);
         }
-        // S2: Inclusive grace window delivers late cron ticks (+15 min) once instead of dropping.
+        // S2: Inclusive grace window captures late cron ticks (+15 min) once instead of dropping.
         if (diff >= 0 && diff <= safeGrace) {
-          candidates.push({ key: `rem:${rem.id}`, scheduledDay: schedDay, scheduledMin: rMin });
+          const remId = String(rem.id ?? '');
+          candidates.push({
+            key: `rem:${remId}`,
+            reminderId: remId,
+            scheduledDay: schedDay,
+            scheduledMin: rMin,
+            diff,
+          });
         }
       }
 
@@ -269,21 +371,151 @@ export async function runDueNudges(env, {
         const careMin = 15 * 60;
         const careDiff = totalMin - careMin;
         if (careDiff >= 0 && careDiff <= safeGrace) {
-          candidates.push({ key: 'proactive:care15', scheduledDay: dayKey, scheduledMin: careMin });
+          candidates.push({
+            key: 'proactive:care15',
+            reminderId: 'proactive:care15',
+            scheduledDay: dayKey,
+            scheduledMin: careMin,
+            diff: careDiff,
+          });
         }
       }
 
-      const webPush = Boolean(s.endpoint && s.p256dh && s.auth && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
-      const telegram = Boolean(s.telegram_chat_id && env.TELEGRAM_BOT_TOKEN);
-      const neededFetches = Number(webPush) + Number(telegram);
       for (const c of candidates) {
-        if (neededFetches && subrequestsUsed + neededFetches > safeMaxSubrequests) {
-          stoppedOnSubrequestCap = true;
-          break subscribers;
-        }
         const slotKey = deliveryPolicy === 'all_devices'
           ? `${s.sync_id_hash}|${s.id}|${c.key}|${c.scheduledDay}`
           : `${s.sync_id_hash}|${c.key}|${c.scheduledDay}`;
+        const dueAt = nowMinuteMs - c.diff * 60_000;
+        const msg = composeNeutralLockScreenNudge(s.lang || 'ar');
+        pageCandidates.push({
+          outboxKey: `${s.id}|${c.reminderId}|${c.scheduledDay}`,
+          subId: String(s.id),
+          reminderId: c.reminderId,
+          dayKey: c.scheduledDay,
+          dueAt,
+          expiresAt: dueAt + DEFAULT_OUTBOX_TTL_MS,
+          slotKey,
+          payloadJson: JSON.stringify({
+            slotKey,
+            nudgeKey: c.key,
+            scheduledDay: c.scheduledDay,
+            scheduledMin: c.scheduledMin,
+            lang: s.lang || 'ar',
+            deliveryPolicy,
+            syncIdHash: s.sync_id_hash,
+            subUpdatedAt: Number(s.updated_at || 0),
+            title: msg.title,
+            body: msg.body,
+            tag: `bloomday-${c.key}`,
+            url: './?open=today',
+          }),
+        });
+      }
+    }
+
+    if (pageCandidates.length > 0) {
+      const existingSlots = await loadExistingSlotKeys(env.DB, pageCandidates.map(c => c.slotKey));
+      const toEnqueue = pageCandidates.filter(c => !existingSlots.has(c.slotKey));
+      if (toEnqueue.length > 0) {
+        await ensureDueOutboxTable(env.DB);
+        for (let i = 0; i < toEnqueue.length; i += REMINDERS_BATCH_IDS_CHUNK) {
+          const chunk = toEnqueue.slice(i, i + REMINDERS_BATCH_IDS_CHUNK);
+          const stmts = chunk.map(c => env.DB.prepare(
+            `INSERT OR IGNORE INTO push_due_outbox
+               (outbox_key, sub_id, reminder_id, day_key, due_at, expires_at, payload_json, attempts, status, last_error, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 0, 'pending', NULL, ?)`
+          ).bind(c.outboxKey, c.subId, c.reminderId, c.dayKey, c.dueAt, c.expiresAt, c.payloadJson, nowMs));
+          const results = await runBatchOrSeq(env.DB, stmts);
+          for (const r of results) enqueued += getAffectedRows(r);
+        }
+      }
+    }
+
+    if (entries.length < page.length) break;
+    if (page.length < remaining) {
+      if (!canWrap || wrappedOnce) break;
+      wrappedOnce = true;
+      scanWrapPending = true;
+      scanCursor.updatedAt = 0;
+      scanCursor.subId = '';
+    }
+  }
+
+  // Phase 2: Durable outbox drain — expire stale rows, then send oldest pending rows
+  // bounded by safeMaxSubrequests with S1 atomic push_dispatch_slots idempotency.
+  let outboxAvailable = false;
+  let lastDeliveredUpdatedAt = 0;
+  let lastDeliveredSubId = '';
+  if (checked > 0) {
+    try {
+      await env.DB.prepare(
+        `UPDATE push_due_outbox SET status = 'expired', updated_at = ? WHERE status = 'pending' AND expires_at < ?`
+      ).bind(nowMs, nowMs).run();
+      outboxAvailable = true;
+    } catch {
+      outboxAvailable = false;
+    }
+  }
+
+  if (outboxAvailable) {
+    let drainDueAt = -1;
+    let drainOutboxKey = '';
+    drainLoop: while (subrequestsUsed < safeMaxSubrequests) {
+      const batchLimit = Math.min(200, Math.max(safeMaxSubrequests - subrequestsUsed + 20, 40));
+      let pendingRes;
+      if (drainDueAt >= 0) {
+        pendingRes = await env.DB.prepare(
+          `SELECT * FROM push_due_outbox
+           WHERE status = 'pending' AND (due_at > ? OR (due_at = ? AND outbox_key > ?))
+           ORDER BY due_at ASC, outbox_key ASC
+           LIMIT ?`
+        ).bind(drainDueAt, drainDueAt, drainOutboxKey, batchLimit).all();
+      } else {
+        pendingRes = await env.DB.prepare(
+          `SELECT * FROM push_due_outbox
+           WHERE status = 'pending'
+           ORDER BY due_at ASC, outbox_key ASC
+           LIMIT ?`
+        ).bind(batchLimit).all();
+      }
+      const rows = pendingRes?.results || [];
+      if (!rows.length) break;
+
+      const subsById = await loadSubscriptionsByIds(env.DB, rows.map(r => r.sub_id));
+
+      for (const row of rows) {
+        drainDueAt = Number(row.due_at || 0);
+        drainOutboxKey = String(row.outbox_key || '');
+        const meta = parseJsonSafe(row.payload_json, {}) || {};
+        const s = subsById.get(String(row.sub_id));
+        if (!s) {
+          await env.DB.prepare(
+            `UPDATE push_due_outbox SET status = 'cancelled', last_error = 'subscription_missing', updated_at = ? WHERE outbox_key = ?`
+          ).bind(nowMs, drainOutboxKey).run();
+          continue;
+        }
+
+        const webPush = Boolean(s.endpoint && s.p256dh && s.auth && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
+        const telegram = Boolean(s.telegram_chat_id && env.TELEGRAM_BOT_TOKEN);
+        const neededFetches = Number(webPush) + Number(telegram);
+        if (!neededFetches) {
+          await env.DB.prepare(
+            `UPDATE push_due_outbox SET status = 'cancelled', last_error = 'channel_unconfigured', updated_at = ? WHERE outbox_key = ?`
+          ).bind(nowMs, drainOutboxKey).run();
+          continue;
+        }
+        if (subrequestsUsed + neededFetches > safeMaxSubrequests) {
+          stoppedOnSubrequestCap = true;
+          break drainLoop;
+        }
+
+        const rowPolicy = meta.deliveryPolicy || deliveryPolicy;
+        const nudgeKey = meta.nudgeKey || (String(row.reminder_id).startsWith('proactive:') ? String(row.reminder_id) : `rem:${row.reminder_id}`);
+        const scheduledDay = meta.scheduledDay || row.day_key;
+        const scheduledMin = Number(meta.scheduledMin || 0);
+        const slotKey = meta.slotKey || (rowPolicy === 'all_devices'
+          ? `${s.sync_id_hash}|${s.id}|${nudgeKey}|${scheduledDay}`
+          : `${s.sync_id_hash}|${nudgeKey}|${scheduledDay}`);
         const nudgeId = crypto.randomUUID();
 
         // S1: Atomic unique due-slot reservation BEFORE calling push sender.
@@ -291,31 +523,42 @@ export async function runDueNudges(env, {
           `INSERT OR IGNORE INTO push_dispatch_slots
              (due_slot_key, subscription_id, sync_id_hash, nudge_key, scheduled_day, scheduled_min, status, reserved_at)
            VALUES (?, ?, ?, ?, ?, ?, 'reserved', ?)`
-        ).bind(slotKey, s.id, s.sync_id_hash, c.key, c.scheduledDay, c.scheduledMin, now.getTime()).run();
-        if (getAffectedRows(slotRes) === 0) continue;
+        ).bind(slotKey, s.id, s.sync_id_hash, nudgeKey, scheduledDay, scheduledMin, nowMs).run();
+        if (getAffectedRows(slotRes) === 0) {
+          // Only mark deduped if the winning slot already finished; leave 'pending' if another tick is mid-flight.
+          await env.DB.prepare(
+            `UPDATE push_due_outbox SET status = 'deduped', updated_at = ?
+             WHERE outbox_key = ? AND status = 'pending'
+               AND EXISTS (SELECT 1 FROM push_dispatch_slots WHERE due_slot_key = ? AND status IN ('sent', 'permanent_fail', 'deduped'))`
+          ).bind(nowMs, drainOutboxKey, slotKey).run();
+          continue;
+        }
 
+        const msg = composeNeutralLockScreenNudge(meta.lang || s.lang || 'ar');
         let nudgeReserved = true;
-        if (deliveryPolicy !== 'all_devices') {
-          const msg = composeNeutralLockScreenNudge(s.lang || 'ar');
+        if (rowPolicy !== 'all_devices') {
           const resv = await env.DB.prepare(
             `INSERT OR IGNORE INTO proactive_nudges
                (id, sync_id_hash, nudge_key, channel, title, body, scheduled_day, sent_at, status)
              VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, 'reserved')`
-          ).bind(nudgeId, s.sync_id_hash, c.key, msg.title, msg.body, c.scheduledDay, now.getTime()).run();
+          ).bind(nudgeId, s.sync_id_hash, nudgeKey, msg.title, msg.body, scheduledDay, nowMs).run();
           if (getAffectedRows(resv) === 0) {
             nudgeReserved = false;
-            await env.DB.prepare('UPDATE push_dispatch_slots SET status = ?, completed_at = ? WHERE due_slot_key = ?')
-              .bind('deduped', now.getTime(), slotKey).run();
+            await runBatchOrSeq(env.DB, [
+              env.DB.prepare('UPDATE push_dispatch_slots SET status = ?, completed_at = ? WHERE due_slot_key = ?')
+                .bind('deduped', nowMs, slotKey),
+              env.DB.prepare(`UPDATE push_due_outbox SET status = 'deduped', updated_at = ? WHERE outbox_key = ?`)
+                .bind(nowMs, drainOutboxKey),
+            ]);
             continue;
           }
         }
 
         // Neutral lock-screen push payload (no sensitive habit, appointment, or cycle details).
-        const msg = composeNeutralLockScreenNudge(s.lang || 'ar');
         const payload = JSON.stringify({
           title: msg.title,
           body: msg.body,
-          tag: `bloomday-${c.key}`,
+          tag: `bloomday-${nudgeKey}`,
           url: './?open=today',
         });
 
@@ -323,6 +566,7 @@ export async function runDueNudges(env, {
         let subGone = false;
         let attemptedChannels = 0;
         let permanentFailures = 0;
+        let lastError = '';
         if (webPush) {
           const r = await sendWebPushNotification(
             { endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth },
@@ -337,6 +581,7 @@ export async function runDueNudges(env, {
           attemptedChannels++;
           if (permanentFailure(r)) permanentFailures++;
           if (r.ok) deliveredChannel = 'webpush';
+          else if (r.error || r.status) lastError = String(r.error || `http_${r.status}`).slice(0, 200);
           if (r.gone) subGone = true;
         }
         if (telegram) {
@@ -350,19 +595,21 @@ export async function runDueNudges(env, {
           attemptedChannels++;
           if (permanentFailure(r)) permanentFailures++;
           if (r.ok) deliveredChannel = deliveredChannel ? 'both' : 'telegram';
+          else if (r.error || r.status) lastError = String(r.error || `http_${r.status}`).slice(0, 200);
         }
 
         if (deliveredChannel) {
+          // Keep push_dispatch_slots UPDATE first and proactive_nudges second in batch.
           const postSendStmts = [
             env.DB.prepare(
               'UPDATE push_dispatch_slots SET status = ?, completed_at = ? WHERE due_slot_key = ?'
-            ).bind('sent', now.getTime(), slotKey),
+            ).bind('sent', nowMs, slotKey),
           ];
-          if (nudgeReserved && deliveryPolicy !== 'all_devices') {
+          if (nudgeReserved && rowPolicy !== 'all_devices') {
             postSendStmts.push(
               env.DB.prepare(
                 `UPDATE proactive_nudges SET channel = ?, status = 'sent', sent_at = ? WHERE id = ?`
-              ).bind(deliveredChannel, now.getTime(), nudgeId),
+              ).bind(deliveredChannel, nowMs, nudgeId),
             );
           } else {
             postSendStmts.push(
@@ -370,79 +617,93 @@ export async function runDueNudges(env, {
                 `INSERT OR IGNORE INTO proactive_nudges
                    (id, sync_id_hash, nudge_key, channel, title, body, scheduled_day, sent_at, status)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'sent')`
-              ).bind(nudgeId, s.sync_id_hash, c.key, deliveredChannel, msg.title, msg.body, c.scheduledDay, now.getTime()),
+              ).bind(nudgeId, s.sync_id_hash, nudgeKey, deliveredChannel, msg.title, msg.body, scheduledDay, nowMs),
             );
           }
+          postSendStmts.push(
+            env.DB.prepare(
+              `UPDATE push_due_outbox SET status = 'sent', attempts = attempts + 1, last_error = NULL, updated_at = ? WHERE outbox_key = ?`
+            ).bind(nowMs, drainOutboxKey),
+          );
           if (subGone) {
             postSendStmts.push(env.DB.prepare('DELETE FROM push_subscriptions WHERE id = ?').bind(s.id));
+            subsById.delete(String(s.id));
           }
-          if (typeof env.DB.batch === 'function' && postSendStmts.length > 1) {
-            await env.DB.batch(postSendStmts);
-          } else {
-            for (const st of postSendStmts) await st.run();
-          }
+          await runBatchOrSeq(env.DB, postSendStmts);
           sent++;
+          lastDeliveredUpdatedAt = Number(s.updated_at || 0);
+          lastDeliveredSubId = String(s.id || '');
         } else {
-          // Retain terminal slots. A transient fallback still needs the subscription for retry.
+          const nextAttempts = Number(row.attempts || 0) + 1;
+          const isPermanent = attemptedChannels > 0 && permanentFailures === attemptedChannels;
           const failStmts = [];
-          if (attemptedChannels > 0 && permanentFailures === attemptedChannels) {
+          if (isPermanent || nextAttempts >= MAX_OUTBOX_ATTEMPTS) {
             failStmts.push(env.DB.prepare(
               "UPDATE push_dispatch_slots SET status = 'permanent_fail', completed_at = ? WHERE due_slot_key = ?"
-            ).bind(now.getTime(), slotKey));
-            if (nudgeReserved && deliveryPolicy !== 'all_devices') {
+            ).bind(nowMs, slotKey));
+            if (nudgeReserved && rowPolicy !== 'all_devices') {
               failStmts.push(env.DB.prepare("UPDATE proactive_nudges SET status = 'failed' WHERE id = ?").bind(nudgeId));
             }
-            if (subGone) failStmts.push(env.DB.prepare('DELETE FROM push_subscriptions WHERE id = ?').bind(s.id));
+            failStmts.push(env.DB.prepare(
+              `UPDATE push_due_outbox SET status = 'failed', attempts = ?, last_error = ?, updated_at = ? WHERE outbox_key = ?`
+            ).bind(nextAttempts, lastError || 'delivery_failed', nowMs, drainOutboxKey));
+            if (isPermanent && subGone) {
+              failStmts.push(env.DB.prepare('DELETE FROM push_subscriptions WHERE id = ?').bind(s.id));
+              subsById.delete(String(s.id));
+            }
           } else {
+            // Transient failure: release slot reservation so a future tick retries up to MAX_OUTBOX_ATTEMPTS.
             failStmts.push(env.DB.prepare('DELETE FROM push_dispatch_slots WHERE due_slot_key = ?').bind(slotKey));
-            if (nudgeReserved && deliveryPolicy !== 'all_devices') {
+            if (nudgeReserved && rowPolicy !== 'all_devices') {
               failStmts.push(env.DB.prepare('DELETE FROM proactive_nudges WHERE id = ?').bind(nudgeId));
             }
+            failStmts.push(env.DB.prepare(
+              `UPDATE push_due_outbox SET status = 'pending', attempts = ?, last_error = ?, updated_at = ? WHERE outbox_key = ?`
+            ).bind(nextAttempts, lastError || 'transient_error', nowMs, drainOutboxKey));
           }
-          if (typeof env.DB.batch === 'function' && failStmts.length > 1) {
-            await env.DB.batch(failStmts);
-          } else {
-            for (const st of failStmts) await st.run();
-          }
+          await runBatchOrSeq(env.DB, failStmts);
         }
       }
-      completedUpdatedAt = Number(s.updated_at || 0);
-      completedSubId = String(s.id || '');
+      if (rows.length < batchLimit) break;
     }
 
-    // Compare-and-swap the previous checkpoint so overlapping ticks cannot rewind it.
-    // Only the first completed page after reaching the end may move backwards.
-    if (checked > 0 && (completedUpdatedAt !== persistedUpdatedAt || completedSubId !== persistedSubId)) {
-      const checkpoint = await env.DB.prepare(
-        `INSERT INTO push_scheduler_cursor (cursor_id, last_updated_at, last_sub_id, updated_at)
-         VALUES (?, ?, ?, ?)
-         ON CONFLICT(cursor_id) DO UPDATE SET
-           last_updated_at = excluded.last_updated_at,
-           last_sub_id = excluded.last_sub_id,
-           updated_at = excluded.updated_at
-         WHERE last_updated_at = ? AND last_sub_id = ?
-           AND (? = 1 OR (excluded.last_updated_at, excluded.last_sub_id) > (last_updated_at, last_sub_id))`
-      ).bind(cursorId, completedUpdatedAt, completedSubId, now.getTime(),
-        persistedUpdatedAt, persistedSubId, Number(wrapPending)).run().catch(() => null);
-      if (getAffectedRows(checkpoint)) {
-        persistedUpdatedAt = completedUpdatedAt;
-        persistedSubId = completedSubId;
-        wrapPending = false;
-      }
+    if (stoppedOnSubrequestCap) {
+      try {
+        const pRow = await env.DB.prepare(
+          `SELECT COUNT(*) AS n FROM push_due_outbox WHERE status = 'pending'`
+        ).first();
+        pendingCount = Number(pRow?.n || 0);
+      } catch { pendingCount = 0; }
     }
-    if (stoppedOnSubrequestCap || entries.length < page.length) break;
-    if (page.length < remaining) {
-      if (!canWrap || wrappedOnce) break;
-      wrappedOnce = true;
-      wrapPending = true;
-      scanCursor.updatedAt = 0;
-      scanCursor.subId = '';
+  }
+
+  // Compare-and-swap the previous checkpoint so overlapping ticks cannot rewind it.
+  // When stopped on subrequest cap after draining, checkpoint the last delivered subscription.
+  const targetUpdatedAt = stoppedOnSubrequestCap && lastDeliveredSubId ? lastDeliveredUpdatedAt : scanCompletedUpdatedAt;
+  const targetSubId = stoppedOnSubrequestCap && lastDeliveredSubId ? lastDeliveredSubId : scanCompletedSubId;
+  const allowWrap = stoppedOnSubrequestCap && lastDeliveredSubId ? false : scanWrapPending;
+  if (checked > 0 && (targetUpdatedAt !== persistedUpdatedAt || targetSubId !== persistedSubId)) {
+    const checkpoint = await env.DB.prepare(
+      `INSERT INTO push_scheduler_cursor (cursor_id, last_updated_at, last_sub_id, updated_at)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(cursor_id) DO UPDATE SET
+         last_updated_at = excluded.last_updated_at,
+         last_sub_id = excluded.last_sub_id,
+         updated_at = excluded.updated_at
+       WHERE last_updated_at = ? AND last_sub_id = ?
+         AND (? = 1 OR (excluded.last_updated_at, excluded.last_sub_id) > (last_updated_at, last_sub_id))`
+    ).bind(cursorId, targetUpdatedAt, targetSubId, nowMs,
+      persistedUpdatedAt, persistedSubId, Number(allowWrap)).run().catch(() => null);
+    if (getAffectedRows(checkpoint)) {
+      persistedUpdatedAt = targetUpdatedAt;
+      persistedSubId = targetSubId;
     }
   }
 
   if (sent > 0 || pruneRetention === true) {
     try {
       const cutoff = shiftDayKey(localTimeParts('UTC', now).dayKey, -14);
+      const outboxCutoffMs = nowMs - 14 * 86_400_000;
       await env.DB.prepare(
         `DELETE FROM push_dispatch_slots WHERE due_slot_key IN
          (SELECT due_slot_key FROM push_dispatch_slots WHERE scheduled_day < ? AND status != 'reserved' LIMIT 500)`
@@ -451,8 +712,19 @@ export async function runDueNudges(env, {
         `DELETE FROM proactive_nudges WHERE id IN
          (SELECT id FROM proactive_nudges WHERE scheduled_day < ? AND status != 'reserved' LIMIT 500)`
       ).bind(cutoff).run();
+      if (outboxAvailable) {
+        await env.DB.prepare(
+          `DELETE FROM push_due_outbox WHERE outbox_key IN
+           (SELECT outbox_key FROM push_due_outbox WHERE status != 'pending' AND updated_at < ? LIMIT 500)`
+        ).bind(outboxCutoffMs).run();
+      }
     } catch { /* Best-effort retention must not fail delivery. */ }
   }
 
-  return { checked, sent, ...(stoppedOnSubrequestCap ? { subrequestCapHit: true } : {}) };
+  return {
+    checked,
+    sent,
+    ...(stoppedOnSubrequestCap ? { subrequestCapHit: true } : {}),
+    ...(pendingCount > 0 ? { enqueued, pending: pendingCount } : {}),
+  };
 }

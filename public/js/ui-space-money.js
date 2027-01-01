@@ -621,17 +621,19 @@ export function popDeltaUndo(state, opts = {}) {
 }
 
 /** Append an approved expense entry directly into ledger without O(n^2) snapshot cloning. */
-function commitExpenseNoSnapshot(state, draft) {
+function commitExpenseNoSnapshot(state, draft, extra = {}) {
   const l = state.ledgerState ??= createLedgerState();
   l.entries ??= [];
   l.postedKeys ??= [];
   l.undoStack = [];
   if (l.postedKeys.includes(draft.idempotencyKey)) return { saved: false, entry: null };
+  const importKey = extra.importKey || draft.importKey || null;
   const entry = {
     approvalId: draft.approvalId,
     entryId: `entry-${draft.receiptId}`,
     receiptId: draft.receiptId,
     idempotencyKey: draft.idempotencyKey,
+    ...(importKey ? { importKey } : {}),
     merchant: draft.merchant,
     date: draft.date,
     currency: draft.currency,
@@ -856,13 +858,66 @@ function mapCsvHeader(cols) {
   return map;
 }
 
-function normalizeCsvDate(raw, fallbackDate) {
+/**
+ * Strict Gregorian calendar date validation (1900-2200).
+ * Rejects impossible dates such as 2026-02-29, 2026-02-30, 2026-02-31, 2026-13-01, 31/02/2026.
+ * @param {number} y @param {number} m @param {number} d
+ * @returns {boolean}
+ */
+export function isValidStrictIsoDate(y, m, d) {
+  if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return false;
+  if (y < 1900 || y > 2200 || m < 1 || m > 12) return false;
+  const maxDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return d >= 1 && d <= maxDay;
+}
+
+/**
+ * Normalize a CSV date cell into YYYY-MM-DD.
+ * Empty string returns fallbackDate; non-empty invalid or calendar-impossible dates return null.
+ * @param {string} raw
+ * @param {string} fallbackDate
+ * @returns {string|null}
+ */
+export function normalizeCsvDate(raw, fallbackDate) {
   const s = normalizeDigits(raw).trim();
-  const iso = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(s);
-  if (iso) return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
-  const dmy = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/.exec(s);
-  if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
-  return fallbackDate;
+  if (!s) return fallbackDate;
+  const iso = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s]\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(s);
+  if (iso) {
+    const y = Number(iso[1]), m = Number(iso[2]), d = Number(iso[3]);
+    if (!isValidStrictIsoDate(y, m, d)) return null;
+    return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+  const dmy = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:[T\s]\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(s);
+  if (dmy) {
+    const d = Number(dmy[1]), m = Number(dmy[2]), y = Number(dmy[3]);
+    if (!isValidStrictIsoDate(y, m, d)) return null;
+    return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+  return null;
+}
+
+const MAX_IMPORTED_CSV_KEYS = 2000;
+
+/**
+ * Deterministic pure-JS 64-bit FNV-1a hex hash of normalized CSV text.
+ * @param {string} text
+ * @returns {string}
+ */
+function hashCsvText64(text) {
+  const norm = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
+  let h = 0xcbf29ce484222325n;
+  const prime = 0x100000001b3n;
+  const mask = 0xffffffffffffffffn;
+  for (let i = 0; i < norm.length; i++) {
+    const code = norm.charCodeAt(i);
+    h ^= BigInt(code & 0xff);
+    h = (h * prime) & mask;
+    if (code > 0xff) {
+      h ^= BigInt((code >> 8) & 0xff);
+      h = (h * prime) & mask;
+    }
+  }
+  return h.toString(16).padStart(16, '0');
 }
 
 function normalizeCsvCategory(raw, type, note) {
@@ -924,6 +979,12 @@ export function parseFinanceCsv(rawCsv, options = {}) {
     }
 
     if (HEADER_SKIP_RE.test(rawNote)) { skipped++; continue; }
+    const parsedDate = normalizeCsvDate(rawDate, defaultDate);
+    if (parsedDate === null) {
+      skipped++;
+      warnings.push(`invalid_date_row_${i + 1}`);
+      continue;
+    }
     const amtStripped = rawAmt.replace(/[$€£₹৳₺]/g, '').replace(/(?:egp|usd|eur|gbp|sar|aed|dzd|kwd|jod|qar|bhd|omr|mad|inr|bdt|tnd|try|جنيه|دولار|يورو|ريال|درهم|دينار|ج\.?م\.?)/gi, '').trim();
     const normAmt = normalizeDecimalString(amtStripped);
     const numAmt = normAmt !== null ? Number(normAmt) : NaN;
@@ -937,7 +998,7 @@ export function parseFinanceCsv(rawCsv, options = {}) {
     const note = rawNote || (type === 'income' ? 'Income' : 'Expense');
 
     rows.push({
-      date: normalizeCsvDate(rawDate, defaultDate),
+      date: parsedDate,
       amount: Math.abs(numAmt),
       amountMinor: minor,
       currency: curClean,
@@ -1184,8 +1245,10 @@ export function renderMoneyStudio(container, ctx) {
   }
 
   function renderAmtPreview() {
-    const el = root.querySelector('#mAmtPreview');
+    const el = /** @type {HTMLElement|null} */ (root.querySelector('#mAmtPreview'));
     if (!el) return;
+    if (settings.hideAmounts) { el.textContent = ''; el.hidden = true; return; }
+    el.hidden = false;
     const raw = draftAmount.trim();
     if (!raw || !/[+\-*/×÷()xX]/.test(raw)) { el.textContent = ''; return; }
     const res = evalAmountExpression(raw, entryCurrency);
@@ -1263,7 +1326,7 @@ export function renderMoneyStudio(container, ctx) {
     root.innerHTML = `${styles}
       <div class="m-hero">
         <div class="m-row" style="justify-content:space-between;gap:6px">
-          <input class="m-inp" type="month" id="mMonthIn" value="${esc(month)}" style="min-height:36px;padding:4px 8px;font-size:.86rem">
+          <input class="m-inp" type="month" id="mMonthIn" aria-label="${esc(t('اختر الشهر', 'Select month'))}" value="${esc(month)}" style="min-height:36px;padding:4px 8px;font-size:.86rem">
           <label class="m-base-pill" title="${esc(t('العملة الأساسية / Base Currency', 'Base Currency'))}">
             <span>${esc(t('العملة الأساسية', 'Base'))}</span>
             <select id="mBaseCurSel" name="mBaseCur" aria-label="${esc(t('العملة الأساسية / Base Currency', 'Base Currency'))}">${curOptions(activeCur)}</select>
@@ -1271,9 +1334,9 @@ export function renderMoneyStudio(container, ctx) {
           <button type="button" class="btn soft sm" id="mHideBtn">${hidden ? '👁️ ' + t('إظهار', 'Show') : '🙈 ' + t('إخفاء', 'Hide')}</button>
         </div>
         <div class="m-stats">
-          <div class="m-stat-box"><small class="tiny muted">${esc(t('الدخل', 'Income'))}</small><b style="color:#4F7F52" id="mIncTotal">${approx}${moneySigned(incMinor)}</b></div>
+          <div class="m-stat-box"><small class="tiny muted">${esc(t('الدخل', 'Income'))}</small><b style="color:#3D6E41" id="mIncTotal">${approx}${moneySigned(incMinor)}</b></div>
           <div class="m-stat-box"><small class="tiny muted">${esc(t('المصاريف', 'Expenses'))}</small><b style="color:var(--primary-strong)" class="m-total">${approx}${moneySigned(expMinor)}</b></div>
-          <div class="m-stat-box"><small class="tiny muted">${esc(t('الصافي', 'Net'))}</small><b style="color:${netMinor >= 0 ? '#4F7F52' : '#B33B4B'}" id="mNetTotal">${approx}${moneySigned(netMinor)}</b></div>
+          <div class="m-stat-box"><small class="tiny muted">${esc(t('الصافي', 'Net'))}</small><b style="color:${netMinor >= 0 ? '#3D6E41' : '#B33B4B'}" id="mNetTotal">${approx}${moneySigned(netMinor)}</b></div>
         </div>
         ${hasMultiOrForeign ? `<div class="m-per-cur" id="mPerCurBreakdown">
           ${expCurLine ? `<div><b>${esc(t('المصاريف حسب العملة:', 'Expenses by currency:'))}</b> ${expCurLine}</div>` : ''}
@@ -1293,10 +1356,10 @@ export function renderMoneyStudio(container, ctx) {
           <button type="button" role="tab" data-m-mode="income" aria-selected="${mode === 'income'}">➕ ${esc(t('إضافة دخل', 'Add Income'))}</button>
         </div>
         <div class="m-row">
-          <input id="mAmountIn" class="m-inp" type="text" inputmode="decimal" value="${esc(draftAmount)}" placeholder="${esc(t('المبلغ (مثال: 10.25 أو 50+30)', 'Amount (e.g. 10.25 or 50+30)'))}" style="flex:1 1 130px">
+          <input id="mAmountIn" class="m-inp" type="text" inputmode="decimal" value="${hidden ? '' : esc(draftAmount)}" placeholder="${hidden ? '••••' : esc(t('المبلغ (مثال: 10.25 أو 50+30)', 'Amount (e.g. 10.25 or 50+30)'))}" ${hidden ? 'disabled aria-label="' + esc(t('المبلغ مخفي', 'Amount hidden')) + '"' : ''} style="flex:1 1 130px">
           ${curSelect('mCur', entryCurrency)}
         </div>
-        <small id="mAmtPreview" class="m-amt-preview" aria-live="polite"></small>
+        <small id="mAmtPreview" class="m-amt-preview" aria-live="polite"${hidden ? ' hidden' : ''}></small>
         <div class="m-row" style="justify-content:space-between">
           <label class="m-chk" style="gap:8px;flex:1 1 150px">
             <span>${esc(t('التاريخ', 'Date'))}</span>
@@ -1306,7 +1369,7 @@ export function renderMoneyStudio(container, ctx) {
         </div>
         <div class="m-cats" role="group">${cats.map(c => `<button type="button" class="m-cat" data-m-cat="${c.id}" aria-pressed="${selectedCat === c.id}">${c.icon} ${esc(ar ? c.ar : c.en)}</button>`).join('')}</div>
         <div class="m-row">
-          <input id="mNoteIn" class="m-inp" maxlength="100" value="${esc(draftNote)}" placeholder="${esc(mode === 'income' ? t('ملاحظة (مثال: راتب مايو، مشروع)', 'Note (e.g. salary, freelance)') : t('ملاحظة أو نص (مثال: 3 قهوة الواحدة ب 20)', 'Note or text (e.g. 2 cups at 15 each)'))}" style="flex:1 1 160px">
+          <input id="mNoteIn" class="m-inp" maxlength="100" value="${hidden ? '' : esc(draftNote)}" placeholder="${hidden ? '••••' : esc(mode === 'income' ? t('ملاحظة (مثال: راتب مايو، مشروع)', 'Note (e.g. salary, freelance)') : t('ملاحظة أو نص (مثال: 3 قهوة الواحدة ب 20)', 'Note or text (e.g. 2 cups at 15 each)'))}" ${hidden ? 'disabled aria-label="' + esc(t('الملاحظة مخفية', 'Note hidden')) + '"' : ''} style="flex:1 1 160px">
           <button type="button" class="btn sm" id="mAddBtn">${esc(t('حفظ', 'Add'))}</button>
         </div>
       </section>
@@ -1539,10 +1602,12 @@ export function renderMoneyStudio(container, ctx) {
       entryIsRefund = Boolean(/** @type {HTMLInputElement} */ (e.target).checked);
     });
     root.querySelector('#mAmountIn')?.addEventListener('input', e => {
+      if (settings.hideAmounts) return;
       draftAmount = /** @type {HTMLInputElement} */ (e.target).value;
       renderAmtPreview();
     });
     root.querySelector('#mNoteIn')?.addEventListener('input', e => {
+      if (settings.hideAmounts) return;
       draftNote = /** @type {HTMLInputElement} */ (e.target).value;
     });
     root.querySelector('#mHideBtn')?.addEventListener('click', () => { settings.hideAmounts = !hidden; render(); ctx.saveNow(); });
@@ -1647,6 +1712,7 @@ export function renderMoneyStudio(container, ctx) {
   }
 
   async function handleAdd() {
+    if (settings.hideAmounts) return;
     try {
       const amtRaw = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mAmountIn'))?.value || '').trim();
       const noteRaw = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mNoteIn'))?.value || '').trim();
@@ -1736,21 +1802,78 @@ export function renderMoneyStudio(container, ctx) {
       if (!raw) return;
       try {
         const parsed = parseFinanceCsv(raw, { defaultCurrency: entryCurrency, defaultDate: entryDate });
-        if (!parsed.rows.length) throw Error();
+        if (!parsed.rows.length) {
+          if (parsed.warnings.some(w => w.startsWith('invalid_date_row_'))) {
+            toast(t(`تم تخطي ${parsed.skipped} صف (تاريخ غير صالح).`, `Skipped ${parsed.skipped} row(s) (invalid date).`));
+            return;
+          }
+          throw Error();
+        }
+        const csvFileHash = hashCsvText64(raw);
+        const moneyState = state.moneyState ??= {};
+        const importedKeys = Array.isArray(moneyState.importedCsvKeys)
+          ? moneyState.importedCsvKeys
+          : (moneyState.importedCsvKeys = (moneyState.importedCsvKeys && typeof moneyState.importedCsvKeys === 'object' ? Object.keys(moneyState.importedCsvKeys) : []));
+        const existingKeys = new Set(importedKeys.map(String));
+        for (const x of incomeList()) if (x?.importKey) existingKeys.add(String(x.importKey));
+        for (const e of ledger().entries || []) if (e?.importKey) existingKeys.add(String(e.importKey));
+
         let added = 0;
-        for (const row of parsed.rows) {
+        let duplicates = 0;
+        for (let rowIdx = 0; rowIdx < parsed.rows.length; rowIdx++) {
+          const row = parsed.rows[rowIdx];
+          const importKey = `csv:${csvFileHash}:${rowIdx}`;
+          if (existingKeys.has(importKey)) {
+            duplicates++;
+            continue;
+          }
           if (row.type === 'income') {
-            const rec = { id: `inc_${Date.now()}_${added}_${Math.random().toString(36).slice(2, 5)}`, category: row.category, label: row.note, note: row.note, amountMinor: row.amountMinor, currency: row.currency, date: row.date, updatedAt: Date.now() };
+            const rec = {
+              id: `inc_${Date.now()}_${added}_${Math.random().toString(36).slice(2, 5)}`,
+              importKey,
+              category: row.category,
+              label: row.note,
+              note: row.note,
+              amountMinor: row.amountMinor,
+              currency: row.currency,
+              date: row.date,
+              updatedAt: Date.now()
+            };
             incomeList().push(rec);
             pushDeltaUndo(state, { op: 'add', kind: 'income', id: rec.id, prev: null, next: rec });
+            existingKeys.add(importKey);
+            importedKeys.push(importKey);
             added++;
           } else {
-            const draft = createReceiptDraft({ merchant: row.note, date: row.date, currency: row.currency, total: row.amountMinor, lines: [{ amount: row.amountMinor, category: SAFE_CAT(row.category) }] });
-            if (!detectDuplicateReceipts(draft, ledger().entries).hasDuplicates && commitExpenseNoSnapshot(state, draft).saved) added++;
+            const draft = createReceiptDraft({
+              merchant: row.note,
+              date: row.date,
+              currency: row.currency,
+              total: row.amountMinor,
+              nonce: importKey,
+              lines: [{ amount: row.amountMinor, category: SAFE_CAT(row.category) }]
+            });
+            if (commitExpenseNoSnapshot(state, draft, { importKey }).saved) {
+              existingKeys.add(importKey);
+              importedKeys.push(importKey);
+              added++;
+            } else {
+              duplicates++;
+            }
           }
         }
+        if (importedKeys.length > MAX_IMPORTED_CSV_KEYS) {
+          importedKeys.splice(0, importedKeys.length - MAX_IMPORTED_CSV_KEYS);
+        }
         const saved = await ctx.saveNow();
-        toast(saved === false ? t('تعذّر حفظ بيانات CSV.', 'Could not save imported CSV.') : t(`تم استيراد ${added} بند ✓`, `Imported ${added} entries ✓`));
+        if (saved === false) {
+          toast(t('تعذّر حفظ بيانات CSV.', 'Could not save imported CSV.'));
+        } else {
+          const skippedInvalid = parsed.skipped || 0;
+          const arMsg = `تم استيراد ${added} بند${duplicates ? ` · مكرّر: ${duplicates}` : ''}${skippedInvalid ? ` · متخطّى: ${skippedInvalid}` : ''}${added > 0 ? ' ✓' : ''}`;
+          const enMsg = `Imported ${added} entries${duplicates ? ` · ${duplicates} duplicate(s) skipped` : ''}${skippedInvalid ? ` · ${skippedInvalid} skipped` : ''}${added > 0 ? ' ✓' : ''}`;
+          toast(t(arMsg, enMsg));
+        }
         render();
       } catch { toast(t('تعذّر قراءة ملف CSV.', 'Could not parse CSV.')); }
     });

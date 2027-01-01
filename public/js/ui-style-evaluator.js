@@ -134,10 +134,27 @@ export function extractGarmentBandsFromPixels(rgba, width, height) {
   if (labRes?.ok && Array.isArray(labRes.swatches) && labRes.swatches.length) {
     const bands = labRes.swatches.map(sw => {
       const def = bandDefs.find(b => b.cat === sw.part) || bandDefs[1];
+      if (sw.detected === false || !sw.hex) {
+        return {
+          ...def,
+          hex: null,
+          detected: false,
+          lowConfidence: true,
+          paletteKey: '',
+          colorKey: '',
+          colorAr: 'غير مكتشف — اختاري اللون يدويًا',
+          colorEn: 'Not detected — pick manually',
+          family: '',
+          temp: 'neutral',
+          pattern: 'solid',
+          confidence: 0
+        };
+      }
       const m = nearestColor60(sw.hex);
       return {
         ...def,
         hex: sw.hex,
+        detected: true,
         paletteKey: m.paletteKey,
         colorKey: m.key,
         colorAr: m.ar,
@@ -223,10 +240,10 @@ export function mountStyleEvaluator(panel, ctx) {
   const weather = ctx.getWeatherSummary?.();
   const liveTemp = Number(weather?.tempC ?? weather?.temp);
 
-  const items = /** @type {{cat:string, colorKey:string, hex:string, pattern:string, colorAr?:string, colorEn?:string}[]} */ ([
-    { cat: 'hijab', colorKey: 'ivory', hex: hexOf('ivory'), pattern: 'solid', colorAr: 'عاجي', colorEn: 'Ivory' },
-    { cat: 'top', colorKey: 'blush', hex: hexOf('blush'), pattern: 'solid', colorAr: 'وردي بودرة', colorEn: 'Blush Pink' },
-    { cat: 'bottom', colorKey: 'navy', hex: hexOf('navy'), pattern: 'solid', colorAr: 'كحلي', colorEn: 'Navy' }
+  const items = /** @type {{cat:string, colorKey:string, hex:string, pattern:string, colorAr?:string, colorEn?:string, detected?:boolean}[]} */ ([
+    { cat: 'hijab', colorKey: 'ivory', hex: hexOf('ivory'), pattern: 'solid', colorAr: 'عاجي', colorEn: 'Ivory', detected: true },
+    { cat: 'top', colorKey: 'blush', hex: hexOf('blush'), pattern: 'solid', colorAr: 'وردي بودرة', colorEn: 'Blush Pink', detected: true },
+    { cat: 'bottom', colorKey: 'navy', hex: hexOf('navy'), pattern: 'solid', colorAr: 'كحلي', colorEn: 'Navy', detected: true }
   ]);
   let occasion = 'casual';
   let tempVal = Number.isFinite(liveTemp) ? Math.round(liveTemp) : 22;
@@ -235,7 +252,7 @@ export function mountStyleEvaluator(panel, ctx) {
   let blocked = false;
   let generation = 0;
   let lastWbGain = /** @type {[number,number,number]} */ ([1, 1, 1]);
-  let detectedBands = /** @type {Array<{cat:string,y0:number,y1:number,ar:string,en:string,hex:string,paletteKey:string,colorKey?:string,colorAr?:string,colorEn?:string,temp?:string,pattern?:string}>} */ ([]);
+  let detectedBands = /** @type {Array<{cat:string,y0:number,y1:number,ar:string,en:string,hex:string|null,detected?:boolean,lowConfidence?:boolean,paletteKey:string,colorKey?:string,colorAr?:string,colorEn?:string,temp?:string,pattern?:string}>} */ ([]);
   let visionNote = '';
   let visionBusy = false;
 
@@ -314,6 +331,10 @@ export function mountStyleEvaluator(panel, ctx) {
     detectedHost.innerHTML = detectedBands.length
       ? `${hintHtml}<b class="tiny">${esc(t('الألوان المستخرجة تلقائيًا (مع تصحيح الإضاءة):', 'Auto-extracted colors (white-balance calibrated):'))}</b>
          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px">${detectedBands.map(b => {
+           const undetected = b.detected === false || !b.hex;
+           if (undetected) {
+             return `<div style="text-align:center;font-size:.7rem"><span style="display:block;height:32px;border-radius:10px;background:repeating-linear-gradient(45deg,#f4f1ee,#f4f1ee 6px,#e7e2dc 6px,#e7e2dc 12px);border:1px dashed var(--line)"></span><b>${esc(ar ? b.ar : b.en)}</b><div class="muted">${esc(t('غير مكتشف — اختاري اللون يدويًا', 'Not detected — pick manually'))}</div></div>`;
+           }
            const cName = ar ? (b.colorAr || b.ar) : (b.colorEn || b.en);
            return `<div style="text-align:center;font-size:.7rem"><span style="display:block;height:32px;border-radius:10px;background:${esc(b.hex)};border:1px solid var(--line)"></span><b>${esc(ar ? b.ar : b.en)}</b><div>${esc(cName)}</div><div dir="ltr" style="font-family:monospace">${esc(b.hex)}</div></div>`;
          }).join('')}</div>${vBtnHtml}${vNoteHtml}`
@@ -346,7 +367,7 @@ export function mountStyleEvaluator(panel, ctx) {
           occasion,
           tempC: tempVal,
           isRainy,
-          localSwatches: detectedBands.map(b => ({ cat: b.cat, hex: b.hex, colorAr: b.colorAr || b.ar, colorEn: b.colorEn || b.en })),
+          localSwatches: detectedBands.filter(b => b.detected !== false && b.hex).map(b => ({ cat: b.cat, hex: b.hex, colorAr: b.colorAr || b.ar, colorEn: b.colorEn || b.en })),
           syncId: st?.syncId || '',
           audienceAge: st?.profile?.isAdult18Plus === true ? 'adult_18_plus' : 'unknown',
           dataClass: 'public'
@@ -384,6 +405,14 @@ export function mountStyleEvaluator(panel, ctx) {
   const drawBar = () => {
     barHost.innerHTML = items.map((it, i) => {
       const m = PIECE_META[it.cat] || ['👕', it.cat, it.cat];
+      const undetected = it.detected === false || !it.hex;
+      if (undetected) {
+        return `<div style="border:2px dashed ${i === activePieceIdx ? 'var(--primary-strong)' : 'var(--line)'};border-radius:12px;padding:6px;text-align:center;background:var(--surface-2);cursor:pointer" data-ev-pick="${i}">
+          <span style="display:block;height:30px;border-radius:8px;background:repeating-linear-gradient(45deg,#f4f1ee,#f4f1ee 6px,#e7e2dc 6px,#e7e2dc 12px);border:1px dashed var(--line)"></span>
+          <div class="tiny"><b>${m[0]} ${esc(ar ? m[1] : m[2])}</b></div>
+          <div style="font-size:.66rem" class="muted">${esc(t('غير مكتشف — اختاري اللون يدويًا', 'Not detected — pick manually'))}</div>
+        </div>`;
+      }
       const match = nearestColor60(it.hex);
       const colName = ar ? (it.colorAr || match.ar) : (it.colorEn || match.en);
       return `<div style="border:2px solid ${i === activePieceIdx ? 'var(--primary-strong)' : 'var(--line)'};border-radius:12px;padding:6px;text-align:center;background:var(--surface-2);cursor:pointer" data-ev-pick="${i}">
@@ -412,22 +441,29 @@ export function mountStyleEvaluator(panel, ctx) {
   };
 
   const drawPieces = () => {
-    piecesHost.innerHTML = items.map((it, i) => `
+    piecesHost.innerHTML = items.map((it, i) => {
+      const undetected = it.detected === false || !it.hex;
+      return `
       <div class="module-card" style="display:grid;gap:6px;padding:10px;border-color:${i === activePieceIdx ? 'var(--primary-strong)' : 'var(--line)'}">
         <div class="btn-row-wrap" style="justify-content:space-between;align-items:center">
           <select class="inp" data-p-cat="${i}" aria-label="${esc(t('القطعة', 'Piece'))}">
             ${GARMENT_CATEGORIES.map(k => { const m = PIECE_META[k] || ['👕', k, k]; return `<option value="${k}"${k === it.cat ? ' selected' : ''}>${m[0]} ${esc(ar ? m[1] : m[2])}</option>`; }).join('')}
           </select>
           <select class="inp" data-p-col="${i}" aria-label="${esc(t('اللون', 'Color'))}">
-            ${Object.entries(COLOR_PALETTE).filter(([k]) => k !== 'grey').map(([k, info]) => `<option value="${k}"${k === it.colorKey ? ' selected' : ''}>${esc(ar ? (COLOR_AR[k] || info?.ar || k) : (info?.en || k))} (${hexOf(k)})</option>`).join('')}
+            ${undetected ? `<option value="" selected disabled>${esc(t('غير مكتشف — اختاري اللون يدويًا', 'Not detected — pick manually'))}</option>` : ''}
+            ${Object.entries(COLOR_PALETTE).filter(([k]) => k !== 'grey').map(([k, info]) => `<option value="${k}"${!undetected && k === it.colorKey ? ' selected' : ''}>${esc(ar ? (COLOR_AR[k] || info?.ar || k) : (info?.en || k))} (${hexOf(k)})</option>`).join('')}
           </select>
-          <span style="width:28px;height:28px;border-radius:8px;background:${esc(it.hex)};border:1px solid var(--line);flex:none" title="${esc(it.hex)}"></span>
+          ${undetected
+            ? `<span style="width:28px;height:28px;border-radius:8px;background:repeating-linear-gradient(45deg,#f4f1ee,#f4f1ee 5px,#e7e2dc 5px,#e7e2dc 10px);border:1px dashed var(--line);flex:none" title="${esc(t('غير مكتشف — اختاري اللون يدويًا', 'Not detected — pick manually'))}"></span>`
+            : `<span style="width:28px;height:28px;border-radius:8px;background:${esc(it.hex)};border:1px solid var(--line);flex:none" title="${esc(it.hex)}"></span>`}
           <button type="button" class="btn ghost sm" data-p-del="${i}" ${items.length <= 1 ? 'disabled' : ''}>×</button>
         </div>
+        ${undetected ? `<div class="tiny muted">${esc(t('غير مكتشف — اختاري اللون يدويًا', 'Not detected — pick manually'))}</div>` : ''}
         <div class="btn-row-wrap" style="align-items:center">
           ${PATTERN_TYPES.slice(0, 6).map(pt => `<button type="button" class="tab" data-p-pat="${i}:${pt}" aria-pressed="${it.pattern === pt}" style="display:inline-flex;align-items:center;gap:4px;padding:4px 8px">${patternSvg(pt)}<span class="tiny">${esc(ar ? PATTERN_AR[pt] : pt.replace('_', ' '))}</span></button>`).join('')}
         </div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
 
     piecesHost.querySelectorAll('[data-p-cat]').forEach(s => s.addEventListener('change', e => {
       const i = Number(/** @type {HTMLElement} */ (s).dataset.pCat);
@@ -436,7 +472,10 @@ export function mountStyleEvaluator(panel, ctx) {
     piecesHost.querySelectorAll('[data-p-col]').forEach(s => s.addEventListener('change', e => {
       const i = Number(/** @type {HTMLElement} */ (s).dataset.pCol);
       const ck = /** @type {HTMLSelectElement} */ (e.target).value;
-      items[i].colorKey = ck; items[i].hex = hexOf(ck);
+      if (!ck) return;
+      items[i].colorKey = ck; items[i].hex = hexOf(ck); items[i].detected = true;
+      items[i].colorAr = COLOR_AR[ck] || COLOR_PALETTE[ck]?.ar || ck;
+      items[i].colorEn = COLOR_PALETTE[ck]?.en || ck;
       activePieceIdx = i; wheel.value = items[i].hex; hexIn.value = items[i].hex;
       drawBar(); drawPieces(); feedback();
     }));
@@ -496,6 +535,7 @@ export function mountStyleEvaluator(panel, ctx) {
     items[activePieceIdx].colorKey = m.paletteKey;
     items[activePieceIdx].colorAr = m.ar;
     items[activePieceIdx].colorEn = m.en;
+    items[activePieceIdx].detected = true;
     wheel.value = h; drawBar(); drawPieces(); feedback();
   });
   ask.addEventListener('click', () => {
@@ -504,7 +544,7 @@ export function mountStyleEvaluator(panel, ctx) {
         garments: items.map(x => ({ category: x.cat, color: x.colorKey, hex: x.hex, pattern: x.pattern })),
         occasion, locale: ar ? 'ar' : 'en', weatherTempC: tempVal, isRainy
       });
-      const pieceDesc = items.map(x => {
+      const pieceDesc = items.filter(x => x.detected !== false && x.hex).map(x => {
         const m = nearestColor60(x.hex);
         const cname = ar ? (x.colorAr || m.ar) : (x.colorEn || m.en);
         const pLabel = ar ? (PIECE_META[x.cat]?.[1] || x.cat) : (PIECE_META[x.cat]?.[2] || x.cat);
@@ -556,6 +596,7 @@ export function mountStyleEvaluator(panel, ctx) {
         items[activePieceIdx].colorKey = m.paletteKey;
         items[activePieceIdx].colorAr = m.ar;
         items[activePieceIdx].colorEn = m.en;
+        items[activePieceIdx].detected = true;
         wheel.value = hex; hexIn.value = hex;
         drawBar(); drawPieces(); feedback();
       });
@@ -564,17 +605,20 @@ export function mountStyleEvaluator(panel, ctx) {
       if (detectedBands.length) {
         items.length = 0;
         for (const b of detectedBands) {
+          const undetected = b.detected === false || !b.hex;
           items.push({
             cat: b.cat,
-            colorKey: b.paletteKey,
-            hex: b.hex,
+            colorKey: undetected ? '' : b.paletteKey,
+            hex: undetected ? '' : String(b.hex),
+            detected: !undetected,
             pattern: b.pattern || 'solid',
-            colorAr: b.colorAr || b.ar,
-            colorEn: b.colorEn || b.en
+            colorAr: undetected ? 'غير مكتشف — اختاري اللون يدويًا' : (b.colorAr || b.ar),
+            colorEn: undetected ? 'Not detected — pick manually' : (b.colorEn || b.en)
           });
         }
-        activePieceIdx = 0;
-        wheel.value = items[0].hex; hexIn.value = items[0].hex;
+        const firstDetected = items.findIndex(x => x.detected !== false && x.hex);
+        activePieceIdx = firstDetected >= 0 ? firstDetected : 0;
+        wheel.value = (firstDetected >= 0 ? items[firstDetected].hex : '#D99AA8'); hexIn.value = wheel.value;
       }
       blocked = false; drawDetected(); drawBar(); drawPieces(); feedback();
     } catch {

@@ -1022,6 +1022,7 @@ export function createLedgerState() {
     journal: /** @type {any[]} */ ([]),
     entries: /** @type {any[]} */ ([]),
     postedKeys: /** @type {string[]} */ ([]),
+    deletedIds: /** @type {string[]} */ ([]),
     undoStack: /** @type {Array<{ entries: any[], postedKeys: string[] }>} */ ([])
   };
 }
@@ -1064,6 +1065,7 @@ export function approveDraftEntries(ledger, draft, { approved, approvalId = draf
       entries: [...ledger.entries, postedEntry],
       journal: [...journal, postedEntry],
       postedKeys: [...ledger.postedKeys, draft.idempotencyKey],
+      deletedIds: (Array.isArray(ledger.deletedIds) ? ledger.deletedIds : []).filter(id => id !== postedEntry.entryId && id !== postedEntry.receiptId),
       undoStack: [...ledger.undoStack, snapshot]
     }
   };
@@ -1084,6 +1086,9 @@ export function undoLastApproval(ledger) {
     total: -original.total,
     ledgerImpactMinor: -original.ledgerImpactMinor
   };
+  const delSet = new Set(Array.isArray(ledger.deletedIds) ? ledger.deletedIds : []);
+  if (original?.entryId) delSet.add(String(original.entryId));
+  if (original?.receiptId) delSet.add(String(original.receiptId));
   return {
     undone: true,
     compensation,
@@ -1091,6 +1096,7 @@ export function undoLastApproval(ledger) {
       journal: [...(ledger.journal ?? ledger.entries), compensation],
       entries: prev.entries,
       postedKeys: prev.postedKeys,
+      deletedIds: [...delSet],
       undoStack: ledger.undoStack.slice(0, -1)
     }
   };

@@ -154,14 +154,14 @@ export function logPeriodStart(wellness, dateKey, opts = {}) {
   else delete w.quarantinedPeriodStarts;
 
   if (!isValidCalendarDate(dateKey)) {
-    w.periodStarts = existingValid.slice(-24);
+    w.periodStarts = existingValid;
     return w;
   }
   if (opts && isValidCalendarDate(opts.todayKey) && dateKey > opts.todayKey) {
-    w.periodStarts = existingValid.slice(-24);
+    w.periodStarts = existingValid;
     return w;
   }
-  w.periodStarts = Array.from(new Set([...existingValid, dateKey])).sort().slice(-24);
+  w.periodStarts = Array.from(new Set([...existingValid, dateKey])).sort();
   return w;
 }
 
@@ -203,9 +203,9 @@ export function computeCycleStats(wellness, todayKeyStr) {
   const typicalDefaultCycleLength = Math.max(21, Math.min(35, Math.round(Number(wellness?.cycleLength) || 28)));
   const periodLength = Math.max(2, Math.min(10, Math.round(Number(wellness?.periodLength) || 5)));
   const { valid: allValid } = partitionPeriodStarts(wellness?.periodStarts);
-  const eligibleStarts = todayKeyStr && isValidCalendarDate(String(todayKeyStr))
+  const eligibleStarts = (todayKeyStr && isValidCalendarDate(String(todayKeyStr))
     ? allValid.filter(d => d <= todayKeyStr)
-    : allValid;
+    : allValid).slice(-24);
 
   /** @type {number[]} */
   const allIntervals = [];

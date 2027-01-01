@@ -588,30 +588,48 @@ export function applyWb(r, g, b, gain) {
 
 /**
  * Sample up to 2 CIELAB background clusters from horizontal margin regions of a band.
+ * Filters out wide off-center garments covering one side margin by keeping a cluster ONLY if
+ * it matches globalBgLab (deltaE <= 18) OR appears in BOTH left and right margins (deltaE <= 12).
  * @param {Uint8Array | Uint8ClampedArray} data @param {number} w @param {number} h @param {number} ch
  * @param {number} y0 @param {number} y1 @param {number} step @param {[number,number,number]} [wbGain]
+ * @param {[number,number,number] | null} [globalBgLab]
  * @returns {Array<[number,number,number]>}
  */
-function sampleBandBgLabs(data, w, h, ch, y0, y1, step, wbGain = [1, 1, 1]) {
+function sampleBandBgLabs(data, w, h, ch, y0, y1, step, wbGain = [1, 1, 1], globalBgLab = null) {
   /** @type {Array<[number,number,number]>} */
-  const pts = [];
+  const leftPts = [];
+  /** @type {Array<[number,number,number]>} */
+  const rightPts = [];
   const xLeftEnd = Math.max(2, Math.round(w * 0.14));
   const xRightStart = Math.min(w - 2, Math.round(w * 0.86));
   for (let y = Math.max(0, y0); y < Math.min(h, y1); y += step) {
     for (let x = 0; x < xLeftEnd; x += step) {
       const i = (y * w + x) * ch;
-      if (ch < 4 || data[i + 3] >= 180) pts.push(applyWb(data[i], data[i + 1], data[i + 2], wbGain));
+      if (ch < 4 || data[i + 3] >= 180) leftPts.push(applyWb(data[i], data[i + 1], data[i + 2], wbGain));
     }
     for (let x = xRightStart; x < w; x += step) {
       const i = (y * w + x) * ch;
-      if (ch < 4 || data[i + 3] >= 180) pts.push(applyWb(data[i], data[i + 1], data[i + 2], wbGain));
+      if (ch < 4 || data[i + 3] >= 180) rightPts.push(applyWb(data[i], data[i + 1], data[i + 2], wbGain));
     }
   }
+  const pts = leftPts.concat(rightPts);
   if (!pts.length) return [];
-  const stride = Math.max(1, Math.floor(pts.length / 240));
-  const sampled = stride > 1 ? pts.filter((_, idx) => idx % stride === 0) : pts;
-  const clusters = kMeansLab(sampled, 2);
-  return clusters.filter(c => c.share >= 0.18).map(c => c.lab);
+  const cap = (/** @type {Array<[number,number,number]>} */ arr, max) => {
+    const stride = Math.max(1, Math.floor(arr.length / max));
+    return stride > 1 ? arr.filter((_, idx) => idx % stride === 0) : arr;
+  };
+  const clusters = kMeansLab(cap(pts, 240), 2);
+  const leftClusters = leftPts.length ? kMeansLab(cap(leftPts, 120), 2).filter(c => c.share >= 0.15) : [];
+  const rightClusters = rightPts.length ? kMeansLab(cap(rightPts, 120), 2).filter(c => c.share >= 0.15) : [];
+  return clusters
+    .filter(c => {
+      if (c.share < 0.18) return false;
+      if (globalBgLab && deltaE(c.lab, globalBgLab) <= 18) return true;
+      const inLeft = leftClusters.some(lc => deltaE(c.lab, lc.lab) <= 12);
+      const inRight = rightClusters.some(rc => deltaE(c.lab, rc.lab) <= 12);
+      return inLeft && inRight;
+    })
+    .map(c => c.lab);
 }
 
 /**
@@ -701,7 +719,7 @@ export function extractDominantGarmentColors(rgba, width, height, opts = {}) {
 
   const bands = bandDefs.map(bd => {
     const by0 = Math.round(height * bd.y0), by1 = Math.max(by0 + 1, Math.round(height * bd.y1));
-    const localBgLabs = sampleBandBgLabs(rgba, width, height, ch, by0, by1, step, wbGain);
+    const localBgLabs = sampleBandBgLabs(rgba, width, height, ch, by0, by1, step, wbGain, globalBgLab);
     const localBg = localBgLabs[0] || globalBgLab;
     const baseThresh = bd.part === 'hijab' ? 7.5 : bd.part === 'shoes' ? 11.5 : 8.5;
     /** @type {Array<[number,number,number]>} */
@@ -756,23 +774,20 @@ export function extractDominantGarmentColors(rgba, width, height, opts = {}) {
       }
     }
 
-    // Fall back carefully from strictFg -> softFg -> rawOpaque ONLY if genuine opaque non-bg exists
+    // Require genuine non-background foreground; never fall back to raw background for hijab.
     const chosen = strictFg.length >= 12 ? strictFg : (softFg.length >= 10 ? softFg : []);
-    // Note: if a tone-on-tone ivory hijab blends with cream studio wall, cluster the inner crown/drape strip outside face oval
-    let pool = chosen;
+    const fgShare = bandTotal ? chosen.length / bandTotal : 0;
+    let pool = fgShare >= 0.05 ? chosen : [];
     let fallbackLowContrast = false;
-    if (!pool.length && rawOpaque.length >= 20 && (bd.part === 'hijab' || bd.part === 'bottom')) {
-      pool = rawOpaque.filter((_, idx) => {
-        if (bd.part !== 'hijab') return true;
-        return idx % 2 === 0;
-      });
+    if (!pool.length && rawOpaque.length >= 20 && bd.part === 'bottom') {
+      pool = rawOpaque;
       fallbackLowContrast = true;
     }
 
     if (!pool.length) {
       return {
         part: bd.part, ar: bd.partAr, en: bd.partEn, hex: null, detected: false,
-        coverage: 0, clusters: []
+        lowConfidence: true, coverage: 0, clusters: []
       };
     }
     // Downsample evenly to <= 1200 pixels for fast deterministic K-means
@@ -825,7 +840,10 @@ export function extractDominantGarmentColors(rgba, width, height, opts = {}) {
     wbGain,
     continuousDress,
     metrics: { alphaCoverage: +alphaCoverage.toFixed(3), fgRatio: +fgRatio.toFixed(3), rgbStd: +rgbStd.toFixed(2) },
-    swatches: bands.map(b => b.detected ? b : { ...b, hex: validBands[0].hex, ar: validBands[0].ar, en: validBands[0].en, colorKey: validBands[0].colorKey, paletteKey: validBands[0].paletteKey, colorAr: validBands[0].colorAr, colorEn: validBands[0].colorEn, family: validBands[0].family, temp: validBands[0].temp, pattern: validBands[0].pattern })
+    swatches: bands.map(b => b.detected ? b : {
+      part: b.part, ar: b.ar, en: b.en, hex: null, detected: false,
+      lowConfidence: true, coverage: 0, clusters: []
+    })
   };
 }
 
