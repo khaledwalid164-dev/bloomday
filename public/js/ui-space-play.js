@@ -11,8 +11,8 @@ const styles = `<style>
 .bd-play-v10{display:grid;gap:14px;color:var(--ink)}
 .bd-play-v10 .pl-tabs,.bd-play-v10 .pl-filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .bd-play-v10 .pl-subtitle{margin:-6px 0 0;font-size:.86rem;font-weight:600;color:var(--muted);line-height:1.45}
-.bd-play-v10 .pl-tabs .btn[aria-pressed="true"],.bd-play-v10 .pl-tabs .btn[aria-selected="true"]{background:var(--primary-strong);color:var(--surface-2);border-color:var(--primary-strong);font-weight:700;box-shadow:var(--shadow-sm)}
-.bd-play-v10 .pl-tabs .btn[aria-pressed="false"]{opacity:.88}
+.bd-play-v10 .pl-tabs .btn[aria-selected="true"]{background:var(--primary-strong);color:var(--surface-2);border-color:var(--primary-strong);font-weight:700;box-shadow:var(--shadow-sm)}
+.bd-play-v10 .pl-tabs .btn[aria-selected="false"]{opacity:.88}
 .bd-play-v10 .pl-filters .pill.btn-pill{background:var(--card-2,var(--surface-2));color:var(--ink);border:1px solid var(--line);font-weight:500;min-height:38px;padding:6px 12px;transition:background .15s,color .15s,border-color .15s,box-shadow .15s}
 .bd-play-v10 .pl-filters .pill.btn-pill:hover,.bd-play-v10 .pl-filters .tab:hover{border-color:var(--primary-strong)}
 .bd-play-v10 .pl-filters .pill.btn-pill[aria-pressed="true"],.bd-play-v10 .pl-filters .tab[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--primary-strong);font-weight:700;box-shadow:0 0 0 2px color-mix(in srgb,var(--primary-strong) 22%,transparent)}
@@ -34,6 +34,7 @@ const styles = `<style>
 .bd-play-v10 .pl-lesson{margin:0;padding:6px 8px;border-radius:10px;background:var(--blush);font-size:.76rem;color:var(--ink);line-height:1.45}
 .bd-play-v10 .pl-actions{display:flex;gap:4px;flex-wrap:wrap}
 .bd-play-v10 .pl-actions button,.bd-play-v10 .pl-actions a{flex:1 1 auto;min-height:36px;padding:4px 8px;font-size:.74rem;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+#page-space .bd-play-v10 .pl-body a.btn,.bd-play-v10 .pl-body a.btn{color:#4A1C2C;background:var(--accent)}
 .bd-play-v10 .pl-hobby-thumb{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;display:block;background:var(--blush)}
 .bd-play-v10 .pl-hobby-emo{font-size:2rem;line-height:1;display:grid;place-items:center;aspect-ratio:16/10;border-radius:12px;background:var(--blush)}
 </style>`;
@@ -94,9 +95,9 @@ export async function renderPlayStudio(container, ctx) {
   root.className = 'bd-play-v10';
   root.dir = ar ? 'rtl' : 'ltr';
   root.innerHTML = `${styles}<nav class="pl-tabs" role="tablist" aria-label="${esc(t('أقسام وقتي', 'Play sections'))}">
-    <button type="button" class="btn sm" role="tab" data-pl-tab="library" aria-pressed="true" aria-selected="true" id="plLibTab">${esc(t('أفلام وكرتون وأنمي', 'Movies, Cartoons & Anime'))}</button>
-    <button type="button" class="btn soft sm" role="tab" data-pl-tab="games" aria-pressed="false" aria-selected="false" id="plGamesTab">${esc(t(`ألعاب سريعة (${GAME_META.length} · 12,000 سؤال)`, `Quick Games (${GAME_META.length} · 12K Qs)`))}</button>
-    <button type="button" class="btn soft sm" role="tab" data-pl-tab="five" aria-pressed="false" aria-selected="false" id="plFiveTab">${esc(t(`استراحة 5 د وهوايات (${FIVE_MINUTE_HOBBIES.length})`, `5-Min Break & Hobbies (${FIVE_MINUTE_HOBBIES.length})`))}</button>
+    <button type="button" class="btn sm" role="tab" data-pl-tab="library" aria-selected="true" id="plLibTab">${esc(t('أفلام وكرتون وأنمي', 'Movies, Cartoons & Anime'))}</button>
+    <button type="button" class="btn soft sm" role="tab" data-pl-tab="games" aria-selected="false" id="plGamesTab">${esc(t(`ألعاب سريعة (${GAME_META.length} · 12,000 سؤال)`, `Quick Games (${GAME_META.length} · 12K Qs)`))}</button>
+    <button type="button" class="btn soft sm" role="tab" data-pl-tab="five" aria-selected="false" id="plFiveTab">${esc(t(`استراحة 5 د وهوايات (${FIVE_MINUTE_HOBBIES.length})`, `5-Min Break & Hobbies (${FIVE_MINUTE_HOBBIES.length})`))}</button>
   </nav><p class="pl-subtitle" id="plSubtitle">${esc(t('(أفلام، هوايات، ألعاب)', '(Movies, Hobbies, Games)'))}</p><div class="space-stack" id="plPanel"></div>`;
   container.replaceChildren(root);
   const panel = /** @type {HTMLElement} */ (root.querySelector('#plPanel'));
@@ -114,7 +115,6 @@ export async function renderPlayStudio(container, ctx) {
     root.querySelectorAll('[data-pl-tab]').forEach(b => {
       const on = /** @type {HTMLElement} */ (b).dataset.plTab === tab;
       b.className = on ? 'btn sm' : 'btn soft sm';
-      b.setAttribute('aria-pressed', String(on));
       b.setAttribute('aria-selected', String(on));
     });
     if (tab === 'library') void drawLibrary();

@@ -54,10 +54,10 @@ const styles = `<style>
 .bd-ach-v9 .ach-badge-ico{width:28px;height:28px;flex:none}
 .bd-ach-v9 .ach-pill-pts{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:var(--blush);color:var(--primary-strong);font-size:.82rem;font-weight:700}
 .bd-ach-v9 .ach-tier-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:700;letter-spacing:.01em;border:1px solid currentColor;width:max-content}
-.bd-ach-v9 .ach-tier-pill.tier-bronze{color:#8C5828;background:rgba(169,113,66,.14)}
-.bd-ach-v9 .ach-tier-pill.tier-silver{color:#4D5A70;background:rgba(122,134,154,.16)}
-.bd-ach-v9 .ach-tier-pill.tier-gold{color:#996A0C;background:rgba(197,139,27,.18)}
-.bd-ach-v9 .ach-tier-pill.tier-diamond{color:#4E3EB0;background:rgba(106,90,205,.16)}
+.bd-ach-v9 .ach-tier-pill.tier-bronze{color:#6A3C12;background:rgba(169,113,66,.14)}
+.bd-ach-v9 .ach-tier-pill.tier-silver{color:#3C485C;background:rgba(122,134,154,.16)}
+.bd-ach-v9 .ach-tier-pill.tier-gold{color:#664202;background:rgba(197,139,27,.18)}
+.bd-ach-v9 .ach-tier-pill.tier-diamond{color:#41319A;background:rgba(106,90,205,.16)}
 .bd-ach-v9 .ach-prog-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:.76rem;font-variant-numeric:tabular-nums}
 .bd-ach-v9 .ach-tier-tab[aria-pressed="true"]{background:var(--primary);color:var(--on-accent,#fff);border-color:var(--primary)}
 </style>`;

@@ -1,6 +1,6 @@
 // @ts-check
 // BloomDay v10.0 — Modular Kitchen Nutrition, 100% Arabic USDA Lookup & Personal Diet Plan Builder.
-import { searchUsdaFoods } from './kitchen.js';
+import { searchUsdaFoods, checkAllergenSafety, normalizeAllergenToken } from './kitchen.js';
 
 /** @typedef {{id:string, ar:string, en:string, icon:string, minKcal:number, targetOffset:number, proteinPct:number, carbsPct:number, fatPct:number, descAr:string, descEn:string, preferredCats:string[]}} DietGoal */
 
@@ -59,74 +59,22 @@ export function loadUsdaArCatalog() {
   return arCatalogPromise;
 }
 
-const ALLERGEN_GROUPS = [
-  ['milk', 'dairy'],
-  ['egg', 'eggs'],
-  ['wheat', 'gluten'],
-  ['oat', 'oats'],
-  ['peanut', 'peanuts'],
-  ['nut', 'nuts', 'tree_nuts', 'tree_nut', 'almond', 'almonds'],
-  ['sesame', 'tahini'],
-  ['fish'],
-  ['shellfish', 'shrimp', 'seafood'],
-  ['soy', 'soya']
-];
-const ALLERGEN_REGEXES = {
-  milk: /milk|cheese|yogurt|(?<!peanut\s)(?<!sesame\s)(?<!almond\s)(?<!cocoa\s)(?<!nut\s)\bbutter\b|\bcream\b|ghee|whey|feta|cheddar|mozzarella|parmesan|labneh|ricotta|cottage|swiss|halloumi|gouda|roquefort|blue cheese|ranch|caesar|provolone|nutella|white chocolate|kinder|bechamel|alfredo|mascarpone|paneer|kefir|sour cream|buttermilk|حليب|لبن|جبن|زبادي|زبدة(?!\s*(?:الفول|فول|سمسم|لوز))|كريمة|سمن|لبنة|ريكوتا|قريش|حلوم|سويسري|رانش|سيزر|نوتيلا|كيندر|بشاميل|موتزاريلا|شيدر|بارميزان|فيتا/,
-  egg: /\begg|eggs|omelet|omelette|mayo|mayonnaise|caesar|aioli|بيض|مايونيز|سيزر|أومليت/,
-  eggs: /\begg|eggs|omelet|omelette|mayo|mayonnaise|caesar|aioli|بيض|مايونيز|سيزر|أومليت/,
-  wheat: /wheat|flour|bread|pasta|noodle|semolina|couscous|bulgur|baguette|tortilla|pizza|crepe|focaccia|ciabatta|brioche|sourdough|pita|phyllo|kunafa|calzone|crumb|bun|lotus|biscoff|oreo|cracker|bagel|ciabatta|naan|roti|paratha|flatbread|wrap|croissant|قمح|دقيق|خبز|معكرونة|باستا|نودلز|سميد|كسكس|برغل|بيتزا|كريب|فوكاتشيا|شيباتا|بريوش|باجيت|ساوردو|كنافة|بقسماط|لوتس|بسكوف|كالزوني|أوريو|تورتيلا|عيش/,
-  gluten: /wheat|flour|bread|pasta|noodle|semolina|couscous|bulgur|baguette|tortilla|pizza|crepe|focaccia|ciabatta|brioche|sourdough|pita|phyllo|kunafa|calzone|crumb|bun|lotus|biscoff|oreo|oat|oats|barley|rye|soy sauce|seitan|cracker|bagel|naan|roti|paratha|flatbread|wrap|croissant|قمح|دقيق|خبز|معكرونة|باستا|نودلز|سميد|كسكس|برغل|شوفان|شعير|صويا|بيتزا|كريب|فوكاتشيا|شيباتا|بريوش|باجيت|ساوردو|كنافة|بقسماط|لوتس|بسكوف|كالزوني|أوريو|تورتيلا|عيش/,
-  oats: /\boat|oats|oatmeal|porridge|granola|شوفان|جرانولا/,
-  sesame: /sesame|tahini|halva|hummus|baba\s*ghanoush|سمسم|طحينة|حلاوة|حمص/,
-  peanuts: /peanut|peanuts|satay|فول سوداني|سوداني/,
-  tree_nuts: /almond|walnut|pistachio|cashew|hazelnut|pecan|pine nut|macadamia|pesto|nutella|kinder|praline|marzipan|لوز|جوز|عين جمل|فستق|كاجو|بندق|صنوبر|بيستو|نوتيلا|كيندر/,
-  almonds: /almond|almonds|marzipan|لوز/,
-  fish: /salmon|tuna|cod|fish|sardine|tilapia|mackerel|trout|anchov|سلمون|تونة|سمك|سردين|بلطي|ماكريل/,
-  shellfish: /shrimp|prawn|crab|lobster|clam|mussel|squid|calamari|octopus|جمبري|روبيان|كابوريا|حبار|محار|أخطبوط/,
-  soy: /\bsoy|soya|tofu|edamame|miso|tempeh|صويا|توفو|إدامامي/,
-};
-/** @param {string[]} list */
-function expandAllergenExclusions(list) {
-  const raw = new Set((list || []).map(x => String(x).toLowerCase().trim()).filter(Boolean));
-  const out = new Set(raw);
-  for (const grp of ALLERGEN_GROUPS) {
-    if (grp.some(a => raw.has(a))) for (const a of grp) out.add(a);
-  }
-  return out;
-}
-/** @param {any} r @param {Set<string>} excl */
-function isRecipeAllergenSafe(r, excl) {
-  if (!r) return false;
-  const tags = (r.allergenTags || []).map(a => String(a).toLowerCase().trim());
-  if (tags.some(a => excl.has(a))) return false;
-  const ingTxt = [
-    r.title?.en || '',
-    r.title?.ar || '',
-    ...(r.ingredients || []).map(i => `${i.name?.en || ''} ${i.name?.ar || ''} ${i.usdaDescription || ''}`)
-  ].join(' ').toLowerCase();
-  for (const ex of excl) {
-    const re = ALLERGEN_REGEXES[ex];
-    if (re && re.test(ingTxt)) return false;
-  }
-  return true;
-}
 /**
  * BD-36: Detect whether a saved diet plan contains excluded allergens or predates new exclusions.
+ * Uses the unified allergen safety evaluator from kitchen.js.
  * @param {any} plan @param {string[]} excludeAllergens @param {any[]} recipes
  */
 export function isDietPlanStaleForExclusions(plan, excludeAllergens = [], recipes = []) {
   if (!plan || !Array.isArray(plan.days) || !plan.days.length) return false;
-  const curNorm = [...new Set((excludeAllergens || []).map(x => String(x).toLowerCase().trim()).filter(Boolean))].sort();
+  const curNorm = [...new Set((excludeAllergens || []).map(normalizeAllergenToken).filter(Boolean))].sort();
   if (!curNorm.length) return false;
-  const planExcl = new Set((Array.isArray(plan.excludedAllergens) ? plan.excludedAllergens : []).map(x => String(x).toLowerCase().trim()));
+  const planExcl = new Set((Array.isArray(plan.excludedAllergens) ? plan.excludedAllergens : []).map(normalizeAllergenToken).filter(Boolean));
   if (curNorm.some(a => !planExcl.has(a))) return true;
-  const excl = expandAllergenExclusions(curNorm);
   const byId = new Map((recipes || []).map(r => [r.recipeId, r]));
   for (const d of plan.days) {
     for (const s of (d.slots || [])) {
       const rec = byId.get(s.recipeId);
-      if (rec && !isRecipeAllergenSafe(rec, excl)) return true;
+      if (rec && !checkAllergenSafety(rec, curNorm).safe) return true;
     }
   }
   return false;
@@ -142,9 +90,8 @@ export function buildSafeDietPlan(opts) {
   const rawTarget = Math.round(((Number(opts.baseTdee) || 1900) * actMult) + goal.targetOffset);
   // Safe medical floor: never recommend starvation diets
   const dailyKcal = Math.max(goal.minKcal, Math.min(3200, rawTarget));
-  const exclRaw = [...new Set((opts.excludeAllergens || []).map(x => String(x).toLowerCase().trim()).filter(Boolean))].sort();
-  const excl = expandAllergenExclusions(exclRaw);
-  const safe = (opts.recipes || []).filter(r => isRecipeAllergenSafe(r, excl));
+  const exclRaw = [...new Set((opts.excludeAllergens || []).map(normalizeAllergenToken).filter(Boolean))].sort();
+  const safe = (opts.recipes || []).filter(r => checkAllergenSafety(r, exclRaw).safe);
   const pickPool = (cats) => {
     const p = safe.filter(r => cats.includes(r.mealCategory));
     return p.length ? p : safe;

@@ -140,8 +140,18 @@ export const ALLERGEN_ALIASES = Object.freeze({
   milk: 'milk',
   lactose: 'milk',
   yogurt: 'milk',
+  yoghurt: 'milk',
   cheese: 'milk',
+  cheddar: 'milk',
+  mozzarella: 'milk',
+  parmesan: 'milk',
   feta: 'milk',
+  cream: 'milk',
+  butter: 'milk',
+  ghee: 'milk',
+  whey: 'milk',
+  paneer: 'milk',
+  labneh: 'milk',
   لبن: 'milk',
   اللبن: 'milk',
   حليب: 'milk',
@@ -149,6 +159,13 @@ export const ALLERGEN_ALIASES = Object.freeze({
   زبادي: 'milk',
   جبن: 'milk',
   جبنة: 'milk',
+  شيدر: 'milk',
+  موزاريلا: 'milk',
+  موتزاريلا: 'milk',
+  كريمة: 'milk',
+  قشطة: 'milk',
+  زبدة: 'milk',
+  سمن: 'milk',
   ألبان: 'milk',
   الالبان: 'milk',
   wheat: 'wheat',
@@ -164,6 +181,7 @@ export const ALLERGEN_ALIASES = Object.freeze({
   سمسم: 'sesame',
   السمسم: 'sesame',
   طحينة: 'sesame',
+  الطحينة: 'sesame',
   egg: 'egg',
   eggs: 'egg',
   بيض: 'egg',
@@ -177,22 +195,63 @@ export const ALLERGEN_ALIASES = Object.freeze({
   لوز: 'almonds',
   اللوز: 'almonds',
   nuts: 'tree_nuts',
+  nut: 'tree_nuts',
   'tree nut': 'tree_nuts',
   'tree nuts': 'tree_nuts',
+  tree_nut: 'tree_nuts',
   tree_nuts: 'tree_nuts',
+  'mixed nuts': 'tree_nuts',
+  walnut: 'tree_nuts',
+  walnuts: 'tree_nuts',
+  cashew: 'tree_nuts',
+  cashews: 'tree_nuts',
+  pistachio: 'tree_nuts',
+  pistachios: 'tree_nuts',
+  hazelnut: 'tree_nuts',
+  hazelnuts: 'tree_nuts',
+  pecan: 'tree_nuts',
+  pecans: 'tree_nuts',
+  macadamia: 'tree_nuts',
+  'pine nut': 'tree_nuts',
+  'pine nuts': 'tree_nuts',
+  'brazil nut': 'tree_nuts',
+  'brazil nuts': 'tree_nuts',
   مكسرات: 'tree_nuts',
   المكسرات: 'tree_nuts',
+  جوز: 'tree_nuts',
+  'عين جمل': 'tree_nuts',
+  كاجو: 'tree_nuts',
+  فستق: 'tree_nuts',
+  بندق: 'tree_nuts',
+  بيكان: 'tree_nuts',
+  صنوبر: 'tree_nuts',
   oats: 'oats',
   oat: 'oats',
+  oatmeal: 'oats',
+  'rolled oats': 'oats',
+  'oat flour': 'oats',
+  'oat granola': 'oats',
+  'oat milk': 'oats',
   شوفان: 'oats',
   الشوفان: 'oats',
   soy: 'soy',
   soya: 'soy',
+  tofu: 'soy',
+  edamame: 'soy',
   صويا: 'soy',
   الصويا: 'soy',
+  توفو: 'soy',
   fish: 'fish',
   سمك: 'fish',
+  السمك: 'fish',
   shellfish: 'shellfish',
+  shrimp: 'shellfish',
+  prawn: 'shellfish',
+  crab: 'shellfish',
+  lobster: 'shellfish',
+  جمبري: 'shellfish',
+  روبيان: 'shellfish',
+  كابوريا: 'shellfish',
   محار: 'shellfish'
 });
 
@@ -203,7 +262,7 @@ export const ALLERGEN_ALIASES = Object.freeze({
 const ALLERGEN_EXPANSION = Object.freeze({
   milk: ['milk', 'dairy'],
   dairy: ['milk', 'dairy'],
-  gluten: ['gluten', 'wheat', 'gluten_cross_contact'],
+  gluten: ['gluten', 'wheat', 'gluten_cross_contact', 'oats'],
   wheat: ['wheat', 'gluten'],
   tree_nuts: ['tree_nuts', 'almonds'],
   almonds: ['almonds', 'tree_nuts'],
@@ -215,6 +274,28 @@ const ALLERGEN_EXPANSION = Object.freeze({
   fish: ['fish'],
   shellfish: ['shellfish']
 });
+
+/**
+ * Single source of truth bilingual word-boundary allergen text detectors.
+ * Guarded against false positives (coconut/nutmeg/peanut for tree_nuts;
+ * plant milks and nut/seed/cocoa butters for milk; eggplant for egg;
+ * oat/almond/coconut/rice/corn/chickpea flour for wheat; chickpeas for sesame).
+ * @type {ReadonlyArray<readonly [string, RegExp]>}
+ */
+export const ALLERGEN_TEXT_PATTERNS = Object.freeze([
+  ['tree_nuts', /\b(?:mixed\s+nuts?|almonds?|walnuts?|cashews?|pistachios?|hazelnuts?|pecans?|macadamias?|pine\s+nuts?|brazil\s+nuts?|pesto|nutella|kinder|praline|marzipan)\b|مكسرات|(?<![\p{L}])(?:[وبكفل]?ال|[وبكفل])?لوز|عين\s*جمل|كاجو|فستق|بندق|بيكان|صنوبر|بيستو|نوتيلا|كيندر|(?<![\p{L}])(?:[وبكفل]?ال|[وبكفل])?جوز(?!\s*(?:الهند|هند)|[ةه]\s*الطيب)(?![\p{L}])/iu],
+  ['almonds', /\b(?:almonds?|marzipan)\b|(?<![\p{L}])(?:[وبكفل]?ال|[وبكفل])?لوز/iu],
+  ['oats', /\b(?:rolled\s+oats?|oat\s+flour|oat\s+granola|oat\s+milk|oatmeal|porridge|granola|oats?)\b|شوفان|جرانولا|غرانولا/iu],
+  ['milk', /(?<!\bcoconut\s)(?<!\boat\s)(?<!\balmond\s)(?<!\bsoy\s)(?<!\bsoya\s)(?<!\brice\s)\bmilk\b|\b(?:yogurt|yoghurt|cheese|cheddar|mozzarella|parmesan|feta|whey|paneer|ghee|labneh|ricotta|mascarpone|halloumi|gouda|roquefort|provolone|kefir|buttermilk|ranch|caesar|nutella|kinder|bechamel|alfredo|white\s+chocolate|cottage\s+cheese|swiss\s+cheese|blue\s+cheese|sour\s+cream)\b|(?<!\bcoconut\s)\bcream\b(?!\s+of\s+tartar\b)|(?<!\bpeanut\s)(?<!\balmond\s)(?<!\bcocoa\s)(?<!\bsesame\s)(?<!\bcashew\s)(?<!\bsunflower\s)(?<!\bsunflower\sseed\s)(?<!\bnut\s)(?<!\bshea\s)\bbutter\b(?!\s*beans?\b)|حليب(?!\s*(?:جوز\s*الهند|الشوفان|شوفان|اللوز|لوز|الصويا|صويا))|(?<![\p{L}])(?:[وب]?ال|[وب])?لبن(?!\s*(?:جوز\s*الهند|الشوفان|شوفان|اللوز|لوز|الصويا|صويا))|زبادي|جبن[ةه]?|شيدر|موزاريلا|موتزاريلا|بارميزان|فيتا|كريمة|قشطة|سمن|لبنة|ريكوتا|قريش|حلوم|سويسري|رانش|سيزر|نوتيلا|كيندر|بشاميل|زبدة(?!\s*(?:الفول|فول\s*سوداني|اللوز|لوز|الكاكاو|كاكاو|السمسم|سمسم|الشيا|شيا))/iu],
+  ['egg', /\b(?:eggs?|egg\s+whites?|egg\s+yolks?|omelet|omelette|mayo|mayonnaise|caesar|aioli)\b|(?<![\p{L}])(?:[وبكفل]?ال|[وبكفل])?بيض(?:[ةه]|ان|تين|تان)?(?![\p{L}])|مايونيز|سيزر|أومليت|اومليت/iu],
+  ['peanuts', /\b(?:peanuts?|satay)\b|فول\s*سوداني|سوداني/iu],
+  ['sesame', /\b(?:sesame|tahini|halva|baba\s*ghanoush)\b|سمسم|طحين[ةه]|حلاو[ةه]\s*طحيني[ةه]/iu],
+  ['wheat', /\b(?:wheat|spaghetti|pasta|noodles?|semolina|couscous|bulgur|baguette|tortilla|pizza|crepe|focaccia|ciabatta|brioche|sourdough|pita|phyllo|kunafa|calzone|crumb|buns?|lotus|biscoff|oreo|crackers?|bagel|naan|roti|paratha|flatbread|wrap|croissant|bread)\b|(?<!\boat\s)(?<!\balmond\s)(?<!\bcoconut\s)(?<!\brice\s)(?<!\bchickpea\s)(?<!\bcorn\s)\bflour\b|قمح|دقيق(?!\s*(?:ال)?(?:شوفان|لوز|جوز\s*الهند|أرز|ارز|حمص|ذرة))|خبز|معكرونة|مكرونة|باستا|نودلز|سميد|كسكس|برغل|بيتزا|كريب|فوكاتشيا|شيباتا|بريوش|باجيت|ساوردو|كنافة|بقسماط|لوتس|بسكوف|كالزوني|أوريو|اوريو|تورتيلا|عيش/iu],
+  ['gluten', /\b(?:gluten|barley|rye|seitan|soy\s+sauce)\b|غلوتين|جلوتين|شعير|صويا/iu],
+  ['fish', /\b(?:fish|salmon|tuna|cod|sardines?|tilapia|mackerel|trout|anchov\w*)\b|سمك|أسماك|اسماك|سلمون|تونة|سردين|بلطي|ماكريل/iu],
+  ['shellfish', /\b(?:shellfish|shrimp|prawns?|crab|lobster|clams?|mussels?|squid|calamari|octopus)\b|محار|قشريات|جمبري|روبيان|كابوريا|حبار|أخطبوط|اخطبوط|كاليماري|سبيط/iu],
+  ['soy', /\b(?:soy|soya|tofu|edamame|miso|tempeh)\b|صويا|توفو|إدامامي|ادامامي/iu]
+]);
 
 /**
  * Vetted ingredient substitution options keyed by USDA fdcId (from R01..R20).
@@ -516,7 +597,46 @@ export function computeRecipeMacrosFromUsda(ingredients, indexData, servings) {
 }
 
 /**
+ * Collect canonical allergen tags detected from recipe title and every ingredient
+ * (AR/EN names, `usdaName`, and `usdaDescription`) using bilingual word-boundary rules.
+ * @param {any} recipe
+ * @returns {string[]}
+ */
+export function detectAllergensInRecipe(recipe) {
+  if (!recipe || typeof recipe !== 'object') return [];
+  /** @type {string[]} */
+  const fields = [];
+  if (typeof recipe.title === 'string') fields.push(recipe.title);
+  else if (recipe.title && typeof recipe.title === 'object') {
+    if (recipe.title.ar) fields.push(String(recipe.title.ar));
+    if (recipe.title.en) fields.push(String(recipe.title.en));
+  }
+  if (Array.isArray(recipe.ingredients)) {
+    for (const ing of recipe.ingredients) {
+      if (!ing || typeof ing !== 'object') continue;
+      if (typeof ing.name === 'string') fields.push(ing.name);
+      else if (ing.name && typeof ing.name === 'object') {
+        if (ing.name.ar) fields.push(String(ing.name.ar));
+        if (ing.name.en) fields.push(String(ing.name.en));
+      }
+      if (ing.usdaName) fields.push(String(ing.usdaName));
+      if (ing.usdaDescription) fields.push(String(ing.usdaDescription));
+    }
+  }
+  if (fields.length === 0) return [];
+  const detected = new Set();
+  for (const field of fields) {
+    const text = normalizeDigits(field).toLowerCase();
+    for (const [tag, re] of ALLERGEN_TEXT_PATTERNS) {
+      if (re.test(text)) detected.add(tag);
+    }
+  }
+  return [...detected];
+}
+
+/**
  * Inspect a recipe's allergen metadata without ever guessing missing info is safe.
+ * Combines explicit tags with bilingual text detection across title and ingredients.
  * @param {any} recipe
  */
 export function getRecipeAllergenInfo(recipe) {
@@ -553,6 +673,9 @@ export function getRecipeAllergenInfo(recipe) {
   for (const r of [...rawEn, ...rawAr]) {
     const n = normalizeAllergenToken(r);
     if (n) tagSet.add(n);
+  }
+  for (const t of detectAllergensInRecipe(recipe)) {
+    tagSet.add(t);
   }
 
   return {
@@ -756,6 +879,35 @@ export function maskCalories(macros, showCalories) {
     out[key] = raw === null || raw === undefined ? null : Number(raw);
   }
   return out;
+}
+
+/**
+ * Scale inline ingredient weights/volumes inside a preparation step string.
+ * Leaves temperatures, durations, lengths, and serving counts untouched.
+ * @param {string} stepText
+ * @param {any} recipe
+ * @param {number} targetServings
+ * @returns {string}
+ */
+export function scaleStepText(stepText, recipe, targetServings) {
+  const text = String(stepText ?? '');
+  if (!text || !recipe || typeof recipe !== 'object') return text;
+  const baseServings = Number(recipe.servings);
+  const target = Number(targetServings);
+  if (!Number.isFinite(baseServings) || baseServings <= 0 || !Number.isFinite(target) || target <= 0) {
+    return text;
+  }
+  const ratio = target / baseServings;
+  if (Math.abs(ratio - 1) < 1e-9) return text;
+  const fmt = (/** @type {number} */ v) => String(Math.round(v * 10) / 10).replace(/\.0$/, '');
+  return text.replace(
+    /(?<![\d.])(\d+(?:\.\d+)?)([\s\u00a0\u202f]*)(kg|gm|grams?|g|ml|جم|جرام(?:اً|ًا)?|غرام(?:اً|ًا)?|كجم|مل|لتر(?:اً|ًا)?)(?![\p{L}\d_])/giu,
+    (match, numStr, gap, unit) => {
+      const val = Number(numStr);
+      if (!Number.isFinite(val)) return match;
+      return `${fmt(val * ratio)}${gap}${unit}`;
+    }
+  );
 }
 
 /**

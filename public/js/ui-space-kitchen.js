@@ -1,7 +1,8 @@
 // @ts-check
 import {
-  loadMenuDrafts, searchUsdaFoods, filterRecipes, scaleRecipe, buildShoppingList,
+  loadMenuDrafts, searchUsdaFoods, filterRecipes, scaleRecipe, scaleStepText, buildShoppingList,
   refineKitchenSession, resetKitchenPreferences, maskCalories, createKitchenSession, createMealLogEntry,
+  getRecipeAllergenInfo,
 } from './kitchen.js';
 import { renderArabicUsdaTab, renderDietBuilderTab, buildSafeDietPlan, isDietPlanStaleForExclusions } from './ui-kitchen-nutrition.js';
 import { resolveMediaUrl } from './asset-url.js';
@@ -223,7 +224,7 @@ export async function renderKitchenStudio(container, ctx) {
     const notes = [...new Set(verified.map(v => lang==='ar'?v.diffNoteAr:v.diffNoteEn).filter(Boolean))];
     const note = notes.join(' ');
     const stepsHtml = Array.isArray(r.steps?.[lang]) && r.steps[lang].length
-      ? `<details class="k-steps"${picked===id?' open':''}><summary>👩‍🍳 ${t('طريقة التحضير السريعة','Preparation steps')} (${r.steps[lang].length}) ▾</summary><ol class="k-steps-list">${r.steps[lang].map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>` : '';
+      ? `<details class="k-steps"${picked===id?' open':''}><summary>👩‍🍳 ${t('طريقة التحضير السريعة','Preparation steps')} (${r.steps[lang].length}) ▾</summary><ol class="k-steps-list">${r.steps[lang].map(s => `<li>${esc(scaleStepText(s, r, n))}</li>`).join('')}</ol></details>` : '';
     const scaleRatio = n / Math.max(1, r.servings);
     const ps = /** @type {any} */ (r).perServing || null;
     const perIngBtn = `<details class="k-kcal-breakdown"><summary>📊 ${t('السعرات لكل مكوّن (عربي وإنجليزي)','Calories per ingredient (AR & EN)')} ▾</summary><div style="margin-top:6px;display:grid;gap:4px">
@@ -263,7 +264,7 @@ export async function renderKitchenStudio(container, ctx) {
     const steps = cooking.steps[lang];
     return `<section class="k-box k-guide" tabindex="-1" aria-label="${esc(cooking.title[lang])}">
       <div class="k-row"><h3>${esc(cooking.title[lang])}</h3>${button('close',t('إغلاق','Close'))}</div>
-      <p class="k-step" aria-live="polite">${step+1} / ${steps.length} · ${esc(steps[step])}</p>
+      <p class="k-step" aria-live="polite">${step+1} / ${steps.length} · ${esc(scaleStepText(steps[step], cooking, servings(cooking)))}</p>
       <div class="k-row">${button('prev',t('السابق','Previous'),'',step?'':'disabled')}
       ${button('next',t('التالي','Next'),'',step+1===steps.length?'disabled':'')}</div>
       <div class="k-row"><label>${t('دقائق','Minutes')} <input data-min type="number" min="1" max="480" value="${duration/60}" ${deadline?'disabled':''}></label>
@@ -307,7 +308,8 @@ export async function renderKitchenStudio(container, ctx) {
         const meatReAr = /(?:دجاج|فراخ|لحم|لحمة|كفتة|كباب|شاورما|ستيك|برجر|سمك|تونة|سلمون|جمبري|روبيان|كابوريا|كاليماري|سبيط|كبدة|سجق|بسطرمة|لانشون|سلامي|بيبروني|رومي|بط|سمان|جيلاتين|مرق\s*دجاج|مرق\s*لحم|شوربة\s*دجاج|شوربة\s*لحم)/;
         const vegHayEn = [r.title.en, ...r.ingredients.map(i => i.name.en)].join(' ');
         const vegHayAr = [r.title.ar, ...r.ingredients.map(i => i.name.ar)].join(' ');
-        if (r.allergenTags.includes('fish') || r.allergenTags.includes('shellfish') || meatReEn.test(vegHayEn) || meatReAr.test(vegHayAr)) return false;
+        const tags = getRecipeAllergenInfo(r).tags;
+        if (tags.includes('fish') || tags.includes('shellfish') || meatReEn.test(vegHayEn) || meatReAr.test(vegHayAr)) return false;
       }
       if (!['all','quick','veg',r.mealCategory].includes(ks.category || 'all')) return false;
       const hay = [r.title.en,r.title.ar,...r.ingredients.flatMap(i => [i.name.en,i.name.ar])].join(' ').toLowerCase();

@@ -161,6 +161,7 @@ export function renderUnifiedComposerHtml(opts) {
           <input id="${e(p)}CountUnit" class="inp" maxlength="24" placeholder="${e(ar ? 'صفحة' : 'pages')}">
         </div>
       </div>
+      <div class="tiny" id="${e(p)}CountErr" style="color:var(--danger,#B33B4B)" role="alert" hidden></div>
     </div>
 
     <div class="uc-group">
@@ -221,6 +222,7 @@ export function mountUnifiedComposer(host, opts) {
   const timerModeEl = /** @type {HTMLSelectElement|null} */ (host.querySelector(`#${p}TimerMode`));
   const countValEl = /** @type {HTMLInputElement|null} */ (host.querySelector(`#${p}CountVal`));
   const countUnitEl = /** @type {HTMLInputElement|null} */ (host.querySelector(`#${p}CountUnit`));
+  const countErrEl = /** @type {HTMLElement|null} */ (host.querySelector(`#${p}CountErr`));
   const freqOptsEl = /** @type {HTMLElement|null} */ (host.querySelector(`#${p}FreqOpts`));
   const submitBtn = /** @type {HTMLButtonElement|null} */ (host.querySelector(`#${submitId}`));
 
@@ -237,22 +239,93 @@ export function mountUnifiedComposer(host, opts) {
   let manualKindLock = false;
   let manualCatLock = false;
   let manualTimeLock = false;
+  let autoFilledKind = false;
+  let autoFilledCount = false;
+
+  /** @param {unknown} v @returns {number} */
+  const parseRawNum = (v) => {
+    const cleaned = normalizeNumbers(String(v ?? '')).text.replace(/[^\d.-]/g, '').trim();
+    if (!cleaned || cleaned === '-' || cleaned === '.' || cleaned === '-.') return NaN;
+    return Number(cleaned);
+  };
+
+  const getTimeValidation = () => {
+    const rawH = parseRawNum(hoursEl?.value);
+    const rawM = parseRawNum(minsEl?.value);
+    const hEmpty = String(hoursEl?.value ?? '').trim() === '';
+    const mEmpty = String(minsEl?.value ?? '').trim() === '';
+    if ((!hEmpty && !Number.isFinite(rawH)) || (!mEmpty && !Number.isFinite(rawM)) || (Number.isFinite(rawH) && rawH < 0) || (Number.isFinite(rawM) && rawM < 0)) {
+      return { valid: false, total: 0, h: 0, m: 0, error: ar ? 'أدخلي دقيقة واحدة على الأقل (حتى 24 ساعة)' : 'Enter at least 1 minute (up to 24h)' };
+    }
+    const h = hEmpty ? 0 : Math.trunc(rawH);
+    const m = mEmpty ? 0 : Math.trunc(rawM);
+    const total = h * 60 + m;
+    if (total <= 0) {
+      return { valid: false, total: 0, h: 0, m: 0, error: ar ? 'أدخلي دقيقة واحدة على الأقل (حتى 24 ساعة)' : 'Enter at least 1 minute (up to 24h)' };
+    }
+    if (total > 1440) {
+      return { valid: false, total, h: Math.floor(total / 60), m: total % 60, error: ar ? 'الحد الأقصى 24 ساعة (1440 دقيقة)' : 'Maximum is 24 hours (1440 minutes)' };
+    }
+    return { valid: true, total, h: Math.floor(total / 60), m: total % 60, error: '' };
+  };
+
+  const getCountValidation = () => {
+    const rawNum = parseRawNum(countValEl?.value);
+    if (!Number.isFinite(rawNum) || rawNum <= 0) {
+      return { valid: false, value: null, error: ar ? 'أدخلي قيمة أكبر من صفر' : 'Enter a value greater than zero' };
+    }
+    if (rawNum > 99999) {
+      return { valid: false, value: null, error: ar ? 'الحد الأقصى 99999' : 'Maximum value is 99999' };
+    }
+    return { valid: true, value: round2(rawNum), error: '' };
+  };
+
+  const syncValidation = () => {
+    const rawTitle = String(titleEl?.value || '').trim();
+    let valid = Boolean(rawTitle);
+    if (kind === 'time') {
+      const tv = getTimeValidation();
+      if (!tv.valid) valid = false;
+      if (timeSumEl) {
+        if (!tv.valid) {
+          timeSumEl.textContent = tv.error;
+          timeSumEl.style.color = 'var(--danger,#B33B4B)';
+          timeSumEl.setAttribute('role', 'alert');
+        } else {
+          const hPart = tv.h > 0 ? (ar ? `${tv.h} س` : `${tv.h}h`) : '';
+          const mPart = tv.m > 0 ? (ar ? `${tv.m} د` : `${tv.m}m`) : '';
+          timeSumEl.textContent = ar
+            ? `الإجمالي: ${[hPart, mPart].filter(Boolean).join(' ')} (${tv.total} دقيقة)`
+            : `Total: ${[hPart, mPart].filter(Boolean).join(' ')} (${tv.total} min)`;
+          timeSumEl.style.color = '';
+          timeSumEl.removeAttribute('role');
+        }
+      }
+      if (countErrEl) { countErrEl.textContent = ''; countErrEl.hidden = true; }
+    } else if (kind === 'count') {
+      const cv = getCountValidation();
+      if (!cv.valid) valid = false;
+      if (countErrEl) {
+        countErrEl.textContent = cv.valid ? '' : cv.error;
+        countErrEl.hidden = cv.valid;
+      }
+    } else if (countErrEl) {
+      countErrEl.textContent = '';
+      countErrEl.hidden = true;
+    }
+    if (submitBtn) submitBtn.disabled = !valid;
+    return valid;
+  };
 
   const syncTimeSum = () => {
-    if (!timeSumEl) return;
-    let h = Math.round(clampNum(hoursEl?.value, 0, 24, 0));
-    let m = Math.round(clampNum(minsEl?.value, 0, 59, 0));
-    if (h === 24 && m > 0) m = 0;
-    const total = Math.max(0, Math.min(1440, h * 60 + m));
-    if (total === 0) {
-      timeSumEl.textContent = ar ? 'أدخلي دقيقة واحدة على الأقل (حتى 24 ساعة).' : 'Enter at least 1 minute (up to 24 hours).';
-    } else {
-      const hPart = h > 0 ? (ar ? `${h} س` : `${h}h`) : '';
-      const mPart = m > 0 ? (ar ? `${m} د` : `${m}m`) : '';
-      timeSumEl.textContent = ar
-        ? `الإجمالي: ${[hPart, mPart].filter(Boolean).join(' ')} (${total} دقيقة)`
-        : `Total: ${[hPart, mPart].filter(Boolean).join(' ')} (${total} min)`;
-    }
+    syncValidation();
+  };
+
+  const normalizeTimeInputs = () => {
+    const tv = getTimeValidation();
+    if (!tv.valid) return;
+    if (hoursEl) hoursEl.value = String(tv.h);
+    if (minsEl) minsEl.value = String(tv.m);
   };
 
   const syncPressed = () => {
@@ -332,12 +405,12 @@ export function mountUnifiedComposer(host, opts) {
     let target = 1;
     let unit = '';
     if (kind === 'time') {
-      const h = Math.round(clampNum(hoursEl?.value, 0, 24, 0));
-      const m = Math.round(clampNum(minsEl?.value, 0, 59, 0));
-      target = Math.max(1, Math.min(1440, h === 24 ? 1440 : h * 60 + m));
+      const tv = getTimeValidation();
+      target = tv.valid ? tv.total : 0;
       unit = ar ? 'دقيقة' : 'minute';
     } else if (kind === 'count') {
-      target = round2(clampNum(countValEl?.value, 0.1, 99999, 1));
+      const cv = getCountValidation();
+      target = cv.valid && cv.value !== null ? cv.value : 0;
       unit = String(countUnitEl?.value || parsed?.unit || '').trim().slice(0, 24);
     }
     const recurrence = buildRecurrence();
@@ -359,34 +432,69 @@ export function mountUnifiedComposer(host, opts) {
   const updatePreview = (allowAutoFill = false) => {
     const raw = String(titleEl?.value || '').trim();
     if (!raw) {
-      if (submitBtn) submitBtn.disabled = true;
+      if (allowAutoFill && !manualKindLock && (autoFilledKind || autoFilledCount)) {
+        kind = 'check';
+        if (autoFilledCount) {
+          if (countValEl) countValEl.value = '10';
+          if (countUnitEl) countUnitEl.value = '';
+          autoFilledCount = false;
+        }
+        if (hoursEl) hoursEl.value = '0';
+        if (minsEl) minsEl.value = '30';
+        autoFilledKind = false;
+        syncPressed();
+      }
+      syncValidation();
       if (prevEl) prevEl.innerHTML = `<span class="tiny muted">${e(ar ? 'اكتبي هدفكِ أو اختاري اقتراحًا بالأسفل لتعبئة النموذج وتعديله.' : 'Type your goal or tap a suggestion below to pre-fill and edit.')}</span>`;
       return;
     }
-    if (submitBtn) submitBtn.disabled = false;
     const parsed = parseSmartTask(raw, { lang: opts.lang || 'ar' }) || parseGoal(raw, opts.lang || 'ar');
-    if (allowAutoFill && parsed) {
-      if (!manualCatLock && parsed.cat && CATS[parsed.cat]) cat = parsed.cat;
-      if (!manualTimeLock && parsed.time && ['morning', 'noon', 'evening'].includes(parsed.time)) timeOfDay = parsed.time;
-      if (!manualKindLock && parsed.kind) {
-        if (parsed.kind === 'time' || detectTimeUnit(parsed.unit)) {
+    if (allowAutoFill) {
+      if (parsed && !manualCatLock && parsed.cat && CATS[parsed.cat]) cat = parsed.cat;
+      if (parsed && !manualTimeLock && parsed.time && ['morning', 'noon', 'evening'].includes(parsed.time)) timeOfDay = parsed.time;
+      if (!manualKindLock) {
+        if (!parsed || (parsed.kind === 'check' && !detectTimeUnit(parsed.unit))) {
+          kind = 'check';
+          if (autoFilledCount) {
+            if (countValEl) countValEl.value = '10';
+            if (countUnitEl) countUnitEl.value = '';
+            autoFilledCount = false;
+          }
+          if (autoFilledKind) {
+            if (hoursEl) hoursEl.value = '0';
+            if (minsEl) minsEl.value = '30';
+            autoFilledKind = false;
+          }
+        } else if (parsed.kind === 'time' || detectTimeUnit(parsed.unit)) {
           kind = 'time';
           const mins = Math.max(1, Math.min(1440, Math.round(Number(parsed.target || 30))));
           if (hoursEl) hoursEl.value = String(Math.floor(mins / 60));
           if (minsEl) minsEl.value = String(mins % 60);
+          if (autoFilledCount) {
+            if (countValEl) countValEl.value = '10';
+            if (countUnitEl) countUnitEl.value = '';
+            autoFilledCount = false;
+          }
+          autoFilledKind = true;
         } else if (parsed.kind === 'count' && Number(parsed.target) > 0) {
           kind = 'count';
           if (countValEl) countValEl.value = String(round2(Number(parsed.target)));
-          if (countUnitEl && parsed.unit) countUnitEl.value = String(parsed.unit);
+          if (countUnitEl) countUnitEl.value = String(parsed.unit || '');
+          if (hoursEl) hoursEl.value = '0';
+          if (minsEl) minsEl.value = '30';
+          autoFilledKind = true;
+          autoFilledCount = true;
         }
       }
       syncPressed();
+    } else {
+      syncValidation();
     }
     const pay = getPayload();
     const recMeta = UNIFIED_RECURRENCES.find(r => r.id === freq);
     const meta = [
       (CATS[pay.cat] || CATS.general)[ar ? 'ar' : 'en'],
-      targetText(pay, ar ? 'ar' : 'en'),
+      pay.target > 0 || pay.kind === 'check' ? targetText(pay, ar ? 'ar' : 'en') : '',
       pay.time ? timeLabel(pay.time, ar ? 'ar' : 'en') : '',
       recMeta ? (ar ? recMeta.ar : recMeta.en) : ''
     ].filter(Boolean).join(' · ');
@@ -405,6 +513,8 @@ export function mountUnifiedComposer(host, opts) {
     manualCatLock = Boolean(data.cat);
     manualKindLock = Boolean(data.kind);
     manualTimeLock = data.time !== undefined;
+    autoFilledKind = false;
+    autoFilledCount = false;
 
     if (data.cat && CATS[data.cat]) cat = data.cat;
     else if (text) {
@@ -456,6 +566,8 @@ export function mountUnifiedComposer(host, opts) {
     manualKindLock = false;
     manualCatLock = false;
     manualTimeLock = false;
+    autoFilledKind = false;
+    autoFilledCount = false;
     if (hoursEl) hoursEl.value = '0';
     if (minsEl) minsEl.value = '30';
     if (countValEl) countValEl.value = '10';
@@ -475,17 +587,28 @@ export function mountUnifiedComposer(host, opts) {
   });
   hoursEl?.addEventListener('input', () => {
     manualKindLock = true;
-    if (Number(hoursEl.value) === 24 && minsEl) minsEl.value = '0';
+    autoFilledKind = false;
+    syncTimeSum();
+    updatePreview(false);
+  });
+  hoursEl?.addEventListener('change', () => {
+    normalizeTimeInputs();
     syncTimeSum();
     updatePreview(false);
   });
   minsEl?.addEventListener('input', () => {
     manualKindLock = true;
+    autoFilledKind = false;
     syncTimeSum();
     updatePreview(false);
   });
-  countValEl?.addEventListener('input', () => { manualKindLock = true; updatePreview(false); });
-  countUnitEl?.addEventListener('input', () => { manualKindLock = true; updatePreview(false); });
+  minsEl?.addEventListener('change', () => {
+    normalizeTimeInputs();
+    syncTimeSum();
+    updatePreview(false);
+  });
+  countValEl?.addEventListener('input', () => { manualKindLock = true; autoFilledKind = false; autoFilledCount = false; updatePreview(false); });
+  countUnitEl?.addEventListener('input', () => { manualKindLock = true; autoFilledKind = false; autoFilledCount = false; updatePreview(false); });
 
   root?.querySelectorAll('[data-uc-cat]').forEach(b => b.addEventListener('click', () => {
     manualCatLock = true;
@@ -495,6 +618,8 @@ export function mountUnifiedComposer(host, opts) {
   }));
   root?.querySelectorAll('[data-uc-kind]').forEach(b => b.addEventListener('click', () => {
     manualKindLock = true;
+    autoFilledKind = false;
+    autoFilledCount = false;
     kind = /** @type {HTMLElement} */ (b).dataset.ucKind || 'check';
     syncPressed();
     updatePreview(false);
@@ -513,8 +638,12 @@ export function mountUnifiedComposer(host, opts) {
   }));
 
   submitBtn?.addEventListener('click', () => {
+    if (!syncValidation()) return;
+    if (kind === 'time') normalizeTimeInputs();
     const pay = getPayload();
     if (!pay.title) return;
+    if (pay.kind === 'time' && (pay.target <= 0 || pay.target > 1440)) return;
+    if (pay.kind === 'count' && (!Number.isFinite(pay.target) || pay.target <= 0)) return;
     opts.onSubmit?.(pay);
   });
 

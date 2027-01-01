@@ -757,7 +757,7 @@ export async function developerOverview(request, env) {
 
   // Full-table SQL aggregates (zero 250-user / 500-complaint truncation).
   const totalsSql = `SELECT COUNT(*) AS total_users,
-    COALESCE(SUM(CASE WHEN last_active_at >= ? THEN 1 ELSE 0 END), 0) AS online_now,
+    COALESCE(SUM(CASE WHEN last_active_at >= ? AND COALESCE(is_online, 1) = 1 THEN 1 ELSE 0 END), 0) AS online_now,
     COALESCE(SUM(CASE WHEN json_valid(section_seconds_json)
       THEN COALESCE(CAST(json_extract(section_seconds_json, '$.study') AS INTEGER), 0)
       ELSE 0 END), 0) AS study_seconds
@@ -773,7 +773,7 @@ export async function developerOverview(request, env) {
     WHERE typeof(j.value) IN ('integer', 'real')
     GROUP BY j.key`;
   const usersSql = `SELECT short_id, display_name, country_code, section_seconds_json,
-    last_active_at, platform, app_version, lang FROM developer_telemetry ORDER BY last_active_at DESC LIMIT 250`;
+    last_active_at, is_online, platform, app_version, lang FROM developer_telemetry ORDER BY last_active_at DESC LIMIT 250`;
 
   let totalsRow = null;
   let countryRows = [];
@@ -848,7 +848,7 @@ export async function developerOverview(request, env) {
       displayName: fields.displayName,
       countryCode: fields.countryCode,
       sectionSeconds: fields.sectionSeconds,
-      onlineNow: Number(row.last_active_at || 0) >= cutoff,
+      onlineNow: Number(row.last_active_at || 0) >= cutoff && Number(row.is_online ?? 1) === 1,
       lastActiveAt: Number(row.last_active_at || 0),
       platform: fields.platform,
       appVersion: fields.appVersion,

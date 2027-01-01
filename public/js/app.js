@@ -22,7 +22,7 @@ import { t, applyLang, toWesternDigits, CATS, MOODS, ENERGY, LEVELS, BADGES, LIB
   binOfHour, BIN_NAMES, DOW, MONTHS } from './i18n.js';
 import { searchCities, fetchWeather, describeWeather, weatherInsights, getWeatherHeroMood, setWeatherConsent, getWeatherOfflineMessage } from './weather.js';
 import { generateSyncId, normalizeSyncId, isValidSyncId, createDefaultLocalState, mergeVaultStatesNonDestructive,
-  getLastStateSeq, saveLocalStateDurable, CONFLICT_MESSAGES, savePreUpdateBackupToIdb, loadLocalState, eraseLocalDevice,
+  getLastStateSeq, saveLocalStateDurable, commitLocalState, CONFLICT_MESSAGES, savePreUpdateBackupToIdb, loadLocalState, eraseLocalDevice,
   deleteAllDataEverywhere, queryDeleteReceipt, retryPendingDelete, resetAfterConfirmedDelete,
   mergeStates, buildScrubbedExport, disableCycleTracking, stageDeviceLink, commitDeviceLink, cancelDeviceLink,
   getApiBase, getDoNotLearnCategories, setDoNotLearnCategory, hardDeleteTextEverywhere, deleteChatMessage,
@@ -58,7 +58,7 @@ import { createStudioAndSheetsController } from './ui-studio-and-sheets.js';
 import { createHabitsAndModalsController } from './ui-habits-and-modals.js';
 import { createRoadmapBindingsController } from './ui-roadmap-bindings.js';
 import { createSettingsPrivacyController } from './ui-settings-privacy.js';
-import { subscribeStateUpdates } from './storage-lock.js';
+import { subscribeStateUpdates, getWipeEpoch, getLoadedWipeEpoch, setLoadedWipeEpoch } from './storage-lock.js';
 import { evaluateTimedGoalCompletion, buildTimedGoalGuardModalHtml, startGoalTimer, getGoalTimerMode,
   shouldPromptUniversalCompletion, buildUniversalCompletionModalHtml, bindUniversalCompletionModal, formatRemainingTargetArEn } from './goal-timer-guard.js';
 import { BADGES_V12, computeBadgeCurrentV12 } from './badges-catalog.js';
@@ -249,8 +249,7 @@ function migrate(o) {
   out.habitRules = Array.isArray(o.habitRules) ? o.habitRules : [];
   out.habitEvents = Array.isArray(o.habitEvents) ? o.habitEvents : [];
   out.habitTombstones = Array.isArray(o.habitTombstones) ? o.habitTombstones : [];
-  out.restDays = Array.isArray(o.restDays) ? o.restDays : [];
-  out.lightDays = Array.isArray(o.lightDays) ? o.lightDays : [];
+  out.restDays = Array.isArray(o.restDays) ? o.restDays : []; out.lightDays = Array.isArray(o.lightDays) ? o.lightDays : []; out.dayModeMeta = o.dayModeMeta && typeof o.dayModeMeta === 'object' && !Array.isArray(o.dayModeMeta) ? o.dayModeMeta : {};
   out.routines = Array.isArray(o.routines) ? o.routines : [];
   out.badges = o.badges && typeof o.badges === 'object' ? o.badges : {};
   out.settings = { ...d.settings, ...(o.settings || {}) };
@@ -414,8 +413,16 @@ async function writeDevice() {
     // Drain directly. Calling writeDevice here would wait on our own lock.
     do {
       writeQueued = false;
-      try { saved = await saveLocalStateDurable(S) === true; if (saved) S.stateSeq = Math.max(Number(S.stateSeq || 0), Number(getLastStateSeq() || 0)); }
-      catch { saved = false; }
+      const snap = S, sv = typeof editVersion === 'number' ? editVersion : 0;
+      try {
+        const res = typeof commitLocalState === 'function' ? await commitLocalState(snap) : { ok: await saveLocalStateDurable(snap) === true };
+        if (res?.staleWipeEpoch) { saved = false; clearTimeout(saveTimer); clearTimeout(syncTimer); setLoadedWipeEpoch(res.wipeEpoch); S = defState(); vaultOwner = vaultRevision = undefined; renderTab(ui.tab); break; }
+        saved = res?.ok === true;
+        if (saved) {
+          if (res.merged && res.state) S = migrate({ ...(sv !== editVersion || S !== snap ? mergeStates(res.state, S) : res.state), stateSeq: res.stateSeq });
+          S.stateSeq = Math.max(Number(S.stateSeq || 0), Number(res.stateSeq ?? getLastStateSeq() ?? 0));
+        }
+      } catch { saved = false; }
     } while (writeQueued);
   } finally {
     writeInFlight = false;
@@ -459,24 +466,24 @@ async function doSyncPush(keepalive = false, { force = false } = {}) {
   clearTimeout(syncTimer);
   if (pendingPush) { const previous = await pendingPush; if (!syncReady() || S.syncState !== 'waiting' || pendingPush) return previous; }
   const id = S.syncId;
-  const version = editVersion;
+  let needsFollowUpPush = false;
   S.syncState = 'waiting';
   updateSyncPill();
   pendingPush = (async () => {
     try {
       let baseRev = vaultOwner === id ? vaultRevision : (S._vaultOwner === id ? S._vaultRevision : 0);
       for (let attempt = 0; attempt < 3; attempt++) {
+        const attemptVersion = editVersion;
         const result = await continuity.pushEncryptedVault(S, getApiBase(), { consent: S.consent, keepalive, baseRevision: Number.isSafeInteger(baseRev) && baseRev >= 0 ? baseRev : 0 });
         if (!syncReady() || S.syncId !== id) return { ok: false };
         if (result.ok) {
           vaultOwner = id; vaultRevision = result.revision;
           S._vaultOwner = id; S._vaultRevision = result.revision; S.serverRevision = result.revision;
           delete S._syncConflict;
-          if (version === editVersion || attempt > 0) {
-            syncedEditVersion = editVersion; lastSynced = Date.now();
-            S.syncState = result.attachmentPending ? 'attachment_pending' : 'synced';
-            await writeDevice();
-          }
+          syncedEditVersion = Math.max(syncedEditVersion, attemptVersion);
+          if (attemptVersion === editVersion) { lastSynced = Date.now(); S.syncState = result.attachmentPending ? 'attachment_pending' : 'synced'; }
+          else { S.syncState = 'waiting'; needsFollowUpPush = true; }
+          await writeDevice();
           return result;
         }
         if (result.status === 409 || result.conflict) {
@@ -496,6 +503,7 @@ async function doSyncPush(keepalive = false, { force = false } = {}) {
   })();
   const result = await pendingPush;
   pendingPush = null;
+  if (needsFollowUpPush && syncReady()) scheduleSyncPush();
   updateSyncPill();
   return result;
 }
@@ -652,28 +660,16 @@ document.addEventListener('visibilitychange', () => {
 /* ============ Goals & Days Engine ============ */
 function getDay(k, create) {
   let d = S.days[k];
-  if (!d && create) { d = S.days[k] = { goals: [] }; if (k >= tKey()) { for (const r of S.repeats) d.goals.push(newGoalFrom(r, true)); } }
+  if (!d && create) { d = S.days[k] = { goals: [] }; if (k >= tKey()) { for (const r of S.repeats) d.goals.push(newGoalFrom(r, true, k)); } }
   return d || null;
 }
-function newGoalFrom(tpl, fromRepeat) {
+function newGoalFrom(tpl, fromRepeat, dayKey = '') {
+  const rid = tpl.rid || (fromRepeat ? tpl.id : null);
   return {
-    id: uid(),
-    t: tpl.t,
-    cat: tpl.cat || 'general',
-    kind: tpl.kind || 'check',
-    target: tpl.target || 1,
-    unit: tpl.unit || '',
-    time: tpl.time || null,
-    count: 0,
-    done: false,
-    doneAt: null,
-    doneH: null,
-    timer: null,
-    rep: Boolean(fromRepeat || tpl.rep),
-    rid: tpl.rid || (fromRepeat ? tpl.id : null),
-    note: '',
-    at: Date.now(),
-    updatedAt: Date.now()
+    id: (fromRepeat && rid && dayKey) ? `occ_${rid}_${dayKey}` : uid(),
+    t: tpl.t, cat: tpl.cat || 'general', kind: tpl.kind || 'check', target: tpl.target || 1, unit: tpl.unit || '',
+    time: tpl.time || null, count: 0, done: false, doneAt: null, doneH: null, timer: null,
+    rep: Boolean(fromRepeat || tpl.rep), rid, note: '', at: Date.now(), updatedAt: Date.now()
   };
 }
 const timerElapsedMin = g => (g.timer ? (Date.now() - g.timer) / 60000 : 0);
@@ -698,7 +694,7 @@ function markDone(g, on) {
       if (typeof g.prevCount === 'number' && Number.isFinite(g.prevCount)) { g.count = Math.max(0, Math.min(g.target, g.prevCount)); delete g.prevCount; } else if (g.count >= g.target) { g.count = 0; }
     }
   }
-  g.updatedAt = Date.now();
+  g.progressUpdatedAt = g.updatedAt = Date.now();
 }
 function allKeys() { return Object.keys(S.days).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort(); }
 function ensureToday() { const k = tKey(); if (!S.created) S.created = k; getDay(k, true); return k; }
@@ -1724,7 +1720,7 @@ const ACT = {
       bindUniversalCompletionModal(document.getElementById('sheetBody'), { ...g, count: initDone }, L(), {
         onFull: () => { closeSheet(); markDone(g, true); sparkFx(el); afterChange(k); },
         onPartial: (val, remInfo) => {
-          g.count = val; g.timer = null; g.timerStartedAt = null; g.done = false; g.doneAt = null; g.updatedAt = Date.now();
+          g.count = val; g.timer = null; g.timerStartedAt = null; g.done = false; g.doneAt = null; g.progressUpdatedAt = g.updatedAt = Date.now();
           closeSheet(); afterChange(k, { silent: true });
           toast(L() === 'ar' ? remInfo.messageAr : remInfo.messageEn);
         },
@@ -1738,12 +1734,12 @@ const ACT = {
     }
     markDone(g, on); if (on) sparkFx(el); afterChange(k);
   },
-  goalPlus(el) { const g = findGoal(el.dataset.k, el.dataset.id); if (!g) return; g.count = Math.min(g.target, (g.count || 0) + stepOf(g)); g.updatedAt = Date.now(); sparkFx(el); if (g.count >= g.target) markDone(g, true); afterChange(el.dataset.k); },
+  goalPlus(el) { const g = findGoal(el.dataset.k, el.dataset.id); if (!g) return; g.count = Math.min(g.target, (g.count || 0) + stepOf(g)); g.progressUpdatedAt = g.updatedAt = Date.now(); sparkFx(el); if (g.count >= g.target) markDone(g, true); afterChange(el.dataset.k); },
   goalTimer(el) {
     const k = el.dataset.k, g = findGoal(k, el.dataset.id); if (!g) return;
     if (g.timer) { g.count = (g.count || 0) + timerElapsedMin(g); g.timer = null; }
     else { for (const o of (S.days[k]?.goals || [])) if (o.timer) { o.count = (o.count || 0) + timerElapsedMin(o); o.timer = null; } g.timer = Date.now(); }
-    g.updatedAt = Date.now(); afterChange(k, { silent: true });
+    g.progressUpdatedAt = g.updatedAt = Date.now(); afterChange(k, { silent: true });
   },
   goalMenu(el) { openGoalMenu(el.dataset.k, el.dataset.id); },
   energy(el) {
@@ -1770,22 +1766,16 @@ const ACT = {
     toast(tr('ritualApplied', { name: r.name }));
   },
   toggleLightDay() {
-    const tk = tKey();
-    const cur = Array.isArray(S.lightDays) ? S.lightDays : [];
-    S.lightDays = cur.includes(tk) ? cur.filter(x => x !== tk) : [...cur, tk];
-    saveNow();
-    renderRing();
-    if (ui.tab === 'habits') renderHabits();
-    if (ui.tab === 'weekly') renderWeekly();
+    const tk = tKey(), cur = Array.isArray(S.lightDays) ? S.lightDays : [], on = !cur.includes(tk);
+    S.lightDays = on ? [...cur, tk] : cur.filter(x => x !== tk);
+    S.dayModeMeta = { ...(S.dayModeMeta || {}), [tk]: { ...(S.dayModeMeta?.[tk] || {}), light: on, lightTs: Date.now() } };
+    saveNow(); renderRing(); if (ui.tab === 'habits') renderHabits(); if (ui.tab === 'weekly') renderWeekly();
   },
   toggleRestDay() {
-    const tk = tKey();
-    const cur = Array.isArray(S.restDays) ? S.restDays : [];
-    S.restDays = cur.includes(tk) ? cur.filter(x => x !== tk) : [...cur, tk];
-    saveNow();
-    renderRing();
-    if (ui.tab === 'habits') renderHabits();
-    if (ui.tab === 'weekly') renderWeekly();
+    const tk = tKey(), cur = Array.isArray(S.restDays) ? S.restDays : [], on = !cur.includes(tk);
+    S.restDays = on ? [...cur, tk] : cur.filter(x => x !== tk);
+    S.dayModeMeta = { ...(S.dayModeMeta || {}), [tk]: { ...(S.dayModeMeta?.[tk] || {}), rest: on, restTs: Date.now() } };
+    saveNow(); renderRing(); if (ui.tab === 'habits') renderHabits(); if (ui.tab === 'weekly') renderWeekly();
   },
   add() { openAddSheet(tKey()); },
   addDay(el) { openAddSheet(el.dataset.k); },
@@ -1975,9 +1965,19 @@ async function init() {
   S = migrate(loaded.state);
   if (S._vaultOwner && Number.isSafeInteger(S._vaultRevision)) { vaultOwner = S._vaultOwner; vaultRevision = S._vaultRevision; }
   storageOK = loaded.storageOK;
-  subscribeStateUpdates(async () => {
+  if (loaded.degradedPreview && loaded.pendingIdbHydration) {
+    Promise.resolve(loaded.pendingIdbHydration).then(async (h) => {
+      if (!h?.state || getWipeEpoch() > getLoadedWipeEpoch()) return;
+      S = migrate({ ...mergeStates(h.state, S), stateSeq: Math.max(Number(h.stateSeq || 0), Number(S.stateSeq || 0)) });
+      delete S._lsTrimmed; await writeDevice(); renderTab(ui.tab); updateSyncPill();
+    }).catch(() => {});
+  }
+  subscribeStateUpdates(async (msg) => {
     try {
+      const resetWipe = (ep) => { clearTimeout(saveTimer); clearTimeout(syncTimer); setLoadedWipeEpoch(ep); S = defState(); vaultOwner = vaultRevision = undefined; renderTab(ui.tab); updateSyncPill(); };
+      if (msg?.type === 'wipe' || getWipeEpoch() > getLoadedWipeEpoch()) return resetWipe(Math.max(getWipeEpoch(), Number(msg?.wipeEpoch || 0)));
       const fresh = await loadLocalState(defState, migrate);
+      if (fresh?.wiped || getWipeEpoch() > getLoadedWipeEpoch()) return resetWipe(Math.max(getWipeEpoch(), Number(fresh?.wipeEpoch || 0)));
       if (fresh?.state && fresh.state.updatedAt > (S.updatedAt || 0)) {
         const merged = mergeStates(S, fresh.state);
         S = migrate({ ...merged, syncId: S.syncId, consent: S.consent, localOnly: S.localOnly, wellness: S.wellness });

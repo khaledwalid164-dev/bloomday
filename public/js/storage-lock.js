@@ -7,11 +7,41 @@ export const WRITE_LOCK_NAME = 'bloomday-state-write';
 export const LS_META_KEY = `${LS_KEY}.meta`;
 export const IDB_META_KEY = 'state_v2_meta';
 export const STORAGE_NOTIFY_KEY = 'bloomday.v2.notify';
+export const WIPE_EPOCH_LS_KEY = 'bloomday_wipe_epoch_v1';
+export const IDB_WIPE_EPOCH_KEY = 'bloomday_wipe_epoch';
 
 const TRIM_DAY_WINDOWS = Object.freeze([365, 180, 90, 30, 7, 0]);
 let cachedTabId = '';
 let cachedChannel = null;
 let inTabLockTail = Promise.resolve();
+let memWipeEpoch = 0;
+let loadedWipeEpoch = 0;
+
+export function getWipeEpoch() {
+  if (!hasLS()) return memWipeEpoch;
+  try {
+    const raw = window.localStorage.getItem(WIPE_EPOCH_LS_KEY);
+    if (!raw) return memWipeEpoch;
+    const n = raw.startsWith('{') ? Number(JSON.parse(raw)?.epoch) : Number(raw);
+    return Number.isInteger(n) && n >= 0 ? Math.max(memWipeEpoch, n) : memWipeEpoch;
+  } catch { return memWipeEpoch; }
+}
+export function getLoadedWipeEpoch() { return loadedWipeEpoch; }
+export function setLoadedWipeEpoch(epoch) {
+  const n = Math.max(0, Math.trunc(Number(epoch) || 0));
+  loadedWipeEpoch = n;
+  memWipeEpoch = Math.max(memWipeEpoch, n);
+  return loadedWipeEpoch;
+}
+export function bumpWipeEpoch(minEpoch = 0) {
+  const base = Math.max(getWipeEpoch(), Number.isInteger(minEpoch) && minEpoch >= 0 ? minEpoch : 0);
+  const next = base + 1;
+  memWipeEpoch = next;
+  if (hasLS()) {
+    try { window.localStorage.setItem(WIPE_EPOCH_LS_KEY, String(next)); } catch { /* memWipeEpoch guards same tab */ }
+  }
+  return next;
+}
 
 export function getTabId() {
   if (!cachedTabId) {
@@ -145,12 +175,29 @@ export function broadcastStateUpdated({ stateSeq = 0, updatedAt = Date.now(), da
   return msg;
 }
 
+export function broadcastWipe({ wipeEpoch = getWipeEpoch(), tabId = getTabId() } = {}) {
+  const msg = { type: 'wipe', wipeEpoch, tabId, at: Date.now() };
+  try { getSyncChannel()?.postMessage(msg); } catch { /* ignore */ }
+  if (hasLS()) {
+    try { window.localStorage.setItem(STORAGE_NOTIFY_KEY, JSON.stringify(msg)); } catch { /* quota safe */ }
+  }
+  return msg;
+}
+
 export function subscribeStateUpdates(onUpdate) {
   if (typeof onUpdate !== 'function') return () => {};
   const ownTab = getTabId();
   const seen = new Map();
+  let seenWipe = 0;
   const emit = (payload, via) => {
-    if (!payload || payload.type !== 'state-updated' || (payload.tabId && payload.tabId === ownTab)) return;
+    if (!payload || (payload.type !== 'state-updated' && payload.type !== 'wipe') || (payload.tabId && payload.tabId === ownTab)) return;
+    if (payload.type === 'wipe') {
+      const ep = Number(payload.wipeEpoch || 0);
+      if (ep > 0 && ep <= seenWipe) return;
+      if (ep > seenWipe) seenWipe = ep;
+      onUpdate({ ...payload, via });
+      return;
+    }
     const seq = Number(payload.stateSeq || 0);
     if (payload.tabId && seq > 0 && seen.get(payload.tabId) === seq) return;
     if (payload.tabId && seq > 0) seen.set(payload.tabId, seq);

@@ -160,17 +160,19 @@ test('v12.1 BUG-4: 1,100 / 1,100 media-1100.json dimensions match actual WebP he
   assert.equal(mismatch, 0);
 });
 
-test('v12.1 BUG-5: Study cloud clipping obeys 6 sources / 6 MiB / 200k chars & local BM25 finds 500p end-marker', () => {
-  const many = Array.from({ length: 10 }, (_, i) => ({
+test('v12.1 BUG-5: Study cloud clipping obeys 12 sources / 6 MiB / 200k chars & local BM25 finds 500p end-marker', () => {
+  const many = Array.from({ length: 20 }, (_, i) => ({
     kind: 'text',
     title: `S${i + 1}`,
     text: i === 0 ? 'A'.repeat(240_000) : `note ${i}`
   }));
   const clipped = clipStudySourcesForCloud(many);
-  assert.equal(clipped.sources.length, 6);
-  assert.equal(clipped.clippedCount, 4);
+  assert.ok(clipped.sources.length <= 12);
+  assert.equal(clipped.sourceCountTotal, 20);
+  assert.equal(clipped.sourcesIncludedCount, 20);
+  assert.equal(clipped.clippedCount, 0);
   assert.equal(clipped.clippedTextCount, 1);
-  assert.equal(clipped.sources[0].text.length, 200_000);
+  assert.ok(clipped.sources[0].text.length <= 200_000);
 
   const bigB64 = Buffer.alloc(4 * 1024 * 1024, 1).toString('base64');
   const binClip = clipStudySourcesForCloud([

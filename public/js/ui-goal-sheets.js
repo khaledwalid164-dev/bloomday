@@ -58,6 +58,7 @@ function findGoal(k, id) { const d = _appCtx.S.days[k]; return d ? (d.goals || [
 function addGoalTo(k, parsed, rep = false) {
   const d = getDay(k, true);
   const g = newGoalFrom({ ...parsed, rep }, false);
+  if (parsed?.ruleId) g.ruleId = parsed.ruleId;
   if (rep) { const r = { ...parsed, id: uid() }; _appCtx.S.repeats.push(r); g.rid = r.id; g.rep = true; }
   d.goals.push(g);
   if (!_appCtx.S.created) _appCtx.S.created = tKey();
@@ -133,39 +134,50 @@ function openAddSheet(k) {
     onSubmit: payload => {
       const recType = payload.recurrence?.type || 'once';
       const isDaily = recType === 'daily';
-      const created = addGoalTo(k, {
-        ...payload,
-        timerMode: payload.kind === 'time' ? (payload.timerMode || 'flexible') : undefined
-      }, isDaily);
+      const isWeekdays = recType === 'weekdays' && Array.isArray(payload.recurrence?.days);
+      const todayDow = new Date(`${k}T12:00:00Z`).getUTCDay();
+      const dueToday = !isWeekdays || payload.recurrence.days.includes(todayDow);
+      let created = null;
       if (recType !== 'once' && recType !== 'daily') {
         const ws = _appCtx.S.settings?.weekStart ?? 6;
         const ruleList = Array.isArray(_appCtx.S.habitRules) ? _appCtx.S.habitRules : (_appCtx.S.habitRules = []);
-        const normKey = norm(payload.title);
-        if (!ruleList.some(r => norm(r.title || r.t || '') === normKey)) {
-          const lightVal = payload.target >= 1 ? Math.max(0.5, Math.round((payload.target / 2) * 10) / 10) : Math.max(0.1, Math.round((payload.target / 2) * 100) / 100);
-          ruleList.push({
-            id: `hr_${uid()}`,
-            title: payload.title,
-            t: payload.title,
-            cat: payload.cat || 'general',
-            kind: payload.kind || 'check',
-            target: payload.target,
-            unit: payload.unit || '',
-            time: payload.time || null,
-            startDate: addDays(k, 1),
-            weekStart: ws,
-            rev: 1,
-            recurrence: payload.recurrence,
-            lightDayTarget: { target: lightVal, unit: payload.unit || '' }
-          });
+        const lightVal = payload.target >= 1 ? Math.max(0.5, Math.round((payload.target / 2) * 10) / 10) : Math.max(0.1, Math.round((payload.target / 2) * 100) / 100);
+        const rule = {
+          id: `hr_${uid()}`,
+          title: payload.title,
+          t: payload.title,
+          cat: payload.cat || 'general',
+          kind: payload.kind || 'check',
+          target: payload.target,
+          unit: payload.unit || '',
+          time: payload.time || null,
+          timerMode: payload.kind === 'time' ? (payload.timerMode || 'flexible') : undefined,
+          startDate: dueToday ? addDays(k, 1) : k,
+          weekStart: ws,
+          rev: 1,
+          recurrence: payload.recurrence,
+          lightDayTarget: { target: lightVal, unit: payload.unit || '' }
+        };
+        ruleList.push(rule);
+        if (dueToday) {
+          created = addGoalTo(k, {
+            ...payload,
+            ruleId: rule.id,
+            timerMode: payload.kind === 'time' ? (payload.timerMode || 'flexible') : undefined
+          }, false);
+          if (created) { created.rep = true; created.ruleId = rule.id; }
         }
-        if (created) created.rep = true;
+      } else {
+        created = addGoalTo(k, {
+          ...payload,
+          timerMode: payload.kind === 'time' ? (payload.timerMode || 'flexible') : undefined
+        }, isDaily);
       }
       closeSheet();
       afterChange(k, { silent: true });
       toast(isAr
-        ? (recType === 'once' ? 'أُضيف الهدف بنجاح ♡' : 'أُضيف الهدف وتكرّر حسب الجدول ♡')
-        : (recType === 'once' ? 'Goal added ♡' : 'Goal added & scheduled ♡'));
+        ? (recType === 'once' ? 'أُضيف الهدف بنجاح ♡' : (dueToday ? 'أُضيف الهدف وتكرّر حسب الجدول ♡' : 'تمت جدولة الهدف للأيام المحددة ♡'))
+        : (recType === 'once' ? 'Goal added ♡' : (dueToday ? 'Goal added & scheduled ♡' : 'Goal scheduled for selected days ♡')));
     }
   });
   $('#libTabs').onclick = e => {
@@ -227,7 +239,7 @@ function openGoalMenu(k, id) {
           <option value="noon" ${g.time === 'noon' ? 'selected' : ''}>${esc(tr('groupNoon'))}</option> <option value="evening" ${g.time === 'evening' ? 'selected' : ''}>${esc(tr('groupEvening'))}</option> </select> </div>
       <div class="field" style="margin:0"><label for="gAtTime">${esc(tr('apptStart'))}</label> <input id="gAtTime" type="time" class="inp num" value="${esc(g.atTime || '')}"> </div> </div>
     <div class="field"><label for="gNote">${esc(tr('goalNote'))}</label><input id="gNote" class="inp" value="${esc(g.note || '')}" maxlength="140"></div>
-    <div class="toggle" style="margin-bottom:12px"><span id="gRepLbl">${esc(tr('repeatDaily'))}</span><button type="button" class="sw" role="switch" aria-checked="${Boolean(g.rep)}" aria-labelledby="gRepLbl" id="gRep"></button></div>
+    <div class="toggle" style="margin-bottom:12px"><span id="gRepLbl">${esc(tr('repeatDaily'))}<br><small class="tiny muted">${esc(isAr ? 'يؤثر على الأيام القادمة' : 'Updates future scheduled days')}</small></span><button type="button" class="sw" role="switch" aria-checked="${Boolean(g.rep)}" aria-labelledby="gRepLbl" id="gRep"></button></div>
     <div class="actionrow"><button type="button" class="btn" id="gSave">${esc(tr('save'))}</button><button type="button" class="btn soft" id="gFocus">${ico('s-focus')}${esc(tr('focusStart'))}</button><button type="button" class="btn soft" id="gTomorrow">${ico('s-next')}${esc(tr('goalPushTomorrow'))}</button></div>
     <div class="actionrow" style="margin-top:10px"><button type="button" class="btn danger sm" id="gDel">${ico('s-trash')}${esc(tr('goalDelete'))}</button></div> `, { type: 'goal', k, id });
   const rep = $('#gRep');
@@ -269,7 +281,49 @@ function openGoalMenu(k, id) {
     g.updatedAt = Date.now();
     const wantRep = rep.getAttribute('aria-checked') === 'true';
     if (wantRep && !g.rep) { const r = { id: uid(), t: g.t, cat: g.cat, kind: g.kind, target: g.target, unit: g.unit, time: g.time }; _appCtx.S.repeats.push(r); g.rid = r.id; g.rep = true; }
-    if (!wantRep && g.rep) { _appCtx.S.repeats = _appCtx.S.repeats.filter(r => r.id !== g.rid); g.rep = false; g.rid = null; }
+    if (!wantRep && g.rep) {
+      const nowTs = Date.now();
+      const tombLog = Array.isArray(_appCtx.S.tombstoneLog) ? _appCtx.S.tombstoneLog : (_appCtx.S.tombstoneLog = []);
+      let removedRepeat = false;
+      if (g.rid) {
+        const beforeRep = Array.isArray(_appCtx.S.repeats) ? _appCtx.S.repeats : [];
+        const nextRep = beforeRep.filter(r => r.id !== g.rid);
+        if (nextRep.length !== beforeRep.length) {
+          removedRepeat = true;
+          _appCtx.S.repeats = nextRep;
+        }
+        const delRep = Array.isArray(_appCtx.S.deletedRepeatIds) ? _appCtx.S.deletedRepeatIds : (_appCtx.S.deletedRepeatIds = []);
+        if (!delRep.includes(g.rid)) delRep.push(g.rid);
+        tombLog.push({ entity: 'repeat', id: g.rid, deletedAt: nowTs });
+      }
+      const rules = Array.isArray(_appCtx.S.habitRules) ? _appCtx.S.habitRules : [];
+      const targetKey = g.ruleId || g.rid;
+      let removedRules = [];
+      if (targetKey) {
+        removedRules = rules.filter(r => r && r.id === targetKey);
+        if (removedRules.length) {
+          _appCtx.S.habitRules = rules.filter(r => !r || r.id !== targetKey);
+        }
+      }
+      if (!removedRules.length && !g.ruleId && !removedRepeat) {
+        const titleNorm = norm(g.t);
+        const titleMatches = rules.filter(r => r && norm(r.title || r.t || '') === titleNorm);
+        if (titleMatches.length === 1) {
+          removedRules = titleMatches;
+          _appCtx.S.habitRules = rules.filter(r => !r || r.id !== titleMatches[0].id);
+        }
+      }
+      if (removedRules.length) {
+        const delRules = Array.isArray(_appCtx.S.deletedHabitRuleIds) ? _appCtx.S.deletedHabitRuleIds : (_appCtx.S.deletedHabitRuleIds = []);
+        for (const rm of removedRules) {
+          if (!delRules.includes(rm.id)) delRules.push(rm.id);
+          tombLog.push({ entity: 'habit', id: rm.id, deletedAt: nowTs });
+        }
+      }
+      g.rep = false;
+      g.rid = null;
+      g.ruleId = null;
+    }
     closeSheet(); afterChange(k, { silent: true }); toast(tr('save'));
   };
   $('#gTomorrow').onclick = () => {
