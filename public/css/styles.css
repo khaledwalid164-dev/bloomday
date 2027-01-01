@@ -1129,6 +1129,11 @@ body[data-ui-mode="classic"] .hero-art{display:none}
   #btnSyncPill{min-height:34px;padding:4px 7px;font-size:.72rem;max-width:86px;white-space:nowrap;overflow:hidden;gap:4px}
   #syncPillTxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:58px}
 }
+@media(max-width:360px){
+  .topbar{flex-wrap:wrap;gap:4px 6px;padding-inline:0}
+  .topbar-actions{flex:1 1 auto;justify-content:flex-end;flex-wrap:wrap;max-width:100%;gap:3px}
+  .topbar-actions .icon-btn{min-inline-size:34px;min-block-size:34px}
+}
 
 /* ============ BloomDay v11.0 Visual, Tactile & Mobile Fixes ============ */
 @font-face{font-family:'Amiri Quran';src:url('../fonts/AmiriQuran-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
