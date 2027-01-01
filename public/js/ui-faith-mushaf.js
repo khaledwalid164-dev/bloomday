@@ -36,12 +36,10 @@ const APP_LINKS = [
 ];
 
 const MAX_SESSIONS = 200;
-const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
-/** @param {number|string} n @param {boolean} ar */
-function fmtNum(n, ar) {
-  const s = String(n);
-  return ar ? s.replace(/\d/g, d => AR_DIGITS[Number(d)]) : s;
+/** @param {number|string} n @param {boolean} [_ar] */
+function fmtNum(n, _ar) {
+  return String(n).replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660));
 }
 
 /** @param {string} tag @param {Record<string,string>} [attrs] @param {string|null} [text] */
@@ -61,7 +59,7 @@ function fmtTime(ts, ar) {
   const d = new Date(Number(ts));
   if (Number.isNaN(d.getTime())) return '';
   try {
-    return d.toLocaleString(ar ? 'ar-EG' : 'en-US', {
+    return d.toLocaleString(ar ? 'ar-EG-u-nu-latn' : 'en-US', {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
@@ -265,14 +263,55 @@ const STYLES = `
   background:rgba(16,24,39,.72);border-color:rgba(214,179,106,.22);
 }
 .bd-mushaf-v10 .mf-hope-card{
-  background:rgba(255,252,246,.95);border:1px solid rgba(184,148,82,.34);
+  background:rgba(255,252,246,.96);border:1px solid rgba(184,148,82,.38);
   border-radius:18px;padding:14px;display:grid;gap:10px;
 }
 :root[data-theme="dark"] .bd-mushaf-v10 .mf-hope-card{
-  background:rgba(21,31,48,.94);border-color:rgba(214,179,106,.24);
+  background:rgba(21,31,48,.95);border-color:rgba(214,179,106,.26);
 }
-.bd-mushaf-v10 .mf-block-lbl{font-size:.74rem;font-weight:700;color:#8A6427;margin-bottom:2px}
-:root[data-theme="dark"] .bd-mushaf-v10 .mf-block-lbl{color:#E2BF76}
+.bd-mushaf-v10 .mf-hadith-block{
+  border-radius:12px;padding:10px 12px;display:grid;gap:4px;
+  border:1px solid rgba(184,148,82,.22);
+}
+.bd-mushaf-v10 .mf-hadith-block.is-ar-matn{
+  background:rgba(251,244,228,.88);border-inline-start:3px solid #9A7336;
+}
+.bd-mushaf-v10 .mf-hadith-block.is-ar-exp{
+  background:rgba(244,248,243,.88);border-inline-start:3px solid #4B7A5D;
+}
+.bd-mushaf-v10 .mf-hadith-block.is-en-matn{
+  background:rgba(241,245,251,.88);border-inline-start:3px solid #4C6E96;
+}
+.bd-mushaf-v10 .mf-hadith-block.is-en-exp{
+  background:rgba(248,246,252,.88);border-inline-start:3px solid #6E5B8E;
+}
+:root[data-theme="dark"] .bd-mushaf-v10 .mf-hadith-block{
+  border-color:rgba(214,179,106,.16);
+}
+:root[data-theme="dark"] .bd-mushaf-v10 .mf-hadith-block.is-ar-matn{
+  background:rgba(48,39,24,.72);border-inline-start-color:#D6B36A;
+}
+:root[data-theme="dark"] .bd-mushaf-v10 .mf-hadith-block.is-ar-exp{
+  background:rgba(22,40,34,.72);border-inline-start-color:#6EA685;
+}
+:root[data-theme="dark"] .bd-mushaf-v10 .mf-hadith-block.is-en-matn{
+  background:rgba(22,34,52,.78);border-inline-start-color:#7EA2CF;
+}
+:root[data-theme="dark"] .bd-mushaf-v10 .mf-hadith-block.is-en-exp{
+  background:rgba(34,29,48,.76);border-inline-start-color:#A593C7;
+}
+.bd-mushaf-v10 .mf-block-lbl{
+  display:inline-flex;align-items:center;width:fit-content;
+  font-size:.73rem;font-weight:700;letter-spacing:.01em;color:#7A5826;
+  background:rgba(184,148,82,.14);padding:2px 8px;border-radius:999px;margin-bottom:2px;
+}
+.bd-mushaf-v10 .mf-hadith-block.is-ar-exp .mf-block-lbl{color:#2F5D42;background:rgba(75,122,93,.13)}
+.bd-mushaf-v10 .mf-hadith-block.is-en-matn .mf-block-lbl{color:#2E4E73;background:rgba(76,110,150,.13)}
+.bd-mushaf-v10 .mf-hadith-block.is-en-exp .mf-block-lbl{color:#4D3B6C;background:rgba(110,91,142,.13)}
+:root[data-theme="dark"] .bd-mushaf-v10 .mf-block-lbl{color:#E4C483;background:rgba(214,179,106,.16)}
+:root[data-theme="dark"] .bd-mushaf-v10 .mf-hadith-block.is-ar-exp .mf-block-lbl{color:#9AD1B0;background:rgba(110,166,133,.16)}
+:root[data-theme="dark"] .bd-mushaf-v10 .mf-hadith-block.is-en-matn .mf-block-lbl{color:#A7C7EE;background:rgba(126,162,207,.16)}
+:root[data-theme="dark"] .bd-mushaf-v10 .mf-hadith-block.is-en-exp .mf-block-lbl{color:#C8BAE2;background:rgba(165,147,199,.16)}
 .bd-mushaf-v10 .mf-ar-matn{
   font-family:'Amiri','Noto Naskh Arabic',serif;font-size:1.16rem;line-height:1.98;
   direction:rtl;text-align:right;margin:0;white-space:pre-line;
@@ -281,9 +320,9 @@ const STYLES = `
   font-family:'Amiri Quran','Amiri','Traditional Arabic',serif;
   font-size:1.42rem;line-height:2.2;
 }
-.bd-mushaf-v10 .mf-ar-exp{font-size:.88rem;line-height:1.75;color:var(--muted);direction:rtl;text-align:right;margin:0;white-space:pre-line}
-.bd-mushaf-v10 .mf-en-matn{font-size:.94rem;line-height:1.65;direction:ltr;text-align:left;margin:0;white-space:pre-line;padding-top:8px;border-top:1px dashed rgba(184,148,82,.35)}
-.bd-mushaf-v10 .mf-en-exp{font-size:.84rem;line-height:1.6;color:var(--muted);direction:ltr;text-align:left;margin:0;white-space:pre-line}
+.bd-mushaf-v10 .mf-ar-exp{font-size:.89rem;line-height:1.78;color:var(--ink);direction:rtl;text-align:right;margin:0;white-space:pre-line}
+.bd-mushaf-v10 .mf-en-matn{font-size:.94rem;line-height:1.68;direction:ltr;text-align:left;margin:0;white-space:pre-line}
+.bd-mushaf-v10 .mf-en-exp{font-size:.85rem;line-height:1.65;color:var(--ink);direction:ltr;text-align:left;margin:0;white-space:pre-line}
 .bd-mushaf-v10 .mf-cite-link{font-size:.74rem;color:#7A5826;text-decoration:none}
 :root[data-theme="dark"] .bd-mushaf-v10 .mf-cite-link{color:#E4C483}
 .bd-mushaf-v10 .mf-app-card{
@@ -538,7 +577,7 @@ export function mountFaithV10(container, opts) {
       const myToken = ++renderToken;
       pageNum = nextPage;
       pageIn.value = String(pageNum);
-      pageBadge.textContent = t(`صفحة ${fmtNum(pageNum, true)} / ٦٠٤`, `Page ${pageNum} / 604`);
+      pageBadge.textContent = t(`صفحة ${fmtNum(pageNum, true)} / 604`, `Page ${pageNum} / 604`);
       prevBtn.toggleAttribute('disabled', pageNum <= 1);
       nextBtn.toggleAttribute('disabled', pageNum >= 604);
       updateProgressUI();
@@ -724,16 +763,28 @@ export function mountFaithV10(container, opts) {
     } else {
       const arText = kind === 'hadith' ? it.hadithAr : it.textAr;
       const enText = kind === 'hadith' ? it.hadithEn : it.textEn;
-      const b1 = el('div');
-      b1.append(el('div', { class: 'mf-block-lbl' }, kind === 'hadith' ? '1 · الحديث الشريف' : '1 · الدعاء النبوي الصحيح'), el('p', { class: 'mf-ar-matn' }, arText));
-      const b2 = el('div');
-      b2.append(el('div', { class: 'mf-block-lbl' }, '2 · الشرح بالعربية'), el('p', { class: 'mf-ar-exp' }, it.explanationAr));
-      const b3 = el('div');
-      b3.append(el('div', { class: 'mf-block-lbl', dir: 'ltr' }, '3 · English Translation'), el('p', { class: 'mf-en-matn' }, enText));
+      const b1 = el('div', { class: 'mf-hadith-block is-ar-matn', dir: 'rtl' });
+      b1.append(
+        el('div', { class: 'mf-block-lbl' }, kind === 'hadith' ? 'نص الحديث الشريف' : 'الدعاء النبوي الصحيح'),
+        el('p', { class: 'mf-ar-matn' }, arText)
+      );
+      const b2 = el('div', { class: 'mf-hadith-block is-ar-exp', dir: 'rtl' });
+      b2.append(
+        el('div', { class: 'mf-block-lbl' }, 'الشرح المبسط'),
+        el('p', { class: 'mf-ar-exp' }, it.explanationAr)
+      );
+      const b3 = el('div', { class: 'mf-hadith-block is-en-matn', dir: 'ltr' });
+      b3.append(
+        el('div', { class: 'mf-block-lbl', dir: 'ltr' }, 'English Translation'),
+        el('p', { class: 'mf-en-matn' }, enText)
+      );
       card.append(b1, b2, b3);
       if (it.explanationEn) {
-        const b4 = el('div');
-        b4.append(el('div', { class: 'mf-block-lbl', dir: 'ltr' }, '4 · English Explanation'), el('p', { class: 'mf-en-exp' }, it.explanationEn));
+        const b4 = el('div', { class: 'mf-hadith-block is-en-exp', dir: 'ltr' });
+        b4.append(
+          el('div', { class: 'mf-block-lbl', dir: 'ltr' }, 'Simple English Explanation'),
+          el('p', { class: 'mf-en-exp' }, it.explanationEn)
+        );
         card.append(b4);
       }
     }

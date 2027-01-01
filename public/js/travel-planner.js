@@ -230,7 +230,7 @@ export function formatStopTimeWindow(entry, lang = 'en') {
     range = clock(start) + '–' + clock(end);
   }
   if (!/^(?:[01]\d|2[0-3]):[0-5]\d–(?:[01]\d|2[0-3]):[0-5]\d$/.test(range)) return '';
-  return lang === 'ar' ? range.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]) : range;
+  return range;
 }
 
 /** Plain text for printing via textContent.

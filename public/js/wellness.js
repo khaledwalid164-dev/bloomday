@@ -1128,12 +1128,12 @@ export const REFRAME_LIBRARY = [
   { id: 'r01', cat: 'anxious', ar: { t: 'ماذا أعرف يقينًا الآن؟', b: 'التوتر يقدّم أسوأ احتمال وكأنه مؤكد. فرّقي بهدوء بين ما حدث فعلًا الآن وبين ما يتوقعه القلق فقط.' }, en: { t: 'What is true right now?', b: 'Anxiety presents the worst case as a certainty. Separate what is actually happening today from what worry is guessing.' } },
   { id: 'r02', cat: 'anxious', ar: { t: 'المشاعر ترتفع ثم تهدأ', b: 'تسارع القلب والقلق استجابة جسدية مؤقتة وليست أمرًا دائمًا. زفير أبطأ من الشهيق يساعد الجهاز العصبي على الهدوء.' }, en: { t: 'Feelings crest and settle', b: 'A racing mind is a temporary body surge, not a permanent state. A longer, slower exhale signals safety.' } },
   { id: 'r03', cat: 'anxious', ar: { t: 'لا داعي لحل الغد الليلة', b: 'المطلوب منكِ فقط ما يناسب هذه الساعة. القرارات المؤجلة ستكون أوضح وأهدأ بعد قسط من النوم.' }, en: { t: 'Tomorrow can wait until morning', b: 'You only need to handle this single hour. Pending decisions look clearer after real rest.' } },
-  { id: 'r04', cat: 'anxious', ar: { t: 'الغموض ليس خطرًا مؤكدًا', b: 'حين تغيب بعض التفاصيل، يملأ العقل الفراغ بالخوف. يكفي أن تعتمدي خطوة صغيرة تملكِينها الآن.' }, en: { t: 'Unanswered is not unsafe', b: 'When details are missing, the mind drafts scary endings. Anchor in one small step you actually control today.' } },
-  { id: 'r05', cat: 'anxious', ar: { t: 'أرخي جسدكِ أولًا', b: 'أسندي قدميكِ جيدًا على الأرض، أرخي فكّكِ وكتفيكِ، ثم أعيدي قراءة الموقف بنفس أهدأ.' }, en: { t: 'Steady the body first', b: 'Plant both feet, soften your jaw, lower your shoulders. The mind softens once the body feels supported.' } },
+  { id: 'r04', cat: 'anxious', ar: { t: 'الغموض ليس خطرًا مؤكدًا', b: 'حين تغيب بعض التفاصيل، يملأ العقل الفراغ بالخوف. يكفي أن تعتمدي خطوة صغيرة تملكينها الآن.' }, en: { t: 'Unanswered is not unsafe', b: 'When details are missing, the mind drafts scary endings. Anchor in one small step you actually control today.' } },
+  { id: 'r05', cat: 'anxious', ar: { t: 'أرخي جسدكِ أولًا', b: 'أسندي قدميكِ جيدًا على الأرض، أرخي فكّكِ وكتفيكِ، ثم أعيدي قراءة الموقف بنَفَس أهدأ.' }, en: { t: 'Steady the body first', b: 'Plant both feet, soften your jaw, lower your shoulders. The mind softens once the body feels supported.' } },
   // behind (5)
   { id: 'r06', cat: 'behind', ar: { t: 'أصغر بداية تفكّ الجمود', b: 'اختاري مهمة واحدة واضحة لخمس دقائق فقط؛ البدء بهدوء أيسر كثيرًا من محاولة إنهاء القائمة دفعة واحدة.' }, en: { t: 'Start with five gentle minutes', b: 'Pick one clear piece for five minutes. Motion is far easier than waiting to feel ready for the whole list.' } },
   { id: 'r07', cat: 'behind', ar: { t: 'ليس كل موعد عاجلًا حقًا', b: 'اسألي نفسكِ بصدق: ما الذي يتضرر فعلًا لو تأجّل للغد؟ التخفيف الواعي يفتح مساحة للتنفس والإتقان.' }, en: { t: 'Sort urgent from noisy', b: 'Ask honestly what truly breaks if it moves to tomorrow. Choosing wisely saves room for what matters.' } },
-  { id: 'r08', cat: 'behind', ar: { t: 'المقدار المتاح اليوم يساوي إنجازًا', b: 'إنجاز 20% من خطة كبيرة يحفظ استمرارتكِ ويخفف ثقل الغد، بخلاف انتظار يوم مثالي قد يتأخر.' }, en: { t: 'Partial work still moves forward', b: 'Finishing twenty percent keeps your momentum alive and lightens tomorrow far more than waiting for perfection.' } },
+  { id: 'r08', cat: 'behind', ar: { t: 'المقدار المتاح اليوم يساوي إنجازًا', b: 'إنجاز 20% من خطة كبيرة يحفظ استمراريتكِ ويخفف ثقل الغد، بخلاف انتظار يوم مثالي قد يتأخر.' }, en: { t: 'Partial work still moves forward', b: 'Finishing twenty percent keeps your momentum alive and lightens tomorrow far more than waiting for perfection.' } },
   { id: 'r09', cat: 'behind', ar: { t: 'تعديل الخطة قرار ناضج', b: 'إعادة جدولة مهامكِ لتناسب طاقتكِ وظروفكِ الحالية ليست فشلًا؛ إنها إدارة واقعية تحميكِ من الاحتراق.' }, en: { t: 'Re-planning is practical care', b: 'Adjusting a schedule to match real capacity is smart stewardship, not giving up.' } },
   { id: 'r10', cat: 'behind', ar: { t: 'أوقاتكِ ليست نسخة من وقت غيركِ', b: 'تختلف الموارد والمسؤوليات من شخص لآخر. الوتيرة التي تحفظ سلامتكِ وعافيتكِ هي الوتيرة الصحيحة لكِ.' }, en: { t: 'Honor your real bandwidth', b: 'Responsibilities and energy differ widely. A pace that keeps you well is a sustainable pace.' } },
   // selfdoubt (5)
@@ -1157,7 +1157,7 @@ export const REFRAME_LIBRARY = [
   // hope (5)
   { id: 'r26', cat: 'hope', ar: { t: 'الفصل الصعب لا يصف الكتاب كله', b: 'هذا اليوم ثقيل الآن، لكنكِ لستِ عالقة فيه؛ الظروف تتغيّر والخطوات الصغيرة تتراكم بهدوء.' }, en: { t: 'One hard chapter is not the book', b: 'Today feels heavy, yet seasons shift and small steady choices accumulate quietly.' } },
   { id: 'r27', cat: 'hope', ar: { t: 'التقدّم الهادئ يدوم أطول', b: 'لا يلزم تغيير كل شيء بين ليلة وضحاها؛ عادة واحدة لطيفة متكرّرة أثرها أعمق من اندفاع مرهق.' }, en: { t: 'Quiet progress lasts longer', b: 'You do not need an overnight overhaul. One manageable habit kept softly outlasts exhausting bursts.' } },
-  { id: 'r28', cat: 'hope', ar: { t: 'يمكنكِ بدء الصفحة من جديد الآن', b: 'الفرصة الثانية لا تنتظر يوم الاثنين ولا بداية الشهر؛ نفس هادئ واحد الآن يكفي لبداية جديدة.' }, en: { t: 'You can reset mid-day', b: 'A fresh start does not wait for a new month. One slow breath right now begins again.' } },
+  { id: 'r28', cat: 'hope', ar: { t: 'يمكنكِ بدء الصفحة من جديد الآن', b: 'الفرصة الثانية لا تنتظر بداية الأسبوع ولا أول الشهر؛ نفس هادئ واحد الآن يكفي لبداية جديدة.' }, en: { t: 'You can reset mid-day', b: 'A fresh start does not wait for a new month. One slow breath right now begins again.' } },
   { id: 'r29', cat: 'hope', ar: { t: 'مسموح طلب السند عند الحاجة', b: 'مشاركة ما تشعرين به مع شخص موثوق أو مختص خطوة شجاعة تخفف الحمل وتوسّع الرؤية.' }, en: { t: 'Support makes heavy loads lighter', b: 'Reaching out to someone you trust or a professional is practical strength, never weakness.' } },
   { id: 'r30', cat: 'hope', ar: { t: 'امنحي نفسكِ لحظة تقدير صادقة', b: 'وقوفكِ الآن لترتيب أفكاركِ والبحث عن هدوئكِ دليل واضح أنكِ تعتنين بنفسكِ بوعي وصدق.' }, en: { t: 'Notice the care you already show', b: 'Pausing right now to calm your thoughts is proof that you are actively looking after yourself.' } }
 ];
@@ -1166,21 +1166,40 @@ export function calmBreathingHTML(lang = 'ar') {
   const isAr = lang !== 'en';
   const restSteps = isAr
     ? [
-      ['5', 'أرخي 5 مناطق مشدودة في جسمكِ (الجبين، الفك، الكتفين، اليدين، البطن).'],
-      ['4', 'خذي 4 أنفاس بطيئة من البطن: شهيق هادئ ثم زفير أطول.'],
-      ['3', 'اتركي الشاشة 3 دقائق وانظري لأبعد نقطة مريحة في الغرفة أو من الشباك.'],
-      ['2', 'اشربي رشفتَي ماء وحرّكي كتفيكِ دائريًا للخلف مرتين.'],
-      ['1', 'قولي لنفسكِ جملة واحدة دافئة واختاري أصغر خطوة لطيفة بعد الراحة.']
+      ['5', '5 أشياء ترينها حولكِ الآن', 'لاحظي ألوانها وتفاصيلها بهدوء لتعيدي ذهنكِ إلى اللحظة الحالية.'],
+      ['4', '4 أشياء تشعرين بملامستها', 'قدماكِ على الأرض، ظهركِ على الكرسي، ملمس القماش أو كوب دافئ.'],
+      ['3', '3 أصوات هادئة تسمعينها', 'أصوات قريبة أو بعيدة، لاحظيها بهدوء دون استعجال.'],
+      ['2', 'نفسان عميقان بطيئان', 'شهيق هادئ من الأنف، ثم زفير أطول مع إرخاء كتفيكِ وفكّكِ.'],
+      ['1', 'شيء واحد لطيف تهدينه لنفسكِ الآن', 'رشفة ماء أو جملة مشجعة واحدة قبل أن تكملي يومكِ.']
     ]
     : [
-      ['5', 'Release 5 tense spots (forehead, jaw, shoulders, hands, belly).'],
-      ['4', 'Take 4 slow belly breaths: gentle inhale, longer relaxed exhale.'],
-      ['3', 'Step away from screens for 3 minutes and rest your eyes on something far.'],
-      ['2', 'Take 2 sips of water and roll both shoulders back twice.'],
-      ['1', 'Give yourself 1 kind reminder, then pick just the smallest next step.']
+      ['5', '5 things you can see', 'Notice their colors and details calmly to bring your mind back to right now.'],
+      ['4', '4 things you can feel', 'Your feet on the floor, your back on the chair, soft fabric, or a warm cup.'],
+      ['3', '3 sounds you can hear', 'Listen softly for three distinct sounds, near or far, without rushing.'],
+      ['2', '2 slow, deep breaths', 'Gentle inhale through your nose, then a longer exhale as your shoulders drop.'],
+      ['1', '1 kind anchor for yourself', 'A sip of water or one warm encouraging sentence before continuing your day.']
     ];
 
   return `
+    <style class="bd-rf-v12-style">
+      .bd-rf-v12{display:grid;gap:12px;margin-top:8px}
+      .bd-rf-v12 .rf-card-v12{display:grid;gap:6px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer;position:relative;overflow-wrap:anywhere;word-break:normal;height:auto;min-height:0;transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease}
+      .bd-rf-v12 .rf-card-v12:hover{border-color:color-mix(in srgb,var(--primary) 72%,var(--line))}
+      .bd-rf-v12 .rf-card-v12.is-selected{border-color:var(--primary-strong);background:color-mix(in srgb,var(--cream) 76%,var(--surface-2));box-shadow:0 6px 18px color-mix(in srgb,var(--primary) 22%,transparent)}
+      .bd-rf-v12 .rf-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+      .bd-rf-v12 .rf-card-select{flex:1;min-width:0;text-align:start;font-family:var(--font-head);font-size:.97rem;font-weight:700;line-height:1.45;color:var(--rose-text);padding:4px 0;background:none;border:0;cursor:pointer}
+      .bd-rf-v12 .rf-card-fav{flex:none;display:grid;place-items:center;min-width:36px;min-height:36px;width:36px;height:36px;border-radius:999px;border:1px solid var(--line);background:var(--card,var(--surface-2));color:var(--muted);font-size:1.05rem;line-height:1;cursor:pointer;transition:transform .14s ease,border-color .15s ease,color .15s ease,background-color .15s ease}
+      .bd-rf-v12 .rf-card-fav:hover{border-color:var(--primary-strong);color:var(--rose-text)}
+      .bd-rf-v12 .rf-card-fav[aria-pressed="true"]{color:var(--rose-text);border-color:color-mix(in srgb,var(--primary-strong) 55%,var(--line));background:color-mix(in srgb,var(--primary) 22%,var(--surface-2))}
+      .bd-rf-v12 .rf-card-body{margin:0;font-size:.91rem;line-height:1.65;color:var(--muted);text-align:start}
+      .bd-rf-v12 .rf-card-picked{display:grid;gap:4px;margin-top:4px;padding-top:8px;border-top:1px dashed color-mix(in srgb,var(--primary-strong) 30%,var(--line))}
+      .bd-rf-v12 .rf-picked-badge{display:inline-flex;align-items:center;justify-self:start;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:700;color:var(--rose-text);background:color-mix(in srgb,var(--primary) 20%,var(--surface-2));border:1px solid color-mix(in srgb,var(--primary-strong) 28%,transparent)}
+      .bd-rf-v12 .rf-thought-echo{font-size:.82rem;line-height:1.55;color:var(--ink);overflow-wrap:anywhere}
+      .bd-rest-v12 .ground-item{align-items:flex-start;gap:10px;padding:12px 13px;border-radius:16px}
+      .bd-rest-v12 .rf-rest-copy{display:grid;gap:2px;flex:1;min-width:0;text-align:start}
+      .bd-rest-v12 .rf-rest-title{font-family:var(--font-head);font-size:.94rem;font-weight:700;color:var(--ink);line-height:1.4}
+      .bd-rest-v12 .rf-rest-desc{font-size:.86rem;line-height:1.58;color:var(--muted)}
+    </style>
     <h2>${isAr ? 'دقيقتان من الهدوء ♡' : '2 Minutes of Calm ♡'}</h2>
     <p class="muted tiny">${isAr ? 'تمارين عملية بسيطة لتخفيف التوتر واستعادة نشاطكِ بلطف.' : 'Practical, gentle steps to release tension and reset your energy.'}</p>
     <div class="seg" style="margin:14px 0" role="tablist">
@@ -1201,15 +1220,15 @@ export function calmBreathingHTML(lang = 'ar') {
     </div>
     <div id="calmPaneGround" hidden>
       <p class="tiny muted" style="margin-bottom:8px">${isAr ? 'اضغطي على كل خطوة بعد تنفيذها لمتابعة راحتكِ:' : 'Tap each step as you complete it:'}</p>
-      <div class="ground-steps" id="restChecklist">
-        ${restSteps.map(([n, txt], i) => `<button type="button" class="ground-item" data-rest-step="${i}" aria-pressed="false" style="width:100%;text-align:start;cursor:pointer"><b>${n}</b><span>${txt}</span></button>`).join('')}
+      <div class="ground-steps bd-rest-v12" id="restChecklist">
+        ${restSteps.map(([n, title, desc], i) => `<button type="button" class="ground-item" data-rest-step="${i}" aria-pressed="false" style="width:100%;text-align:start;cursor:pointer"><b>${n}</b><span class="rf-rest-copy"><strong class="rf-rest-title">${escHtml(title)}</strong><span class="rf-rest-desc">${escHtml(desc)}</span></span></button>`).join('')}
       </div>
       <p class="tiny muted" id="restProgressTxt" style="text-align:center;margin-top:8px">${isAr ? '0 / 5 خطوات مكتملة' : '0 / 5 steps done'}</p>
     </div>
     <div id="calmPaneReframe" hidden>
       <div class="reframe-wrap">
         <h3 style="margin:0 0 2px;font-size:1.05rem">${isAr ? 'تهدئة الأفكار' : 'Calmer Perspective'}</h3>
-        <p class="tiny muted" style="margin:0 0 6px">${isAr ? 'اختاري فكرةً تشغل بالكِ لتظهر لكِ صياغة أهدأ وأقرب للواقع فورًا.' : 'Pick a card to bring a calmer, grounded perspective right into view.'}</p>
+        <p class="tiny muted" style="margin:0 0 6px">${isAr ? 'اضغطي على أي بطاقة لتتحدّد في مكانها مع ملاحظتكِ الاختيارية.' : 'Tap any card to highlight it right in place with your optional note.'}</p>
         <label class="tiny muted" for="calmThoughtInput">${isAr ? 'اكتبي الفكرة التي تضايقكِ الآن (اختياري):' : 'Write the thought weighing on you (optional):'}</label>
         <textarea id="calmThoughtInput" rows="2" maxlength="320" placeholder="${isAr ? 'مثال: أشعر أني متأخرة ولن أنجز كل شيء…' : 'e.g. I feel behind and overwhelmed…'}"></textarea>
         <div class="chips reframe-chips" style="margin:8px 0" role="group" aria-label="${isAr ? 'تصنيف الأفكار' : 'Perspective category'}">
@@ -1217,15 +1236,8 @@ export function calmBreathingHTML(lang = 'ar') {
           <button type="button" class="tab chip" data-rf-cat="fav" aria-pressed="false" id="calmReframeFavTab">${isAr ? '★ المحفوظة (0)' : '★ Saved (0)'}</button>
           ${REFRAME_CATEGORIES.map(c => `<button type="button" class="tab chip" data-rf-cat="${c.id}" aria-pressed="false">${isAr ? c.ar : c.en}</button>`).join('')}
         </div>
-        <div id="calmReframeOut" class="reframe-card reframe-out" hidden aria-live="polite">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
-            <strong id="calmReframeTitle"></strong>
-            <button type="button" class="reframe-fav-btn" id="calmReframeFavBtn" aria-pressed="false" aria-label="${isAr ? 'حفظ في المفضلة' : 'Save favorite'}">☆</button>
-          </div>
-          <p id="calmReframeBody" style="margin:6px 0 4px"></p>
-          <small class="muted" id="calmReframeEcho"></small>
-        </div>
-        <div class="reframe-list" id="calmReframeList"></div>
+        <span class="sr" id="calmReframeLive" aria-live="polite"></span>
+        <div class="reframe-list bd-rf-v12" id="calmReframeList"></div>
       </div>
     </div>
   `;
@@ -1254,12 +1266,7 @@ export function mountCalmBreathing(rootEl, lang = 'ar', opts = {}) {
   const thoughtInput = rootEl.querySelector('#calmThoughtInput');
   /** @type {HTMLElement|null} */
   const reframeList = rootEl.querySelector('#calmReframeList');
-  /** @type {HTMLElement|null} */
-  const reframeOut = rootEl.querySelector('#calmReframeOut');
-  const reframeTitle = rootEl.querySelector('#calmReframeTitle');
-  const reframeBody = rootEl.querySelector('#calmReframeBody');
-  const reframeEcho = rootEl.querySelector('#calmReframeEcho');
-  const reframeFavBtn = /** @type {HTMLButtonElement|null} */ (rootEl.querySelector('#calmReframeFavBtn'));
+  const reframeLive = rootEl.querySelector('#calmReframeLive');
   const reframeFavTab = rootEl.querySelector('#calmReframeFavTab');
 
   // Interactive 5-4-3-2-1 Rest checklist
@@ -1292,6 +1299,11 @@ export function mountCalmBreathing(rootEl, lang = 'ar', opts = {}) {
   let favSet = new Set(normalizeFavs(opts?.state?.reframeFavorites));
   let activeRfCat = 'all';
   let selectedRfId = '';
+  const pickedLabel = isAr ? 'اخترتِ هذه الفكرة للتهدئة ♡' : 'Chosen for a calmer moment ♡';
+  const getThoughtText = () => String(thoughtInput?.value || '').trim().slice(0, 140);
+  const formatEcho = (/** @type {string} */ raw) => raw
+    ? (isAr ? `الفكرة التي كتبتِها: «${raw}»` : `Your note: “${raw}”`)
+    : '';
 
   const persistFavs = () => {
     const arr = Array.from(favSet);
@@ -1304,50 +1316,79 @@ export function mountCalmBreathing(rootEl, lang = 'ar', opts = {}) {
     if (reframeFavTab) {
       reframeFavTab.textContent = isAr ? `★ المحفوظة (${arr.length})` : `★ Saved (${arr.length})`;
     }
-    if (reframeFavBtn && selectedRfId) {
-      const on = favSet.has(selectedRfId);
-      reframeFavBtn.setAttribute('aria-pressed', String(on));
-      reframeFavBtn.textContent = on ? '★' : '☆';
-    }
-  };
-  const toggleFav = (/** @type {string} */ id) => {
-    if (!validIds.has(id)) return;
-    if (favSet.has(id)) favSet.delete(id);
-    else favSet.add(id);
-    persistFavs();
-    renderReframes();
   };
 
-  if (reframeFavBtn) {
-    reframeFavBtn.addEventListener('click', () => {
-      if (selectedRfId) toggleFav(selectedRfId);
+  const syncSelectedInPlace = (/** @type {string} */ id, /** @type {boolean} */ announce = false) => {
+    if (!reframeList) return;
+    const rawThought = getThoughtText();
+    const echoText = formatEcho(rawThought);
+    reframeList.querySelectorAll('[data-rf-card]').forEach(cardEl => {
+      const card = /** @type {HTMLElement} */ (cardEl);
+      const active = card.dataset.rfCard === id;
+      card.classList.toggle('is-selected', active);
+      const selBtn = card.querySelector('[data-rf-id]');
+      if (selBtn) selBtn.setAttribute('aria-pressed', String(active));
+      let pickedBox = card.querySelector('.rf-card-picked');
+      if (active) {
+        if (!pickedBox && typeof document !== 'undefined') {
+          pickedBox = document.createElement('div');
+          pickedBox.className = 'rf-card-picked';
+          const badge = document.createElement('span');
+          badge.className = 'rf-picked-badge';
+          badge.textContent = pickedLabel;
+          pickedBox.appendChild(badge);
+          card.appendChild(pickedBox);
+        }
+        if (pickedBox && typeof document !== 'undefined') {
+          let echoEl = pickedBox.querySelector('.rf-thought-echo');
+          if (echoText) {
+            if (!echoEl) {
+              echoEl = document.createElement('small');
+              echoEl.className = 'rf-thought-echo';
+              pickedBox.appendChild(echoEl);
+            }
+            echoEl.textContent = echoText;
+          } else if (echoEl) {
+            echoEl.remove();
+          }
+        }
+      } else if (pickedBox) {
+        pickedBox.remove();
+      }
     });
-  }
+    if (announce && reframeLive) {
+      const entry = REFRAME_LIBRARY.find(x => x.id === id);
+      if (entry) {
+        const title = entry[isAr ? 'ar' : 'en'].t;
+        reframeLive.textContent = `${pickedLabel} ${title}`;
+      }
+    }
+  };
 
   const showReframe = (/** @type {string} */ id) => {
-    const entry = REFRAME_LIBRARY.find(x => x.id === id);
-    if (!entry || !reframeOut) return;
-    selectedRfId = entry.id;
-    const txt = entry[isAr ? 'ar' : 'en'];
-    if (reframeTitle) reframeTitle.textContent = txt.t;
-    if (reframeBody) reframeBody.textContent = txt.b;
-    const rawThought = String(thoughtInput?.value || '').trim().slice(0, 140);
-    if (reframeEcho) {
-      reframeEcho.textContent = rawThought
-        ? (isAr ? `الفكرة التي كتبتِها: «${rawThought}»` : `Your note: “${rawThought}”`)
-        : '';
+    if (!REFRAME_LIBRARY.some(x => x.id === id)) return;
+    selectedRfId = id;
+    syncSelectedInPlace(id, true);
+  };
+
+  const toggleFav = (/** @type {string} */ id) => {
+    if (!validIds.has(id)) return;
+    const isFav = !favSet.has(id);
+    if (isFav) favSet.add(id);
+    else favSet.delete(id);
+    persistFavs();
+    if (activeRfCat === 'fav') {
+      renderReframes();
+      return;
     }
-    if (reframeFavBtn) {
-      const on = favSet.has(entry.id);
-      reframeFavBtn.setAttribute('aria-pressed', String(on));
-      reframeFavBtn.textContent = on ? '★' : '☆';
+    const favBtn = reframeList?.querySelector(`[data-rf-fav="${id}"]`);
+    if (favBtn) {
+      favBtn.setAttribute('aria-pressed', String(isFav));
+      favBtn.setAttribute('aria-label', isAr ? (isFav ? 'إزالة من المفضلة' : 'حفظ في المفضلة') : (isFav ? 'Remove favorite' : 'Save favorite'));
+      favBtn.textContent = isFav ? '★' : '☆';
+    } else {
+      renderReframes();
     }
-    reframeOut.hidden = false;
-    reframeList?.querySelectorAll('[data-rf-id]').forEach(b => {
-      const active = /** @type {HTMLElement} */ (b).dataset.rfId === entry.id;
-      b.setAttribute('aria-pressed', String(active));
-      b.classList.toggle('is-selected', active);
-    });
   };
 
   const renderReframes = () => {
@@ -1361,30 +1402,44 @@ export function mountCalmBreathing(rootEl, lang = 'ar', opts = {}) {
       reframeList.innerHTML = `<p class="tiny muted" style="text-align:center;padding:12px 6px">${escHtml(isAr ? 'لا توجد بطاقات محفوظة بعد — اضغطي النجمة ☆ على أي بطاقة لتبقى قريبة منكِ.' : 'No saved perspectives yet — tap ☆ on any card to keep it handy.')}</p>`;
       return;
     }
+    const echoText = formatEcho(getThoughtText());
     reframeList.innerHTML = rows.map(r => {
       const txt = r[isAr ? 'ar' : 'en'];
       const isFav = favSet.has(r.id);
       const isSel = selectedRfId === r.id;
       const favAria = isAr ? (isFav ? 'إزالة من المفضلة' : 'حفظ في المفضلة') : (isFav ? 'Remove favorite' : 'Save favorite');
-      return `<div class="reframe-row">
-        <button type="button" class="reframe-card${isSel ? ' is-selected' : ''}" data-rf-id="${r.id}" aria-pressed="${isSel}">
-          <strong class="reframe-card-title">${escHtml(txt.t)}</strong>
-          <span class="reframe-card-preview">${escHtml(txt.b)}</span>
-        </button>
-        <button type="button" class="reframe-fav-btn" data-rf-fav="${r.id}" aria-pressed="${isFav}" aria-label="${escHtml(favAria)}">${isFav ? '★' : '☆'}</button>
-      </div>`;
+      const pickedHtml = isSel
+        ? `<div class="rf-card-picked"><span class="rf-picked-badge">${escHtml(pickedLabel)}</span>${echoText ? `<small class="rf-thought-echo">${escHtml(echoText)}</small>` : ''}</div>`
+        : '';
+      return `<article class="rf-card-v12 reframe-card${isSel ? ' is-selected' : ''}" data-rf-card="${r.id}">
+        <div class="rf-card-head">
+          <button type="button" class="rf-card-select" data-rf-id="${r.id}" aria-pressed="${isSel}">${escHtml(txt.t)}</button>
+          <button type="button" class="rf-card-fav" data-rf-fav="${r.id}" aria-pressed="${isFav}" aria-label="${escHtml(favAria)}">${isFav ? '★' : '☆'}</button>
+        </div>
+        <p class="rf-card-body">${escHtml(txt.b)}</p>
+        ${pickedHtml}
+      </article>`;
     }).join('');
-    reframeList.querySelectorAll('[data-rf-id]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        showReframe(/** @type {HTMLElement} */ (btn).dataset.rfId || '');
+    reframeList.querySelectorAll('[data-rf-card]').forEach(cardEl => {
+      cardEl.addEventListener('click', (ev) => {
+        const target = /** @type {HTMLElement|null} */ (ev.target instanceof Element ? ev.target : null);
+        if (target?.closest('[data-rf-fav]')) return;
+        showReframe(/** @type {HTMLElement} */ (cardEl).dataset.rfCard || '');
       });
     });
     reframeList.querySelectorAll('[data-rf-fav]').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
         toggleFav(/** @type {HTMLElement} */ (btn).dataset.rfFav || '');
       });
     });
   };
+
+  if (thoughtInput) {
+    thoughtInput.addEventListener('input', () => {
+      if (selectedRfId) syncSelectedInPlace(selectedRfId, false);
+    });
+  }
   rootEl.querySelectorAll('[data-rf-cat]').forEach(btn => {
     btn.addEventListener('click', () => {
       activeRfCat = /** @type {HTMLElement} */ (btn).dataset.rfCat || 'all';

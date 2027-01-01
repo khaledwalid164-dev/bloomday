@@ -565,17 +565,21 @@ export function parseFreeTextExpense(rawText, options = {}) {
     }
   }
 
-  // Handle "دفعت ١٢٠ وبعدين رجعولي ٢٠" (paid X then refunded Y -> net X - Y)
-  const refundMatch = lower.match(/(?:رجعولي|رجعلي|ردولي|refunded?|cashback|مرتجع)\s+(\d+(?:\.\d{1,3})?)/i);
+  // Handle "دفعت ١٢٠ وبعدين رجعولي ٢٠" / "paid 120 got 20 back" / "paid 120 refunded 20" (net X - Y)
+  const refundMatch = lower.match(/(?:رجعولي|رجعلي|رجعوا\s*لي|رجع\s*لي|ردولي|ردلي|استرديت|استرداد|refunded?|refund\s+of|cashback|مرتجع|returned)\s*(?:لي|مبلغ)?\s*(?:[\$€£₹৳₺]|egp|usd|eur|gbp|sar|aed)?\s*(\d+(?:[.,]\d{1,3})?)/i)
+    || lower.match(/(?:got|received|had|took)\s+(?:[\$€£₹৳₺]|egp|usd|eur|gbp|sar|aed)?\s*(\d+(?:[.,]\d{1,3})?)\s*(?:[\$€£₹৳₺]|egp|usd|eur|gbp|sar|aed|جنيه|دولار|ريال|درهم)?\s*(?:back|refunded|return(?:ed)?|رجعولي|رجعلي)/i);
   let grossMinor = amounts.length > 0 ? amounts[0].amountMinor : null;
-  let refundMinor = refundMatch ? toMinorUnits(refundMatch[1], currencyCode) : 0;
+  let refundMinor = 0;
+  if (refundMatch) {
+    try { refundMinor = toMinorUnits(refundMatch[1].replace(',', '.'), currencyCode); } catch { refundMinor = 0; }
+  }
   let netMinor = grossMinor !== null ? grossMinor - refundMinor : null;
 
   /** @type {'expense' | 'income' | 'debt' | 'transfer' | 'split_share'} */
   let recordType = isSplit ? 'split_share' : 'expense';
   if (/(تحويل\s*داخلي|internal\s+transfer|حولت\s*لحسابي)/i.test(lower)) recordType = 'transfer';
   else if (/(استلفت|دين\s+علي|borrowed|loan)/i.test(lower)) recordType = 'debt';
-  else if (/(مرتب|دخل|استلمت\s*مبلغ|salary|income)/i.test(lower)) recordType = 'income';
+  else if (!refundMatch && /(مرتب|دخل|استلمت\s*مبلغ|salary|income)/i.test(lower)) recordType = 'income';
 
   return {
     rawRedacted: redaction.redactedText,

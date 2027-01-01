@@ -41,6 +41,9 @@ const meals = {
   rice_pasta: { ar:'أرز ومعكرونة', en:'Rice & pasta' },
   grills_roasts: { ar:'مشويات وطواجن', en:'Grills & roasts' },
   fast_food: { ar:'وجبات سريعة ومقرمشات', en:'Fast food' },
+  pizzas: { ar:'بيتزات', en:'Pizzas' },
+  crepes: { ar:'كريبات', en:'Crepes' },
+  sandwiches: { ar:'سندوتشات', en:'Sandwiches' },
   seafood: { ar:'مأكولات بحرية', en:'Seafood' },
   asian_bowls: { ar:'أطباق آسيوية', en:'Asian bowls' },
   healthy_protein: { ar:'صحي وعالي البروتين', en:'High protein' },
@@ -142,10 +145,13 @@ export async function renderKitchenStudio(container, ctx) {
   ks.query ??= '';
   /** @type {Recipe[]} */
   let list = [];
-  const getTabs = () => [['recipes',t(`وصفات (${list.length || 470})`,`Recipes (${list.length || 470})`)],['plans',t('خطط أسبوعية','Weekly Plans')],
+  const getTabs = () => [['recipes',list.length ? t(`وصفات (${list.length})`,`Recipes (${list.length})`) : t('وصفات','Recipes')],['plans',t('خطط أسبوعية','Weekly Plans')],
     ['diet',t('نظامي الغذائي','My Diet Plan')],['usda',t('حاسبة السعرات','Calorie Lookup')]];
   const categories = [
     ['all',t('الكل','All')],
+    ['pizzas',t('بيتزات','Pizzas')],
+    ['crepes',t('كريبات','Crepes')],
+    ['sandwiches',t('سندوتشات','Sandwiches')],
     ['grills_roasts',t('مشويات وطواجن','Grills & Roasts')],
     ['stews_comfort',t('أطباق رئيسية ودسمة','Hearty Mains')],
     ['rice_pasta',t('أرز ومعكرونة','Rice & Pasta')],
@@ -217,10 +223,20 @@ export async function renderKitchenStudio(container, ctx) {
     const notes = [...new Set(verified.map(v => lang==='ar'?v.diffNoteAr:v.diffNoteEn).filter(Boolean))];
     const note = notes.join(' ');
     const stepsHtml = Array.isArray(r.steps?.[lang]) && r.steps[lang].length
-      ? `<details class="k-steps"${picked===id?' open':''}><summary>${t('طريقة التحضير السريعة','Preparation steps')} (${r.steps[lang].length})</summary><ol class="k-steps-list">${r.steps[lang].map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>` : '';
-    const perIngBtn = `<details class="k-kcal-breakdown"><summary>📊 ${t('السعرات لكل مكوّن (عربي وإنجليزي)','Calories per ingredient')}</summary><div style="margin-top:6px;display:grid;gap:4px">
-      ${scaled.ingredients.map((/** @type {any} */ i) => `<div class="k-line"><span class="tiny">${esc(i.name[lang])} · <small class="muted">${Number(i.grams)} ${t('جم','g')}</small></span><mark class="tiny" dir="ltr">${i.kcal != null ? Math.round(Number(i.kcal) * (n / Math.max(1, r.servings))) + ' kcal' : '—'}</mark></div>`).join('')}
-      ${r.perServing?.kcal != null ? `<div class="tiny" style="font-weight:700;color:var(--primary-strong);margin-top:4px">${t('إجمالي الحصة الواحدة تقريبًا:','Approx. per serving:')} ${Math.round(Number(r.perServing.kcal))} ${t('سعرة حرارية','kcal')}</div>` : ''}
+      ? `<details class="k-steps"${picked===id?' open':''}><summary>👩‍🍳 ${t('طريقة التحضير السريعة','Preparation steps')} (${r.steps[lang].length}) ▾</summary><ol class="k-steps-list">${r.steps[lang].map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>` : '';
+    const scaleRatio = n / Math.max(1, r.servings);
+    const ps = /** @type {any} */ (r).perServing || null;
+    const perIngBtn = `<details class="k-kcal-breakdown"><summary>📊 ${t('السعرات لكل مكوّن (عربي وإنجليزي)','Calories per ingredient (AR & EN)')} ▾</summary><div style="margin-top:6px;display:grid;gap:4px">
+      ${scaled.ingredients.map((/** @type {any} */ i) => {
+        const nameAr = i.name?.ar || '';
+        const nameEn = i.name?.en || '';
+        const biLabel = nameAr && nameEn && nameAr !== nameEn
+          ? (lang === 'ar' ? `${esc(nameAr)} · ${esc(nameEn)}` : `${esc(nameEn)} · ${esc(nameAr)}`)
+          : esc(nameAr || nameEn);
+        const kcalTxt = i.kcal != null ? `${Math.round(Number(i.kcal) * scaleRatio)} kcal` : '—';
+        return `<div class="k-line"><span class="tiny">${biLabel} · <small class="muted" dir="ltr" style="white-space:nowrap">${Number(i.grams)} g</small></span><mark class="tiny" dir="ltr" style="white-space:nowrap;flex-shrink:0">${kcalTxt}</mark></div>`;
+      }).join('')}
+      ${ps?.kcal != null ? `<div class="tiny" style="font-weight:700;color:var(--primary-strong);margin-top:4px">${t('إجمالي الحصة الواحدة:','Per serving:')} <span dir="ltr">${Math.round(Number(ps.kcal))} kcal</span> · ${t('بروتين','Protein')} <span dir="ltr">${ps.protein_g != null ? Math.round(Number(ps.protein_g) * 10) / 10 : '—'} g</span> · ${t('كربوهيدرات','Carbs')} <span dir="ltr">${ps.carbohydrate_g != null ? Math.round(Number(ps.carbohydrate_g) * 10) / 10 : '—'} g</span> · ${t('دهون','Fat')} <span dir="ltr">${ps.fat_g != null ? Math.round(Number(ps.fat_g) * 10) / 10 : '—'} g</span></div>` : ''}
     </div></details>`;
     return `<article tabindex="-1" data-recipe="${esc(id)}" class="${picked===id?'k-picked':''}">
       ${photoSrc?`<figure><img src="${esc(photoSrc)}" alt="${esc(photoAlt)}" width="800" height="500" loading="lazy" decoding="async"></figure>`:''}
@@ -230,7 +246,7 @@ export async function renderKitchenStudio(container, ctx) {
       <div class="k-row">${button('minus','−',id,`aria-label="${t('تقليل الحصص','Fewer servings')}" ${n===1?'disabled':''}`)}
         <b>${n} ${t('حصص','servings')}</b>${button('plus','+',id,`aria-label="${t('زيادة الحصص','More servings')}" ${n===50?'disabled':''}`)}
         <small dir="ltr">${Math.round(scaled.ingredients.reduce((/** @type {number} */ sum,/** @type {{grams:number}} */ i) => sum+i.grams,0)*10)/10} g</small></div>
-      <details data-weights="${esc(id)}"><summary>${t('المقادير بالجرام','Ingredient weights')}</summary>${weights(scaled.ingredients)}</details>
+      <details data-weights="${esc(id)}"><summary>⚖️ ${t('المقادير بالجرام','Ingredient weights')} ▾</summary>${weights(scaled.ingredients)}</details>
       ${stepsHtml}
       ${ks.showCalories?`<small>USDA · ${t('الإجمالي','Total')} · ${nutrition(scaled.total)}</small>`:''}
       ${videos?`<div class="k-row">${videos}</div>`:''}
@@ -250,7 +266,7 @@ export async function renderKitchenStudio(container, ctx) {
       <p class="k-step" aria-live="polite">${step+1} / ${steps.length} · ${esc(steps[step])}</p>
       <div class="k-row">${button('prev',t('السابق','Previous'),'',step?'':'disabled')}
       ${button('next',t('التالي','Next'),'',step+1===steps.length?'disabled':'')}</div>
-      <div class="k-row"><label>${t('دقائق','Minutes')} <input data-min type="number" min="1" max="180" value="${duration/60}" ${deadline?'disabled':''}></label>
+      <div class="k-row"><label>${t('دقائق','Minutes')} <input data-min type="number" min="1" max="480" value="${duration/60}" ${deadline?'disabled':''}></label>
       <span role="timer" dir="ltr">${clock()}</span>
       ${button('timer',deadline?t('إيقاف مؤقت','Pause'):t('ابدأ','Start'))}${button('restart',t('إعادة ضبط','Reset'))}</div>
       <div>${weights(scaleRecipe(cooking,servings(cooking)).ingredients)}</div></section>`;
@@ -286,7 +302,7 @@ export async function renderKitchenStudio(container, ctx) {
       .replace(/\b(?:i|have|with|a|an|and|in|meal|quick|recipe|for|minutes?|make|it|servings?|people)\b|\d+/g,' ')
       .split(/[^\p{L}]+/u).filter(Boolean);
     const matches = allowed(list,refined.session.allergensExclude,max).filter(r => {
-      if (ks.category==='veg' && (r.allergenTags.includes('fish') || r.ingredients.some(i => /beef|chicken|lamb|meat|tilapia/i.test(i.name.en)))) return false;
+      if (ks.category==='veg' && (r.allergenTags.includes('fish') || r.allergenTags.includes('shellfish') || r.ingredients.some(i => /\b(?:beef|chicken|lamb|meat|tilapia|tuna|salmon|shrimp|squid|mussel|liver|turkey|hot ?dog|frankfurter|pepperoni|salami|sujuk|sausage|steak|burger|kofta|shawarma|tawook|zinger)\b/i.test(i.name.en)))) return false;
       if (!['all','quick','veg',r.mealCategory].includes(ks.category || 'all')) return false;
       const hay = [r.title.en,r.title.ar,...r.ingredients.flatMap(i => [i.name.en,i.name.ar])].join(' ').toLowerCase();
       return terms.every(word => hay.includes(word));

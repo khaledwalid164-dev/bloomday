@@ -326,7 +326,7 @@ export async function renderTravelStudio(container, ctx) {
       budgetNode = el('section', 'note');
       budgetNode.style.display = 'grid';
       budgetNode.style.gap = '6px';
-      const fmt = n => Number.isFinite(n) ? n.toLocaleString(ar ? 'ar' : 'en') : '—';
+      const fmt = n => Number.isFinite(n) ? n.toLocaleString(ar ? 'ar-EG-u-nu-latn' : 'en-US').replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776)).replace(/٫/g, '.') : '—';
       function fmtRange(v) {
         if (typeof v === 'number') return fmt(v);
         if (!Number.isFinite(v?.min) || !Number.isFinite(v?.max)) return '—';

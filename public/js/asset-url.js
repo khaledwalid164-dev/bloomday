@@ -1,7 +1,7 @@
 export const CLOUD_MEDIA_ORIGIN = 'https://bloomday-api.khaledwalid164.workers.dev';
 
 export function isExtraMedia(path) {
-  return /^images\/(?:dishes\/R(?:17[1-9]|1[89]\d|[2-4]\d\d)|outfits\/H(?:10[1-9]|1[1-9]\d|[2-4]\d\d)|posters\/E(?:10[1-9]|1[1-9]\d|[23]\d\d))\.webp$/.test(path);
+  return /^images\/(?:dishes\/R(?:17[1-9]|1[89]\d|[2-5]\d\d)|outfits\/H(?:10[1-9]|1[1-9]\d|[2-4]\d\d)|posters\/E(?:10[1-9]|1[1-9]\d|[23]\d\d))\.webp$/.test(path);
 }
 
 export function resolveMediaUrl(relPath) {

@@ -727,14 +727,82 @@ export function renderPrintableA4HTML(printable, ctx = {}) {
   return `<article class="a4-sheet theme-${theme} layout-${layout}" dir="${isAr ? 'rtl' : 'ltr'}" lang="${lang}">${headerHtml}${bodyHtml}${footerHtml}</article>`;
 }
 
+/** Collects inline CSS text from the host document so hidden iframe printing is styled synchronously. */
+function collectPrintStyles() {
+  const chunks = [
+    '@page{size:A4 portrait;margin:8mm}',
+    'html,body{margin:0;padding:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}',
+    '.a4-sheet,.a4-v10-sheet{width:194mm;max-width:194mm;max-height:279mm;margin:0 auto;box-sizing:border-box;page-break-inside:avoid;break-inside:avoid;overflow:hidden}'
+  ];
+  try {
+    for (const sheet of Array.from(document.styleSheets || [])) {
+      try {
+        for (const rule of Array.from(sheet.cssRules || [])) chunks.push(rule.cssText);
+      } catch { /* ignore cross-origin stylesheet restrictions */ }
+    }
+  } catch { /* ignore */ }
+  return chunks.join('\n').replace(/<\/style/gi, '<\\/style');
+}
+
+/** @param {string} a4Html @param {string} safeLang @param {string} safeDir @param {string} safeTitle */
+function printViaHiddenIframe(a4Html, safeLang, safeDir, safeTitle) {
+  let iframe = null;
+  try {
+    iframe = document.createElement('iframe');
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.setAttribute('title', safeTitle);
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none';
+    document.body.appendChild(iframe);
+    const win = iframe.contentWindow;
+    const doc = iframe.contentDocument || win?.document;
+    if (!win || !doc || typeof win.print !== 'function') {
+      iframe.remove();
+      return false;
+    }
+    const baseHref = typeof window.location?.href === 'string' && /^https?:\/\//i.test(window.location.href)
+      ? `<base href="${esc(window.location.href)}">`
+      : '';
+    doc.open();
+    doc.write(`<!doctype html><html lang="${safeLang}" dir="${safeDir}"><head><meta charset="utf-8"><title>${esc(safeTitle)}</title>${baseHref}<style>${collectPrintStyles()}</style></head><body>${String(a4Html || '')}</body></html>`);
+    doc.close();
+
+    let removed = false;
+    /** @type {number|null} */ let timer = null;
+    const cleanup = () => {
+      if (removed) return;
+      removed = true;
+      if (timer) { clearTimeout(timer); timer = null; }
+      try { win.removeEventListener?.('afterprint', cleanup); } catch { /* ignore */ }
+      try { iframe?.remove(); } catch { /* ignore */ }
+    };
+    try { win.addEventListener?.('afterprint', cleanup); } catch { /* ignore */ }
+    timer = setTimeout(cleanup, 30000);
+    win.focus?.();
+    win.print();
+    return true;
+  } catch (err) {
+    console.warn('[BloomDay Print] Hidden iframe print failed, falling back:', err);
+    try { iframe?.remove(); } catch { /* ignore */ }
+    return false;
+  }
+}
+
 /** @param {string} a4Html */
 export function triggerSinglePagePrint(a4Html, { lang = 'ar', dir = 'rtl', title = 'BloomDay Daily Planner' } = {}) {
-  if (typeof window === 'undefined' || typeof document === 'undefined' || typeof window.print !== 'function') {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
     return false;
   }
   const safeDir = dir === 'ltr' ? 'ltr' : 'rtl';
   const safeLang = lang === 'en' ? 'en' : 'ar';
   const safeTitle = safeStr(title, 100) || 'BloomDay Daily Planner';
+
+  if (printViaHiddenIframe(a4Html, safeLang, safeDir, safeTitle)) {
+    return true;
+  }
+
+  if (typeof window.print !== 'function') {
+    return false;
+  }
 
   let area = document.getElementById('bloomPrintArea');
   if (!area) {
@@ -771,7 +839,8 @@ export function triggerSinglePagePrint(a4Html, { lang = 'ar', dir = 'rtl', title
   try {
     window.print();
     return true;
-  } catch {
+  } catch (err) {
+    console.error('[BloomDay Print] Fallback window.print failed:', err);
     cleanup();
     return false;
   }

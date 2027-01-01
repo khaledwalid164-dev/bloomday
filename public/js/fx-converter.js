@@ -220,6 +220,61 @@ export function swapFxPair({ from, to, manualRate = null, rates = {}, baseCurren
   };
 }
 
+export const OFFLINE_REFERENCE_FX_BASE = 'USD';
+export const OFFLINE_REFERENCE_FX_DATE = '2026-Q4 (approx)';
+/** @type {Readonly<Record<string, number>>} */
+export const OFFLINE_REFERENCE_FX_RATES = Object.freeze({
+  USD: 1,
+  EGP: 50,
+  SAR: 3.75,
+  AED: 3.6725,
+  EUR: 0.92,
+  GBP: 0.79,
+  DZD: 134,
+  MAD: 10,
+  INR: 84,
+  BDT: 120,
+  KWD: 0.307,
+  JOD: 0.709,
+  QAR: 3.64,
+  BHD: 0.376,
+  OMR: 0.3845,
+  TND: 3.1,
+  TRY: 35,
+  CAD: 1.38,
+  AUD: 1.52,
+  NZD: 1.66,
+  CHF: 0.88,
+  JPY: 152,
+  KRW: 1380,
+  VND: 25300,
+  CLP: 960,
+  SGD: 1.34,
+  ZAR: 18,
+  BRL: 5.7,
+  NGN: 1600,
+  LBP: 89500,
+  SDG: 601,
+  LYD: 4.85,
+  IQD: 1310
+});
+
+/**
+ * Return a copy of the approximate offline USD-based reference FX table.
+ * Callers MUST label values produced from this table as approximate reference rates.
+ */
+export function getOfflineReferenceRates() {
+  return {
+    ok: true,
+    available: true,
+    isReferenceFallback: true,
+    base: OFFLINE_REFERENCE_FX_BASE,
+    date: OFFLINE_REFERENCE_FX_DATE,
+    source: 'offline-reference',
+    rates: { ...OFFLINE_REFERENCE_FX_RATES }
+  };
+}
+
 export const FX_CACHE_KEY = 'bloomday.fx.cache.v1';
 export const FX_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const fxMemCache = new Map();

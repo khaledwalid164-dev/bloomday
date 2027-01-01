@@ -3,7 +3,7 @@
 // Immutable versioned cache name (BD-27).
 // Never mutate an existing version's cache, never call skipWaiting() if any critical asset fails,
 // and never delete the last-known-good cache until explicit BLOOM_APP_HEALTHY confirmation.
-const CACHE_VERSION = '11.1.1';
+const CACHE_VERSION = '12.0.0';
 const CACHE_PREFIX = 'bloomday-shell-';
 const CACHE_NAME = `${CACHE_PREFIX}v${CACHE_VERSION}`;
 const MEDIA_CACHE_PREFIX = 'bloomday-media-';
@@ -96,6 +96,9 @@ const PRECACHE_URLS = [
   './js/ui-habits-and-modals.js',
   './js/ui-roadmap-bindings.js',
   './js/ui-settings-privacy.js',
+  './js/catalog-counts.js',
+  './js/ui-unified-composer.js',
+  './js/badges-catalog.js',
   './js/app.js'
 ];
 

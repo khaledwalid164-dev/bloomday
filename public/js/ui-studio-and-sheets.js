@@ -168,20 +168,35 @@ function buildPrintableContext() {
 }
 function buildMappedStateForPrintable() {
   const tk = tKey();
-  const d = _bdCtx.S.days[tk];
+  const d = _bdCtx.S.days?.[tk];
   if (!d) return _bdCtx.S;
-  const mappedGoals = (d.goals || []).map(g => ({ ...g, start: g.atTime || g.time || '' }));
+  const mappedGoals = (d.goals || []).map(g => ({ ...g, start: g.atTime || g.time || g.start || '' }));
   const mappedAppts = getAppointments(tk).map(a => ({ ...a, start: a.startTime || a.start || '', end: a.endTime || a.end || '' }));
-  return { ...S, days: { ...S.days, [tk]: { ...d, goals: mappedGoals, appointments: mappedAppts } } };
+  return { ..._bdCtx.S, days: { ...(_bdCtx.S.days || {}), [tk]: { ...d, goals: mappedGoals, appointments: mappedAppts } } };
 }
 function openPrintableStudio() {
   if (!_bdCtx.S.printable || typeof _bdCtx.S.printable !== 'object') { _bdCtx.S.printable = defPrintable(L()); }
   const themes = [ ['rose', tr('printThemeRose')], ['sage', tr('printThemeSage')], ['lavender', tr('printThemeLavender')], ['ink-saver', tr('printThemeInk')] ];
   const layouts = [ ['daily', tr('printLayoutDaily')], ['study', tr('printLayoutStudy')], ['wellness', tr('printLayoutWellness')], ['minimal', tr('printLayoutMinimal')] ];
+  const computeCurveValues = (days, tk) => Array.from({ length: days }, (_, i) => {
+    const dk = addDays(tk, i - (days - 1));
+    const dd = _bdCtx.S.days?.[dk];
+    if (!dd) return null;
+    const st = dayStats(dd);
+    return st?.n ? round(st.pct || 0) : null;
+  });
+  const getActiveGoals = (tk) => [...(_bdCtx.S.habitRules || []).map(r => r.title || r.t), ...((_bdCtx.S.days?.[tk]?.goals) || []).map(g => g.t)].filter(Boolean);
   const draw = () => {
+    const tk = tKey();
+    const lang = L();
     const p = _bdCtx.S.printable;
     const ctx = buildPrintableContext();
-    const v10TplId = ui.printTemplateV10 || ''; const activeGoals = [...(_bdCtx.S.habitRules||[]).map(r=>r.title||r.t), ...((_bdCtx.S.days[tKey()]?.goals)||[]).map(g=>g.t)].filter(Boolean); const a4Html = v10TplId ? renderPrintableTemplateA4({ templateId: v10TplId, lang: L(), title: p.title || '', goals: activeGoals, monthLabel: fmtDate(tKey(), L()), includeCycle: Boolean(p.includeCycle && _bdCtx.S.wellness?.cycleEnabled) }) : renderPrintableA4HTML(p, ctx);
+    const v10TplId = ui.printTemplateV10 || '';
+    const v10Tpl = v10TplId ? PRINT_TEMPLATES_V10.find(x => x.id === v10TplId) : null;
+    const activeGoals = getActiveGoals(tk);
+    const a4Html = v10Tpl
+      ? renderPrintableTemplateA4({ templateId: v10Tpl.id, lang, title: p.title || '', goals: activeGoals, monthLabel: fmtDate(tk, lang), values: v10Tpl.id === 'calm_daily' ? [] : computeCurveValues(v10Tpl.days, tk), includeCycle: Boolean(p.includeCycle && _bdCtx.S.wellness?.cycleEnabled) })
+      : renderPrintableA4HTML(p, ctx);
     const msgs = ui.printChat;
     const cycleOn = _bdCtx.S.wellness?.cycleEnabled === true;
     setSheetBody(` <div class="ai-head-row"> ${ico('s-print')} <div style="min-width:0"><h2 style="margin:0">${esc(tr('printStudioTitle'))}</h2><p class="muted tiny">${esc(tr('printStudioSub'))}</p></div> </div>
@@ -221,26 +236,88 @@ function openPrintableStudio() {
       toast(L() === 'ar' ? 'تمت مزامنة أهداف ومواعيد اليوم ♡' : 'Synced today’s goals & appointments ♡');
     };
     const buildPdfData = () => {
-      const synced = syncPrintableFromState(buildMappedStateForPrintable(), _bdCtx.S.weatherCache, tKey(), L());
+      const tk = tKey();
+      const lang = L();
+      const printableCfg = _bdCtx.S.printable || defPrintable(lang);
+      const synced = syncPrintableFromState(buildMappedStateForPrintable(), _bdCtx.S.weatherCache, tk, lang);
       const tpl = ui.printTemplateV10 ? PRINT_TEMPLATES_V10.find(x => x.id === ui.printTemplateV10) : null;
-      return { ...synced, ..._bdCtx.S.printable, dateKey: tKey(), templateId: ui.printTemplateV10 || _bdCtx.S.printable.layout || 'daily', templateTitle: tpl ? (L() === 'ar' ? tpl.ar : tpl.en) : _bdCtx.S.printable.title, goals: [...(_bdCtx.S.habitRules || []).map(r => r.title || r.t), ...((_bdCtx.S.days[tKey()]?.goals) || []).map(g => g.t)].filter(Boolean) };
+      const day = _bdCtx.S.days?.[tk] || {};
+      const rev = day.review || {};
+      const moodMap = lang === 'ar' ? { 1: 'صعب', 2: 'عادي', 3: 'كويس', 4: 'جميل', 5: 'رائع' } : { 1: 'Hard', 2: 'Okay', 3: 'Good', 4: 'Lovely', 5: 'Amazing' };
+      const cObj = findCountry(_bdCtx.S.profile?.countryCode, lang);
+      const cityLabel = _bdCtx.S.profile?.cityDisplay || _bdCtx.S.profile?.city || (cObj ? cObj.defaultCity : '');
+      const locationText = cObj ? `${cityLabel}, ${cObj.name}` : cityLabel;
+      const showChart = Boolean(tpl && tpl.id !== 'calm_daily');
+      return {
+        ...printableCfg,
+        ...synced,
+        title: tpl ? (lang === 'ar' ? tpl.ar : tpl.en) : (printableCfg.title || synced.title),
+        subtitle: tpl ? (fmtDate(tk, lang) || printableCfg.subtitle) : (printableCfg.subtitle || synced.subtitle),
+        dateKey: tk,
+        dateText: fmtDate(tk, lang),
+        locationText,
+        monthLabel: fmtDate(tk, lang),
+        mood: rev.mood ? moodMap[rev.mood] || '' : '',
+        energy: rev.mood || null,
+        notes: day.notes || day.note || rev.text || synced.notesHint || '',
+        days: tpl?.days || 1,
+        values: showChart ? computeCurveValues(tpl.days, tk) : [],
+        showChart,
+        templateId: tpl ? tpl.id : (printableCfg.layout || 'daily'),
+        templateTitle: tpl ? (lang === 'ar' ? tpl.ar : tpl.en) : printableCfg.title,
+        goals: getActiveGoals(tk),
+        cycle: (printableCfg.includeCycle && _bdCtx.S.wellness?.cycleEnabled) ? getCycleStatus(_bdCtx.S.wellness, tk, lang) : null
+      };
     };
     const dlPdf = $('#printDownloadPdfBtn');
     if (dlPdf) dlPdf.onclick = async () => {
       try {
         const res = await exportPlannerPdf({ templateData: buildPdfData(), mode: 'download', lang: L(), toast });
-        if (res?.ok) toast(L() === 'ar' ? 'تم تجهيز وحفظ ملف PDF الحقيقي ♡' : 'Real PDF saved ♡');
-      } catch { toast(L() === 'ar' ? 'تعذّر إنشاء PDF الآن' : 'Could not build PDF right now'); }
+        if (res?.ok && !res?.toasted) toast(L() === 'ar' ? 'تم تجهيز وحفظ ملف PDF الحقيقي ♡' : 'Real PDF saved ♡');
+        else if (!res?.ok && !res?.cancelled) {
+          console.error('[BloomDay PDF] Download failed result:', res);
+          toast(L() === 'ar' ? 'تعذّر إنشاء PDF الآن' : 'Could not build PDF right now');
+        }
+      } catch (err) {
+        console.error('[BloomDay PDF] Download error:', err);
+        toast(L() === 'ar' ? 'تعذّر إنشاء PDF الآن' : 'Could not build PDF right now');
+      }
     };
     const shPdf = $('#printSharePdfBtn');
     if (shPdf) shPdf.onclick = async () => {
-      try { await exportPlannerPdf({ templateData: buildPdfData(), mode: 'share', lang: L(), toast }); }
-      catch { toast(L() === 'ar' ? 'تعذّر مشاركة PDF الآن' : 'Could not share PDF right now'); }
+      try {
+        const res = await exportPlannerPdf({ templateData: buildPdfData(), mode: 'share', lang: L(), toast });
+        if (!res?.ok && !res?.cancelled) {
+          console.error('[BloomDay PDF] Share failed result:', res);
+          toast(L() === 'ar' ? 'تعذّر مشاركة PDF الآن' : 'Could not share PDF right now');
+        }
+      } catch (err) {
+        console.error('[BloomDay PDF] Share error:', err);
+        toast(L() === 'ar' ? 'تعذّر مشاركة PDF الآن' : 'Could not share PDF right now');
+      }
     };
-    $('#printExportBtn').onclick = () => {
-      const freshHtml = ui.printTemplateV10 ? renderPrintableTemplateA4({ templateId: ui.printTemplateV10, lang: L(), title: _bdCtx.S.printable.title || '', goals: [...(_bdCtx.S.habitRules||[]).map(r=>r.title||r.t), ...((_bdCtx.S.days[tKey()]?.goals)||[]).map(g=>g.t)].filter(Boolean), monthLabel: fmtDate(tKey(), L()) }) : renderPrintableA4HTML(_bdCtx.S.printable, buildPrintableContext());
-      const ok = triggerSinglePagePrint(freshHtml, { lang: L(), dir: L() === 'ar' ? 'rtl' : 'ltr', title: _bdCtx.S.printable.title || 'BloomDay Daily Planner' });
-      if (!ok) toast(L() === 'ar' ? 'الطباعة غير مدعومة في هذا المتصفح' : 'Printing is unavailable in this browser');
+    $('#printExportBtn').onclick = async () => {
+      const tk = tKey();
+      const lang = L();
+      if (isNativeApp()) {
+        try {
+          const res = await exportPlannerPdf({ templateData: buildPdfData(), mode: 'print', lang, toast });
+          if (!res?.ok && !res?.cancelled) {
+            console.error('[BloomDay PDF] Native print failed result:', res);
+            toast(lang === 'ar' ? 'الطباعة غير متاحة الآن' : 'Printing is unavailable right now');
+          }
+        } catch (err) {
+          console.error('[BloomDay PDF] Native print error:', err);
+          toast(lang === 'ar' ? 'الطباعة غير متاحة الآن' : 'Printing is unavailable right now');
+        }
+        return;
+      }
+      const tpl = ui.printTemplateV10 ? PRINT_TEMPLATES_V10.find(x => x.id === ui.printTemplateV10) : null;
+      const freshHtml = tpl
+        ? renderPrintableTemplateA4({ templateId: tpl.id, lang, title: _bdCtx.S.printable.title || '', goals: getActiveGoals(tk), monthLabel: fmtDate(tk, lang), values: tpl.id === 'calm_daily' ? [] : computeCurveValues(tpl.days, tk), includeCycle: Boolean(_bdCtx.S.printable.includeCycle && _bdCtx.S.wellness?.cycleEnabled) })
+        : renderPrintableA4HTML(_bdCtx.S.printable, buildPrintableContext());
+      const ok = triggerSinglePagePrint(freshHtml, { lang, dir: lang === 'ar' ? 'rtl' : 'ltr', title: _bdCtx.S.printable.title || 'BloomDay Daily Planner' });
+      if (!ok) toast(lang === 'ar' ? 'الطباعة غير مدعومة في هذا المتصفح' : 'Printing is unavailable in this browser');
     };
     const sendDesign = async (override) => {
       const inp = $('#printChatIn');
@@ -647,7 +724,7 @@ function openOnboard() {
         const id = normalizeSyncId($('#obRestoreIn').value);
         if (!isValidSyncId(id)) { toast(tr('setBadId')); return; }
         rb.disabled = true;
-        const r = await pullProfile(id, getApiBase(), { state: { ...S, localOnly: false }, consent: { ...S.consent, sync: true } });
+        const r = await pullProfile(id, getApiBase(), { state: { ..._bdCtx.S, localOnly: false }, consent: { ...(_bdCtx.S.consent || {}), sync: true } });
         rb.disabled = false;
         if (r.ok && r.found && r.state) { openStagedLinkModal(id, r.state, { revision: r.revision, onDone: () => { refreshWeather(true); } }); } else {
           toast(r.revoked

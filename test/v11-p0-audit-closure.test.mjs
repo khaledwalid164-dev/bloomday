@@ -86,14 +86,15 @@ test('v11 P0-4: Gender-locked 5+5 voices & age-safe non-Gemini routing', () => {
 test('v11 P0-5: Opt-out preservation, private_finance classification & realistic timed goal guard', async () => {
   const app = readText('public/js/app.js');
   assert.match(app, /prevBoolOr\(/);
-  assert.match(app, /evaluateTimedGoalCompletion\(/);
+  assert.match(app, /shouldPromptUniversalCompletion\(/);
   assert.match(app, /step="any"/);
   assert.match(app, /parseFloat\(\$\('#gTarget'\)\.value\)/);
 
   const { classifyChatDataClass } = await import('../public/js/ai-memory-privacy.js');
   assert.equal(classifyChatDataClass('دفعت 150 جنيه أكل'), 'private_finance');
 
-  const { evaluateTimedGoalCompletion } = await import('../public/js/goal-timer-guard.js');
+  const { shouldPromptUniversalCompletion, evaluateTimedGoalCompletion } = await import('../public/js/goal-timer-guard.js');
+  assert.equal(shouldPromptUniversalCompletion({ kind: 'time', target: 300 }), true);
   const now = Date.now();
   assert.equal(evaluateTimedGoalCompletion({ kind: 'time', target: 300, count: 0, createdAt: now - 15 * 60000 }, now).allowComplete, false);
   assert.equal(evaluateTimedGoalCompletion({ kind: 'time', target: 60, count: 58, createdAt: now - 60 * 60000 }, now).allowComplete, true);
@@ -124,7 +125,7 @@ test('v11 Content-1: Authentic Faith (Amiri Quran, 0 BOMs, 180 Sahih + 80 Duas, 
   }
   const bm = readJson('public/data/faith-bukhari-muslim.json');
   const bmItems = bm.items || bm;
-  assert.equal(bmItems.length, 180);
+  assert.equal(bmItems.length, 145);
   assert.ok(bmItems.every(x => x.aiModified === false));
   const duas = readJson('public/data/faith-duas-authentic.json');
   const dItems = duas.items || duas;
@@ -158,7 +159,7 @@ test('v11 Content-2: 12,000 Quiz Questions (6x2,000 balanced), 196 Habits & 128 
 
 test('v11 Content-3: 470 Recipes (0 country cats, USDA fixes), 300 Safe Movies & 200 Travel Plans', () => {
   const rec = readJson('public/data/recipes-bilingual.json').recipes;
-  assert.equal(rec.length, 470);
+  assert.equal(rec.length, 530);
   const badCats = new Set(['egyptian', 'algerian', 'moroccan', 'saudi', 'indian', 'bangladeshi', 'italian', 'french', 'mexican', 'chinese', 'japanese']);
   assert.equal(rec.filter(r => badCats.has(String(r.mealCategory || '').toLowerCase())).length, 0);
   const byId = Object.fromEntries(rec.map(r => [r.recipeId, r]));

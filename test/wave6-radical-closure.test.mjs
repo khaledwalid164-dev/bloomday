@@ -188,15 +188,21 @@ family(4, 'curated WebP integrity and attribution', (check, rand) => {
   check(items.get('BD000').identityApprovedByOwner, true);
   check(items.get('BD000').riskFlag, false);
   check(hobbies.length >= 10, true);
-  check(hobbies.slice(0, 10).map(h => h.imageId), ['BD205','BD211','BD165','BD215','BD214','BD222','BD217','BD239','BD222','BD163']);
+  check(hobbies.slice(0, 10).map(h => h.imageId), ['BD205','BD211','BD165','BD215','BD214','knitting_swatch','BD217','BD239','BD222','BD163']);
   for (const h of hobbies.slice(0, 10)) {
     const item = items.get(h.imageId);
-    check(h.imagePath, item.path);
-    check(h.attribution.licenseUrl, item.licenseUrl);
-    check(h.attribution.id, item.id);
-    check(h.attribution.credit, item.credit);
-    check(h.attribution.license, item.license);
-    check(h.attribution.sourcePage, item.sourceUrl);
+    if (item) {
+      check(h.imagePath, item.path);
+      check(h.attribution.licenseUrl, item.licenseUrl);
+      check(h.attribution.id, item.id);
+      check(h.attribution.credit, item.credit);
+      check(h.attribution.license, item.license);
+      check(h.attribution.sourcePage, item.sourceUrl);
+    } else {
+      check(h.imageId, 'knitting_swatch');
+      check(h.attribution.id, h.imageId);
+      check(Boolean(h.thumbnail && h.attribution.credit && h.attribution.license), true);
+    }
     check(/\p{Script=Arabic}/u.test(h.alt.ar), true);
     check(/[A-Za-z]/.test(h.alt.en), true);
   }

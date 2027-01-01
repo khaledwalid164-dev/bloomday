@@ -10,35 +10,35 @@ export const DIET_GOALS = /** @type {DietGoal[]} */ ([
     minKcal: 1800, targetOffset: 200, proteinPct: 30, carbsPct: 45, fatPct: 25,
     descAr: 'تركيز على البروتين الكافي والكربوهيدرات المعقدة للطاقة والتعافي العضلي بعد التمرين.',
     descEn: 'Higher protein and complex carbs to fuel training and muscle recovery.',
-    preferredCats: ['breakfast', 'lunch', 'dinner', 'drinks']
+    preferredCats: ['breakfast', 'healthy_protein', 'grills_roasts', 'sandwiches', 'pizzas', 'drinks']
   },
   {
     id: 'lose', icon: '🥗', ar: 'تنحيف صحي وآمن', en: 'Healthy Fat Loss',
     minKcal: 1400, targetOffset: -300, proteinPct: 32, carbsPct: 38, fatPct: 30,
     descAr: 'عجز سعرات لطيف ومستدام مع ألياف وبروتين للشبع دون حرمان أو إرهاق.',
     descEn: 'Gentle sustainable calorie deficit with protein & fiber for fullness without deprivation.',
-    preferredCats: ['breakfast', 'salads_soups', 'lunch', 'dinner']
+    preferredCats: ['breakfast', 'salads_soups', 'healthy_protein', 'seafood', 'sandwiches']
   },
   {
     id: 'gain', icon: '🥑', ar: 'زيادة وزن صحية', en: 'Healthy Weight Gain',
     minKcal: 2100, targetOffset: 350, proteinPct: 22, carbsPct: 50, fatPct: 28,
     descAr: 'وجبات مغذية وغنية بالطاقة الصحية مع سناكس أو تحليات منزلية لطيفة بين الوجبات.',
     descEn: 'Nutrient-dense hearty meals plus wholesome snacks & desserts to build steadily.',
-    preferredCats: ['breakfast', 'lunch', 'dinner', 'snacks_sweets']
+    preferredCats: ['breakfast', 'pizzas', 'crepes', 'sandwiches', 'grills_roasts', 'desserts_baking']
   },
   {
     id: 'clean', icon: '🌿', ar: 'أكل صحي متوازن', en: 'Clean Balanced',
     minKcal: 1600, targetOffset: 0, proteinPct: 25, carbsPct: 45, fatPct: 30,
     descAr: 'توازن يومي هادئ بين الخضار والحبوب الكاملة والبروتين والدهون المفيدة.',
     descEn: 'Steady everyday balance of produce, whole grains, protein, and healthy fats.',
-    preferredCats: ['breakfast', 'salads_soups', 'lunch', 'dinner']
+    preferredCats: ['breakfast', 'salads_soups', 'healthy_protein', 'sandwiches', 'pizzas']
   },
   {
     id: 'explore', icon: '🌍', ar: 'شامل وأحب تجربة كل شيء', en: 'Explore Everything',
     minKcal: 1650, targetOffset: 0, proteinPct: 22, carbsPct: 48, fatPct: 30,
-    descAr: 'تشكيلة ممتعة تجمع بين الوجبات الدسمة والخفيفة والتحليات والمشروبات المنعشة.',
-    descEn: 'Fun rotating variety across hearty mains, fresh bowls, desserts, and drinks.',
-    preferredCats: ['breakfast', 'lunch', 'dinner', 'snacks_sweets', 'drinks']
+    descAr: 'تشكيلة ممتعة تجمع بين الوجبات الدسمة والخفيفة والبيتزا والكريب والسندوتشات والتحليات والمشروبات المنعشة.',
+    descEn: 'Fun rotating variety across hearty mains, pizzas, crepes, sandwiches, fresh bowls, desserts, and drinks.',
+    preferredCats: ['breakfast', 'pizzas', 'crepes', 'sandwiches', 'grills_roasts', 'rice_pasta', 'desserts_baking', 'drinks']
   }
 ]);
 
@@ -71,18 +71,18 @@ export function buildSafeDietPlan(opts) {
   const dailyKcal = Math.max(goal.minKcal, Math.min(3200, rawTarget));
   const excl = new Set((opts.excludeAllergens || []).map(x => String(x).toLowerCase()));
   const allergenRegexes = {
-    milk: /milk|cheese|yogurt|butter|cream|ghee|whey|feta|cheddar|mozzarella|parmesan|labneh|حليب|لبن|جبن|زبادي|زبدة|كريمة|سمن|لبنة/,
-    egg: /\begg|eggs|mayo|بيض|مايونيز/,
-    eggs: /\begg|eggs|mayo|بيض|مايونيز/,
-    wheat: /wheat|flour|bread|pasta|noodle|semolina|couscous|bulgur|baguette|tortilla|قمح|دقيق|خبز|معكرونة|باستا|نودلز|سميد/,
-    gluten: /wheat|flour|bread|pasta|noodle|semolina|couscous|bulgur|baguette|tortilla|oat|barley|soy sauce|قمح|دقيق|خبز|معكرونة|باستا|نودلز|سميد|شوفان|شعير|صويا/,
+    milk: /milk|cheese|yogurt|(?<!peanut\s)(?<!sesame\s)(?<!almond\s)(?<!cocoa\s)(?<!nut\s)\bbutter\b|\bcream\b|ghee|whey|feta|cheddar|mozzarella|parmesan|labneh|ricotta|cottage|swiss|halloumi|gouda|roquefort|blue cheese|ranch|caesar|provolone|nutella|white chocolate|kinder|حليب|لبن|جبن|زبادي|زبدة(?!\s*(?:الفول|فول|سمسم|لوز))|كريمة|سمن|لبنة|ريكوتا|قريش|حلوم|سويسري|رانش|سيزر|نوتيلا|كيندر/,
+    egg: /\begg|eggs|mayo|caesar|بيض|مايونيز|سيزر/,
+    eggs: /\begg|eggs|mayo|caesar|بيض|مايونيز|سيزر/,
+    wheat: /wheat|flour|bread|pasta|noodle|semolina|couscous|bulgur|baguette|tortilla|pizza|crepe|focaccia|ciabatta|brioche|sourdough|pita|phyllo|kunafa|calzone|crumb|bun|lotus|biscoff|oreo|قمح|دقيق|خبز|معكرونة|باستا|نودلز|سميد|بيتزا|كريب|فوكاتشيا|شيباتا|بريوش|باجيت|ساوردو|كنافة|بقسماط|لوتس|بسكوف|كالزوني|أوريو/,
+    gluten: /wheat|flour|bread|pasta|noodle|semolina|couscous|bulgur|baguette|tortilla|pizza|crepe|focaccia|ciabatta|brioche|sourdough|pita|phyllo|kunafa|calzone|crumb|bun|lotus|biscoff|oreo|oat|barley|soy sauce|قمح|دقيق|خبز|معكرونة|باستا|نودلز|سميد|شوفان|شعير|صويا|بيتزا|كريب|فوكاتشيا|شيباتا|بريوش|باجيت|ساوردو|كنافة|بقسماط|لوتس|بسكوف|كالزوني|أوريو/,
     oats: /\boat|oats|شوفان/,
     sesame: /sesame|tahini|halva|سمسم|طحينة/,
     peanuts: /peanut|فول سوداني|سوداني/,
-    tree_nuts: /almond|walnut|pistachio|cashew|hazelnut|pecan|pine nut|لوز|جوز|فستق|كاجو|بندق|صنوبر/,
+    tree_nuts: /almond|walnut|pistachio|cashew|hazelnut|pecan|pine nut|pesto|nutella|kinder|لوز|جوز|فستق|كاجو|بندق|صنوبر|بيستو|نوتيلا|كيندر/,
     almonds: /almond|لوز/,
     fish: /salmon|tuna|cod|fish|sardine|tilapia|سلمون|تونة|سمك|سردين|بلطي/,
-    shellfish: /shrimp|prawn|crab|lobster|clam|mussel|squid|جمبري|روبيان|كابوريا|حبار/,
+    shellfish: /shrimp|prawn|crab|lobster|clam|mussel|squid|جمبري|روبيان|كابوريا|حبار|محار/,
     soy: /\bsoy|tofu|edamame|miso|صويا|توفو/,
   };
   const safe = (opts.recipes || []).filter(r => {
@@ -99,10 +99,45 @@ export function buildSafeDietPlan(opts) {
     const p = safe.filter(r => cats.includes(r.mealCategory));
     return p.length ? p : safe;
   };
-  const bPool = pickPool(['breakfast']);
-  const lPool = pickPool(goal.id === 'lose' ? ['salads_soups', 'healthy_protein', 'lunch', 'seafood'] : ['grills_roasts', 'stews_comfort', 'rice_pasta', 'asian_bowls', 'fast_food', 'lunch', 'seafood']);
-  const dPool = pickPool(goal.id === 'lose' ? ['salads_soups', 'healthy_protein', 'dinner', 'seafood'] : ['grills_roasts', 'stews_comfort', 'rice_pasta', 'dinner', 'healthy_protein']);
-  const sPool = pickPool(['desserts_baking', 'snacks_sweets', 'drinks']);
+  const safeByIds = (ids) => safe.filter(r => ids.includes(r.recipeId));
+  const mergeUnique = (...pools) => {
+    const seen = new Set();
+    const out = [];
+    for (const pool of pools) {
+      for (const item of pool) {
+        if (item && !seen.has(item.recipeId)) { seen.add(item.recipeId); out.push(item); }
+      }
+    }
+    return out.length ? out : safe;
+  };
+  const sportFeaturedLunch = safeByIds(['R490', 'R526', 'R528', 'R527', 'R513', 'R512']);
+  const sportFeaturedDinner = safeByIds(['R490', 'R526', 'R522', 'R519', 'R502', 'R500']);
+  const cleanFeatured = safeByIds(['R490', 'R526', 'R519', 'R522', 'R529', 'R481', 'R489', 'R502', 'R510', 'R530']);
+  const loseFeatured = safeByIds(['R490', 'R526', 'R522', 'R529', 'R481', 'R502']);
+  const sweetCrepeIds = ['R503', 'R504', 'R505', 'R506', 'R507', 'R508', 'R509', 'R510'];
+  const savoryCrepeIds = ['R491', 'R492', 'R493', 'R494', 'R495', 'R496', 'R497', 'R498', 'R499', 'R500', 'R501', 'R502'];
+  const bPool = mergeUnique(pickPool(['breakfast']), safeByIds(['R530', 'R509', 'R510']));
+  const lPool = goal.id === 'sport'
+    ? mergeUnique(sportFeaturedLunch, pickPool(['healthy_protein', 'grills_roasts', 'seafood', 'lunch', 'rice_pasta']))
+    : goal.id === 'lose'
+      ? mergeUnique(loseFeatured, pickPool(['salads_soups', 'healthy_protein', 'lunch', 'seafood']))
+      : goal.id === 'clean'
+        ? mergeUnique(cleanFeatured, pickPool(['healthy_protein', 'salads_soups', 'grills_roasts', 'seafood', 'lunch']))
+        : goal.id === 'gain'
+          ? mergeUnique(pickPool(['pizzas', 'sandwiches', 'grills_roasts', 'stews_comfort', 'rice_pasta', 'fast_food']), safe.filter(r => savoryCrepeIds.includes(r.recipeId)))
+          : mergeUnique(pickPool(['pizzas', 'sandwiches', 'grills_roasts', 'stews_comfort', 'rice_pasta', 'asian_bowls', 'fast_food', 'seafood']), safe.filter(r => savoryCrepeIds.includes(r.recipeId)));
+  const dPool = goal.id === 'sport'
+    ? mergeUnique(sportFeaturedDinner, pickPool(['healthy_protein', 'grills_roasts', 'seafood', 'dinner']))
+    : goal.id === 'lose'
+      ? mergeUnique(loseFeatured, pickPool(['salads_soups', 'healthy_protein', 'dinner', 'seafood']))
+      : goal.id === 'clean'
+        ? mergeUnique(cleanFeatured, pickPool(['salads_soups', 'healthy_protein', 'dinner', 'seafood']))
+        : goal.id === 'gain'
+          ? mergeUnique(safe.filter(r => savoryCrepeIds.includes(r.recipeId)), pickPool(['pizzas', 'sandwiches', 'grills_roasts', 'stews_comfort', 'rice_pasta', 'healthy_protein']))
+          : mergeUnique(safe.filter(r => savoryCrepeIds.includes(r.recipeId)), pickPool(['sandwiches', 'pizzas', 'grills_roasts', 'stews_comfort', 'rice_pasta', 'dinner', 'healthy_protein']));
+  const sPool = (goal.id === 'gain' || goal.id === 'explore')
+    ? mergeUnique(safeByIds(sweetCrepeIds), pickPool(['desserts_baking', 'snacks_sweets', 'drinks']))
+    : mergeUnique(safeByIds(['R509', 'R510', 'R530']), pickPool(['drinks', 'desserts_baking', 'snacks_sweets']));
   const mealsN = Math.min(4, Math.max(3, Number(opts.mealsPerDay) || 3));
 
   const days = Array.from({ length: 7 }, (_, i) => {

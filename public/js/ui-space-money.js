@@ -7,11 +7,12 @@ import {
   formatMinorUnits, toMinorUnits, getCurrencyDecimals
 } from './spending-ledger.js';
 import {
-  CURRENCY_DECIMALS, convertCurrencyExact, fetchReferenceRates,
+  CURRENCY_DECIMALS, OFFLINE_REFERENCE_FX_BASE, OFFLINE_REFERENCE_FX_DATE, OFFLINE_REFERENCE_FX_RATES,
+  convertCurrencyExact, fetchReferenceRates, getOfflineReferenceRates,
   normalizeDigits, normalizeDecimalString, invertRate, swapFxPair
 } from './fx-converter.js';
 
-export { normalizeDigits };
+export { normalizeDigits, OFFLINE_REFERENCE_FX_RATES, getOfflineReferenceRates };
 
 const common = ['EGP', 'DZD', 'INR', 'BDT', 'SAR', 'AED', 'USD', 'EUR'];
 const other = Object.keys(CURRENCY_DECIMALS).filter(c => !common.includes(c)).sort();
@@ -117,8 +118,219 @@ function safeToMinor(decimalStr, currency) {
 }
 
 /**
+ * Format exact integer minor units with Western ASCII digits (0-9) and thousands grouping.
+ * Never emits Arabic-Indic digits regardless of OS/browser locale.
+ * @param {number} minor
+ * @param {string} [currency]
+ * @returns {string}
+ */
+export function formatMoneyDisplay(minor, currency = 'EGP') {
+  const raw = normalizeDigits(formatMinorUnits(minor, currency));
+  const neg = raw.startsWith('-');
+  const unsigned = neg ? raw.slice(1) : raw;
+  const [intPart, fracPart] = unsigned.split('.');
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${neg ? '−' : ''}${grouped}${fracPart !== undefined ? '.' + fracPart : ''}`;
+}
+
+/**
+ * Default ISO date for the active YYYY-MM month: today if current month, else last day of that month.
+ * @param {string} yearMonth
+ * @param {string} todayIso
+ * @returns {string}
+ */
+export function defaultDateForMonth(yearMonth, todayIso) {
+  if (/^\d{4}-\d{2}$/.test(yearMonth) && todayIso.startsWith(yearMonth + '-')) return todayIso;
+  if (!/^\d{4}-\d{2}$/.test(yearMonth)) return todayIso;
+  const [y, m] = yearMonth.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return `${yearMonth}-${String(lastDay).padStart(2, '0')}`;
+}
+
+/** @param {bigint} a @param {bigint} b */
+function bigGcd(a, b) {
+  let x = a < 0n ? -a : a;
+  let y = b < 0n ? -b : b;
+  while (y !== 0n) { const t = x % y; x = y; y = t; }
+  return x === 0n ? 1n : x;
+}
+
+/** @param {bigint} n @param {bigint} d */
+function makeRat(n, d) {
+  if (d === 0n) throw new Error('division_by_zero');
+  if (d < 0n) { n = -n; d = -d; }
+  const g = bigGcd(n, d);
+  const rn = n / g;
+  const rd = d / g;
+  if (rn.toString().length > 250 || rd.toString().length > 250) throw new Error('overflow');
+  return { n: rn, d: rd };
+}
+
+/** @param {string} decimalStr */
+function decimalToRat(decimalStr) {
+  const norm = normalizeDecimalString(decimalStr);
+  if (!norm || /e/i.test(norm)) return null;
+  const match = /^([+-]?)(\d*)\.?(\d*)$/.exec(norm);
+  if (!match || !(match[2] || match[3])) return null;
+  const scale = match[3].length;
+  return makeRat(BigInt(match[1] + match[2] + match[3]), 10n ** BigInt(scale));
+}
+
+/** @param {{n:bigint,d:bigint}} r @param {string} currency */
+function ratToMinor(r, currency) {
+  const dec = getCurrencyDecimals(currency);
+  const unit = 10n ** BigInt(dec);
+  const num = r.n * unit;
+  const half = r.d / 2n;
+  const rounded = num >= 0n ? (num + half) / r.d : -((-num + half) / r.d);
+  const out = Number(rounded);
+  if (!Number.isSafeInteger(out)) return null;
+  return out === 0 ? 0 : out;
+}
+
+/**
+ * Multiply two decimal strings exactly via BigInt rationals and round half away from zero to minor units.
+ * @param {string} aStr @param {string} bStr @param {string} currency
+ */
+function multiplyDecimalsToMinor(aStr, bStr, currency) {
+  try {
+    const a = decimalToRat(aStr);
+    const b = decimalToRat(bStr);
+    if (!a || !b) return null;
+    return ratToMinor(makeRat(a.n * b.n, a.d * b.d), currency);
+  } catch { return null; }
+}
+
+/**
+ * Safe non-eval recursive-descent arithmetic expression evaluator using exact BigInt rationals.
+ * Supports +, -, *, / (and ×, ÷, Unicode minus, Arabic digits/decimals, parentheses, thousands commas).
+ * @param {string|number} expr
+ * @param {string} [currency]
+ */
+export function evalAmountExpression(expr, currency = 'EGP') {
+  const cur = String(currency || 'EGP').trim().toUpperCase();
+  const fail = (error) => ({ ok: false, error, amountMinor: null, amount: null, formatted: null, currency: cur });
+  if (expr == null) return fail('empty');
+  let raw = normalizeDigits(expr)
+    .replace(/[\u00A0\u202F]/g, ' ')
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/([\d)\s])[xX](?=[\d(\s])/g, '$1*')
+    .trim();
+  if (!raw) return fail('empty');
+  if (raw.length > 200) return fail('too_long');
+  if (/[^0-9.,+\-*/()\s]/.test(raw)) return fail('invalid_chars');
+
+  /** @type {Array<{t:'num',v:string}|{t:'op',v:string}|{t:'lp'}|{t:'rp'}>} */
+  const tokens = [];
+  let i = 0;
+  while (i < raw.length) {
+    const ch = raw[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (ch === '(') { tokens.push({ t: 'lp' }); i++; continue; }
+    if (ch === ')') { tokens.push({ t: 'rp' }); i++; continue; }
+    if (ch === '+' || ch === '-' || ch === '*' || ch === '/') { tokens.push({ t: 'op', v: ch }); i++; continue; }
+    let j = i;
+    while (j < raw.length && /[0-9.,]/.test(raw[j])) j++;
+    const numTok = raw.slice(i, j);
+    if (!normalizeDecimalString(numTok)) return fail('invalid_number');
+    tokens.push({ t: 'num', v: numTok });
+    i = j;
+    if (tokens.length > 80) return fail('too_complex');
+  }
+  if (!tokens.length) return fail('empty');
+
+  let pos = 0;
+  let depth = 0;
+  const peek = () => tokens[pos];
+  const eat = () => tokens[pos++];
+
+  function parseExpr() {
+    let left = parseTerm();
+    while (peek()?.t === 'op' && (peek().v === '+' || peek().v === '-')) {
+      const op = eat().v;
+      const right = parseTerm();
+      left = op === '+'
+        ? makeRat(left.n * right.d + right.n * left.d, left.d * right.d)
+        : makeRat(left.n * right.d - right.n * left.d, left.d * right.d);
+    }
+    return left;
+  }
+
+  function parseTerm() {
+    let left = parseUnary();
+    while (peek()?.t === 'op' && (peek().v === '*' || peek().v === '/')) {
+      const op = eat().v;
+      const right = parseUnary();
+      if (op === '*') left = makeRat(left.n * right.n, left.d * right.d);
+      else {
+        if (right.n === 0n) throw new Error('division_by_zero');
+        left = makeRat(left.n * right.d, left.d * right.n);
+      }
+    }
+    return left;
+  }
+
+  function parseUnary() {
+    if (peek()?.t === 'op' && (peek().v === '+' || peek().v === '-')) {
+      const op = eat().v;
+      const v = parseUnary();
+      return op === '-' ? { n: -v.n, d: v.d } : v;
+    }
+    return parsePrimary();
+  }
+
+  function parsePrimary() {
+    const tok = peek();
+    if (!tok) throw new Error('syntax_error');
+    if (tok.t === 'num') {
+      eat();
+      const rat = decimalToRat(tok.v);
+      if (!rat) throw new Error('invalid_number');
+      return rat;
+    }
+    if (tok.t === 'lp') {
+      if (++depth > 16) throw new Error('too_deep');
+      eat();
+      const val = parseExpr();
+      if (peek()?.t !== 'rp') throw new Error('unbalanced_parens');
+      eat();
+      depth--;
+      return val;
+    }
+    throw new Error('syntax_error');
+  }
+
+  try {
+    const rat = parseExpr();
+    if (pos !== tokens.length) return fail('syntax_error');
+    const minor = ratToMinor(rat, cur);
+    if (minor == null) return fail('overflow');
+    const dec = getCurrencyDecimals(cur);
+    return {
+      ok: true,
+      amountMinor: minor,
+      amount: minor / (10 ** dec),
+      formatted: formatMinorUnits(minor, cur),
+      currency: cur
+    };
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : 'syntax_error');
+  }
+}
+
+const EXPLICIT_TOTAL_OVERRIDE_RE = /(?:^|[\s،,.;:!?(\-])(?:(?:ب|و|ف|ل)?(?:ال)?[إا]جمال[يى]|(?:ب|ال)?مجموع|(?:ال)?صاف[يى]|grand\s*total|sub\s*-?\s*total|total|sum|net|altogether)(?:[\s:=]|$)/iu;
+const PAID_REFUND_AR_EN_RE = /(?:رجعولي|رجعلي|رجعوا\s*لي|رجع\s*لي|ردولي|ردلي|استرديت|استرداد|refunded?|refund\s+of|refund|returned|كاش\s*باك|cashback|مرتجع)\s*(?:لي|مبلغ|منهم|منها)?\s*(?:[\$€£₹৳₺]|egp|usd|eur|gbp|sar|aed)?\s*(\d+(?:[.,]\d{1,4})?)/iu;
+const GOT_BACK_RE = /(?:got|received|had|took|came)\s+(?:[\$€£₹৳₺]|egp|usd|eur|gbp|sar|aed)?\s*(\d+(?:[.,]\d{1,4})?)\s*(?:[\$€£₹৳₺]|egp|usd|eur|gbp|sar|aed|جنيه(?:ا|اً|ات)?|دولار(?:ات)?|ريال|درهم|دينار)?\s*(?:back|refunded|return(?:ed)?|رجعولي|رجعلي)/iu;
+const QTY_OP_RE = /(?<![\p{L}\d.,])(\d+(?:[.,]\d{1,3})?)\s*(?:[×*]|(?<=[\d\s])[xX](?=[\d\s]))\s*(\d+(?:[.,]\d{1,4})?)(?![\d.,\p{L}])/u;
+const QTY_AR_UNIT_RE = /(?<![\p{L}\d.,])(\d+(?:[.,]\d{1,3})?)(?:\s+[^\n،,.;:!?]{0,28}?)?\s+(?:سعر\s+الواحد[ةه]?|تمن\s+الواحد[ةه]?|ثمن\s+الواحد[ةه]?|كل\s+واحد[ةه]?|للواحد[ةه]?|للوحد[ةه]|الواحد[ةه]?|القطع[ةه]|للفرد)\s*(?:بـ?|ب|هو|يساوي|[:=])?\s*(?:[\$€£₹৳₺]\s*)?(\d+(?:[.,]\d{1,4})?)(?![\d.,])/iu;
+const QTY_EN_UNIT_RE = /(?<![\p{L}\d.,])(\d+(?:[.,]\d{1,3})?)(?:\s+(?!for\b|at\b|paid\b|spent\b|total\b)[^\n،,.;:!?]{0,28}?)?\s+(?:at|@)\s*(?:[\$€£₹৳₺]|egp|usd|eur|gbp|sar|aed)?\s*(\d+(?:[.,]\d{1,4})?)(?:\s*(?:[\$€£₹৳₺]|egp|usd|eur|gbp|sar|aed|pounds?|dollars?))?\s*(?:each|apiece|per\s+(?:unit|item|piece|cup|one)|\/\s*(?:ea|each|unit|pc|pcs|item|cup))?(?![\d.,])/iu;
+const QTY_EACH_AFTER_RE = /(?<![\p{L}\d.,])(\d+(?:[.,]\d{1,3})?)(?:\s+[^\n،,.;:!?]{0,28}?)?\s+(?:each|for)\s*(?:[\$€£₹৳₺]|egp|usd|eur|gbp|sar|aed)?\s*(\d+(?:[.,]\d{1,4})?)(?:\s*(?:[\$€£₹৳₺]|egp|usd|eur|gbp|sar|aed|pounds?|dollars?))?\s*(?:each|apiece|per\s+(?:unit|item|piece|cup|one))(?![\d.,])/iu;
+const QTY_BARE_EACH_RE = /(?<![\p{L}\d.,])(\d+(?:[.,]\d{1,3})?)(?:\s+[^\n،,.;:!?]{0,28}?)?\s+each\s*(?:[\$€£₹৳₺]|egp|usd|eur|gbp|sar|aed)?\s*(\d+(?:[.,]\d{1,4})?)(?![\d.,])/iu;
+
+/**
  * Parse Arabic/English free-text finance entry with Arabic-Indic numeral normalization,
- * total/payment keyword priority, and date/quantity exclusion.
+ * explicit total override, paid-minus-refund, quantity x unit price, and date/quantity exclusion.
  * @param {string} rawText
  * @param {{ defaultCurrency?: string|null, defaultDate?: string|null }} [options]
  */
@@ -128,7 +340,6 @@ export function parseFinanceText(rawText, options = {}) {
   const currencyDetected = detectCurrency(norm);
   const currency = currencyDetected || (options.defaultCurrency ? String(options.defaultCurrency).toUpperCase() : null);
   const curCode = currency || 'EGP';
-  const kind = INCOME_KW_RE.test(norm) ? 'income' : 'expense';
   const date = extractDate(norm) || options.defaultDate || null;
   const numRe = /(?<![\d.,])(?:\d{1,3}(?:,\d{3})+|\d{1,3}(?:\.\d{3}){2,}|\d+)(?:[.,]\d{1,4})?(?![\d.,])/g;
 
@@ -169,6 +380,103 @@ export function parseFinanceText(rawText, options = {}) {
     candidates.push({ raw, normalized, amount, score, start, end, dateOnly });
   }
 
+  const hasExplicitTotal = EXPLICIT_TOTAL_OVERRIDE_RE.test(masked);
+  const refundMatch = PAID_REFUND_AR_EN_RE.exec(masked) || GOT_BACK_RE.exec(masked);
+  const dec = getCurrencyDecimals(curCode);
+
+  // 1) Paid − Refund exact net math (e.g. "دفعت 120 وبعدين رجعولي 20" / "paid 120 got 20 back")
+  if (refundMatch && !hasExplicitTotal) {
+    const rStart = refundMatch.index;
+    const rEnd = rStart + refundMatch[0].length;
+    const rNorm = normalizeDecimalString(refundMatch[1]);
+    const refundMinor = rNorm ? safeToMinor(rNorm, curCode) : null;
+    const paidCand = candidates.find(c => !c.dateOnly && (c.end <= rStart || c.start >= rEnd));
+    if (paidCand && refundMinor != null && refundMinor > 0) {
+      const grossMinor = safeToMinor(paidCand.normalized, curCode);
+      if (grossMinor != null) {
+        const netMinor = grossMinor - refundMinor;
+        const kind = 'expense';
+        return {
+          text: norm,
+          amount: netMinor / (10 ** dec),
+          amountStr: formatMinorUnits(netMinor, curCode),
+          amountMinor: netMinor,
+          grossMinor,
+          refundMinor,
+          isRefund: netMinor < 0,
+          ledgerImpactMinor: netMinor,
+          breakdown: 'paid_minus_refund',
+          currency,
+          needsCurrencyConfirmation: !currencyDetected,
+          kind,
+          category: detectCategory(norm, kind),
+          date,
+          note: norm.slice(0, 100),
+          candidates: candidates.map(({ raw, normalized, amount, score }) => ({ raw, normalized, amount, score }))
+        };
+      }
+    } else if (refundMinor != null && refundMinor > 0 && !paidCand) {
+      const kind = 'expense';
+      return {
+        text: norm,
+        amount: refundMinor / (10 ** dec),
+        amountStr: formatMinorUnits(refundMinor, curCode),
+        amountMinor: refundMinor,
+        grossMinor: 0,
+        refundMinor,
+        isRefund: true,
+        ledgerImpactMinor: -refundMinor,
+        breakdown: 'refund_only',
+        currency,
+        needsCurrencyConfirmation: !currencyDetected,
+        kind,
+        category: detectCategory(norm, kind),
+        date,
+        note: norm.slice(0, 100),
+        candidates: candidates.map(({ raw, normalized, amount, score }) => ({ raw, normalized, amount, score }))
+      };
+    }
+  }
+
+  // 2) Quantity × Unit Price (ONLY when no explicit إجمالي / total override is present!)
+  if (!hasExplicitTotal) {
+    const qtyMatch = QTY_OP_RE.exec(masked)
+      || QTY_AR_UNIT_RE.exec(masked)
+      || QTY_EACH_AFTER_RE.exec(masked)
+      || QTY_BARE_EACH_RE.exec(masked)
+      || (/\beach\b|@|\bper\s+(?:unit|item|piece|cup|one)\b/i.test(masked) ? QTY_EN_UNIT_RE.exec(masked) : null);
+    if (qtyMatch) {
+      const beforeQty = masked.slice(Math.max(0, qtyMatch.index - 20), qtyMatch.index);
+      const qRaw = qtyMatch[1];
+      const uRaw = qtyMatch[2];
+      const afterQty = masked.slice(qtyMatch.index + qRaw.length, qtyMatch.index + qRaw.length + 18);
+      const qIsCurrencyAmount = qtyMatch === QTY_AR_UNIT_RE && CUR_AFTER_RE.test(afterQty);
+      if (!DATE_CTX_RE.test(beforeQty) && !qIsCurrencyAmount) {
+        const prodMinor = multiplyDecimalsToMinor(qRaw, uRaw, curCode);
+        if (prodMinor != null && prodMinor > 0) {
+          const kind = INCOME_KW_RE.test(norm) ? 'income' : 'expense';
+          return {
+            text: norm,
+            amount: prodMinor / (10 ** dec),
+            amountStr: formatMinorUnits(prodMinor, curCode),
+            amountMinor: prodMinor,
+            qty: Number(normalizeDecimalString(qRaw)),
+            unitPrice: Number(normalizeDecimalString(uRaw)),
+            breakdown: 'qty_x_unit',
+            currency,
+            needsCurrencyConfirmation: !currencyDetected,
+            kind,
+            category: detectCategory(norm, kind),
+            date,
+            note: norm.slice(0, 100),
+            candidates: candidates.map(({ raw, normalized, amount, score }) => ({ raw, normalized, amount, score }))
+          };
+        }
+      }
+    }
+  }
+
+  const kind = INCOME_KW_RE.test(norm) ? 'income' : 'expense';
   let best = null;
   for (const c of candidates) {
     if (!best || c.score > best.score || (c.score === best.score && c.end > best.end)) best = c;
@@ -329,6 +637,7 @@ function commitExpenseNoSnapshot(state, draft) {
     currency: draft.currency,
     total: draft.reconciliation.total,
     ledgerImpactMinor: draft.reconciliation.ledgerImpactMinor,
+    isRefund: Boolean(draft.reconciliation.isRefund),
     recordType: draft.reconciliation.recordType,
     category: draft.lines.length === 1 ? draft.lines[0].category : (draft.reconciliation.groups[0]?.[0] || 'unclassified'),
     posted: true,
@@ -341,87 +650,128 @@ function commitExpenseNoSnapshot(state, draft) {
 }
 
 /**
- * Convert a single minor-unit amount into `baseCurrency` using manual pair overrides or FX rates table.
+ * Convert a single minor-unit amount into `baseCurrency` using manual pair overrides, live FX rates,
+ * or optional offline reference FX rates. Tracks which rate tier was used.
  * @param {number} minor
  * @param {string} fromCur
  * @param {string} baseCurrency
  * @param {Record<string,number|string|null>} rates
  * @param {string} ratesBaseCurrency
  * @param {Record<string,number|string|null>} manualRates
+ * @param {Record<string,number|string|null>|null} fallbackRates
+ * @param {string} fallbackRatesBaseCurrency
+ * @returns {{minor:number, source:'same'|'manual'|'live'|'reference'}|null}
  */
-function convertMinorToBase(minor, fromCur, baseCurrency, rates, ratesBaseCurrency, manualRates) {
-  if (fromCur === baseCurrency) return minor;
+function convertMinorToBase(minor, fromCur, baseCurrency, rates, ratesBaseCurrency, manualRates, fallbackRates, fallbackRatesBaseCurrency) {
+  if (fromCur === baseCurrency) return { minor, source: 'same' };
   const amtStr = formatMinorUnits(minor, fromCur);
   const directKey = manualRates[`${fromCur}_${baseCurrency}`] ?? manualRates[`${fromCur}/${baseCurrency}`] ?? manualRates[`${fromCur}->${baseCurrency}`];
   if (directKey != null && directKey !== '') {
     const res = convertCurrencyExact({ amount: amtStr, from: fromCur, to: baseCurrency, baseCurrency: fromCur, manualRate: directKey });
-    if (res.ok) return res.convertedMinor;
+    if (res.ok) return { minor: res.convertedMinor, source: 'manual' };
   }
   const revKey = manualRates[`${baseCurrency}_${fromCur}`] ?? manualRates[`${baseCurrency}/${fromCur}`] ?? manualRates[`${baseCurrency}->${fromCur}`];
   if (revKey != null && revKey !== '') {
     const res = convertCurrencyExact({ amount: amtStr, from: fromCur, to: baseCurrency, rates: { [fromCur]: 1, [baseCurrency]: revKey }, baseCurrency: fromCur });
-    if (res.ok) return res.convertedMinor;
+    if (res.ok) return { minor: res.convertedMinor, source: 'manual' };
   }
-  const res = convertCurrencyExact({ amount: amtStr, from: fromCur, to: baseCurrency, rates, baseCurrency: ratesBaseCurrency });
-  return res.ok ? res.convertedMinor : null;
+  if (rates && Object.keys(rates).length > 0) {
+    const res = convertCurrencyExact({ amount: amtStr, from: fromCur, to: baseCurrency, rates, baseCurrency: ratesBaseCurrency });
+    if (res.ok) return { minor: res.convertedMinor, source: 'live' };
+  }
+  if (fallbackRates && Object.keys(fallbackRates).length > 0) {
+    const res = convertCurrencyExact({ amount: amtStr, from: fromCur, to: baseCurrency, rates: fallbackRates, baseCurrency: fallbackRatesBaseCurrency });
+    if (res.ok) return { minor: res.convertedMinor, source: 'reference' };
+  }
+  return null;
 }
 
 /**
- * Normalize multi-currency entries into `baseCurrency` BEFORE summing category slices and percentages.
- * Unconvertible entries are tracked separately instead of polluting totals with raw foreign minor units.
+ * Normalize multi-currency entries into `baseCurrency` using exact signed minor-unit math.
+ * `totalMinor` is the exact signed sum (expenses minus refunds) so `Income - NetExpenses === Net`.
+ * Negative category totals are clamped to >= 0 ONLY for donut arc percentages.
+ * Always returns `byCurrency` preserving EVERY currency's exact original-unit total.
  * @param {Array<any>} items
- * @param {{baseCurrency?:string,rates?:Record<string,number|string|null>,ratesBaseCurrency?:string,manualRates?:Record<string,number|string|null>}} [options]
+ * @param {{
+ *   baseCurrency?:string,
+ *   rates?:Record<string,number|string|null>,
+ *   ratesBaseCurrency?:string,
+ *   manualRates?:Record<string,number|string|null>,
+ *   fallbackRates?:Record<string,number|string|null>|null,
+ *   fallbackRatesBaseCurrency?:string,
+ *   useReferenceFallback?:boolean
+ * }} [options]
  */
 export function computeNormalizedCategoryTotals(items, options = {}) {
   const baseCurrency = String(options.baseCurrency || 'EGP').trim().toUpperCase();
   const rates = options.rates || {};
   const ratesBaseCurrency = String(options.ratesBaseCurrency || 'USD').trim().toUpperCase();
   const manualRates = options.manualRates || {};
+  const fallbackRates = options.fallbackRates !== undefined
+    ? options.fallbackRates
+    : (options.useReferenceFallback ? OFFLINE_REFERENCE_FX_RATES : null);
+  const fallbackRatesBaseCurrency = String(options.fallbackRatesBaseCurrency || OFFLINE_REFERENCE_FX_BASE).trim().toUpperCase();
 
   /** @type {Map<string, number>} */
   const catMap = new Map();
+  /** @type {Record<string, number>} */
+  const byCurrency = {};
   /** @type {Set<string>} */
   const convertedCurrencies = new Set();
+  /** @type {Set<string>} */
+  const referenceConvertedCurrencies = new Set();
   /** @type {Array<{id:string,currency:string,amountMinor:number,category:string}>} */
   const unconverted = [];
   let convertedCount = 0;
 
   for (const item of Array.isArray(items) ? items : []) {
     const cur = String(item?.currency || baseCurrency).trim().toUpperCase();
-    const rawMinor = Number(item?.ledgerImpactMinor ?? item?.total ?? item?.amountMinor ?? 0);
+    const rawMinor = Number(item?.ledgerImpactMinor ?? (item?.isRefund ? -Math.abs(Number(item?.total ?? item?.amountMinor ?? 0)) : (item?.total ?? item?.amountMinor ?? 0)));
     if (!Number.isSafeInteger(rawMinor)) continue;
+    byCurrency[cur] = (byCurrency[cur] || 0) + rawMinor;
     const cat = String(item?.category || item?.lines?.[0]?.category || 'other');
-    const converted = convertMinorToBase(rawMinor, cur, baseCurrency, rates, ratesBaseCurrency, manualRates);
-    if (converted == null) {
+    const converted = convertMinorToBase(rawMinor, cur, baseCurrency, rates, ratesBaseCurrency, manualRates, fallbackRates, fallbackRatesBaseCurrency);
+    if (!converted) {
       unconverted.push({ id: String(item?.entryId || item?.receiptId || item?.id || ''), currency: cur, amountMinor: rawMinor, category: cat });
       continue;
     }
-    if (cur !== baseCurrency) { convertedCurrencies.add(cur); convertedCount++; }
-    catMap.set(cat, (catMap.get(cat) || 0) + converted);
+    if (cur !== baseCurrency) {
+      convertedCurrencies.add(cur);
+      convertedCount++;
+      if (converted.source === 'reference') referenceConvertedCurrencies.add(cur);
+    }
+    catMap.set(cat, (catMap.get(cat) || 0) + converted.minor);
   }
 
-  const positiveEntries = [...catMap.entries()].map(([k, v]) => [k, Math.max(0, v)]);
-  const totalMinor = positiveEntries.reduce((s, [, v]) => s + v, 0);
+  // Exact signed integer sum (expenses minus refunds) — NEVER clamp before summing!
+  const signedEntries = [...catMap.entries()];
+  const totalMinor = signedEntries.reduce((s, [, v]) => s + v, 0);
+  const positiveTotalMinor = signedEntries.reduce((s, [, v]) => s + Math.max(0, v), 0);
   /** @type {Record<string, number>} */
   const totalsByCategory = {};
   /** @type {Record<string, number>} */
   const percentages = {};
   /** @type {Record<string, number>} */
   const roundedPercentages = {};
-  for (const [k, v] of positiveEntries) {
+  for (const [k, v] of signedEntries) {
     totalsByCategory[k] = v;
-    percentages[k] = totalMinor > 0 ? (v / totalMinor) * 100 : 0;
-    roundedPercentages[k] = totalMinor > 0 ? Math.round((v / totalMinor) * 100) : 0;
+    const slice = Math.max(0, v);
+    percentages[k] = positiveTotalMinor > 0 ? (slice / positiveTotalMinor) * 100 : 0;
+    roundedPercentages[k] = positiveTotalMinor > 0 ? Math.round((slice / positiveTotalMinor) * 100) : 0;
   }
 
   return {
     baseCurrency,
     totalMinor,
+    positiveTotalMinor,
     totalsByCategory,
+    byCurrency,
     percentages,
     roundedPercentages,
     convertedCount,
     convertedCurrencies: [...convertedCurrencies],
+    referenceConvertedCurrencies: [...referenceConvertedCurrencies],
+    usedReferenceFallback: referenceConvertedCurrencies.size > 0,
     unconvertedCount: unconverted.length,
     unconverted,
     usedFx: convertedCurrencies.size > 0
@@ -648,7 +998,15 @@ const styles = `<style>
 .bd-money-v10 .m-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .bd-money-v10 .m-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
 .bd-money-v10 .m-item-enter{animation:bdMoneyReveal .22s ease-out both}
-.bd-money-v10 .m-del{border:0;background:transparent;color:var(--muted);cursor:pointer;min-width:32px;min-height:32px;border-radius:8px;padding:0;flex-shrink:0}
+.bd-money-v10 .m-del,.bd-money-v10 .m-edit{border:0;background:transparent;color:var(--muted);cursor:pointer;min-width:32px;min-height:32px;border-radius:8px;padding:0;flex-shrink:0}
+.bd-money-v10 .m-base-pill{display:inline-flex;align-items:center;gap:5px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:.78rem;color:var(--muted)}
+.bd-money-v10 .m-base-pill select{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;padding:2px 0;min-height:28px;cursor:pointer}
+.bd-money-v10 .m-per-cur{font-size:.8rem;text-align:center;background:var(--surface-2);border:1px dashed var(--line);border-radius:12px;padding:6px 10px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bd-money-v10 .m-ref-banner{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;font-size:.76rem;color:#8A5A1A;background:rgba(230,183,122,.22);border:1px solid rgba(210,145,60,.4);border-radius:12px;padding:6px 10px}
+.bd-money-v10 .m-item-editing{display:grid;gap:8px;align-items:stretch}
+.bd-money-v10 .m-refund-tag{display:inline-block;font-size:.68rem;padding:1px 6px;border-radius:999px;background:rgba(79,127,82,.14);color:#4F7F52;margin-inline-start:4px;font-weight:600}
+.bd-money-v10 .m-chk{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted);cursor:pointer;min-height:36px}
+.bd-money-v10 .m-amt-preview{font-size:.78rem;color:var(--primary-strong);font-variant-numeric:tabular-nums;min-height:1em}
 .bd-money-v10 .m-fx-pair{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:8px;align-items:center;width:100%}
 .bd-money-v10 .m-fx-pair select{width:100%;min-width:0}
 .bd-money-v10 .m-fx-swap{min-width:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;z-index:2;touch-action:manipulation}
@@ -674,6 +1032,14 @@ async function receiptCanvas(file) {
   } finally { bitmap.close(); }
 }
 
+/** Format FX exchange rate with Western ASCII digits and no scientific notation. @param {number} rate */
+function formatRateDisplay(rate) {
+  if (!Number.isFinite(rate) || rate <= 0) return '';
+  if (rate >= 1000) return normalizeDigits(rate.toFixed(2)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  if (rate >= 1) return normalizeDigits(Number(rate.toPrecision(6)).toString());
+  return normalizeDigits(rate.toFixed(6).replace(/0+$/, '').replace(/\.$/, '') || '0');
+}
+
 /** @param {HTMLElement} container @param {any} ctx */
 export function renderMoneyStudio(container, ctx) {
   const { state, esc, toast } = ctx;
@@ -685,17 +1051,35 @@ export function renderMoneyStudio(container, ctx) {
   const now = new Date();
   const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const cc = String(state.profile?.countryCode || '').toUpperCase();
-  const defaultCur = { EG: 'EGP', DZ: 'DZD', IN: 'INR', BD: 'BDT', SA: 'SAR', AE: 'AED' }[cc] || 'EGP';
+  const defaultCur = {
+    EG: 'EGP', DZ: 'DZD', IN: 'INR', BD: 'BDT', SA: 'SAR', AE: 'AED',
+    KW: 'KWD', JO: 'JOD', QA: 'QAR', BH: 'BHD', OM: 'OMR', TN: 'TND',
+    MA: 'MAD', TR: 'TRY', US: 'USD', GB: 'GBP'
+  }[cc] || 'EGP';
+  const validCur = c => typeof c === 'string' && Object.hasOwn(CURRENCY_DECIMALS, c.toUpperCase());
 
+  if (!validCur(state.moneyBaseCurrency)) state.moneyBaseCurrency = defaultCur;
+  let baseCurrency = String(state.moneyBaseCurrency).toUpperCase();
+  let entryCurrency = baseCurrency;
   let month = today.slice(0, 7);
-  let currency = defaultCur;
+  let entryDate = defaultDateForMonth(month, today);
   let mode = 'expense';
   let selectedCat = 'food';
+  let entryIsRefund = false;
+  let draftAmount = '';
+  let draftNote = '';
+  /** @type {{id:string,kind:'expense'|'income'}|null} */
+  let editingEntry = null;
   let visibleLimit = PAGE_SIZE;
   let fxOpen = Boolean(ctx.openFx || ctx.initialTab === 'fx');
-  let fxLive = null, fxFailed = false, fxFrom = 'USD', fxTo = defaultCur, fxAmount = '100', fxManual = '';
+  let fxLive = null, fxFailed = false, fxFrom = 'USD', fxTo = baseCurrency, fxAmount = '100', fxManual = '';
   /** @type {{from:string,to:string,rate:string}|null} */
   let fxExactManualPair = null;
+
+  const refLabel = () => t(
+    'سعر مرجعي تقريبي — اضغطي تحديث السعر للسعر الحي',
+    'Reference rate — tap Live rate to update'
+  );
 
   // Migrate away from bloated legacy snapshot undo stacks immediately on load.
   if (state.ledgerState?.undoStack?.length) state.ledgerState.undoStack = [];
@@ -707,10 +1091,12 @@ export function renderMoneyStudio(container, ctx) {
   root.dir = t('rtl', 'ltr');
   container.replaceChildren(root);
 
-  const curSelect = (name, code) => {
+  const curOptions = code => {
     const opt = c => `<option${c === code ? ' selected' : ''}>${c}</option>`;
-    return `<select class="m-inp" name="${name}" aria-label="${esc(t('العملة', 'Currency'))}"><optgroup label="★">${common.map(opt).join('')}</optgroup><optgroup label="ISO">${other.map(opt).join('')}</optgroup></select>`;
+    return `<optgroup label="★">${common.map(opt).join('')}</optgroup><optgroup label="ISO">${other.map(opt).join('')}</optgroup>`;
   };
+  const curSelect = (name, code, extraAttrs = '') =>
+    `<select class="m-inp" name="${name}" aria-label="${esc(t('العملة', 'Currency'))}"${extraAttrs}>${curOptions(code)}</select>`;
   const manualPairMap = () => {
     /** @type {Record<string,string>} */
     const out = {};
@@ -718,41 +1104,137 @@ export function renderMoneyStudio(container, ctx) {
     else if (fxManual && Number(normalizeDecimalString(fxManual)) > 0) out[`${fxFrom}_${fxTo}`] = normalizeDecimalString(fxManual) || fxManual;
     return out;
   };
+  const formatPerCurLine = (byCur, hidden) => {
+    const entries = Object.entries(byCur || {}).filter(([, v]) => v !== 0);
+    if (!entries.length) return '';
+    return entries.map(([c, v]) => {
+      if (hidden) return `•••• ${esc(c)}`;
+      const sign = v < 0 ? '−' : '';
+      return `<bdi dir="ltr">${sign}${esc(formatMoneyDisplay(Math.abs(v), c))} ${esc(c)}</bdi>`;
+    }).join(' + ');
+  };
   const rowHtml = (item, hidden, anim) => {
     const isInc = item.kind === 'income';
-    const label = hidden ? t(isInc ? 'دخل' : 'مصروف', isInc ? 'Income' : 'Expense') : (isInc ? (item.data.note || item.data.label) : (item.data.merchant || item.data.category || t('مصروف', 'Expense')));
-    const amt = isInc ? item.data.amountMinor : (item.data.ledgerImpactMinor ?? item.data.total ?? item.data.amountMinor);
-    const valText = hidden ? '••••' : `${isInc ? '+' : '−'}${esc(formatMinorUnits(amt, item.data.currency) + ' ' + item.data.currency)}`;
+    const isEditing = editingEntry && editingEntry.id === item.id && editingEntry.kind === item.kind;
+    if (isEditing) {
+      const d = item.data;
+      const cur = String(d.currency || baseCurrency).toUpperCase();
+      const rawMinor = isInc ? Number(d.amountMinor || 0) : Math.abs(Number(d.ledgerImpactMinor ?? d.total ?? d.amountMinor ?? 0));
+      const isRef = !isInc && Boolean(d.isRefund || Number(d.ledgerImpactMinor ?? 0) < 0);
+      const cats = isInc ? INC_CATS : EXP_CATS;
+      const curCat = String(d.category || cats[0].id);
+      const noteVal = isInc ? (d.note || d.label || '') : (d.merchant || '');
+      return `<li class="m-item m-item-editing" data-entry-id="${esc(item.id)}" data-entry-kind="${item.kind}">
+        <div class="m-row">
+          <input id="mEditAmt" class="m-inp" type="text" inputmode="decimal" value="${esc(formatMinorUnits(rawMinor, cur))}" placeholder="${esc(t('المبلغ (مثال: 10.25)', 'Amount (e.g. 10.25)'))}" style="flex:1 1 110px">
+          <select id="mEditCur" class="m-inp" aria-label="${esc(t('العملة', 'Currency'))}">${curOptions(cur)}</select>
+        </div>
+        <div class="m-row">
+          <select id="mEditCat" class="m-inp" style="flex:1 1 120px" aria-label="${esc(t('الفئة', 'Category'))}">${cats.map(c => `<option value="${c.id}"${c.id === curCat ? ' selected' : ''}>${c.icon} ${esc(ar ? c.ar : c.en)}</option>`).join('')}</select>
+          <input id="mEditDate" class="m-inp" type="date" value="${esc(String(d.date || entryDate))}" style="flex:1 1 130px" aria-label="${esc(t('التاريخ', 'Date'))}">
+        </div>
+        <input id="mEditNote" class="m-inp" maxlength="100" value="${esc(String(noteVal))}" placeholder="${esc(t('ملاحظة', 'Note'))}" style="width:100%">
+        ${!isInc ? `<label class="m-chk"><input id="mEditRefund" type="checkbox"${isRef ? ' checked' : ''}> ↩️ ${esc(t('مرتجع (يُخصم من المصاريف)', 'Refund (reduces expenses)'))}</label>` : ''}
+        <div class="m-row" style="justify-content:flex-end">
+          <button type="button" class="btn ghost sm" id="mEditCancelBtn">${esc(t('إلغاء', 'Cancel'))}</button>
+          <button type="button" class="btn sm" id="mEditSaveBtn" data-m-save="${esc(item.id)}" data-m-kind="${item.kind}">${esc(t('حفظ التعديل', 'Save'))}</button>
+        </div>
+      </li>`;
+    }
+    const amt = isInc ? Number(item.data.amountMinor || 0) : Number(item.data.ledgerImpactMinor ?? (item.data.isRefund ? -Math.abs(Number(item.data.total ?? 0)) : (item.data.total ?? item.data.amountMinor ?? 0)));
+    const isRef = !isInc && (Boolean(item.data.isRefund) || amt < 0);
+    const label = hidden ? t(isInc ? 'دخل' : isRef ? 'مرتجع' : 'مصروف', isInc ? 'Income' : isRef ? 'Refund' : 'Expense') : (isInc ? (item.data.note || item.data.label) : (item.data.merchant || item.data.category || t('مصروف', 'Expense')));
+    const cur = String(item.data.currency || baseCurrency).toUpperCase();
+    const valText = hidden
+      ? '••••'
+      : `<bdi dir="ltr">${(isInc || isRef) ? '+' : '−'}${esc(formatMoneyDisplay(Math.abs(amt), cur) + ' ' + cur)}</bdi>`;
+    const icon = isInc ? '➕' : isRef ? '↩️' : '➖';
+    const refTag = isRef && !hidden ? `<span class="m-refund-tag">${esc(t('مرتجع', 'Refund'))}</span>` : '';
     return `<li class="m-item${anim ? ' m-item-enter' : ''}" data-entry-id="${esc(item.id)}" data-entry-kind="${item.kind}">
-      <span style="min-width:0;overflow-wrap:anywhere">${isInc ? '➕' : '➖'} ${esc(label)}<br><small class="tiny muted">${esc(item.data.date)}</small></span>
-      <span style="display:flex;align-items:center;gap:4px;flex-shrink:0"><b${isInc ? ' style="color:#4F7F52"' : ''}>${valText}</b><button type="button" class="m-del" data-m-del="${esc(item.id)}" data-m-kind="${item.kind}" aria-label="${esc(t('حذف', 'Delete'))}">🗑️</button></span>
+      <span style="min-width:0;overflow-wrap:anywhere">${icon} ${esc(label)}${refTag}<br><small class="tiny muted">${esc(item.data.date)}</small></span>
+      <span style="display:flex;align-items:center;gap:2px;flex-shrink:0"><b${(isInc || isRef) ? ' style="color:#4F7F52"' : ''}>${valText}</b><button type="button" class="m-edit" data-m-edit="${esc(item.id)}" data-m-kind="${item.kind}" aria-label="${esc(t('تعديل', 'Edit'))}">✏️</button><button type="button" class="m-del" data-m-del="${esc(item.id)}" data-m-kind="${item.kind}" aria-label="${esc(t('حذف', 'Delete'))}">🗑️</button></span>
     </li>`;
   };
+
+  function collectMonthCurrencies(monthExpenses, monthIncomes) {
+    const syms = new Set([fxFrom, fxTo, baseCurrency]);
+    for (const e of monthExpenses) if (validCur(e.currency)) syms.add(String(e.currency).toUpperCase());
+    for (const x of monthIncomes) if (validCur(x.currency)) syms.add(String(x.currency).toUpperCase());
+    syms.delete('USD');
+    return [...syms];
+  }
+
+  async function runLiveFxFetch(btn, monthExpenses, monthIncomes) {
+    if (btn) btn.disabled = true;
+    try {
+      const apiBase = ctx.getApiBase();
+      const symbols = collectMonthCurrencies(monthExpenses, monthIncomes);
+      if (!symbols.length) symbols.push('EGP');
+      const r = await fetchReferenceRates({ optedIn: true, apiBase, symbols });
+      if (r.unavailable || !Object.keys(r.rates || {}).length) throw Error();
+      fxLive = r; fxFailed = false; fxManual = ''; fxExactManualPair = null;
+      toast(t('تم تحديث أسعار الصرف ✓', 'Live FX rates updated ✓'));
+    } catch {
+      fxFailed = true;
+      toast(t('تعذّر التحديث — يتم عرض السعر المرجعي التقريبي', 'Live fetch failed — showing reference rate'));
+    }
+    if (btn) btn.disabled = false;
+    render();
+  }
+
+  function renderAmtPreview() {
+    const el = root.querySelector('#mAmtPreview');
+    if (!el) return;
+    const raw = draftAmount.trim();
+    if (!raw || !/[+\-*/×÷()xX]/.test(raw)) { el.textContent = ''; return; }
+    const res = evalAmountExpression(raw, entryCurrency);
+    el.textContent = res.ok
+      ? `= ${formatMoneyDisplay(res.amountMinor, entryCurrency)} ${entryCurrency}`
+      : t('تعبير حسابي غير مكتمل', 'Invalid arithmetic expression');
+  }
 
   function render() {
     const hidden = Boolean(settings.hideAmounts);
     const entries = ledger().entries || [];
-    const activeCur = currency;
+    const activeCur = baseCurrency;
     const monthExpenses = entries.filter(e => String(e.date).startsWith(month + '-'));
     const monthIncomes = incomeList().filter(x => String(x.date).startsWith(month + '-'));
-    const fxOpts = { baseCurrency: activeCur, rates: fxLive?.rates || {}, ratesBaseCurrency: fxLive?.base || 'USD', manualRates: manualPairMap() };
+    const fxOpts = {
+      baseCurrency: activeCur,
+      rates: fxLive?.rates || {},
+      ratesBaseCurrency: fxLive?.base || 'USD',
+      manualRates: manualPairMap(),
+      fallbackRates: OFFLINE_REFERENCE_FX_RATES,
+      fallbackRatesBaseCurrency: OFFLINE_REFERENCE_FX_BASE
+    };
     const normExp = computeNormalizedCategoryTotals(monthExpenses, fxOpts);
     const normInc = computeNormalizedCategoryTotals(monthIncomes, fxOpts);
     const expMinor = normExp.totalMinor;
     const incMinor = normInc.totalMinor;
     const netMinor = incMinor - expMinor;
     const goalMinor = Number(state.savingsGoal?.[activeCur] || 0);
-    const money = (amt, c = activeCur) => hidden ? '••••' : esc(formatMinorUnits(amt, c) + ' ' + c);
+    const usedRef = normExp.usedReferenceFallback || normInc.usedReferenceFallback;
+    const approx = usedRef && !hidden ? '≈ ' : '';
+    const money = (amt, c = activeCur) => hidden ? '••••' : esc(formatMoneyDisplay(amt, c) + ' ' + c);
+    const moneySigned = (amt, c = activeCur) => hidden ? '••••' : `<bdi dir="ltr">${amt < 0 ? '−' : ''}${esc(formatMoneyDisplay(Math.abs(amt), c) + ' ' + c)}</bdi>`;
+
+    const expCurKeys = Object.keys(normExp.byCurrency);
+    const incCurKeys = Object.keys(normInc.byCurrency);
+    const allCurKeys = [...new Set([...expCurKeys, ...incCurKeys])];
+    const hasMultiOrForeign = allCurKeys.length > 1 || allCurKeys.some(c => c !== activeCur) || (normExp.unconvertedCount + normInc.unconvertedCount) > 0;
+    const expCurLine = formatPerCurLine(normExp.byCurrency, hidden);
+    const incCurLine = formatPerCurLine(normInc.byCurrency, hidden);
 
     const convertedList = [...new Set([...normExp.convertedCurrencies, ...normInc.convertedCurrencies])];
+    const refCurList = [...new Set([...normExp.referenceConvertedCurrencies, ...normInc.referenceConvertedCurrencies])];
     const skippedCount = normExp.unconvertedCount + normInc.unconvertedCount;
     const fxNote = t(
-      `العملة الأساسية للرسوم: ${activeCur}${convertedList.length ? ` · تم تحويل: ${convertedList.join('، ')}` : ''}${skippedCount ? ` · (${skippedCount} حركة بدون سعر صرف)` : ''}`,
-      `Charts normalized to ${activeCur}${convertedList.length ? ` · converted: ${convertedList.join(', ')}` : ''}${skippedCount ? ` · (${skippedCount} missing FX rate)` : ''}`
+      `العملة الأساسية: ${activeCur}${convertedList.length ? ` · تم تحويل: ${convertedList.join('، ')}` : ''}${refCurList.length ? ` (سعر مرجعي تقريبي لـ ${refCurList.join('، ')})` : ''}${skippedCount ? ` · (${skippedCount} حركة بدون سعر صرف)` : ''}`,
+      `Base currency: ${activeCur}${convertedList.length ? ` · converted: ${convertedList.join(', ')}` : ''}${refCurList.length ? ` (reference rate for ${refCurList.join(', ')})` : ''}${skippedCount ? ` · (${skippedCount} missing FX rate)` : ''}`
     );
 
-    const expSlices = EXP_CATS.map(c => ({ label: ar ? c.ar : c.en, color: c.color, amount: normExp.totalsByCategory[c.id] || 0 }));
-    const incSlices = INC_CATS.map(c => ({ label: ar ? c.ar : c.en, color: c.color, amount: normInc.totalsByCategory[c.id] || 0 }));
+    const expSlices = EXP_CATS.map(c => ({ label: ar ? c.ar : c.en, color: c.color, amount: Math.max(0, normExp.totalsByCategory[c.id] || 0) }));
+    const incSlices = INC_CATS.map(c => ({ label: ar ? c.ar : c.en, color: c.color, amount: Math.max(0, normInc.totalsByCategory[c.id] || 0) }));
 
     const combined = [
       ...monthIncomes.map((x, idx) => ({ kind: /** @type {'income'} */ ('income'), id: String(x.id), date: String(x.date || ''), ts: Number(x.updatedAt || idx), data: x })),
@@ -761,13 +1243,15 @@ export function renderMoneyStudio(container, ctx) {
     const shown = combined.slice(0, visibleLimit);
     const remaining = Math.max(0, combined.length - shown.length);
 
-    const balanceComment = incMinor === 0 && expMinor === 0
+    const balanceComment = incMinor === 0 && expMinor === 0 && !hasMultiOrForeign
       ? t('أضيفي دخلكِ ومصروفاتكِ ليظهر لكِ صافي رصيدكِ وتوزيع نسبتكِ تلقائيًا ♡', 'Add income and expenses to see your balance and charts ♡')
-      : netMinor > 0
-        ? t(`رائع! معكِ فائض ${money(netMinor)} هذا الشهر${goalMinor > 0 ? (netMinor >= goalMinor ? ' — حققتِ هدف الادخار! 🎉' : ` (تبقّى ${money(goalMinor - netMinor)} لهدف الادخار)`) : ' — فرصة جميلة لادخار جزء منه.'}`, `Great! You have a surplus of ${money(netMinor)}${goalMinor > 0 ? (netMinor >= goalMinor ? ' — Savings goal reached! 🎉' : ` (${money(goalMinor - netMinor)} left to goal)`) : ' — nice space to save.'}`)
-        : netMinor === 0
-          ? t('مصروفاتكِ تساوي دخلكِ تمامًا هذا الشهر — توازن دقيق.', 'Your expenses match your income exactly this month.')
-          : t(`تنبيه لطيف: أنتِ سالب بمقدار ${money(Math.abs(netMinor))} — راجعي أكبر بند مصروف في الرسم الدائري لتوازني ميزانيتكِ.`, `Heads up: net balance is −${money(Math.abs(netMinor))} — check your biggest expense slice above.`);
+      : expMinor < 0
+        ? t(`صافي مرتجعات يفوق المصاريف هذا الشهر بمقدار ${money(Math.abs(expMinor))} ♡`, `Net refunds exceed expenses by ${money(Math.abs(expMinor))} this month ♡`)
+        : netMinor > 0
+          ? t(`رائع! معكِ فائض ${money(netMinor)} هذا الشهر${goalMinor > 0 ? (netMinor >= goalMinor ? ' — حققتِ هدف الادخار! 🎉' : ` (تبقّى ${money(goalMinor - netMinor)} لهدف الادخار)`) : ' — فرصة جميلة لادخار جزء منه.'}`, `Great! You have a surplus of ${money(netMinor)}${goalMinor > 0 ? (netMinor >= goalMinor ? ' — Savings goal reached! 🎉' : ` (${money(goalMinor - netMinor)} left to goal)`) : ' — nice space to save.'}`)
+          : netMinor === 0
+            ? t('مصروفاتكِ تساوي دخلكِ تمامًا هذا الشهر — توازن دقيق.', 'Your expenses match your income exactly this month.')
+            : t(`تنبيه لطيف: أنتِ سالب بمقدار ${money(Math.abs(netMinor))} — راجعي أكبر بند مصروف في الرسم الدائري لتوازني ميزانيتكِ.`, `Heads up: net balance is −${money(Math.abs(netMinor))} — check your biggest expense slice above.`);
 
     const cats = mode === 'income' ? INC_CATS : EXP_CATS;
     if (!cats.some(c => c.id === selectedCat)) selectedCat = cats[0].id;
@@ -777,15 +1261,27 @@ export function renderMoneyStudio(container, ctx) {
 
     root.innerHTML = `${styles}
       <div class="m-hero">
-        <div class="m-row" style="justify-content:space-between">
+        <div class="m-row" style="justify-content:space-between;gap:6px">
           <input class="m-inp" type="month" id="mMonthIn" value="${esc(month)}" style="min-height:36px;padding:4px 8px;font-size:.86rem">
+          <label class="m-base-pill" title="${esc(t('العملة الأساسية / Base Currency', 'Base Currency'))}">
+            <span>${esc(t('العملة الأساسية', 'Base'))}</span>
+            <select id="mBaseCurSel" name="mBaseCur" aria-label="${esc(t('العملة الأساسية / Base Currency', 'Base Currency'))}">${curOptions(activeCur)}</select>
+          </label>
           <button type="button" class="btn soft sm" id="mHideBtn">${hidden ? '👁️ ' + t('إظهار', 'Show') : '🙈 ' + t('إخفاء', 'Hide')}</button>
         </div>
         <div class="m-stats">
-          <div class="m-stat-box"><small class="tiny muted">${esc(t('الدخل', 'Income'))}</small><b style="color:#4F7F52" id="mIncTotal">${money(incMinor)}</b></div>
-          <div class="m-stat-box"><small class="tiny muted">${esc(t('المصاريف', 'Expenses'))}</small><b style="color:var(--primary-strong)" class="m-total">${money(expMinor)}</b></div>
-          <div class="m-stat-box"><small class="tiny muted">${esc(t('الصافي', 'Net'))}</small><b style="color:${netMinor >= 0 ? '#4F7F52' : '#B33B4B'}" id="mNetTotal">${netMinor < 0 && !hidden ? '−' : ''}${money(Math.abs(netMinor))}</b></div>
+          <div class="m-stat-box"><small class="tiny muted">${esc(t('الدخل', 'Income'))}</small><b style="color:#4F7F52" id="mIncTotal">${approx}${moneySigned(incMinor)}</b></div>
+          <div class="m-stat-box"><small class="tiny muted">${esc(t('المصاريف', 'Expenses'))}</small><b style="color:var(--primary-strong)" class="m-total">${approx}${moneySigned(expMinor)}</b></div>
+          <div class="m-stat-box"><small class="tiny muted">${esc(t('الصافي', 'Net'))}</small><b style="color:${netMinor >= 0 ? '#4F7F52' : '#B33B4B'}" id="mNetTotal">${approx}${moneySigned(netMinor)}</b></div>
         </div>
+        ${hasMultiOrForeign ? `<div class="m-per-cur" id="mPerCurBreakdown">
+          ${expCurLine ? `<div><b>${esc(t('المصاريف حسب العملة:', 'Expenses by currency:'))}</b> ${expCurLine}</div>` : ''}
+          ${incCurLine ? `<div><b>${esc(t('الدخل حسب العملة:', 'Income by currency:'))}</b> ${incCurLine}</div>` : ''}
+        </div>` : ''}
+        ${usedRef ? `<div class="m-ref-banner" id="mRefRateBanner">
+          <span>${esc(refLabel())}</span>
+          <button type="button" class="btn ghost sm" id="mFetchFxInlineBtn">${esc(t('تحديث السعر', 'Live rate'))}</button>
+        </div>` : ''}
         <p class="tiny" style="text-align:center">${balanceComment}</p>
         ${goalMinor > 0 ? `<div><div class="tiny muted" style="display:flex;justify-content:space-between"><span>${esc(t('هدف الادخار', 'Savings Goal'))}: ${money(goalMinor)}</span><b>${goalPct}%</b></div><progress style="width:100%" value="${goalPct}" max="100"></progress></div>` : ''}
       </div>
@@ -796,12 +1292,20 @@ export function renderMoneyStudio(container, ctx) {
           <button type="button" role="tab" data-m-mode="income" aria-selected="${mode === 'income'}">➕ ${esc(t('إضافة دخل', 'Add Income'))}</button>
         </div>
         <div class="m-row">
-          <input id="mAmountIn" class="m-inp" type="text" inputmode="decimal" placeholder="${esc(t('المبلغ (مثال: ١٠٫٢٥)', 'Amount (e.g. 10.25)'))}" style="flex:1 1 110px">
-          ${curSelect('mCur', currency)}
+          <input id="mAmountIn" class="m-inp" type="text" inputmode="decimal" value="${esc(draftAmount)}" placeholder="${esc(t('المبلغ (مثال: 10.25 أو 50+30)', 'Amount (e.g. 10.25 or 50+30)'))}" style="flex:1 1 130px">
+          ${curSelect('mCur', entryCurrency)}
+        </div>
+        <small id="mAmtPreview" class="m-amt-preview" aria-live="polite"></small>
+        <div class="m-row" style="justify-content:space-between">
+          <label class="m-chk" style="gap:8px;flex:1 1 150px">
+            <span>${esc(t('التاريخ', 'Date'))}</span>
+            <input id="mDateIn" class="m-inp" type="date" value="${esc(entryDate)}" style="min-height:36px;padding:4px 8px;font-size:.86rem">
+          </label>
+          ${mode === 'expense' ? `<label class="m-chk"><input id="mRefundChk" type="checkbox"${entryIsRefund ? ' checked' : ''}> ↩️ ${esc(t('مرتجع', 'Refund'))}</label>` : ''}
         </div>
         <div class="m-cats" role="group">${cats.map(c => `<button type="button" class="m-cat" data-m-cat="${c.id}" aria-pressed="${selectedCat === c.id}">${c.icon} ${esc(ar ? c.ar : c.en)}</button>`).join('')}</div>
         <div class="m-row">
-          <input id="mNoteIn" class="m-inp" maxlength="100" placeholder="${esc(mode === 'income' ? t('ملاحظة (مثال: راتب مايو، مشروع)', 'Note (e.g. salary, freelance)') : t('ملاحظة أو نص (مثال: اشتريت 2 قهوة بإجمالي 10 جنيه)', 'Note or text (e.g. paid 10 USD coffee)'))}" style="flex:1 1 160px">
+          <input id="mNoteIn" class="m-inp" maxlength="100" value="${esc(draftNote)}" placeholder="${esc(mode === 'income' ? t('ملاحظة (مثال: راتب مايو، مشروع)', 'Note (e.g. salary, freelance)') : t('ملاحظة أو نص (مثال: 3 قهوة الواحدة ب 20)', 'Note or text (e.g. 2 cups at 15 each)'))}" style="flex:1 1 160px">
           <button type="button" class="btn sm" id="mAddBtn">${esc(t('حفظ', 'Add'))}</button>
         </div>
       </section>
@@ -818,7 +1322,7 @@ export function renderMoneyStudio(container, ctx) {
       <section class="card" style="display:grid;gap:8px">
         <h3>🎯 ${esc(t('مبلغ أرغب في ادخاره شهريًا', 'Monthly Savings Target'))}</h3>
         <div class="m-row">
-          <input id="mGoalIn" class="m-inp" type="text" inputmode="decimal" value="${goalMinor ? esc(formatMinorUnits(goalMinor, activeCur).replace(/,/g, '')) : ''}" placeholder="${esc(t('مثال: 2000', 'e.g. 2000'))}" style="flex:1 1 120px">
+          <input id="mGoalIn" class="m-inp" type="text" inputmode="decimal" value="${goalMinor ? esc(formatMinorUnits(goalMinor, activeCur)) : ''}" placeholder="${esc(t('مثال: 2000', 'e.g. 2000'))}" style="flex:1 1 120px">
           <button type="button" class="btn soft sm" id="mGoalSave">${esc(t('حفظ الهدف', 'Save goal'))}</button>
         </div>
       </section>
@@ -849,7 +1353,7 @@ export function renderMoneyStudio(container, ctx) {
           <input id="fxAmountIn" class="m-inp" type="text" inputmode="decimal" value="${esc(fxAmount)}" style="width:100%" aria-label="${esc(t('المبلغ', 'Amount'))}">
           <div class="m-fx-pair">
             ${curSelect('fxFrom', fxFrom)}
-            <button type="button" class="btn soft sm m-fx-swap" id="fxSwapBtn" aria-label="${esc(t('تبديل العملتين', 'Swap currencies'))}">⇄</button>
+            <button type="button" class="btn soft sm m-fx-swap" id="fxSwapBtn" data-fx-swap aria-label="${esc(t('تبديل العملتين', 'Swap currencies'))}">⇄</button>
             ${curSelect('fxTo', fxTo)}
           </div>
           <div class="m-row">
@@ -871,40 +1375,178 @@ export function renderMoneyStudio(container, ctx) {
         </div>
       </details>`;
 
-    const updateFx = () => {
-      const out = root.querySelector('#fxOutput'), meta = root.querySelector('#fxMeta');
-      if (!out || !meta) return;
-      const amtNorm = normalizeDecimalString(fxAmount);
-      const useExactSwap = fxExactManualPair && fxExactManualPair.from === fxTo && fxExactManualPair.to === fxFrom;
-      const r = convertCurrencyExact({
+    renderAmtPreview();
+    bindEvents(combined, hidden, monthExpenses, monthIncomes);
+  }
+
+  function refreshFxText() {
+    const out = root.querySelector('#fxOutput'), meta = root.querySelector('#fxMeta');
+    if (!out || !meta) return;
+    const amtNorm = normalizeDecimalString(fxAmount);
+    const useExactSwap = fxExactManualPair && fxExactManualPair.from === fxTo && fxExactManualPair.to === fxFrom;
+    const hasManual = useExactSwap || Boolean(fxManual);
+    let r = convertCurrencyExact({
+      amount: amtNorm ?? fxAmount,
+      from: fxFrom,
+      to: fxTo,
+      manualRate: useExactSwap ? null : (fxManual ? (normalizeDecimalString(fxManual) ?? fxManual) : null),
+      rates: useExactSwap ? { [fxFrom]: fxExactManualPair.rate, [fxTo]: 1 } : fxLive?.rates,
+      baseCurrency: useExactSwap ? fxTo : (fxLive?.base || 'USD'),
+      fetchedAt: fxLive?.date
+    });
+    let usedRefPreview = false;
+    if (!hasManual && fxFrom !== fxTo && r.convertedMinor == null) {
+      r = convertCurrencyExact({
         amount: amtNorm ?? fxAmount,
         from: fxFrom,
         to: fxTo,
-        manualRate: useExactSwap ? null : (fxManual ? (normalizeDecimalString(fxManual) ?? fxManual) : null),
-        rates: useExactSwap ? { [fxFrom]: fxExactManualPair.rate, [fxTo]: 1 } : fxLive?.rates,
-        baseCurrency: useExactSwap ? fxTo : (fxLive?.base || 'USD'),
-        fetchedAt: fxLive?.date
+        rates: OFFLINE_REFERENCE_FX_RATES,
+        baseCurrency: OFFLINE_REFERENCE_FX_BASE
       });
-      out.textContent = r.convertedMinor == null
-        ? t('أدخلي مبلغًا وسعرًا صالحين', 'Enter valid amount and rate')
-        : `${formatMinorUnits(r.convertedMinor, fxTo)} ${fxTo} · 1 ${fxFrom} = ${Number(r.rate.toPrecision(6))} ${fxTo}`;
-      meta.textContent = fxFrom === fxTo ? t('نفس العملة', 'Same currency') : fxManual ? t('سعر يدوي', 'Manual rate') : (fxFailed ? t('تعذّر التحديث · ', 'Refresh failed · ') : '') + (fxLive ? `${fxLive.source || 'Frankfurter'} · ${fxLive.date || ''}` : '');
-    };
-    updateFx();
-
-    bindEvents(combined, hidden);
+      if (r.ok) usedRefPreview = true;
+    }
+    out.textContent = r.convertedMinor == null
+      ? t('أدخلي مبلغًا وسعرًا صالحين', 'Enter valid amount and rate')
+      : `${usedRefPreview ? '≈ ' : ''}${formatMoneyDisplay(r.convertedMinor, fxTo)} ${fxTo} · 1 ${fxFrom} = ${formatRateDisplay(r.rate)} ${fxTo}`;
+    meta.textContent = fxFrom === fxTo
+      ? t('نفس العملة', 'Same currency')
+      : hasManual
+        ? t('سعر يدوي', 'Manual rate')
+        : usedRefPreview
+          ? `${fxFailed ? t('تعذّر التحديث · ', 'Refresh failed · ') : ''}${refLabel()} (${OFFLINE_REFERENCE_FX_DATE})`
+          : (fxFailed ? t('تعذّر التحديث · ', 'Refresh failed · ') : '') + (fxLive ? `${fxLive.source || 'Frankfurter'} · ${fxLive.date || ''}` : '');
   }
 
-  function bindEvents(combined, hidden) {
+  function handleSaveEdit(id, kind) {
+    const rawAmt = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mEditAmt'))?.value || '').trim();
+    const editCur = (/** @type {HTMLSelectElement|null} */ (root.querySelector('#mEditCur'))?.value || baseCurrency).toUpperCase();
+    const editCat = /** @type {HTMLSelectElement|null} */ (root.querySelector('#mEditCat'))?.value || (kind === 'income' ? 'other_inc' : 'other');
+    const editDate = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mEditDate'))?.value || entryDate).trim();
+    const editNote = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mEditNote'))?.value || '').trim().slice(0, 100);
+    const editRefund = Boolean(/** @type {HTMLInputElement|null} */ (root.querySelector('#mEditRefund'))?.checked);
+
+    const parsedAmt = evalAmountExpression(rawAmt, editCur);
+    if (!parsedAmt.ok || !Number.isSafeInteger(parsedAmt.amountMinor) || parsedAmt.amountMinor <= 0) {
+      toast(t('أدخلي مبلغًا صحيحًا أكبر من صفر.', 'Enter a valid amount greater than zero.'));
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(editDate)) {
+      toast(t('أدخلي تاريخًا صحيحًا.', 'Enter a valid date.'));
+      return;
+    }
+
+    if (kind === 'income') {
+      const list = incomeList();
+      const idx = list.findIndex(x => String(x.id) === id);
+      if (idx < 0) return;
+      const prev = { ...list[idx] };
+      const catObj = INC_CATS.find(c => c.id === editCat) || INC_CATS[0];
+      const next = {
+        ...prev,
+        category: catObj.id,
+        label: ar ? catObj.ar : catObj.en,
+        note: editNote || (ar ? catObj.ar : catObj.en),
+        amountMinor: parsedAmt.amountMinor,
+        currency: editCur,
+        date: editDate,
+        updatedAt: Date.now()
+      };
+      list[idx] = next;
+      pushDeltaUndo(state, { op: 'edit', kind: 'income', id, prev, next });
+    } else {
+      const l = ledger();
+      const idx = l.entries.findIndex(e => String(e.entryId || e.receiptId) === id);
+      if (idx < 0) return;
+      const prev = { ...l.entries[idx] };
+      const catObj = EXP_CATS.find(c => c.id === editCat) || EXP_CATS[EXP_CATS.length - 1];
+      const next = {
+        ...prev,
+        merchant: editNote || (ar ? catObj.ar : catObj.en),
+        category: SAFE_CAT(editCat),
+        currency: editCur,
+        date: editDate,
+        total: parsedAmt.amountMinor,
+        ledgerImpactMinor: editRefund ? -parsedAmt.amountMinor : parsedAmt.amountMinor,
+        isRefund: editRefund,
+        updatedAt: Date.now()
+      };
+      l.entries[idx] = next;
+      pushDeltaUndo(state, { op: 'edit', kind: 'expense', id, prev, next });
+    }
+    editingEntry = null;
+    ctx.saveNow();
+    toast(t('تم تعديل الحركة ✓', 'Entry updated ✓'));
+    render();
+  }
+
+  function handleDeleteEntry(id, kind) {
+    if (kind === 'income') {
+      const list = incomeList();
+      const idx = list.findIndex(x => String(x.id) === id);
+      if (idx < 0) return;
+      const [removed] = list.splice(idx, 1);
+      pushDeltaUndo(state, { op: 'delete', kind: 'income', id, prev: removed, next: null });
+    } else {
+      const l = ledger();
+      const idx = l.entries.findIndex(e => String(e.entryId || e.receiptId) === id);
+      if (idx < 0) return;
+      const [removed] = l.entries.splice(idx, 1);
+      if (removed?.idempotencyKey) l.postedKeys = (l.postedKeys || []).filter(k => k !== removed.idempotencyKey);
+      l.deletedIds ??= [];
+      if (!l.deletedIds.includes(id)) l.deletedIds.push(id);
+      pushDeltaUndo(state, { op: 'delete', kind: 'expense', id, prev: removed, next: null });
+    }
+    if (editingEntry && editingEntry.id === id && editingEntry.kind === kind) editingEntry = null;
+    ctx.saveNow();
+    render();
+  }
+
+  function bindEvents(combined, hidden, monthExpenses, monthIncomes) {
     root.querySelector('#mMonthIn')?.addEventListener('change', e => {
       const v = /** @type {HTMLInputElement} */ (e.target).value;
-      if (/^\d{4}-\d\d$/.test(v)) { month = v; visibleLimit = PAGE_SIZE; render(); }
+      if (/^\d{4}-\d\d$/.test(v)) {
+        month = v;
+        entryDate = defaultDateForMonth(month, today);
+        visibleLimit = PAGE_SIZE;
+        editingEntry = null;
+        render();
+      }
     });
-    root.querySelector('[name="mCur"]')?.addEventListener('change', e => { currency = /** @type {HTMLSelectElement} */ (e.target).value; render(); });
+    root.querySelector('#mBaseCurSel')?.addEventListener('change', e => {
+      const v = /** @type {HTMLSelectElement} */ (e.target).value.toUpperCase();
+      if (!validCur(v)) return;
+      baseCurrency = v;
+      state.moneyBaseCurrency = v;
+      ctx.saveNow();
+      render();
+    });
+    root.querySelector('[name="mCur"]')?.addEventListener('change', e => {
+      entryCurrency = /** @type {HTMLSelectElement} */ (e.target).value.toUpperCase();
+      renderAmtPreview();
+    });
+    root.querySelector('#mDateIn')?.addEventListener('change', e => {
+      const v = /** @type {HTMLInputElement} */ (e.target).value;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(v)) entryDate = v;
+    });
+    root.querySelector('#mRefundChk')?.addEventListener('change', e => {
+      entryIsRefund = Boolean(/** @type {HTMLInputElement} */ (e.target).checked);
+    });
+    root.querySelector('#mAmountIn')?.addEventListener('input', e => {
+      draftAmount = /** @type {HTMLInputElement} */ (e.target).value;
+      renderAmtPreview();
+    });
+    root.querySelector('#mNoteIn')?.addEventListener('input', e => {
+      draftNote = /** @type {HTMLInputElement} */ (e.target).value;
+    });
     root.querySelector('#mHideBtn')?.addEventListener('click', () => { settings.hideAmounts = !hidden; render(); ctx.saveNow(); });
+    root.querySelector('#mFetchFxInlineBtn')?.addEventListener('click', e => {
+      fxOpen = true;
+      runLiveFxFetch(/** @type {HTMLButtonElement} */ (e.currentTarget), monthExpenses, monthIncomes);
+    });
     root.querySelectorAll('[data-m-mode]').forEach(b => b.addEventListener('click', () => {
       mode = /** @type {HTMLElement} */ (b).dataset.mMode || 'expense';
       selectedCat = (mode === 'income' ? INC_CATS : EXP_CATS)[0].id;
+      if (mode === 'income') entryIsRefund = false;
       render();
     }));
     root.querySelectorAll('[data-m-cat]').forEach(b => b.addEventListener('click', () => {
@@ -914,39 +1556,49 @@ export function renderMoneyStudio(container, ctx) {
     root.querySelector('#mAddBtn')?.addEventListener('click', handleAdd);
     root.querySelector('#mGoalSave')?.addEventListener('click', () => {
       const raw = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mGoalIn'))?.value || '').trim();
-      const norm = raw ? normalizeDecimalString(raw) : '';
-      const minor = norm ? toMinorUnits(norm, currency) : 0;
+      let minor = 0;
+      if (raw) {
+        const res = evalAmountExpression(raw, baseCurrency);
+        if (!res.ok || res.amountMinor == null) {
+          toast(t('أدخلي مبلغًا صحيحًا لهدف الادخار.', 'Enter a valid savings target.'));
+          return;
+        }
+        minor = Math.max(0, res.amountMinor);
+      }
       state.savingsGoal ??= {};
-      state.savingsGoal[currency] = Math.max(0, Number.isSafeInteger(minor) ? minor : 0);
+      state.savingsGoal[baseCurrency] = minor;
       ctx.saveNow(); toast(t('تم حفظ هدف الادخار ✓', 'Savings goal saved ✓')); render();
     });
     root.querySelector('#mUndoBtn')?.addEventListener('click', () => {
-      if (popDeltaUndo(state).ok) { ctx.saveNow(); render(); }
+      if (popDeltaUndo(state).ok) { editingEntry = null; ctx.saveNow(); render(); }
     });
     root.querySelector('#mRedoBtn')?.addEventListener('click', () => {
-      if (popDeltaUndo(state, { redo: true }).ok) { ctx.saveNow(); render(); }
+      if (popDeltaUndo(state, { redo: true }).ok) { editingEntry = null; ctx.saveNow(); render(); }
     });
-    root.querySelectorAll('[data-m-del]').forEach(btn => btn.addEventListener('click', () => {
-      const id = /** @type {HTMLElement} */ (btn).dataset.mDel || '';
-      const kind = /** @type {'expense'|'income'} */ (/** @type {HTMLElement} */ (btn).dataset.mKind || 'expense');
-      if (kind === 'income') {
-        const list = incomeList();
-        const idx = list.findIndex(x => String(x.id) === id);
-        if (idx < 0) return;
-        const [removed] = list.splice(idx, 1);
-        pushDeltaUndo(state, { op: 'delete', kind: 'income', id, prev: removed, next: null });
-      } else {
-        const l = ledger();
-        const idx = l.entries.findIndex(e => String(e.entryId || e.receiptId) === id);
-        if (idx < 0) return;
-        const [removed] = l.entries.splice(idx, 1);
-        if (removed?.idempotencyKey) l.postedKeys = (l.postedKeys || []).filter(k => k !== removed.idempotencyKey);
-        l.deletedIds ??= [];
-        if (!l.deletedIds.includes(id)) l.deletedIds.push(id);
-        pushDeltaUndo(state, { op: 'delete', kind: 'expense', id, prev: removed, next: null });
+    root.querySelector('#mEntryList')?.addEventListener('click', e => {
+      const target = /** @type {HTMLElement|null} */ (e.target instanceof Element ? e.target : null);
+      if (!target) return;
+      const delBtn = /** @type {HTMLElement|null} */ (target.closest('[data-m-del]'));
+      if (delBtn) {
+        handleDeleteEntry(delBtn.dataset.mDel || '', /** @type {'expense'|'income'} */ (delBtn.dataset.mKind || 'expense'));
+        return;
       }
-      ctx.saveNow(); render();
-    }));
+      const editBtn = /** @type {HTMLElement|null} */ (target.closest('[data-m-edit]'));
+      if (editBtn) {
+        editingEntry = { id: editBtn.dataset.mEdit || '', kind: /** @type {'expense'|'income'} */ (editBtn.dataset.mKind || 'expense') };
+        render();
+        return;
+      }
+      if (target.closest('#mEditCancelBtn')) {
+        editingEntry = null;
+        render();
+        return;
+      }
+      const saveBtn = /** @type {HTMLElement|null} */ (target.closest('#mEditSaveBtn'));
+      if (saveBtn) {
+        handleSaveEdit(saveBtn.dataset.mSave || '', /** @type {'expense'|'income'} */ (saveBtn.dataset.mKind || 'expense'));
+      }
+    });
     root.querySelector('#mShowMoreBtn')?.addEventListener('click', () => {
       const list = root.querySelector('#mEntryList');
       const prevLimit = visibleLimit;
@@ -963,85 +1615,76 @@ export function renderMoneyStudio(container, ctx) {
         if (rem > 0) btn.textContent = t(`عرض المزيد (+${Math.min(PAGE_SIZE, rem)})`, `Show more (+${Math.min(PAGE_SIZE, rem)})`);
         else btn.remove();
       }
-      bindDeleteForNew(list, prevLimit);
       if (!root.querySelector('#mShowLessBtn') && visibleLimit > PAGE_SIZE) render();
     });
     root.querySelector('#mShowLessBtn')?.addEventListener('click', () => { visibleLimit = PAGE_SIZE; render(); });
-    bindFxAndAdvanced();
-  }
-
-  function bindDeleteForNew(list, startIdx) {
-    const items = list.querySelectorAll('[data-m-del]');
-    for (let i = startIdx; i < items.length; i++) {
-      items[i].addEventListener('click', () => {
-        const el = /** @type {HTMLElement} */ (items[i]);
-        const id = el.dataset.mDel || '';
-        const kind = el.dataset.mKind || 'expense';
-        if (kind === 'income') {
-          const idx = incomeList().findIndex(x => String(x.id) === id);
-          if (idx >= 0) { const [rem] = incomeList().splice(idx, 1); pushDeltaUndo(state, { op: 'delete', kind: 'income', id, prev: rem, next: null }); }
-        } else {
-          const l = ledger();
-          const idx = l.entries.findIndex(e => String(e.entryId || e.receiptId) === id);
-          if (idx >= 0) { const [rem] = l.entries.splice(idx, 1); if (rem?.idempotencyKey) l.postedKeys = (l.postedKeys || []).filter(k => k !== rem.idempotencyKey); pushDeltaUndo(state, { op: 'delete', kind: 'expense', id, prev: rem, next: null }); }
-        }
-        ctx.saveNow(); render();
-      });
-    }
+    bindFxAndAdvanced(monthExpenses, monthIncomes);
   }
 
   function handleAdd() {
     try {
       const amtRaw = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mAmountIn'))?.value || '').trim();
       const noteRaw = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mNoteIn'))?.value || '').trim();
-      let minor = null, entryCur = currency, entryDate = today, entryCat = selectedCat, entryMode = mode, entryNote = noteRaw;
+      const pickedDate = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mDateIn'))?.value || entryDate).trim();
+      const activeDate = /^\d{4}-\d{2}-\d{2}$/.test(pickedDate) ? pickedDate : entryDate;
+      let minor = null, entryCur = entryCurrency, saveDate = activeDate, entryCat = selectedCat, entryMode = mode, entryNote = noteRaw, isRef = entryMode === 'expense' && entryIsRefund;
+      let explicitDateJump = false;
+
       if (amtRaw) {
-        const norm = normalizeDecimalString(amtRaw);
-        if (!norm) throw Error();
-        minor = toMinorUnits(norm, entryCur);
+        const res = evalAmountExpression(amtRaw, entryCur);
+        if (!res.ok || res.amountMinor == null) throw Error();
+        minor = res.amountMinor;
       } else if (noteRaw) {
-        const parsed = parseFinanceText(noteRaw, { defaultCurrency: currency, defaultDate: today });
-        if (parsed.amountMinor == null || parsed.amountMinor <= 0) throw Error();
-        minor = parsed.amountMinor;
-        entryCur = parsed.currency || currency;
-        entryDate = parsed.date || today;
+        const parsed = parseFinanceText(noteRaw, { defaultCurrency: entryCurrency, defaultDate: activeDate });
+        if (parsed.amountMinor == null || parsed.amountMinor === 0) throw Error();
+        if (parsed.amountMinor < 0) {
+          minor = Math.abs(parsed.amountMinor);
+          isRef = true;
+        } else {
+          minor = parsed.amountMinor;
+          if (parsed.isRefund) isRef = true;
+        }
+        entryCur = parsed.currency || entryCurrency;
+        if (parsed.date && parsed.date !== activeDate) {
+          saveDate = parsed.date;
+          explicitDateJump = true;
+        }
         entryCat = parsed.category || selectedCat;
         entryMode = parsed.kind || mode;
       }
       if (!Number.isSafeInteger(minor) || minor <= 0) throw Error();
+
       if (entryMode === 'income') {
         const catObj = INC_CATS.find(c => c.id === entryCat) || INC_CATS[0];
-        const rec = { id: `inc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, category: catObj.id, label: ar ? catObj.ar : catObj.en, note: entryNote || (ar ? catObj.ar : catObj.en), amountMinor: minor, currency: entryCur, date: entryDate, updatedAt: Date.now() };
+        const rec = { id: `inc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, category: catObj.id, label: ar ? catObj.ar : catObj.en, note: entryNote || (ar ? catObj.ar : catObj.en), amountMinor: minor, currency: entryCur, date: saveDate, updatedAt: Date.now() };
         incomeList().push(rec);
         pushDeltaUndo(state, { op: 'add', kind: 'income', id: rec.id, prev: null, next: rec });
-        month = entryDate.slice(0, 7); ctx.saveNow(); toast(t('تم تسجيل الدخل ♡', 'Income added ♡')); render();
+        if (explicitDateJump) { month = saveDate.slice(0, 7); entryDate = saveDate; }
+        draftAmount = ''; draftNote = ''; entryIsRefund = false;
+        ctx.saveNow(); toast(t('تم تسجيل الدخل ♡', 'Income added ♡')); render();
       } else {
         const catObj = EXP_CATS.find(c => c.id === entryCat) || EXP_CATS[EXP_CATS.length - 1];
-        const draft = createReceiptDraft({ merchant: entryNote || (ar ? catObj.ar : catObj.en), date: entryDate, currency: entryCur, total: minor, lines: [{ amount: minor, category: SAFE_CAT(entryCat) }] });
+        const draft = createReceiptDraft({
+          merchant: entryNote || (ar ? catObj.ar : catObj.en),
+          date: saveDate,
+          currency: entryCur,
+          total: minor,
+          isRefund: isRef,
+          lines: [{ amount: minor, category: SAFE_CAT(entryCat) }]
+        });
         if (commitExpenseNoSnapshot(state, draft).saved) {
-          month = entryDate.slice(0, 7); ctx.saveNow(); toast(t('تم تسجيل المصروف ♡', 'Expense added ♡')); render();
+          if (explicitDateJump) { month = saveDate.slice(0, 7); entryDate = saveDate; }
+          draftAmount = ''; draftNote = ''; entryIsRefund = false;
+          ctx.saveNow(); toast(isRef ? t('تم تسجيل المرتجع ♡', 'Refund added ♡') : t('تم تسجيل المصروف ♡', 'Expense added ♡')); render();
         }
       }
     } catch { toast(t('أدخلي مبلغًا صحيحًا أكبر من صفر.', 'Enter a valid amount greater than zero.')); }
   }
 
-  function bindFxAndAdvanced() {
+  function bindFxAndAdvanced(monthExpenses, monthIncomes) {
     const fxBox = /** @type {HTMLDetailsElement|null} */ (root.querySelector('#moneyFxBox'));
     if (fxBox) fxBox.ontoggle = () => { fxOpen = fxBox.open; };
-    const refreshFxText = () => {
-      const out = root.querySelector('#fxOutput'), meta = root.querySelector('#fxMeta');
-      if (!out || !meta) return;
-      const amtNorm = normalizeDecimalString(fxAmount);
-      const useExactSwap = fxExactManualPair && fxExactManualPair.from === fxTo && fxExactManualPair.to === fxFrom;
-      const r = convertCurrencyExact({
-        amount: amtNorm ?? fxAmount, from: fxFrom, to: fxTo,
-        manualRate: useExactSwap ? null : (fxManual ? (normalizeDecimalString(fxManual) ?? fxManual) : null),
-        rates: useExactSwap ? { [fxFrom]: fxExactManualPair.rate, [fxTo]: 1 } : fxLive?.rates,
-        baseCurrency: useExactSwap ? fxTo : (fxLive?.base || 'USD'), fetchedAt: fxLive?.date
-      });
-      out.textContent = r.convertedMinor == null ? t('أدخلي مبلغًا وسعرًا صالحين', 'Enter valid amount and rate') : `${formatMinorUnits(r.convertedMinor, fxTo)} ${fxTo} · 1 ${fxFrom} = ${Number(r.rate.toPrecision(6))} ${fxTo}`;
-      meta.textContent = fxFrom === fxTo ? t('نفس العملة', 'Same currency') : fxManual ? t('سعر يدوي', 'Manual rate') : (fxFailed ? t('تعذّر التحديث · ', 'Refresh failed · ') : '') + (fxLive ? `${fxLive.source || 'Frankfurter'} · ${fxLive.date || ''}` : '');
-    };
+    refreshFxText();
     root.querySelector('#fxAmountIn')?.addEventListener('input', e => { fxAmount = /** @type {HTMLInputElement} */ (e.target).value; refreshFxText(); });
     root.querySelector('#fxManualIn')?.addEventListener('input', e => { fxManual = /** @type {HTMLInputElement} */ (e.target).value.trim(); fxExactManualPair = null; refreshFxText(); });
     root.querySelector('[name="fxFrom"]')?.addEventListener('change', e => { fxFrom = /** @type {HTMLSelectElement} */ (e.target).value; fxManual = ''; fxExactManualPair = null; refreshFxText(); });
@@ -1054,21 +1697,14 @@ export function renderMoneyStudio(container, ctx) {
       fxExactManualPair = swapped.exactManualPair;
       render();
     });
-    root.querySelector('#fxLiveBtn')?.addEventListener('click', async e => {
-      const btn = /** @type {HTMLButtonElement} */ (e.currentTarget); btn.disabled = true;
-      try {
-        const apiBase = ctx.getApiBase();
-        const r = await fetchReferenceRates({ optedIn: true, apiBase, symbols: [...new Set([fxFrom, fxTo])].filter(c => c !== 'USD') });
-        if (r.unavailable || !Object.keys(r.rates || {}).length) throw Error();
-        fxLive = r; fxFailed = false; fxManual = ''; fxExactManualPair = null;
-      } catch { fxFailed = true; }
-      btn.disabled = false; render();
+    root.querySelector('#fxLiveBtn')?.addEventListener('click', e => {
+      runLiveFxFetch(/** @type {HTMLButtonElement} */ (e.currentTarget), monthExpenses, monthIncomes);
     });
     root.querySelector('#mCsvBtn')?.addEventListener('click', () => {
       const raw = (/** @type {HTMLTextAreaElement|null} */ (root.querySelector('#mCsvIn'))?.value || '').trim();
       if (!raw) return;
       try {
-        const parsed = parseFinanceCsv(raw, { defaultCurrency: currency, defaultDate: today });
+        const parsed = parseFinanceCsv(raw, { defaultCurrency: entryCurrency, defaultDate: entryDate });
         if (!parsed.rows.length) throw Error();
         let added = 0;
         for (const row of parsed.rows) {

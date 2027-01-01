@@ -396,7 +396,7 @@ export const T = {
     pickOpen: "افتح",
     pickMeal: "وجبة",
     pickStyle: "ألوان الإطلالة",
-    pickPlay: "لعب ٥ دقائق",
+    pickPlay: "لعب 5 دقائق",
     pickTrip: "رحلة اليوم",
     hubLearn: "أتعلم",
     hubCare: "أعتني بنفسي",
@@ -411,9 +411,9 @@ export const T = {
     hubRoadmap: "خططي",
     hubRoadmapSub: "امتحانات وكبسولة زمنية وأدوات إضافية",
     hubKitchen: "المطبخ",
-    hubKitchenSub: "٦٠ وصفة وفيديوهات",
+    hubKitchenSub: "530 وصفة وفيديو",
     hubOutfit: "إطلالتي",
-    hubOutfitSub: "صورة الإطلالة و٢٤ لوحة ألوان",
+    hubOutfitSub: "100 إطلالة محتشمة كاملة",
     hubPersonal: "العناية الشخصية",
     hubPersonalSub: "تنفّس وراحة وخيارات خاصة",
     hubMoney: "أموالي",
@@ -425,7 +425,7 @@ export const T = {
     hubTravel: "السفر",
     hubTravelSub: "خطط وبرامج سياحية لبلدك",
     hubPlay: "وقتي",
-    hubPlaySub: "٥ دقائق، ٩ ألعاب و١٠ إضافات",
+    hubPlaySub: "(أفلام، هوايات، ألعاب)",
     hubCycle: "متابعة الدورة",
     hubCool: "طقس بارد",
     hubWarm: "طقس دافئ",
@@ -999,9 +999,9 @@ export const T = {
     hubRoadmap: "Roadmap",
     hubRoadmapSub: "Exams, time capsule & more",
     hubKitchen: "Kitchen",
-    hubKitchenSub: "60 recipes & videos",
+    hubKitchenSub: "530 recipes & videos",
     hubOutfit: "Style",
-    hubOutfitSub: "Outfit photo & 24 palettes",
+    hubOutfitSub: "100 full-body modest looks",
     hubPersonal: "Personal Care",
     hubPersonalSub: "Breathing, rest & private options",
     hubMoney: "Money",
@@ -1013,7 +1013,7 @@ export const T = {
     hubTravel: "Travel",
     hubTravelSub: "Curated routes in your country",
     hubPlay: "My Time",
-    hubPlaySub: "5 minutes, 9 games & 10 expansions",
+    hubPlaySub: "(Movies, Hobbies, Games)",
     hubCycle: "Period Tracker",
     hubCool: "Cool",
     hubWarm: "Warm",
@@ -1589,12 +1589,19 @@ export const dowShortOrder = (lang = 'ar', startDow = 0) => {
   const ws = ((Math.trunc(Number(startDow ?? 0)) % 7) + 7) % 7;
   return Array.from({ length: 7 }, (_, i) => base[(ws + i) % 7]);
 };
+export function toWesternDigits(str) {
+  return String(str ?? '')
+    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0))
+    .replace(/٫/g, '.');
+}
 export function formatLocalizedNumber(value, lang = 'ar', opts = {}) {
   const locale = opts.arabicIndic ? 'ar-EG-u-nu-arab' : (lang === 'en' ? 'en-US' : 'ar-EG-u-nu-latn');
   try {
-    return new Intl.NumberFormat(locale, opts.intlOptions || undefined).format(Number(value));
+    const out = new Intl.NumberFormat(locale, opts.intlOptions || undefined).format(Number(value));
+    return opts.arabicIndic ? out : toWesternDigits(out);
   } catch {
-    return String(value);
+    return toWesternDigits(String(value));
   }
 }
 export function formatLocalizedTime(p, lang = 'ar', opts = {}) {
@@ -1602,10 +1609,10 @@ export function formatLocalizedTime(p, lang = 'ar', opts = {}) {
   const numSys = opts.arabicIndic ? 'arab' : 'latn';
   if (!hour12) {
     const raw = `${pad(p.h)}:${pad(p.mi)}`;
-    return numSys === 'arab' ? raw.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]) : raw;
+    return numSys === 'arab' ? raw.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]) : toWesternDigits(raw);
   }
   const c = fmtClock(p, lang);
-  const tOut = numSys === 'arab' ? c.t.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]) : c.t;
+  const tOut = numSys === 'arab' ? c.t.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]) : toWesternDigits(c.t);
   return `${tOut} ${c.ap}`;
 }
 export const daysInMonth = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();

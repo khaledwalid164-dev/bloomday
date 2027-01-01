@@ -1,6 +1,50 @@
-import { LIB, norm, splitInput, parseGoal, targetText, timeLabel, addDays, fmtDate, fmtDateShort } from './i18n.js';
+import { LIB, norm, parseGoal, targetText, addDays, fmtDate, fmtDateShort } from './i18n.js';
 import { downloadAppointmentICS } from './wellness.js';
-import { parseSmartTask, parseQuickInput } from './quantity-parser.js';
+import { renderUnifiedComposerHtml, mountUnifiedComposer } from './ui-unified-composer.js';
+import { formatDurationArEn, formatRemainingTargetArEn } from './goal-timer-guard.js';
+
+const EXTRA_SUGGESTIONS = {
+  ar: {
+    'دراسة': ['مذاكرة ساعتين بتركيز', 'جلسة مراجعة 90 دقيقة', 'حل 15 مسألة تدريبية', 'مذاكرة لغة أجنبية 30 دقيقة', 'قراءة ملخص محاضرة'],
+    'قراءة': ['قراءة 30 صفحة', 'قراءة كتاب صوتي 40 دقيقة', 'تدوين 3 أفكار من الكتاب'],
+    'صحة': ['شرب 2 لتر ماء', 'مشي 45 دقيقة', 'تمارين إطالة 15 دقيقة', 'تحضير فطور صحي', 'فحص الفيتامينات اليومية'],
+    'عناية': ['ماسكات عناية 20 دقيقة', 'كتابة 5 أشياء ممتنة لها', 'جلسة هدوء بدون هاتف 30 دقيقة', 'شرب شاي أعشاب مساءً'],
+    'بيت': ['ترتيب الخزانة 25 دقيقة', 'تنظيف المطبخ 20 دقيقة', 'إعداد قائمة تسوق الأسبوع'],
+    'عمل': ['عمل عميق 2 ساعة', 'تنظيف البريد الإلكتروني 15 دقيقة', 'مراجعة خطة الأسبوع 20 دقيقة'],
+    'علاقات': ['اتصال هاتفي مع العائلة', 'كتابة رسالة تقدير لصديقة', 'زيارة أو جلسة عائلية'],
+    'إبداع': ['رسم حر 45 دقيقة', 'كتابة صفحة إبداعية', 'تصوير 3 لقطات جميلة', 'تعلم مهارة جديدة ساعة'],
+    'مال وراحة': ['تحديث ميزانية الشهر', 'ادخار مبلغ يومي صغير', 'نوم 8 ساعات كاملة', 'استراحة بدون شاشات 45 دقيقة']
+  },
+  en: {
+    Study: ['Deep study 2 hours', '90-min exam review', 'Solve 15 practice problems', 'Language practice 30 min', 'Summarize lecture slides'],
+    Reading: ['Read 30 pages', 'Audiobook 40 minutes', 'Write 3 takeaways from a book'],
+    Health: ['Drink 2 liters of water', '45-minute brisk walk', '15-min morning stretch', 'Prepare a balanced breakfast', 'Take daily vitamins'],
+    'Self-care': ['20-min skincare mask', 'Write 5 gratitudes', '30-min phone-free calm break', 'Evening herbal tea ritual'],
+    Home: ['Closet tidy 25 minutes', 'Kitchen reset 20 minutes', 'Weekly grocery checklist'],
+    Work: ['2-hour deep work block', 'Inbox zero 15 minutes', 'Weekly plan review 20 min'],
+    Relationships: ['Call family', 'Write a thank-you note', 'Unplugged family tea time'],
+    Creativity: ['Free sketching 45 min', 'Write one creative page', 'Capture 3 pretty photos', 'Learn a new skill 1 hour'],
+    'Money & Rest': ['Update monthly budget', 'Small daily savings transfer', 'Full 8 hours of sleep', '45-min screen-free rest']
+  }
+};
+
+function mergeLib(lang) {
+  const base = LIB[lang] || LIB.ar;
+  const extra = EXTRA_SUGGESTIONS[lang] || EXTRA_SUGGESTIONS.ar;
+  const out = {};
+  for (const grp of new Set([...Object.keys(base), ...Object.keys(extra)])) {
+    const seen = new Set();
+    const list = [];
+    for (const s of [...(base[grp] || []), ...(extra[grp] || [])]) {
+      const key = norm(s);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push(s);
+    }
+    out[grp] = list;
+  }
+  return out;
+}
 
 export function createGoalSheetsController(_appCtx) {
   const { getDay, newGoalFrom, uid, tKey, save, renderRing, renderGoals, renderSuggestions, renderMsg,
@@ -50,55 +94,80 @@ function parseHTML(list) {
   }).join('');
 }
 function openAddSheet(k) {
-  const libObj = LIB[L()], groups = Object.keys(libObj);
+  const libObj = mergeLib(L()), groups = Object.keys(libObj);
   const have = new Set((getDay(k, true).goals || []).map(titleKey));
+  const isAr = L() === 'ar';
   const chipsHTML = sel => (sel === '__all__' ? Object.values(libObj).flat() : (libObj[sel] || [])).map(s => {
     const g = parseGoal(s, L()), used = have.has(norm(g.t));
-    return `<button type="button" class="qchip" data-add-chip="${esc(s)}" ${used ? 'disabled style="opacity:.55"' : ''}>${catIcon(g.cat)}${esc(s)}${used ? ' ✓' : ''}</button>`;
+    return `<button type="button" class="qchip" data-add-chip="${esc(s)}" aria-pressed="false">${catIcon(g.cat)}${esc(s)}${used ? ' ✓' : ''}</button>`;
   }).join('');
   openSheet(` <h2>${esc(k === tKey() ? tr('newGoal') : fmtDateShort(k, L()))}</h2> <p class="muted tiny">${esc(tr('addGoalSheet'))}</p>
-    <div class="field"><textarea id="goalIn" class="inp" rows="2" style="min-height:74px" placeholder="${esc(tr('addGoalPh'))}"></textarea></div> <div id="parsePrev">${parseHTML([])}</div>
-    <div class="toggle" style="margin:10px 0"><span id="repSwLbl">${esc(tr('repeatDaily'))}</span><button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="repSwLbl" id="repSw"></button></div>
-    <div class="field" id="timerModeWrap" style="margin:6px 0" hidden><label class="tiny muted" for="goalTimerMode">${esc(L()==='ar'?'أسلوب الأهداف الزمنية':'Timed goal mode')}</label><select id="goalTimerMode" class="inp" style="min-height:38px"><option value="flexible">${esc(L()==='ar'?'مرن (موزّع على اليوم)':'Flexible (spread across day)')}</option><option value="countdown">${esc(L()==='ar'?'عدّاد متصل (إيقاف/استئناف)':'Countdown timer (pause/resume)')}</option></select></div>
-    <div class="actionrow"><button type="button" class="btn" id="addBtn" disabled>${ico('s-plus')}${esc(tr('add'))}</button></div> <h3 style="margin:16px 0 6px;font-size:1.02rem">${esc(tr('readyTitle'))}</h3>
+    <div id="goalComposerMount"></div>
+    <h3 style="margin:18px 0 6px;font-size:1.02rem">${esc(tr('readyTitle'))}</h3>
+    <p class="tiny muted" style="margin:0 0 8px">${esc(isAr ? 'اضغطي على أي اقتراح لتعبئة النموذج بالأعلى وتعديله قبل الإضافة.' : 'Tap any suggestion to pre-fill the form above and customize before adding.')}</p>
     <div class="tabs" id="libTabs">${[['__all__', tr('all')], ...groups.map(gn => [gn, gn])].map(([v, label]) => `<button type="button" class="tab" aria-pressed="${ui.addSel === v}" data-lib-tab="${esc(v)}">${esc(label)}</button>`).join('')}</div>
-    <div class="chipgrid" id="libChips">${chipsHTML(ui.addSel)}</div> <div style="margin-top:16px"><button type="button" class="btn soft" style="width:100%" data-act="close">${esc(tr('done'))}</button></div> `, { type: 'add', k });
-  const inp = $('#goalIn'), prev = $('#parsePrev'), btn = $('#addBtn'), sw = $('#repSw');
-  let cur = [];
-  const bindCandClicks = () => {
-    $$('[data-cand-idx]', prev).forEach(b => {
-      b.onclick = () => {
-        const idx = +b.dataset.candIdx;
-        const val = Number(b.dataset.candVal);
-        if (cur[idx] && Number.isFinite(val) && val > 0) {
-          cur[idx] = { ...cur[idx], target: val, needsConfirmation: false };
-          prev.innerHTML = parseHTML(cur);
-          bindCandClicks();
+    <div class="chipgrid" id="libChips">${chipsHTML(ui.addSel)}</div>
+    <div style="margin-top:16px"><button type="button" class="btn soft" style="width:100%" data-act="close">${esc(tr('done'))}</button></div> `, { type: 'add', k });
+  const composerMount = $('#goalComposerMount');
+  composerMount.innerHTML = renderUnifiedComposerHtml({
+    idPrefix: 'ag',
+    lang: L(),
+    defaultFreq: 'today',
+    showTodayOnly: true,
+    esc,
+    catIcon,
+    titleInputId: 'goalIn',
+    submitBtnId: 'addBtn',
+    submitLabel: tr('add'),
+    placeholder: tr('addGoalPh')
+  });
+  const composer = mountUnifiedComposer(composerMount, {
+    idPrefix: 'ag',
+    lang: L(),
+    defaultFreq: 'today',
+    tk: k,
+    esc,
+    catIcon,
+    titleInputId: 'goalIn',
+    submitBtnId: 'addBtn',
+    onSubmit: payload => {
+      const recType = payload.recurrence?.type || 'once';
+      const isDaily = recType === 'daily';
+      const created = addGoalTo(k, {
+        ...payload,
+        timerMode: payload.kind === 'time' ? (payload.timerMode || 'flexible') : undefined
+      }, isDaily);
+      if (recType !== 'once' && recType !== 'daily') {
+        const ws = _appCtx.S.settings?.weekStart ?? 6;
+        const ruleList = Array.isArray(_appCtx.S.habitRules) ? _appCtx.S.habitRules : (_appCtx.S.habitRules = []);
+        const normKey = norm(payload.title);
+        if (!ruleList.some(r => norm(r.title || r.t || '') === normKey)) {
+          const lightVal = payload.target >= 1 ? Math.max(0.5, Math.round((payload.target / 2) * 10) / 10) : Math.max(0.1, Math.round((payload.target / 2) * 100) / 100);
+          ruleList.push({
+            id: `hr_${uid()}`,
+            title: payload.title,
+            t: payload.title,
+            cat: payload.cat || 'general',
+            kind: payload.kind || 'check',
+            target: payload.target,
+            unit: payload.unit || '',
+            time: payload.time || null,
+            startDate: addDays(k, 1),
+            weekStart: ws,
+            rev: 1,
+            recurrence: payload.recurrence,
+            lightDayTarget: { target: lightVal, unit: payload.unit || '' }
+          });
         }
-      };
-    });
-  };
-  const upd = () => {
-    const quick = parseQuickInput(inp.value, L());
-    cur = (Array.isArray(quick?.tasks) && quick.tasks.length)
-      ? quick.tasks
-      : splitInput(inp.value).map(s => parseSmartTask(s, { lang: L() }) || parseGoal(s, L())).filter(Boolean);
-    prev.innerHTML = parseHTML(cur);
-    const tmWrap = $('#timerModeWrap'); if (tmWrap) tmWrap.hidden = !cur.some(g => g?.kind === 'time');
-    bindCandClicks();
-    btn.disabled = !cur.length;
-  };
-  inp.addEventListener('input', upd);
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); btn.click(); } });
-  sw.onclick = () => sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') !== 'true');
-  btn.onclick = () => {
-    if (!cur.length) return;
-    const rep = sw.getAttribute('aria-checked') === 'true';
-    const tMode = $('#goalTimerMode')?.value === 'countdown' ? 'countdown' : 'flexible';
-    cur.forEach(p => addGoalTo(k, p?.kind === 'time' ? { ...p, timerMode: tMode } : p, rep));
-    closeSheet(); afterChange(k, { silent: true });
-    toast(L() === 'ar' ? 'أُضيف الهدف بنجاح ♡' : 'Goal added ♡');
-  };
+        if (created) created.rep = true;
+      }
+      closeSheet();
+      afterChange(k, { silent: true });
+      toast(isAr
+        ? (recType === 'once' ? 'أُضيف الهدف بنجاح ♡' : 'أُضيف الهدف وتكرّر حسب الجدول ♡')
+        : (recType === 'once' ? 'Goal added ♡' : 'Goal added & scheduled ♡'));
+    }
+  });
   $('#libTabs').onclick = e => {
     const b = e.target.closest('[data-lib-tab]'); if (!b) return;
     ui.addSel = b.dataset.libTab;
@@ -106,21 +175,54 @@ function openAddSheet(k) {
     $('#libChips').innerHTML = chipsHTML(ui.addSel);
   };
   $('#libChips').onclick = e => {
-    const b = e.target.closest('[data-add-chip]'); if (!b || b.disabled) return;
-    addGoalTo(k, parseGoal(b.dataset.addChip, L()), sw.getAttribute('aria-checked') === 'true');
-    b.disabled = true; b.style.opacity = 0.55; b.append(' ✓');
-    sparkFx(b); afterChange(k, { silent: true });
+    const b = e.target.closest('[data-add-chip]'); if (!b) return;
+    const raw = b.dataset.addChip;
+    const parsed = parseGoal(raw, L()) || { t: raw, cat: 'general', kind: 'check', target: 1, unit: '', time: null };
+    $$('#libChips [data-add-chip]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    composer.prefill({
+      title: parsed.t || raw,
+      cat: parsed.cat,
+      kind: parsed.kind,
+      target: parsed.target,
+      unit: parsed.unit,
+      time: parsed.time,
+      freq: 'today'
+    });
+    sparkFx(b);
+    toast(isAr ? 'تمت تعبئة النموذج — عدّليه ثم اضغطي إضافة ♡' : 'Pre-filled above — edit then tap Add ♡');
   };
 }
 
 function openGoalMenu(k, id) {
   const g = findGoal(k, id); if (!g) return;
+  const isAr = L() === 'ar';
+  const tH = g.kind === 'time' ? Math.floor((g.target || 0) / 60) : 0;
+  const tM = g.kind === 'time' ? Math.round((g.target || 0) - tH * 60) : 0;
+  const cH = g.kind === 'time' ? Math.floor((g.count || 0) / 60) : 0;
+  const cM = g.kind === 'time' ? Math.round((g.count || 0) - cH * 60) : 0;
+  const remInfo = g.kind !== 'check' ? formatRemainingTargetArEn(g, g.count || 0, L()) : null;
   openSheet(` <h2>${esc(g.t)}</h2> <p class="muted tiny">${esc([catName(g.cat), targetText(g, L())].filter(Boolean).join(' · '))}</p>
-    <div class="field"><label for="gName">${esc(tr('goalName'))}</label><input id="gName" class="inp" value="${esc(g.t)}" maxlength="80"></div> ${g.kind !== 'check' ? `
+    <div class="field"><label for="gName">${esc(tr('goalName'))}</label><input id="gName" class="inp" value="${esc(g.t)}" maxlength="80"></div>
+    ${g.kind === 'time' ? `
+      <input id="gTarget" type="hidden" value="${esc(g.target || 30)}">
+      <div class="tiny muted" style="margin-bottom:4px"><b>${esc(tr('goalTarget'))}</b> (${esc(isAr ? 'حتى 24 ساعة' : 'up to 24h')})</div>
+      <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px">
+        <div class="field" style="margin:0"><label for="gTargetH">${esc(isAr ? 'الساعات (0–24)' : 'Hours (0–24)')}</label><input id="gTargetH" class="inp num" type="number" min="0" max="24" step="1" value="${esc(tH)}"></div>
+        <div class="field" style="margin:0"><label for="gTargetM">${esc(isAr ? 'الدقائق (0–59)' : 'Minutes (0–59)')}</label><input id="gTargetM" class="inp num" type="number" min="0" max="59" step="1" value="${esc(tM)}"></div>
+      </div>
+      <div class="tiny muted" style="margin-bottom:4px"><b>${esc(tr('goalDoneSoFar'))}</b></div>
+      <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px">
+        <div class="field" style="margin:0"><label for="gCountH">${esc(isAr ? 'ساعات منجزة' : 'Done hours')}</label><input id="gCountH" class="inp num" type="number" min="0" max="24" step="1" value="${esc(cH)}"></div>
+        <div class="field" style="margin:0"><label for="gCountM">${esc(isAr ? 'دقائق منجزة' : 'Done minutes')}</label><input id="gCountM" class="inp num" type="number" min="0" max="59" step="1" value="${esc(cM)}"></div>
+      </div>
+      ${remInfo && !g.done && remInfo.remaining > 0 ? `<p class="tiny" style="margin:0 0 10px;color:var(--primary-strong,var(--ink))">${esc(remInfo.message)}</p>` : ''}` : ''}
+    ${g.kind === 'count' ? `
       <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div class="field" style="margin:0"><label for="gTarget">${esc(tr('goalTarget'))}</label>${_appCtx.goalTargetInput(g.target)}</div>
-        <div class="field" style="margin:0"><label for="gCount">${esc(tr('goalDoneSoFar'))}</label><input id="gCount" class="inp num" type="number" step="any" min="0" max="999" value="${g.count || 0}"></div> </div>` : ''}
-    <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"> <div class="field" style="margin:0"><label for="gTime">${esc(L() === 'ar' ? 'الفترة' : 'Time of day')}</label> <select id="gTime" class="inp">
+        <div class="field" style="margin:0"><label for="gTarget">${esc(tr('goalTarget'))}</label><input id="gTarget" class="inp num" type="number" step="any" min="0.1" max="99999" value="${esc(g.target)}"></div>
+        <div class="field" style="margin:0"><label for="gCount">${esc(tr('goalDoneSoFar'))}</label><input id="gCount" class="inp num" type="number" step="any" min="0" max="99999" value="${esc(g.count || 0)}"></div>
+      </div>
+      ${remInfo && !g.done && remInfo.remaining > 0 ? `<p class="tiny" style="margin:6px 0 10px;color:var(--primary-strong,var(--ink))">${esc(remInfo.message)}</p>` : ''}` : ''}
+    <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"> <div class="field" style="margin:0"><label for="gTime">${esc(isAr ? 'الفترة' : 'Time of day')}</label> <select id="gTime" class="inp">
           <option value="" ${!g.time ? 'selected' : ''}>${esc(tr('groupAnytime'))}</option> <option value="morning" ${g.time === 'morning' ? 'selected' : ''}>${esc(tr('groupMorning'))}</option>
           <option value="noon" ${g.time === 'noon' ? 'selected' : ''}>${esc(tr('groupNoon'))}</option> <option value="evening" ${g.time === 'evening' ? 'selected' : ''}>${esc(tr('groupEvening'))}</option> </select> </div>
       <div class="field" style="margin:0"><label for="gAtTime">${esc(tr('apptStart'))}</label> <input id="gAtTime" type="time" class="inp num" value="${esc(g.atTime || '')}"> </div> </div>
@@ -129,13 +231,36 @@ function openGoalMenu(k, id) {
     <div class="actionrow"><button type="button" class="btn" id="gSave">${esc(tr('save'))}</button><button type="button" class="btn soft" id="gFocus">${ico('s-focus')}${esc(tr('focusStart'))}</button><button type="button" class="btn soft" id="gTomorrow">${ico('s-next')}${esc(tr('goalPushTomorrow'))}</button></div>
     <div class="actionrow" style="margin-top:10px"><button type="button" class="btn danger sm" id="gDel">${ico('s-trash')}${esc(tr('goalDelete'))}</button></div> `, { type: 'goal', k, id });
   const rep = $('#gRep');
+  const syncTimeHidden = () => {
+    const h = Math.max(0, Math.min(24, Math.floor(parseFloat($('#gTargetH')?.value || '0') || 0)));
+    const m = h === 24 ? 0 : Math.max(0, Math.min(59, Math.floor(parseFloat($('#gTargetM')?.value || '0') || 0)));
+    if ($('#gTargetH') && h === 24 && $('#gTargetM')) $('#gTargetM').value = '0';
+    const hid = $('#gTarget');
+    if (hid) hid.value = String(Math.max(1, Math.min(1440, h * 60 + m)));
+  };
+  $('#gTargetH')?.addEventListener('input', syncTimeHidden);
+  $('#gTargetM')?.addEventListener('input', syncTimeHidden);
   rep.onclick = () => rep.setAttribute('aria-checked', rep.getAttribute('aria-checked') !== 'true');
   $('#gFocus').onclick = () => openFocusSheet(k, id);
   $('#gSave').onclick = () => {
     const name = $('#gName').value.trim(); if (name) g.t = name;
-    if (g.kind !== 'check') {
-      const tg = _appCtx.readGoalTarget(); if (Number.isFinite(tg) && tg > 0) g.target = Math.round(tg * 100) / 100;
-      const c = parseFloat($('#gCount').value); g.count = Number.isNaN(c) ? 0 : Math.max(0, Math.round(c * 100) / 100);
+    if (g.kind === 'time') {
+      syncTimeHidden();
+      const th = Math.max(0, Math.min(24, Math.floor(parseFloat($('#gTargetH')?.value || '0') || 0)));
+      const tm = th === 24 ? 0 : Math.max(0, Math.min(59, Math.floor(parseFloat($('#gTargetM')?.value || '0') || 0)));
+      const ch = Math.max(0, Math.min(24, Math.floor(parseFloat($('#gCountH')?.value || '0') || 0)));
+      const cm = ch === 24 ? 0 : Math.max(0, Math.min(59, Math.floor(parseFloat($('#gCountM')?.value || '0') || 0)));
+      const nextTarget = Math.max(1, Math.min(1440, th * 60 + tm));
+      const nextCount = Math.max(0, Math.min(1440, ch * 60 + cm));
+      g.target = nextTarget;
+      g.count = Math.round(nextCount * 100) / 100;
+      if (g.count >= g.target) markDone(g, true); else if (g.done) { g.done = false; g.doneAt = null; }
+    } else if (g.kind === 'count') {
+      const rawTg = parseFloat($('#gTarget')?.value || '');
+      const tg = Number.isFinite(rawTg) && rawTg > 0 ? Math.min(99999, Math.round(rawTg * 100) / 100) : g.target;
+      g.target = tg;
+      const c = parseFloat($('#gCount')?.value || '0');
+      g.count = Number.isNaN(c) ? 0 : Math.max(0, Math.min(99999, Math.round(c * 100) / 100));
       if (g.count >= g.target) markDone(g, true); else if (g.done) { g.done = false; g.doneAt = null; }
     }
     g.time = $('#gTime').value || null;
@@ -230,25 +355,49 @@ function openAppointmentSheet(k = tKey(), apptId = null) {
 function openFocusSheet(k, goalId) {
   const g = findGoal(k, goalId);
   if (!g) return;
-  let totalMin = g.kind === 'time' ? Math.max(1, Math.min(180, Math.round(g.target || 25))) : 25;
+  const isAr = L() === 'ar';
+  let totalMin = g.kind === 'time' ? Math.max(1, Math.min(1440, Math.round(g.target || 25))) : 25;
   let totalSec = totalMin * 60;
   let remSec = totalSec;
   let running = false;
   let iv = null;
+  const fmtClockRem = sec => {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    const mm = String(m).padStart(2, '0');
+    const ss = String(s).padStart(2, '0');
+    return h > 0 ? `${String(h).padStart(2, '0')}:${mm}:${ss}` : `${mm}:${ss}`;
+  };
   const stopTimer = () => { running = false; if (iv) { clearInterval(iv); iv = null; } };
   const draw = () => {
-    const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
-    const ss = String(remSec % 60).padStart(2, '0');
     const pct = totalSec > 0 ? ((totalSec - remSec) / totalSec) * 100 : 0;
     const R = 82, C = 2 * Math.PI * R, off = C * (1 - clamp(pct, 0, 100) / 100);
+    const durLabel = formatDurationArEn(totalMin, L());
     setSheetBody(` <h2>${ico('s-focus')} ${esc(tr('focusTitle'))}</h2> <p class="muted tiny">${esc(g.t)}</p> <div class="focus-wrap"> <div class="focus-ring"> <svg viewBox="0 0 190 190" aria-hidden="true">
             <circle cx="95" cy="95" r="${R}" fill="none" stroke="var(--track)" stroke-width="12"/>
             <circle cx="95" cy="95" r="${R}" fill="none" stroke="url(#gRing)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/> </svg>
-          <div class="focus-clock"><span id="focusClockTxt">${mm}:${ss}</span><small>${esc(tr('focusMinutes', { m: totalMin }))}</small></div> </div> <div class="focus-presets">
-          ${[15, 25, 45].map(m => `<button type="button" class="tab" data-f-min="${m}" aria-pressed="${totalMin === m}">${esc(tr('focusMinutes', { m }))}</button>`).join('')} </div> <div class="actionrow">
+          <div class="focus-clock"><span id="focusClockTxt" class="num">${fmtClockRem(remSec)}</span><small class="num">${esc(durLabel)}</small></div> </div>
+        <div class="focus-presets" style="flex-wrap:wrap;justify-content:center">
+          ${[15, 25, 45, 60, 90, 120].map(m => `<button type="button" class="tab" data-f-min="${m}" aria-pressed="${totalMin === m}">${esc(m >= 60 ? formatDurationArEn(m, L()) : tr('focusMinutes', { m }))}</button>`).join('')}
+        </div>
+        <div class="btn-row-wrap" style="justify-content:center;align-items:center;gap:8px;margin-top:8px">
+          <label class="tiny muted" for="focusCustomMin">${esc(isAr ? 'مدة مخصصة (1–1440 د):' : 'Custom (1–1440 min):')}</label>
+          <input id="focusCustomMin" class="inp num" type="number" min="1" max="1440" step="1" value="${esc(totalMin)}" style="width:92px">
+          <button type="button" class="btn soft sm" id="focusCustomSet">${esc(isAr ? 'تطبيق' : 'Set')}</button>
+        </div>
+        <div class="actionrow">
           <button type="button" class="btn" id="focusToggleBtn">${ico(running ? 's-pause' : 's-play')}${esc(running ? tr('focusPause') : (remSec < totalSec ? tr('focusResume') : tr('focusStart')))}</button>
           <button type="button" class="btn soft" id="focusDoneBtn">${ico('s-check')}${esc(tr('done'))}</button> </div> </div> `);
     $$('[data-f-min]').forEach(b => { b.onclick = () => { stopTimer(); totalMin = +b.dataset.fMin; totalSec = totalMin * 60; remSec = totalSec; draw(); }; });
+    $('#focusCustomSet')?.addEventListener('click', () => {
+      const custom = Math.round(parseFloat($('#focusCustomMin')?.value || '25') || 25);
+      stopTimer();
+      totalMin = Math.max(1, Math.min(1440, custom));
+      totalSec = totalMin * 60;
+      remSec = totalSec;
+      draw();
+    });
     $('#focusToggleBtn').onclick = () => {
       if (running) { stopTimer(); draw(); } else {
         running = true;
@@ -257,11 +406,7 @@ function openFocusSheet(k, goalId) {
           remSec = Math.max(0, remSec - 1);
           if (remSec <= 0) { stopTimer(); markDone(g, true); afterChange(k); toast(tr('focusDone')); showerFx(); if (_appCtx.sheetState?.type === 'focus') draw(); return; }
           const txt = $('#focusClockTxt');
-          if (txt) {
-            const m2 = String(Math.floor(remSec / 60)).padStart(2, '0');
-            const s2 = String(remSec % 60).padStart(2, '0');
-            txt.textContent = `${m2}:${s2}`;
-          }
+          if (txt) txt.textContent = fmtClockRem(remSec);
           const progCircle = $('#sheetBody .focus-ring svg circle:nth-child(2)');
           if (progCircle) {
             const p2 = ((totalSec - remSec) / totalSec) * 100;

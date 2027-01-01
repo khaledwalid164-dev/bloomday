@@ -15,7 +15,8 @@ import * as continuity from './sync-and-ai.js';
 import { flagOf, flagImgHTML, getSortedCountries, findCountry } from '../data/countries.js';
 import { getMajorCities, findMajorCity, searchLocalCities } from '../data/cities.js';
 import { getFeatureFlags, isOutboundAllowed } from './feature-flags.js';
-import { t, applyLang, CATS, MOODS, ENERGY, LEVELS, BADGES, LIB, RITUALS, REV_TAGS, GRATITUDE_PROMPTS, norm,
+import { applySpaceCardCounts, bindSpaceCardClicks, mountSpaceCardCovers, ensureSugCarousel } from './catalog-counts.js';
+import { t, applyLang, toWesternDigits, CATS, MOODS, ENERGY, LEVELS, BADGES, LIB, RITUALS, REV_TAGS, GRATITUDE_PROMPTS, norm,
   parseGoal, readFeelings, targetText, progText, timeLabel, durText, nowParts, K, parseK, addDays, dowOf,
   diffDays, dowShortOrder, daysInMonth, todayKey, fmtDate, fmtClock, phaseOf, greetOf,
   binOfHour, BIN_NAMES, DOW, MONTHS } from './i18n.js';
@@ -58,7 +59,9 @@ import { createHabitsAndModalsController } from './ui-habits-and-modals.js';
 import { createRoadmapBindingsController } from './ui-roadmap-bindings.js';
 import { createSettingsPrivacyController } from './ui-settings-privacy.js';
 import { subscribeStateUpdates } from './storage-lock.js';
-import { evaluateTimedGoalCompletion, buildTimedGoalGuardModalHtml, startGoalTimer, getGoalTimerMode } from './goal-timer-guard.js';
+import { evaluateTimedGoalCompletion, buildTimedGoalGuardModalHtml, startGoalTimer, getGoalTimerMode,
+  shouldPromptUniversalCompletion, buildUniversalCompletionModalHtml, bindUniversalCompletionModal, formatRemainingTargetArEn } from './goal-timer-guard.js';
+import { BADGES_V12, computeBadgeCurrentV12 } from './badges-catalog.js';
 'use strict';
 
 /* ============ Helpers ============ */
@@ -527,12 +530,13 @@ function syncLabel() {
   if (storageOK === false) return tr('storage_full');
   if (storageOK == null) return '…';
   if (S.syncState === 'attachment_pending' || S.attachmentPending === true) return tr('attachment_pending');
+  const numLoc = L() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US';
   if (S.syncState === 'verified_backup' && Number.isFinite(S.verifiedBackupAt)) {
-    return tr('verified_backup').replace(/التاريخ|date/, new Date(S.verifiedBackupAt).toLocaleDateString(L()));
+    return tr('verified_backup').replace(/التاريخ|date/, toWesternDigits(new Date(S.verifiedBackupAt).toLocaleDateString(numLoc)));
   }
   if (!syncReady()) return tr('saved_local');
   if (S.syncState === 'synced' && lastSynced) {
-    return tr('syncedTime').replace(/الوقت|time/, new Date(lastSynced).toLocaleTimeString(L(), { hour: '2-digit', minute: '2-digit' }));
+    return tr('syncedTime').replace(/الوقت|time/, toWesternDigits(new Date(lastSynced).toLocaleTimeString(numLoc, { hour: '2-digit', minute: '2-digit' })));
   }
   return tr('waiting_sync');
 }
@@ -961,6 +965,9 @@ function goalRow(g, k, showMenu = true) {
   const p = gProgress(g) * 100, running = Boolean(g.timer);
   const sub = [];
   if (g.kind !== 'check') sub.push(`<span data-prog="${g.id}">${esc(progText(g, timerElapsedMin(g), L()))}</span>`);
+  const remG = (!g.done && (g.kind === 'time' || (g.kind === 'count' && g.target > 1)) && (g.count || 0) > 0 && (g.count || 0) < g.target)
+    ? formatRemainingTargetArEn(g, g.count || 0, L()) : null;
+  if (remG) sub.push(`<span class="space-status" data-rem="${g.id}">${esc(remG.message)}</span>`);
   if (g.atTime) sub.push(`<span class="num">${esc(g.atTime)}</span>`);
   else if (g.time) sub.push(`<span>${esc(timeLabel(g.time, L()))}</span>`);
   if (g.rep) sub.push(`<span style="display:inline-flex;align-items:center;gap:3px">${ico('s-repeat').replace('class="ico"', 'class="ico" style="width:14px;height:14px"')} ${esc(tr('daily'))}</span>`);
@@ -1205,10 +1212,11 @@ function renderEnergy(force = false) {
     <div class="moods" role="group">${ENERGY.map(e => `<button type="button" class="mood" data-act="energy" data-v="${e.v}" aria-pressed="${cur === e.v}"><span>${e.e}</span>${esc(e[L()])}</button>`).join('')}</div>`;
 }
 function renderSuggestions() {
-  const list = suggestions();
+  const list = suggestions(), strip = $('#sugStrip');
   ui.sug = list;
-  $('#sugStrip').innerHTML = list.map((g, i) => ` <button type="button" class="sug" data-act="sugAdd" data-i="${i}"> ${catIcon(g.cat)} <b>${esc(g.t)}</b> <small>${esc(targetText(g, L()) || timeLabel(g.time, L()) || '')}</small> <span class="why">${esc(g.why || '')}</span> </button>
+  strip.innerHTML = list.map((g, i) => ` <button type="button" class="sug" data-act="sugAdd" data-i="${i}"> ${catIcon(g.cat)} <b>${esc(g.t)}</b> <small>${esc(targetText(g, L()) || timeLabel(g.time, L()) || '')}</small> <span class="why">${esc(g.why || '')}</span> </button>
   `).join('');
+  ensureSugCarousel(strip, L());
   $('#ritualRow').innerHTML = (RITUALS[L()] || []).map(r =>
     `<button type="button" class="ritual-chip" data-act="ritual" data-id="${r.id}">${esc(r.name)}</button>`
   ).join('');
@@ -1436,9 +1444,8 @@ function renderAch() {
   }
   page.classList.add('bd-ach-root');
   const tStats = totals(); const bBest = bestStreak(); const bXp = xpInfo();
-  const badgeCur = b => { if (b.id === 'first' || /^d\d+$/.test(b.id)) return tStats.done; if (b.id.startsWith('full')) return tStats.full; if (/^s\d+$/.test(b.id)) return bBest; if (b.id.startsWith('rev')) return tStats.reviews; if (b.id === 'early') return tStats.early; if (b.id === 'back') return S.badges?.back ? 1 : 0; if (/^lv\d+$/.test(b.id)) return bXp.level; const m = {self:'selfcare',self20:'selfcare',water:'water',water30:'water',sleep5:'sleep',fit5:'fitness',study5:'study',study20:'study',read5:'read',read20:'read',work10:'work',home5:'home',home20:'home',social5:'social',health10:'health',creat5:'creative',creat15:'creative',gen10:'general',money5:'money'}[b.id]; return m ? (tStats.cat?.[m] || 0) : 0; };
   renderAchievementsPage(page, {lang:L(), state:S, esc, stats:{...tStats, activeStreak:streakInfo(), bestStreak:bBest},
-    getBadgeList:() => BADGES.map(b => ({category:'habits', ...b, current: badgeCur(b)})),
+    getBadgeList:() => BADGES_V12.map(b => ({...b, current: computeBadgeCurrentV12(b, {...tStats, activeStreak:streakInfo(), bestStreak:bBest, level:bXp.level}, S)})),
     getMoodWeatherSummary:() => ({rows:Array.from(groups, ([weather,v]) => ({weather,count:v.length,avgMood:avg(v)}))}),
     getYearSummary:() => ({year,months}), onNavigateTab:showTab, onOpenAi:() => openAiSheet(''),
     onPrintYearSummary:summary => printText(summary.months.map(m => MONTHS[L()][m.month-1]+' · '+m.done).join('\n'), String(summary.year))});
@@ -1589,7 +1596,7 @@ function renderOverview(page) {
   page.innerHTML = `<div class="tabcol">${howGuide('space')}<input class="inp" type="search" id="spaceSearchIn" aria-label="${esc(tr('spaceSearch'))}" placeholder="${esc(tr('spaceSearch'))}">
     ${recent.length ? `<div class="actionrow"><strong>${tr('hubRecent')}</strong>${recent.map(id => spaceButton(hubLabel(id),`data-space-recent="${id}"`)).join('')}</div>` : ''}
     ${groups.map(([group,ids]) => `<section class="space-category"><h2>${tr('hub'+group)}</h2><div class="bd-space-grid">
-      ${ids.map(id => `<article class="bd-space-card"><button type="button" data-space-sec="${id}">${hubLabel(id)}</button><small>${hubLabel(id,'Sub')}</small></article>`).join('')} </div></section>`).join('')}</div>`;
+      ${ids.map(id => `<article class="bd-space-card" data-space-card="${id}"><button type="button" data-space-sec="${id}">${hubLabel(id)}</button><small>${hubLabel(id,'Sub')}</small></article>`).join('')} </div></section>`).join('')}</div>`;
   const search = $('#spaceSearchIn'), cards = $$('.bd-space-card',page);
   search.value = ui.spaceQuery || '';
   search.oninput = () => {
@@ -1599,35 +1606,9 @@ function renderOverview(page) {
   };
   search.oninput();
   for (const b of $$('[data-space-sec],[data-space-recent]',page)) b.onclick = () => goSpace(b.dataset.spaceSec || b.dataset.spaceRecent);
-  const coversPromise = fetch('./data/space-covers.json').then(r => r.ok ? r.json() : null).catch(() => null);
-  Promise.all([loadUnifiedMediaCatalog().catch(() => null), coversPromise]).then(([catalog, rawCovers]) => {
-    const coverMap = rawCovers && typeof rawCovers === 'object'
-      ? (rawCovers.covers && typeof rawCovers.covers === 'object' ? rawCovers.covers : rawCovers) : {};
-    const lang = L(), used = new Set();
-    const normalizeCoverSrc = value => String(value || '').trim().replace(/^\.?\//, '');
-    const coverAsset = id => {
-      const cover = coverMap[id];
-      if (!cover) return null;
-      const src = normalizeCoverSrc(typeof cover === 'string' ? cover : cover.src);
-      if (!/^images\/(?:covers|curated|gallery|media1100)\/[A-Za-z0-9._-]+\.(?:webp|png|jpe?g|avif)$/i.test(src) || used.has(src)) return null;
-      return { src, altAr: cover.altAr || cover.alt || '', altEn: cover.altEn || cover.alt || '' };
-    };
-    for (const card of cards) {
-      const id = card.querySelector('button')?.dataset.spaceSec;
-      if (!id) continue;
-      let asset = coverAsset(id);
-      let html = asset
-        ? `<figure class="bd-photo-fig"><img loading="lazy" decoding="async" src="${esc(asset.src)}" alt="${esc(lang === 'ar' ? asset.altAr : asset.altEn)}"></figure>`
-        : '';
-      if (!html && catalog) {
-        const fallback = getSectionPhotos(photoSections[id], catalog, 64).find(p => !used.has(p.src));
-        if (fallback) { asset = fallback; html = renderPhotoCardHtml(fallback, { lang }); }
-      }
-      if (!html || !asset) continue;
-      used.add(asset.src);
-      card.insertAdjacentHTML('afterbegin', html);
-    }
-  }).catch(() => {}); // Keep text navigation available offline.
+  bindSpaceCardClicks(page, goSpace);
+  void applySpaceCardCounts(page, L(), () => search.oninput());
+  void mountSpaceCardCovers(cards, { lang: L(), photoSections, esc, loadUnifiedMediaCatalog, getSectionPhotos, renderPhotoCardHtml });
 }
 function renderSpace() {
   if (ui.spaceSection === 'travel' && !isTravelSupported(S.profile?.countryCode)) ui.spaceSection = 'overview';
@@ -1719,30 +1700,23 @@ const ACT = {
   goalToggle(el) {
     const k = el.dataset.k, g = findGoal(k, el.dataset.id); if (!g) return;
     const on = !g.done;
-    if (on && g.kind === 'time') {
-      const ev = evaluateTimedGoalCompletion(g, Date.now());
-      if (!ev.allowComplete) {
-        openSheet(buildTimedGoalGuardModalHtml(ev, L(), { goalTitle: g.t, goalId: g.id }), { type: 'goal-guard' });
-        const root = document.getElementById('sheetBody');
-        root?.querySelector('[data-goal-guard-act="resumeTimer"]')?.addEventListener('click', () => {
+    if (on && shouldPromptUniversalCompletion(g)) {
+      const initDone = g.kind === 'time' ? Math.min(g.target, (g.count || 0) + timerElapsedMin(g)) : (g.count || 0);
+      openSheet(buildUniversalCompletionModalHtml(g, L(), { showTimerButton: g.kind === 'time', initialDone: initDone }), { type: 'goal-guard' });
+      bindUniversalCompletionModal(document.getElementById('sheetBody'), { ...g, count: initDone }, L(), {
+        onFull: () => { closeSheet(); markDone(g, true); sparkFx(el); afterChange(k); },
+        onPartial: (val, remInfo) => {
+          g.count = val; g.timer = null; g.timerStartedAt = null; g.done = false; g.doneAt = null; g.updatedAt = Date.now();
+          closeSheet(); afterChange(k, { silent: true });
+          toast(L() === 'ar' ? remInfo.messageAr : remInfo.messageEn);
+        },
+        onResumeTimer: () => {
           closeSheet();
           if (!g.timer && getGoalTimerMode(g) === 'countdown') Object.assign(g, startGoalTimer(g, Date.now()), { updatedAt: Date.now() });
           afterChange(k, { silent: true });
-        });
-        root?.querySelector('[data-goal-guard-act="savePartial"]')?.addEventListener('click', () => {
-          const mins = Math.max(0, parseFloat($('#goalGuardActualMin')?.value ?? ev.elapsedMin) || ev.elapsedMin);
-          g.count = Math.min(g.target, Math.round(mins * 10) / 10); g.timer = null; g.timerStartedAt = null; g.updatedAt = Date.now();
-          closeSheet(); afterChange(k, { silent: true });
-          toast(L()==='ar'?'تم حفظ التقدّم الجزئي بصدق ♡':'Partial progress saved honestly ♡');
-        });
-        root?.querySelector('[data-goal-guard-act="customMinutes"]')?.addEventListener('click', () => {
-          const mins = Math.max(0, parseFloat($('#goalGuardActualMin')?.value ?? g.target) || 0);
-          g.customActualMin = true; g.actualMinutes = mins; g.count = Math.round(mins * 10) / 10; g.timer = null; g.timerStartedAt = null; g.updatedAt = Date.now();
-          if (mins >= g.target * 0.9) markDone(g, true);
-          closeSheet(); if (g.done) sparkFx(el); afterChange(k);
-        });
-        return;
-      }
+        }
+      });
+      return;
     }
     markDone(g, on); if (on) sparkFx(el); afterChange(k);
   },

@@ -142,7 +142,7 @@ export async function bindHabitsCatalog(page, ctx) {
           <b>${esc(h[lang])}</b>
           <small class="tiny muted">${esc(badge)}${h.target !== 1 ? ` · <bdi>${h.target}</bdi> ${esc(h.unit?.[lang] || '')}` : ''}</small>
         </div>
-        <button type="button" class="btn ${added ? 'ghost' : 'soft'} sm" data-hab-cat-add="${esc(h.id)}" ${added ? 'disabled' : ''}>${esc(added ? (isAr ? 'مضافة ✓' : 'Added ✓') : (isAr ? '+ أضيفي' : '+ Add'))}</button>
+        <button type="button" class="btn ${added ? 'ghost' : 'soft'} sm" data-hab-cat-add="${esc(h.id)}" aria-pressed="${added}">${esc(added ? (isAr ? '✓ مضافة — إزالة' : '✓ Added — Remove') : (isAr ? '+ أضيفي' : '+ Add'))}</button>
       </article>`;
     }).join('')}</div>`;
     const moreHtml = remaining > 0
@@ -172,8 +172,27 @@ export async function bindHabitsCatalog(page, ctx) {
         const id = /** @type {HTMLElement} */ (btn).dataset.habCatAdd;
         const h = (data.habits || []).find(x => x.id === id);
         if (!h) return;
-        if (hasRule(S.habitRules, h[lang]) || (S.habitRules || []).some(r => r.catalogId === h.id)) return;
-        S.habitRules = [...(S.habitRules || []), makeHabitRule(h, tk, ws, lang, uid)];
+        const rules = Array.isArray(S.habitRules) ? S.habitRules : [];
+        const matchKey = String(h[lang] || '').trim().toLowerCase();
+        const existingIdx = rules.findIndex(r => r.catalogId === h.id || String(r.title || r.t || '').trim().toLowerCase() === matchKey);
+        if (existingIdx >= 0) {
+          const removedRule = rules[existingIdx];
+          S.habitRules = rules.filter((_, i) => i !== existingIdx);
+          saveNow();
+          const undoMsg = isAr ? `تمت إزالة: ${h.ar}` : `Removed: ${h.en}`;
+          /** @type {any} */ (toast)(undoMsg, isAr ? 'تراجع' : 'Undo', () => {
+            const cur = Array.isArray(S.habitRules) ? [...S.habitRules] : [];
+            if (!cur.some(r => r.id === removedRule.id)) {
+              cur.splice(Math.min(existingIdx, cur.length), 0, removedRule);
+              S.habitRules = cur;
+              saveNow();
+              rerender();
+            }
+          });
+          rerender();
+          return;
+        }
+        S.habitRules = [...rules, makeHabitRule(h, tk, ws, lang, uid)];
         saveNow();
         toast(isAr ? `تمت إضافة: ${h.ar} ♡` : `Added: ${h.en} ♡`);
         rerender();

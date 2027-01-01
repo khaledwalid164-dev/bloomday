@@ -4,12 +4,20 @@
 // 2. 8 Upgraded Quick Games powered by play-games-engine.js (6 x 2,000-Q banks = 12,000 Qs + Memory/ColorMatch + Score + Explanations + History)
 // 3. 120+ 5-Min Break Ideas (with emojis) & 24+ Creative Hobbies (with emojis & thumbnails)
 import { loadPlayPack, pickNextMicroActivity, FIVE_MINUTE_HOBBIES } from './play-hobbies.js';
-import { mountGamesStudio } from './play-games-engine.js';
+import { mountGamesStudio, GAME_META } from './play-games-engine.js';
 import { resolveMediaUrl } from './asset-url.js';
 
 const styles = `<style>
 .bd-play-v10{display:grid;gap:14px;color:var(--ink)}
 .bd-play-v10 .pl-tabs,.bd-play-v10 .pl-filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bd-play-v10 .pl-subtitle{margin:-6px 0 0;font-size:.86rem;font-weight:600;color:var(--muted);line-height:1.45}
+.bd-play-v10 .pl-tabs .btn[aria-pressed="true"],.bd-play-v10 .pl-tabs .btn[aria-selected="true"]{background:var(--primary-strong);color:var(--surface-2);border-color:var(--primary-strong);font-weight:700;box-shadow:var(--shadow-sm)}
+.bd-play-v10 .pl-tabs .btn[aria-pressed="false"]{opacity:.88}
+.bd-play-v10 .pl-filters .pill.btn-pill{background:var(--card-2,var(--surface-2));color:var(--ink);border:1px solid var(--line);font-weight:500;min-height:38px;padding:6px 12px;transition:background .15s,color .15s,border-color .15s,box-shadow .15s}
+.bd-play-v10 .pl-filters .pill.btn-pill:hover,.bd-play-v10 .pl-filters .tab:hover{border-color:var(--primary-strong)}
+.bd-play-v10 .pl-filters .pill.btn-pill[aria-pressed="true"],.bd-play-v10 .pl-filters .tab[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--primary-strong);font-weight:700;box-shadow:0 0 0 2px color-mix(in srgb,var(--primary-strong) 22%,transparent)}
+.bd-play-v10 .pl-actions button[aria-pressed="true"]{background:var(--primary-strong);color:var(--surface-2);border-color:var(--primary-strong);font-weight:700}
+.bd-play-v10 .pl-tabs .btn:focus-visible,.bd-play-v10 .pl-filters .pill.btn-pill:focus-visible,.bd-play-v10 .pl-filters .tab:focus-visible,.bd-play-v10 .pl-actions button:focus-visible{outline:2px solid var(--primary-strong);outline-offset:2px}
 .bd-play-v10 .pl-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bd-play-v10 .pl-toolbar input{flex:1 1 180px}
 .bd-play-v10 .pl-toolbar select{min-height:42px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:0 10px;font:inherit;font-size:.82rem}
@@ -77,19 +85,26 @@ export async function renderPlayStudio(container, ctx) {
   const root = document.createElement('section');
   root.className = 'bd-play-v10';
   root.dir = ar ? 'rtl' : 'ltr';
-  root.innerHTML = `${styles}<nav class="pl-tabs" role="tablist">
-    <button type="button" class="btn sm" role="tab" data-pl-tab="library" aria-pressed="true" id="plLibTab">${esc(t('أفلام وكرتون وأنمي', 'Movies, Cartoons & Anime'))}</button>
-    <button type="button" class="btn soft sm" role="tab" data-pl-tab="games" aria-pressed="false">${esc(t('ألعاب سريعة (12,000 سؤال)', 'Quick Games (12K Qs)'))}</button>
-    <button type="button" class="btn soft sm" role="tab" data-pl-tab="five" aria-pressed="false">${esc(t('استراحة 5 د وهوايات', '5-Min Break & Hobbies'))}</button>
-  </nav><div class="space-stack" id="plPanel"></div>`;
+  root.innerHTML = `${styles}<nav class="pl-tabs" role="tablist" aria-label="${esc(t('أقسام وقتي', 'Play sections'))}">
+    <button type="button" class="btn sm" role="tab" data-pl-tab="library" aria-pressed="true" aria-selected="true" id="plLibTab">${esc(t('أفلام وكرتون وأنمي', 'Movies, Cartoons & Anime'))}</button>
+    <button type="button" class="btn soft sm" role="tab" data-pl-tab="games" aria-pressed="false" aria-selected="false" id="plGamesTab">${esc(t(`ألعاب سريعة (${GAME_META.length} · 12,000 سؤال)`, `Quick Games (${GAME_META.length} · 12K Qs)`))}</button>
+    <button type="button" class="btn soft sm" role="tab" data-pl-tab="five" aria-pressed="false" aria-selected="false" id="plFiveTab">${esc(t(`استراحة 5 د وهوايات (${FIVE_MINUTE_HOBBIES.length})`, `5-Min Break & Hobbies (${FIVE_MINUTE_HOBBIES.length})`))}</button>
+  </nav><p class="pl-subtitle" id="plSubtitle">${esc(t('(أفلام، هوايات، ألعاب)', '(Movies, Hobbies, Games)'))}</p><div class="space-stack" id="plPanel"></div>`;
   container.replaceChildren(root);
   const panel = /** @type {HTMLElement} */ (root.querySelector('#plPanel'));
+  void loadEntertainment().then(list => {
+    if (!root.isConnected || !list.length) return;
+    const libTabBtn = root.querySelector('#plLibTab');
+    if (libTabBtn) libTabBtn.textContent = t(`أفلام وكرتون وأنمي (${list.length})`, `Movies, Cartoons & Anime (${list.length})`);
+  });
 
   function setTab(tab) {
     stopTimer(); stopTimer = () => {}; activeTab = tab;
     root.querySelectorAll('[data-pl-tab]').forEach(b => {
       const on = /** @type {HTMLElement} */ (b).dataset.plTab === tab;
-      b.className = on ? 'btn sm' : 'btn soft sm'; b.setAttribute('aria-pressed', String(on));
+      b.className = on ? 'btn sm' : 'btn soft sm';
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-selected', String(on));
     });
     if (tab === 'library') void drawLibrary();
     else if (tab === 'games') mountGamesStudio(panel, { ...ctx, initialGame: picked.startsWith('game/') ? picked.slice(5) : '' });
@@ -117,8 +132,8 @@ export async function renderPlayStudio(container, ctx) {
         <details${picked === it.id ? ' open' : ''}><summary class="tiny" style="color:var(--primary-strong);font-weight:600;cursor:pointer">${esc(t('القصة الكاملة والشرح', 'Full Story & Overview'))}</summary><p class="pl-summary" style="margin-top:6px">${esc(sumTxt)}</p></details>
         ${trUrl ? `<a class="btn sm" href="${esc(trUrl)}" target="_blank" rel="noopener noreferrer">▶ ${esc(t('الإعلان الرسمي', 'Official Trailer'))}${trDur}</a>` : ''}
         <div class="pl-actions">
-          <button type="button" class="btn ${saved ? '' : 'soft'} sm" data-pl-save="${esc(it.id)}">${saved ? '✓ ' + t('بقائمتي', 'Saved') : '+ ' + t('قائمتي', 'Save')}</button>
-          <button type="button" class="btn ${seen ? '' : 'soft'} sm" data-pl-seen="${esc(it.id)}">${seen ? '✓ ' + t('شاهدته', 'Seen') : t('تمت المشاهدة', 'Mark Seen')}</button>
+          <button type="button" class="btn ${saved ? '' : 'soft'} sm" data-pl-save="${esc(it.id)}" aria-pressed="${saved}">${saved ? '✓ ' + t('بقائمتي', 'Saved') : '+ ' + t('قائمتي', 'Save')}</button>
+          <button type="button" class="btn ${seen ? '' : 'soft'} sm" data-pl-seen="${esc(it.id)}" aria-pressed="${seen}">${seen ? '✓ ' + t('شاهدته', 'Seen') : t('تمت المشاهدة', 'Mark Seen')}</button>
         </div>
       </div>
     </article>`;
@@ -163,13 +178,23 @@ export async function renderPlayStudio(container, ctx) {
       return list;
     };
 
+    const syncSavedBtn = () => {
+      const sb = panel.querySelector('#plSavedBtn');
+      if (sb) {
+        sb.textContent = t(`قائمتي فقط (${entState.watchlist.length})`, `My list (${entState.watchlist.length})`);
+        sb.setAttribute('aria-pressed', String(onlySaved));
+      }
+    };
+
     const bindCardBtns = (scope) => {
       scope.querySelectorAll('[data-pl-save]').forEach(b => b.addEventListener('click', () => {
         const id = /** @type {HTMLElement} */ (b).dataset.plSave || '';
         const i = entState.watchlist.indexOf(id); if (i >= 0) entState.watchlist.splice(i, 1); else entState.watchlist.push(id);
         const on = entState.watchlist.includes(id);
         b.className = `btn ${on ? '' : 'soft'} sm`;
+        b.setAttribute('aria-pressed', String(on));
         b.textContent = on ? '✓ ' + t('بقائمتي', 'Saved') : '+ ' + t('قائمتي', 'Save');
+        syncSavedBtn();
         ctx.saveNow(false);
       }));
       scope.querySelectorAll('[data-pl-seen]').forEach(b => b.addEventListener('click', () => {
@@ -177,6 +202,7 @@ export async function renderPlayStudio(container, ctx) {
         const i = entState.watched.indexOf(id); if (i >= 0) entState.watched.splice(i, 1); else entState.watched.push(id);
         const on = entState.watched.includes(id);
         b.className = `btn ${on ? '' : 'soft'} sm`;
+        b.setAttribute('aria-pressed', String(on));
         b.textContent = on ? '✓ ' + t('شاهدته', 'Seen') : t('تمت المشاهدة', 'Mark Seen');
         ctx.saveNow(false);
       }));
@@ -223,14 +249,14 @@ export async function renderPlayStudio(container, ctx) {
       <div class="pl-filters">${GENRE_FILTERS.map(([k, a, e]) => `<button type="button" class="tab" data-pl-genre="${k}" aria-pressed="${genreFilter === k}">${esc(ar ? a : e)}</button>`).join('')}</div>
       <div class="pl-filters">
         ${['all', 'G', 'PG', 'PG-13'].map(r => `<button type="button" class="tab" data-pl-rate="${r}" aria-pressed="${ratingFilter === r}">${esc(r === 'all' ? t('كل الأعمار', 'All Ratings') : r)}</button>`).join('')}
-        <button type="button" class="tab" id="plSavedBtn" aria-pressed="${onlySaved}">${esc(t('قائمتي فقط', 'My list'))}</button>
+        <button type="button" class="tab" id="plSavedBtn" aria-pressed="${onlySaved}">${esc(t(`قائمتي فقط (${entState.watchlist.length})`, `My list (${entState.watchlist.length})`))}</button>
       </div><div id="plGridHost"></div>`;
     panel.querySelector('#plSearchIn')?.addEventListener('input', e => { query = /** @type {HTMLInputElement} */ (e.target).value; limit = 20; drawGrid(); });
     panel.querySelector('#plSortSel')?.addEventListener('change', e => { sortMode = /** @type {HTMLSelectElement} */ (e.target).value; limit = 20; drawGrid(); });
     panel.querySelectorAll('[data-pl-kind]').forEach(b => b.addEventListener('click', () => { kindFilter = /** @type {HTMLElement} */ (b).dataset.plKind || 'all'; limit = 20; panel.querySelectorAll('[data-pl-kind]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawGrid(); }));
     panel.querySelectorAll('[data-pl-genre]').forEach(b => b.addEventListener('click', () => { genreFilter = /** @type {HTMLElement} */ (b).dataset.plGenre || 'all'; limit = 20; panel.querySelectorAll('[data-pl-genre]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawGrid(); }));
     panel.querySelectorAll('[data-pl-rate]').forEach(b => b.addEventListener('click', () => { ratingFilter = /** @type {HTMLElement} */ (b).dataset.plRate || 'all'; limit = 20; panel.querySelectorAll('[data-pl-rate]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawGrid(); }));
-    panel.querySelector('#plSavedBtn')?.addEventListener('click', e => { onlySaved = !onlySaved; /** @type {HTMLElement} */ (e.currentTarget).setAttribute('aria-pressed', String(onlySaved)); drawGrid(); });
+    panel.querySelector('#plSavedBtn')?.addEventListener('click', () => { onlySaved = !onlySaved; limit = 20; syncSavedBtn(); drawGrid(); });
     drawGrid();
   }
 
@@ -238,12 +264,15 @@ export async function renderPlayStudio(container, ctx) {
     const activities = await loadPlayPack().catch(() => []);
     if (!panel.isConnected || activeTab !== 'five') return;
     let timer = 0; const stop = () => { window.clearInterval(timer); timer = 0; }; stopTimer = stop;
+    const fiveTabBtn = root.querySelector('#plFiveTab');
+    if (fiveTabBtn) fiveTabBtn.textContent = t(`استراحة 5 د وهوايات (${FIVE_MINUTE_HOBBIES.length})`, `5-Min Break & Hobbies (${FIVE_MINUTE_HOBBIES.length})`);
     panel.innerHTML = `<section class="card" style="display:grid;gap:10px;text-align:center"><div id="plFivePick"></div>
       <div class="btn-row-wrap" style="justify-content:center">
         <button type="button" class="btn soft sm" id="plSwapBtn">${esc(t('فكرة أخرى', 'Swap'))}</button>
         <button type="button" class="btn sm" id="plTimerBtn">${esc(t('مؤقت 5 دقائق', 'Start 5-min timer'))}</button>
         <output id="plClock" role="timer" dir="ltr" style="font-weight:700;color:var(--primary-strong)"></output>
-      </div></section>
+      </div>
+      <p class="tiny muted" style="margin:0">${esc(t(`${activities.length} فكرة استراحة سريعة · ${FIVE_MINUTE_HOBBIES.length} هواية مصوّرة`, `${activities.length} quick break ideas · ${FIVE_MINUTE_HOBBIES.length} visual hobbies`))}</p></section>
       <h3>${esc(t(`هوايات 5 دقائق (${FIVE_MINUTE_HOBBIES.length})`, `5-Minute Hobbies (${FIVE_MINUTE_HOBBIES.length})`))}</h3>
       <div class="pl-grid">${FIVE_MINUTE_HOBBIES.map(h => {
         const em = h.emoji || '✨';

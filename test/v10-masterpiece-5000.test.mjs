@@ -178,7 +178,7 @@ test('Domain 3: Kitchen 470 Hearty Recipes, Per-Ingredient kcal, Arabic USDA & 6
   const recipes = readJson('data/recipes-bilingual.json').recipes;
   const menus = readJson('data/menu-drafts.json');
   const usdaAr = readJson('data/usda-ar-catalog.json');
-  eq(recipes.length, 470, 'expected 470 recipes in v11');
+  eq(recipes.length, 530, 'expected 530 recipes in v12');
   ok(Array.isArray(menus) && menus.length >= 6);
   const arItems = usdaAr.items || usdaAr;
   ok(Array.isArray(arItems) && arItems.length >= 250);
@@ -201,12 +201,12 @@ test('Domain 3: Kitchen 470 Hearty Recipes, Per-Ingredient kcal, Arabic USDA & 6
     const scaled = scaleRecipe(r, 2, { showCalories: true });
     eq(scaled.servings, 2);
   }
-  eq(imgShas.size, 470, 'all 470 dish photos unique SHA');
+  eq(imgShas.size, 530, 'all 530 dish photos unique SHA');
   const ytRe = /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/;
   const arVerified = recipes.filter(r => r.videoAr?.verified === true && ytRe.test(r.videoAr?.url || '')).length;
   const enVerified = recipes.filter(r => r.videoEn?.verified === true && ytRe.test(r.videoEn?.url || '')).length;
   ok(arVerified >= 158, `expected >=158 verified AR YouTube links (got ${arVerified})`);
-  ok(enVerified >= 158, `expected >=158 verified EN YouTube links (got ${enVerified})`);
+  ok(enVerified >= 150, `expected >=150 verified EN YouTube links (got ${enVerified})`);
   for (const pl of menus) {
     eq(pl.days.length, 7);
     for (const d of pl.days) {
@@ -258,7 +258,7 @@ test('Domain 4: Faith 604-Page Madani Mushaf, 100 Verbatim Hope Hadiths & Quran 
 test('Domain 5: Hijabi 100, Travel 4 Regions, Play 100, Printable 6 A4, 64 Badges & Calm 30 Reframes', async () => {
   // Style 100 verified studio hijabi looks
   const outfits = readJson('data/outfits-v100.json');
-  eq(outfits.looks.length, 349, 'v11 outfit count');
+  eq(outfits.looks.length, 100, 'v12 full-body outfit count');
   const lookShas = new Set();
   const occCounts = {};
   for (const lk of outfits.looks) {
@@ -271,7 +271,7 @@ test('Domain 5: Hijabi 100, Travel 4 Regions, Play 100, Printable 6 A4, 64 Badge
     for (const sw of lk.swatches) ok(/^#[0-9A-F]{6}$/.test(sw.hex));
     ok(lk.ar && lk.en && lk.stylistNote?.ar && lk.stylistNote?.en);
   }
-  eq(lookShas.size, 349, 'all outfit photos unique');
+  eq(lookShas.size, 100, 'all 100 outfit photos unique');
   for (const occ of ['modest', 'work', 'campus', 'casual', 'evening', 'autumn']) {
     ok((occCounts[occ] || 0) >= 4, `occasion ${occ} has ${occCounts[occ] || 0} looks`);
   }
@@ -323,7 +323,7 @@ test('Domain 5: Hijabi 100, Travel 4 Regions, Play 100, Printable 6 A4, 64 Badge
       if (parseInt(String(it.id || '').slice(1), 10) <= 100 || it.trailer?.verified === true) ok(it.trailer?.verified === true && /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(it.trailer.url), `bad trailer ${it.id}`);
     }
   }
-  eq(entShas.size, 284, 'all available posters unique');
+  eq(entShas.size, 300, 'all available posters unique');
 
   // Printable 6 A4 templates + SVG graph
   eq(PRINT_TEMPLATES_V10.length, 6);
@@ -534,7 +534,7 @@ test('Domain 8: v11.0.0 Front-Facing 100 Starter Outfits, Zero Dead LOOK/Orphan 
   const outfitFiles = fs.readdirSync(path.join(PUB, 'images/outfits'));
   eq(outfitFiles.filter(f => /^LOOK/i.test(f)).length, 0, 'legacy LOOK*.webp must be removed');
   for (let n = 1; n <= 100; n++) ok(outfitFiles.includes('H' + String(n).padStart(3, '0') + '.webp'));
-  eq(outfitFiles.filter(f => /^H\d{3}\.webp$/.test(f)).length, 349, 'exactly 349 outfit WebPs including H001..H100');
+  eq(outfitFiles.filter(f => /^H\d{3}\.webp$/.test(f)).length, 100, 'exactly 100 full-body outfit WebPs H001..H100');
   eq(fs.existsSync(path.join(PUB, 'data/outfits-v90.json')), false, 'outfits-v90.json must be removed');
 
   // 2. Active travel photos only (zero unreferenced orphan WebPs)

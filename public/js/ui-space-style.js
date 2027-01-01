@@ -1,6 +1,6 @@
 // @ts-check
-// BloomDay v10.0 — Style Lookbook Studio:
-// 1. 100 full head-to-toe modest hijabi outfits (H001..H100, 600x840 5:7 WebP) with wide 4-band color palette bar & deep stylist notes.
+// BloomDay v12.0 — Style Lookbook Studio:
+// 1. Dynamic full head-to-toe modest hijabi outfits (600x900 2:3 WebP) with exact CIELAB 4-band swatches & stylist notes.
 // 2. Delegates Tab 2 ("تقييم إطلالتي") cleanly to ui-style-evaluator.js (emojis, HEX bars, bottom Color Wheel, SVG patterns, weather sync, local band extractor).
 import { mountStyleEvaluator } from './ui-style-evaluator.js';
 import { resolveMediaUrl } from './asset-url.js';
@@ -27,7 +27,9 @@ const styles = `<style>
 .bd-style-v10 .st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px;align-items:start}
 .bd-style-v10 .st-card{background:var(--surface-2);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:grid;box-shadow:var(--shadow-sm);min-width:0}
 .bd-style-v10 .st-card.st-picked{outline:3px solid var(--primary-strong);outline-offset:2px}
-.bd-style-v10 .st-photo{width:100%;aspect-ratio:5/7;object-fit:cover;object-position:top center;display:block;background:var(--blush)}
+.bd-style-v10 .st-photo{width:100%;aspect-ratio:2/3;object-fit:contain;display:block;background:#F4F1EC}
+.bd-style-v10 [data-st-occ],.bd-style-v10 [data-st-mood]{transition:background .15s ease,color .15s ease,border-color .15s ease}
+.bd-style-v10 [data-st-occ][aria-pressed="true"],.bd-style-v10 [data-st-mood][aria-pressed="true"]{background:#7B3F52!important;color:#FFFFFF!important;border-color:#7B3F52!important;box-shadow:0 2px 6px rgba(123,63,82,.25);font-weight:700}
 .bd-style-v10 .st-body{padding:12px;display:grid;gap:8px}
 .bd-style-v10 .st-body h3{margin:0;font-size:.96rem;line-height:1.4}
 .bd-style-v10 .st-swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:4px}
@@ -68,11 +70,19 @@ export function renderStyleStudio(container, ctx) {
   root.className = 'bd-style-v10';
   root.dir = ar ? 'rtl' : 'ltr';
   root.innerHTML = `${styles}<nav class="st-tabs" role="tablist">
-    <button type="button" class="btn sm" role="tab" data-st-tab="lookbook" aria-pressed="true">${esc(t('إلهام محجبات (100 إطلالة)', '100 Modest Hijabi Looks'))}</button>
+    <button type="button" class="btn sm" role="tab" data-st-tab="lookbook" aria-pressed="true">${esc(t('إلهام محجبات', 'Modest Looks'))}</button>
     <button type="button" class="btn soft sm" role="tab" data-st-tab="evaluate" aria-pressed="false">${esc(t('تقييم إطلالتي', 'Evaluate Outfit'))}</button>
   </nav><div class="space-stack" id="stPanel"></div>`;
   container.replaceChildren(root);
   const panel = /** @type {HTMLElement} */ (root.querySelector('#stPanel'));
+  const lookbookTab = /** @type {HTMLButtonElement|null} */ (root.querySelector('[data-st-tab="lookbook"]'));
+  const setLookbookTabLabel = (n) => {
+    if (!lookbookTab) return;
+    const count = Number(n);
+    lookbookTab.textContent = count > 0
+      ? t(`إلهام محجبات (${count} إطلالة)`, `${count} Full-Body Modest Looks`)
+      : t('إلهام محجبات', 'Modest Looks');
+  };
 
   function setTab(tab) {
     cleanup(); cleanup = () => {};
@@ -91,7 +101,8 @@ export function renderStyleStudio(container, ctx) {
     panel.innerHTML = `<p class="tiny muted">${esc(t('جارٍ تحميل تنسيقات المحجبات…', 'Loading modest hijabi lookbook…'))}</p>`;
     const looks = await loadLooks();
     if (!panel.isConnected) return;
-    if (!looks.length) { panel.innerHTML = `<p class="tiny muted">${esc(t('تعذّر تحميل مكتبة الإطلالات.', 'Lookbook unavailable.'))}</p>`; return; }
+    if (!looks.length) { setLookbookTabLabel(0); panel.innerHTML = `<p class="tiny muted">${esc(t('تعذّر تحميل مكتبة الإطلالات.', 'Lookbook unavailable.'))}</p>`; return; }
+    setLookbookTabLabel(looks.length);
 
     const draw = () => {
       let filtered = looks.filter(l => (occasion === 'all' || l.occasion === occasion) && (mood === 'all' || l.mood === mood));
@@ -106,7 +117,7 @@ export function renderStyleStudio(container, ctx) {
         ${moodOpts.map(([k, lbl]) => `<button type="button" class="tab" data-st-mood="${k}" aria-pressed="${mood === k}">${esc(lbl)}</button>`).join('')}
         <span class="tiny muted" style="margin-inline-start:auto">${filtered.length} ${esc(t('إطلالة', 'looks'))}</span>
       </div>
-      <div class="st-grid">${slice.map(lk => {
+      <div class="st-grid">${slice.map((lk, idx) => {
         const occLbl = OCC_LABELS[lk.occasion]?.[ar ? 0 : 1] || lk.occasion;
         const swatches = (lk.swatches || []).slice(0, 4).map(s => `<div class="st-swatch">
           <span class="st-chip" style="background:${esc(s.hex)}"></span>
@@ -114,7 +125,7 @@ export function renderStyleStudio(container, ctx) {
           <span class="st-sw-hex">${esc(s.hex)}</span>
         </div>`).join('');
         return `<article class="st-card ${picked === lk.id ? 'st-picked' : ''}" data-look-id="${esc(lk.id)}">
-          <img class="st-photo" src="${esc(resolveMediaUrl(lk.photo))}" alt="${esc(ar ? lk.ar : lk.en)}" width="600" height="840" loading="lazy" decoding="async">
+          <img class="st-photo" src="${esc(resolveMediaUrl(lk.photo))}" alt="${esc(ar ? lk.ar : lk.en)}" width="600" height="900" loading="${idx < 4 ? 'eager' : 'lazy'}" decoding="async">
           <div class="st-body">
             <div class="st-meta"><span class="st-badge">${esc(occLbl)}</span><span class="tiny muted">${esc(lk.id)}</span></div>
             <h3>${esc(ar ? lk.ar : lk.en)}</h3>

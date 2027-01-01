@@ -1,5 +1,6 @@
 // @ts-check
 // BloomDay v11.0 — Modular 12K Play Games Engine (6 curated 2,000-Q banks + upgraded Memory & Color Match + History)
+import { toWesternDigits } from './i18n.js';
 export const DIFF_LABELS = Object.freeze({
   ar: ['سهل', 'متوسط', 'صعب', 'بالغ الصعوبة'],
   en: ['Easy', 'Medium', 'Hard', 'Expert']
@@ -148,8 +149,8 @@ export function recordGameSession(state, entry) {
 
 /** @param {string} iso @param {boolean} ar */
 function fmtDate(iso, ar) {
-  try { return new Date(iso).toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }); }
-  catch { return String(iso || '').slice(0, 16); }
+  try { return toWesternDigits(new Date(iso).toLocaleString(ar ? 'ar-EG-u-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })); }
+  catch { return toWesternDigits(String(iso || '').slice(0, 16)); }
 }
 
 /** @param {HTMLElement} container @param {any} ctx */

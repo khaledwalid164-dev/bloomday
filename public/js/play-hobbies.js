@@ -772,7 +772,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'watercolor_mini',
     emoji: '🎨',
     thumbnail: 'images/hobbies/watercolor_mini.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'هادئة', en: 'Calm' }),
     steps: Object.freeze({
@@ -803,7 +803,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'colored_pencil_shade',
     emoji: '🖍️',
     thumbnail: 'images/hobbies/colored_pencil_shade.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'هادئة', en: 'Calm' }),
     steps: Object.freeze({
@@ -834,7 +834,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'fountain_pen_notes',
     emoji: '🖋️',
     thumbnail: 'images/hobbies/fountain_pen_notes.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'هادئة', en: 'Calm' }),
     steps: Object.freeze({
@@ -865,7 +865,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'origami_fold',
     emoji: '🦢',
     thumbnail: 'images/hobbies/origami_fold.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'تركيز لطيف', en: 'Gentle focus' }),
     steps: Object.freeze({
@@ -896,7 +896,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'clay_pinch',
     emoji: '🏺',
     thumbnail: 'images/hobbies/clay_pinch.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'medium',
     energyLabel: Object.freeze({ ar: 'حسّي وممتع', en: 'Tactile' }),
     steps: Object.freeze({
@@ -927,24 +927,24 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'knitting_swatch',
     emoji: '🧶',
     thumbnail: 'images/hobbies/knitting_swatch.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'إيقاع هادئ', en: 'Rhythmic' }),
     steps: Object.freeze({
       ar: Object.freeze(['تحققي من استرخاء الكتفين واليدين.', 'عدّي الغرز الموجودة على الإبرة بهدوء.', 'حيكي صفًا واحدًا دون استعجال.', 'توقفي عند نهاية الصف ولاحظي اتساقه.']),
       en: Object.freeze(['Drop your shoulders and loosen your grip.', 'Count the live stitches on your needle.', 'Work one unhurried, even row.', 'Pause at the end and notice the neat texture.'])
     }),
-    imageId: 'BD222',
-    imagePath: 'images/curated/BD222.webp',
+    imageId: 'knitting_swatch',
+    imagePath: 'images/hobbies/knitting_swatch.webp',
     attribution: Object.freeze({
-      id: 'BD222',
-      credit: 'Scouten',
-      license: 'CC BY-SA 3.0',
-      licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0',
-      sourcePage: 'https://commons.wikimedia.org/wiki/File:Jigsaw_puzzle_01_by_Scouten.jpg'
+      id: 'knitting_swatch',
+      credit: 'BloomDay Hobbies',
+      license: 'Original / Local Media',
+      licenseUrl: '',
+      sourcePage: ''
     }),
     title: Object.freeze({ ar: 'سطر حياكة واحد', en: 'One Knitting Row' }),
-    alt: Object.freeze({ ar: 'يد تركّب قطع أحجية زرقاء وذهبية فوق طاولة', en: 'A hand fitting blue and gold jigsaw puzzle pieces on a table' }),
+    alt: Object.freeze({ ar: 'يدان تحيكان صوفًا أزرق وأبيض بإبر حياكة معدنية', en: 'Hands knitting patterned blue and white yarn with metal needles' }),
     durationMin: 5,
     experienceLevel: 'intermediate',
     tools: Object.freeze({ ar: ['إبرتا حياكة', 'خيط صوف'], en: ['Knitting needles', 'Yarn'] }),
@@ -958,7 +958,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'crochet_stitch',
     emoji: '🪡',
     thumbnail: 'images/hobbies/crochet_stitch.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'إيقاع هادئ', en: 'Rhythmic' }),
     steps: Object.freeze({
@@ -989,7 +989,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'photo_framing',
     emoji: '📷',
     thumbnail: 'images/hobbies/photo_framing.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'medium',
     energyLabel: Object.freeze({ ar: 'ملاحظة بصرية', en: 'Visual' }),
     steps: Object.freeze({
@@ -1020,7 +1020,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'jigsaw_pause',
     emoji: '🧩',
     thumbnail: 'images/hobbies/jigsaw_pause.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'هادئة', en: 'Calm' }),
     steps: Object.freeze({
@@ -1051,7 +1051,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'five_min_reading',
     emoji: '📖',
     thumbnail: 'images/hobbies/five_min_reading.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'راحة ذهنية', en: 'Restful' }),
     steps: Object.freeze({
@@ -1082,7 +1082,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'botanical_sketch',
     emoji: '🌿',
     thumbnail: 'images/hobbies/botanical_sketch.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'هادئة', en: 'Calm' }),
     steps: Object.freeze({
@@ -1107,7 +1107,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'embroidery_motif',
     emoji: '🧵',
     thumbnail: 'images/hobbies/embroidery_motif.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'إيقاع هادئ', en: 'Rhythmic' }),
     steps: Object.freeze({
@@ -1132,7 +1132,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'gratitude_journaling',
     emoji: '📓',
     thumbnail: 'images/hobbies/gratitude_journaling.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'دافئة', en: 'Warm' }),
     steps: Object.freeze({
@@ -1157,7 +1157,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'shadow_drawing',
     emoji: '🌤️',
     thumbnail: 'images/hobbies/shadow_drawing.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'مرحة وهادئة', en: 'Playful' }),
     steps: Object.freeze({
@@ -1182,7 +1182,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'stargazing_basics',
     emoji: '🌌',
     thumbnail: 'images/hobbies/stargazing_basics.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'تأملية', en: 'Wonder' }),
     steps: Object.freeze({
@@ -1207,7 +1207,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'knot_tying',
     emoji: '🪢',
     thumbnail: 'images/hobbies/knot_tying.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'medium',
     energyLabel: Object.freeze({ ar: 'مهارة يدوية', en: 'Hands-on' }),
     steps: Object.freeze({
@@ -1232,7 +1232,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'paper_quilling',
     emoji: '🌀',
     thumbnail: 'images/hobbies/paper_quilling.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'دقة لطيفة', en: 'Delicate' }),
     steps: Object.freeze({
@@ -1257,7 +1257,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'pressed_flowers',
     emoji: '🌸',
     thumbnail: 'images/hobbies/pressed_flowers.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'هادئة', en: 'Calm' }),
     steps: Object.freeze({
@@ -1282,7 +1282,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'bullet_doodling',
     emoji: '✏️',
     thumbnail: 'images/hobbies/bullet_doodling.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'مرحة وخفيفة', en: 'Light' }),
     steps: Object.freeze({
@@ -1307,7 +1307,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'tea_blending',
     emoji: '🍵',
     thumbnail: 'images/hobbies/tea_blending.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'مهدّئة وحسية', en: 'Soothing' }),
     steps: Object.freeze({
@@ -1332,7 +1332,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'spice_sniffing',
     emoji: '🫚',
     thumbnail: 'images/hobbies/spice_sniffing.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'يقظة حسّية', en: 'Sensory' }),
     steps: Object.freeze({
@@ -1357,7 +1357,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'gentle_stretching',
     emoji: '🧘',
     thumbnail: 'images/hobbies/gentle_stretching.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'medium',
     energyLabel: Object.freeze({ ar: 'تجديد نشاط', en: 'Refreshing' }),
     steps: Object.freeze({
@@ -1382,7 +1382,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'rhythm_tapping',
     emoji: '🥁',
     thumbnail: 'images/hobbies/rhythm_tapping.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'medium',
     energyLabel: Object.freeze({ ar: 'طاقة لطيفة', en: 'Playful' }),
     steps: Object.freeze({
@@ -1407,7 +1407,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'mental_map_sketch',
     emoji: '🗺️',
     thumbnail: 'images/hobbies/mental_map_sketch.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'تركيز إبداعي', en: 'Creative' }),
     steps: Object.freeze({
@@ -1432,7 +1432,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'poetry_haiku',
     emoji: '🪶',
     thumbnail: 'images/hobbies/poetry_haiku.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'low',
     energyLabel: Object.freeze({ ar: 'شاعرية', en: 'Poetic' }),
     steps: Object.freeze({
@@ -1457,7 +1457,7 @@ export const FIVE_MINUTE_HOBBIES = Object.freeze([
     id: 'mini_garden_potting',
     emoji: '🪴',
     thumbnail: 'images/hobbies/mini_garden_potting.webp',
-    thumbnailAvailable: false,
+    thumbnailAvailable: true,
     energy: 'medium',
     energyLabel: Object.freeze({ ar: 'منعشة وحيوية', en: 'Grounding' }),
     steps: Object.freeze({

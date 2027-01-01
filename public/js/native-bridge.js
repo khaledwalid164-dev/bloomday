@@ -467,7 +467,33 @@ function stripDataUrlBase64(raw) {
 }
 
 /**
+ * Writes base64 data to the first permitted Capacitor Filesystem directory and resolves a shareable URI.
+ * @param {FilesystemPlugin} fs
+ * @param {string} safeName
+ * @param {string} data
+ * @param {string[]} dirs
+ */
+async function writeToFirstAvailableDir(fs, safeName, data, dirs) {
+  /** @type {unknown} */ let lastErr = null;
+  for (const directory of dirs) {
+    try {
+      const res = await fs.writeFile?.({ path: safeName, data, directory, recursive: true });
+      let uri = res?.uri || '';
+      if (!uri && fs.getUri) {
+        const resolved = await fs.getUri({ path: safeName, directory }).catch(() => null);
+        uri = resolved?.uri || '';
+      }
+      return { ok: true, uri, directory };
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  return { ok: false, error: String(/** @type {Error} */ (lastErr)?.message || lastErr || 'Native file write failed') };
+}
+
+/**
  * Safely saves a base64 file using Capacitor Filesystem when present (no crash in browsers/PWA).
+ * Falls back cleanly from DOCUMENTS to CACHE to DATA on Android/iOS scoped storage restrictions.
  * @param {{filename?:string, base64?:string, mimeType?:string}} [opts]
  */
 export async function saveFileNative({ filename = 'BloomDay-Planner.pdf', base64 = '', mimeType = 'application/pdf' } = {}) {
@@ -477,17 +503,13 @@ export async function saveFileNative({ filename = 'BloomDay-Planner.pdf', base64
   const safeName = sanitizeNativeFilename(filename);
   const data = stripDataUrlBase64(base64);
   if (!data) return { ok: false, error: 'Missing file data' };
-  for (const directory of ['DOCUMENTS', 'CACHE']) {
-    try {
-      const res = await fs.writeFile({ path: safeName, data, directory, recursive: true });
-      return { ok: true, uri: res?.uri || '', path: safeName, directory, mimeType };
-    } catch { /* fall through to CACHE if DOCUMENTS is restricted */ }
-  }
-  return { ok: false, error: 'Native file save failed' };
+  const written = await writeToFirstAvailableDir(fs, safeName, data, ['DOCUMENTS', 'CACHE', 'DATA']);
+  if (written.ok) return { ok: true, uri: written.uri || '', path: safeName, directory: written.directory, mimeType };
+  return { ok: false, error: written.error || 'Native file save failed' };
 }
 
 /**
- * Safely writes a file to cache and opens the native Capacitor Share sheet (no crash in browsers/PWA).
+ * Safely writes a file to CACHE (or DATA fallback) and opens the native Capacitor Share sheet.
  * @param {{filename?:string, base64?:string, mimeType?:string, title?:string, text?:string}} [opts]
  */
 export async function shareFileNative({ filename = 'BloomDay-Planner.pdf', base64 = '', mimeType = 'application/pdf', title = 'BloomDay Planner', text = '' } = {}) {
@@ -499,17 +521,18 @@ export async function shareFileNative({ filename = 'BloomDay-Planner.pdf', base6
   const safeName = sanitizeNativeFilename(filename);
   const data = stripDataUrlBase64(base64);
   if (!data) return { ok: false, error: 'Missing file data' };
+  const written = await writeToFirstAvailableDir(fs, safeName, data, ['CACHE', 'DATA']);
+  if (!written.ok) return { ok: false, error: written.error || 'Native file write failed' };
+  const uri = written.uri || '';
   try {
-    const written = await fs.writeFile({ path: safeName, data, directory: 'CACHE', recursive: true });
-    let uri = written?.uri || '';
-    if (!uri && fs.getUri) {
-      const resolved = await fs.getUri({ path: safeName, directory: 'CACHE' }).catch(() => null);
-      uri = resolved?.uri || '';
-    }
     await share.share({ title, text, url: uri || undefined, files: uri ? [uri] : undefined, dialogTitle: title });
-    return { ok: true, uri, path: safeName, mimeType };
+    return { ok: true, uri, path: safeName, directory: written.directory, mimeType };
   } catch (err) {
-    return { ok: false, error: String(/** @type {Error} */ (err)?.message || err || 'Native share failed') };
+    const msg = String(/** @type {Error} */ (err)?.message || err || 'Native share failed');
+    if (/** @type {Error} */ (err)?.name === 'AbortError' || /cancel/i.test(msg)) {
+      return { ok: true, cancelled: true, uri, path: safeName, directory: written.directory, mimeType };
+    }
+    return { ok: false, error: msg };
   }
 }
 
