@@ -355,6 +355,44 @@ export function isValidSyncId(id) {
   return /^BD-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizeSyncId(id));
 }
 
+const CANDIDATE_KNOWN_KEYS = [
+  'v', 'schemaVersion', 'syncId', 'days', 'updatedAt', 'name', 'lang',
+  'profile', 'settings', 'reminders', 'repeats', 'aiChat', 'aiMemories',
+  'studyNotebooks', 'habitRules', 'ledgerState'
+];
+const CANDIDATE_PLAIN_OBJ_KEYS = [
+  'settings', 'profile', 'wellness', 'badges', 'printable',
+  'fieldMeta', '_cleared', 'dayModeMeta', 'ledgerState'
+];
+const CANDIDATE_ARRAY_KEYS = [
+  'reminders', 'repeats', 'aiChat', 'aiMemories', 'studyNotebooks',
+  'habitRules', 'habitEvents', 'habitTombstones', 'restDays', 'lightDays',
+  'deletedChatIds', 'deletedMemoryIds', 'deletedGoalIds', 'deletedApptIds',
+  'deletedNotebookIds', 'deletedRepeatIds', 'deletedReminderIds', 'forgottenTopics'
+];
+const isPlainRecord = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+export function isValidCandidateStateShape(obj) {
+  if (!isPlainRecord(obj)) return false;
+  if (!CANDIDATE_KNOWN_KEYS.some(k => Object.hasOwn(obj, k))) return false;
+  if (obj.days !== undefined && !isPlainRecord(obj.days)) return false;
+  for (const k of ['v', 'schemaVersion']) {
+    if (obj[k] !== undefined && (!Number.isInteger(obj[k]) || obj[k] < 1)) return false;
+  }
+  if (obj.updatedAt !== undefined && (typeof obj.updatedAt !== 'number' || !Number.isFinite(obj.updatedAt) || obj.updatedAt < 0)) return false;
+  for (const k of ['syncId', 'name']) {
+    if (obj[k] !== undefined && obj[k] !== null && typeof obj[k] !== 'string') return false;
+  }
+  if (obj.lang !== undefined && typeof obj.lang !== 'string') return false;
+  for (const k of CANDIDATE_PLAIN_OBJ_KEYS) {
+    if (obj[k] !== undefined && obj[k] !== null && !isPlainRecord(obj[k])) return false;
+  }
+  for (const k of CANDIDATE_ARRAY_KEYS) {
+    if (obj[k] !== undefined && !Array.isArray(obj[k])) return false;
+  }
+  return true;
+}
+
 /** Create a safe local-only default state (BD-21). */
 
 export function isSensitiveMessage(msg) {

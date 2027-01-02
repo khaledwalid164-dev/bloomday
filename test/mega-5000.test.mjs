@@ -1,11 +1,12 @@
 // BloomDay v7.2.0 Mega-5000 Deterministic Test Suite (>= 4,150 distinct test() cases).
 // Combined with bloomday.test.mjs (19) and comprehensive-1000.test.mjs (891) -> 5,060+ tests.
 // Zero external npm deps — uses only node:test, node:assert/strict, node:zlib, node:crypto, node:fs, node:path.
-// All temp SQLite DBs live in E:\AI-Workspace\tmp\ and are cleaned up in after()/finally.
+// All temp SQLite DBs live in process.env.BLOOMDAY_TMP_DIR / os.tmpdir() and are cleaned up in after()/finally.
 
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
@@ -82,7 +83,7 @@ import { createBloomDayServer } from '../server/dev-server.mjs';
  * Deterministic Helpers, PRNG, ZIP Builder & Cleanup Registry
  * ========================================================================== */
 
-const TMP_DIR = 'E:\\AI-Workspace\\tmp';
+const TMP_DIR = process.env.BLOOMDAY_TMP_DIR || process.env.TEMP || process.env.TMPDIR || os.tmpdir();
 const createdTempFiles = [];
 
 function makeTempDb(tag) {

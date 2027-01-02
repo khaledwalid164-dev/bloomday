@@ -145,7 +145,11 @@ export function getCurrencyDecimals(currency) {
  */
 export function toMinorUnits(amountInput, currency = 'EGP') {
   const decimals = getCurrencyDecimals(currency);
-  const raw = normalizeDigits(String(amountInput ?? '')).trim().replace(/[,_\s]+(?=\d{3}(?:\D|$))/g, '');
+  const raw = normalizeDigits(String(amountInput ?? ''))
+    .trim()
+    .replace(/\u066C/g, '')
+    .replace(/\u066B/g, '.')
+    .replace(/[,_\s]+(?=\d{3}(?:\D|$))/g, '');
   const normalized = raw.replace(',', '.');
   if (!/^-?\d+(?:\.\d+)?$/.test(normalized)) {
     throw new Error(`Invalid monetary amount: "${amountInput}"`);
@@ -1015,6 +1019,12 @@ export function compareSpendingMonths(entries, currentYearMonth, options = {}) {
 }
 
 /**
+ * @typedef {{ op: 'approve', entryId: string, receiptId: string, idempotencyKey: string, approvalId: any, entry: any }} LedgerUndoDelta
+ * @typedef {{ entries: any[], postedKeys?: string[] }} LedgerUndoSnapshot
+ * @typedef {LedgerUndoDelta | LedgerUndoSnapshot} LedgerUndoRecord
+ */
+
+/**
  * Create an immutable ledger store supporting idempotent approval and undo.
  */
 export function createLedgerState() {
@@ -1023,12 +1033,12 @@ export function createLedgerState() {
     entries: /** @type {any[]} */ ([]),
     postedKeys: /** @type {string[]} */ ([]),
     deletedIds: /** @type {string[]} */ ([]),
-    undoStack: /** @type {Array<{ entries: any[], postedKeys: string[] }>} */ ([])
+    undoStack: /** @type {LedgerUndoRecord[]} */ ([])
   };
 }
 
 /**
- * Approve & save a draft once (idempotent by idempotencyKey) with undo snapshot.
+ * Approve & save a draft once (idempotent by idempotencyKey) with compact delta undo record.
  * @param {ReturnType<typeof createLedgerState>} ledger
  * @param {any} draft
  * @param {{ approved: boolean, approvalId?:string }} confirmation
@@ -1042,7 +1052,6 @@ export function approveDraftEntries(ledger, draft, { approved, approvalId = draf
       (approvalId && journal.some(entry => entry.approvalId === approvalId))) {
     return { saved: false, reason: 'already_posted_idempotent', ledger };
   }
-  const snapshot = { entries: [...ledger.entries], postedKeys: [...ledger.postedKeys] };
   const postedEntry = {
     approvalId,
     entryId: `entry-${draft.receiptId}`,
@@ -1057,6 +1066,14 @@ export function approveDraftEntries(ledger, draft, { approved, approvalId = draf
     category: draft.lines.length === 1 ? draft.lines[0].category : (draft.reconciliation.groups[0]?.[0] || 'unclassified'),
     posted: true
   };
+  const undoDelta = /** @type {LedgerUndoDelta} */ ({
+    op: 'approve',
+    entryId: postedEntry.entryId,
+    receiptId: postedEntry.receiptId,
+    idempotencyKey: postedEntry.idempotencyKey,
+    approvalId: postedEntry.approvalId,
+    entry: postedEntry
+  });
   return {
     saved: true,
     reason: 'approved_and_posted_once',
@@ -1065,20 +1082,34 @@ export function approveDraftEntries(ledger, draft, { approved, approvalId = draf
       entries: [...ledger.entries, postedEntry],
       journal: [...journal, postedEntry],
       postedKeys: [...ledger.postedKeys, draft.idempotencyKey],
-      deletedIds: (Array.isArray(ledger.deletedIds) ? ledger.deletedIds : []).filter(id => id !== postedEntry.entryId && id !== postedEntry.receiptId),
-      undoStack: [...ledger.undoStack, snapshot]
+      deletedIds: (Array.isArray(ledger.deletedIds) ? ledger.deletedIds : [])
+        .filter(id => id !== postedEntry.entryId && id !== postedEntry.receiptId)
+        .slice(-500),
+      undoStack: [...ledger.undoStack, undoDelta].slice(-100)
     }
   };
 }
 
 /**
- * Undo the most recent approved posting.
+ * Undo the most recent approved posting (supports both compact delta records and legacy snapshots).
  * @param {ReturnType<typeof createLedgerState>} ledger
  */
 export function undoLastApproval(ledger) {
   if (!ledger.undoStack.length) return { undone: false, ledger };
-  const prev = ledger.undoStack[ledger.undoStack.length - 1];
-  const original = ledger.entries[ledger.entries.length - 1];
+  const top = ledger.undoStack[ledger.undoStack.length - 1];
+  const isLegacy = Boolean(top && 'entries' in top && Array.isArray(top.entries));
+  const original = isLegacy
+    ? ledger.entries[ledger.entries.length - 1]
+    : (ledger.entries.find(e => e.entryId === top.entryId) || top.entry || ledger.entries[ledger.entries.length - 1]);
+  if (!original) {
+    return {
+      undone: false,
+      ledger: {
+        ...ledger,
+        undoStack: ledger.undoStack.slice(0, -1)
+      }
+    };
+  }
   const compensation = {
     ...original,
     entryId: 'undo-' + original.entryId,
@@ -1087,16 +1118,35 @@ export function undoLastApproval(ledger) {
     ledgerImpactMinor: -original.ledgerImpactMinor
   };
   const delSet = new Set(Array.isArray(ledger.deletedIds) ? ledger.deletedIds : []);
-  if (original?.entryId) delSet.add(String(original.entryId));
-  if (original?.receiptId) delSet.add(String(original.receiptId));
+  const addDel = (/** @type {any} */ v) => {
+    if (!v) return;
+    const s = String(v);
+    delSet.delete(s);
+    delSet.add(s);
+  };
+  addDel(original?.entryId);
+  addDel(original?.receiptId);
+  if (!isLegacy) {
+    addDel(top.entryId);
+    addDel(top.receiptId);
+  }
+  const nextDeletedIds = [...delSet].slice(-500);
+  const removeEntryId = !isLegacy ? (top.entryId ?? original?.entryId) : undefined;
+  const removeKey = !isLegacy ? (top.idempotencyKey || original?.idempotencyKey) : undefined;
+  const nextEntries = isLegacy
+    ? /** @type {LedgerUndoSnapshot} */ (top).entries
+    : (removeEntryId != null ? ledger.entries.filter(e => e.entryId !== removeEntryId) : ledger.entries);
+  const nextPostedKeys = isLegacy
+    ? (Array.isArray(/** @type {LedgerUndoSnapshot} */ (top).postedKeys) ? /** @type {string[]} */ (/** @type {LedgerUndoSnapshot} */ (top).postedKeys) : ledger.postedKeys)
+    : (removeKey ? ledger.postedKeys.filter(k => k !== removeKey) : ledger.postedKeys);
   return {
     undone: true,
     compensation,
     ledger: {
       journal: [...(ledger.journal ?? ledger.entries), compensation],
-      entries: prev.entries,
-      postedKeys: prev.postedKeys,
-      deletedIds: [...delSet],
+      entries: nextEntries,
+      postedKeys: nextPostedKeys,
+      deletedIds: nextDeletedIds,
       undoStack: ledger.undoStack.slice(0, -1)
     }
   };

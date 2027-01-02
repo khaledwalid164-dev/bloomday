@@ -40,6 +40,10 @@
     "public/js/play-hobbies.js",
     "public/js/study-rag.js",
     "public/js/roadmap-modules.js",
+    "public/js/ui-roadmap-bindings.js",
+    "public/js/ui-studio-and-sheets.js",
+    "public/js/ui-settings-privacy.js",
+    "public/js/ui-habits-and-modals.js",
     "worker/src/provider-registry.mjs",
     "worker/src/deep-research.mjs",
     "worker/src/bridge-contract.mjs"

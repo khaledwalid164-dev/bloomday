@@ -54,8 +54,8 @@ function bindRoadmap(page) {
     return t('تعذرت العملية. راجعي البيانات وعبارة المرور.','Could not complete the request. Check the details and passphrase.');
   }
   async function storeCapsules(capsules) {
-    const roadmapState = { ...S.roadmapState, capsules };
-    if (!await saveLocalStateDurable({ ...S, roadmapState })) { toast(t('تعذر الحفظ على الجهاز.','Could not save on this device.')); return; }
+    const roadmapState = { ..._bdCtx.S.roadmapState, capsules };
+    if (!await saveLocalStateDurable({ ..._bdCtx.S, roadmapState })) { toast(t('تعذر الحفظ على الجهاز.','Could not save on this device.')); return; }
     _bdCtx.S.roadmapState = roadmapState;
     renderSpace();
   }
@@ -99,7 +99,7 @@ function bindRoadmap(page) {
           try {
             const result = await createEncryptedCapsuleAsync({ message: f.message, openAt: f.openAt, zone: tz() }, f.passphrase);
             if (!form.isConnected) return;
-            if (!result.ok) out.textContent = capsuleError(result); else storeCapsules([...S.roadmapState.capsules, result.capsule]);
+            if (!result.ok) out.textContent = capsuleError(result); else storeCapsules([..._bdCtx.S.roadmapState.capsules, result.capsule]);
           } finally { button.disabled = false; form.elements.passphrase.value = ''; }
           return;
         }

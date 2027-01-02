@@ -701,8 +701,8 @@ async function handleOtaManifest(request, env) {
   const noStore = { 'Cache-Control': 'no-store, max-age=0' };
   const fallback = {
     schema: 1,
-    version: '12.4.0',
-    minNativeVersionCode: 1240,
+    version: '12.5.0',
+    minNativeVersionCode: 1250,
     bundleUrl: '',
     sha256: '',
     sizeBytes: 0,
@@ -739,8 +739,8 @@ export default {
       }
       if (request.method === 'GET' && (pathname === '/api/admin/developer-overview' || pathname === '/api/admin/overview')) return await developerOverview(request, env);
       if ((request.method === 'GET' && pathname === '/api/vault/pull') ||
-          (request.method === 'POST' && ['/api/vault/push', '/api/telemetry/heartbeat'].includes(pathname))) {
-        const limited = guard(pathname === '/api/telemetry/heartbeat' ? 'telemetry' : 'sync', pathname === '/api/telemetry/heartbeat' ? 12 : 40);
+          (request.method === 'POST' && ['/api/vault/push', '/api/vault/push/chunk', '/api/vault/push/commit', '/api/telemetry/heartbeat'].includes(pathname))) {
+        const limited = guard(pathname === '/api/telemetry/heartbeat' ? 'telemetry' : 'sync', pathname === '/api/telemetry/heartbeat' ? 12 : pathname === '/api/vault/push/chunk' ? 80 : 40);
         if (limited) return limited;
         return await handleVaultRoute(request, url, env);
       }

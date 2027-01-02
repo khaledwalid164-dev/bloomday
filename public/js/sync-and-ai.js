@@ -13,7 +13,7 @@ import {
   stripUnsafeObjectKeys, utf8ByteLength, deepClone, randomToken, shortId,
   normTopic, matchesForgotten, canonicalString, compareCodeUnits, compareRecords,
   recordTextValue, addConflict, generateSyncId, normalizeSyncId, isValidSyncId,
-  isSensitiveMessage, getApiBase,
+  isValidCandidateStateShape, isSensitiveMessage, getApiBase,
 } from './sync-utils.js';
 import {
   SYNC_CHANNEL_NAME, WRITE_LOCK_NAME, LS_META_KEY, IDB_META_KEY, STORAGE_NOTIFY_KEY,
@@ -42,7 +42,7 @@ export * from './ai-memory-privacy.js';
 // and wipe-vs-global-erase lifecycle for BloomDay.
 // 100% Node.js-safe (all browser globals guarded).
 
-import { encryptVaultPayload, decryptVaultPayload } from './vault-crypto.js';
+import { encryptVaultPayload, decryptVaultPayload, pushChunkedVaultEnvelope } from './vault-crypto.js';
 export * from './vault-crypto.js';
 
 export const CONTINUITY_STATES = Object.freeze({
@@ -207,10 +207,17 @@ export async function pushEncryptedVault(state, apiBase = getApiBase(), opts = {
         (includeSensitive && ((opts.consent ?? state.consent)?.sensitiveSync !== true ||
           state.consent?.sensitiveSync === false))) return { ok: false, blocked: true };
     const ownershipProof = getOwnershipProof({ createIfMissing: true, pairingCode: syncId });
-    const result = await vaultRequest(apiBase + '/api/vault/push', opts, {
+    const payloadObj = {
       syncId: address, envelope, baseRevision, expectedRevision: baseRevision,
       ...(ownershipProof ? { ownershipProof } : {})
-    });
+    };
+    const isLarge = utf8ByteLength(JSON.stringify(payloadObj)) > 1_200_000;
+    let result = isLarge
+      ? await pushChunkedVaultEnvelope({ base: apiBase, syncId: address, envelope, baseRevision, ownershipProof, fetchImpl: opts.fetchImpl || globalThis.fetch, signal: opts.signal })
+      : await vaultRequest(apiBase + '/api/vault/push', opts, payloadObj);
+    if (!result.ok && result.status === 413 && !isLarge) {
+      result = await pushChunkedVaultEnvelope({ base: apiBase, syncId: address, envelope, baseRevision, ownershipProof, fetchImpl: opts.fetchImpl || globalThis.fetch, signal: opts.signal });
+    }
     if (result.ok && (!Number.isSafeInteger(result.revision) || result.revision < 1 ||
         result.sha256 !== envelope.sha256)) return { ok: false, error: 'Invalid vault acknowledgement' };
     return result;
@@ -575,11 +582,10 @@ function parseCandidateState(raw, unwrapState = false) {
     const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     if (unwrapState) {
-      return parsed.state && typeof parsed.state === 'object' && !Array.isArray(parsed.state)
-        ? parsed.state
-        : null;
+      const inner = parsed.state;
+      return isValidCandidateStateShape(inner) ? inner : null;
     }
-    return parsed;
+    return isValidCandidateStateShape(parsed) ? parsed : null;
   } catch {
     return null;
   }
@@ -1229,6 +1235,9 @@ export function buildScrubbedExport(state, opts = {}) {
     delete safe.aiMemories;
     delete safe.chatSessions;
     delete safe.chat;
+  }
+  if (opts?.includeStudy !== true) {
+    delete safe.studyNotebooks;
   }
   return {
     exportSchema: 1,

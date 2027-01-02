@@ -449,8 +449,9 @@ const pullProfile = (...args) => continuity.pullEncryptedVault(...args);
 const pushProfile = (...args) => continuity.pushEncryptedVault(...args);
 function applySilentRemoteMerge(remoteState, id, nextRevision) {
   const merged = mergeVaultStatesNonDestructive(S, remoteState);
+  const hideKeep = Boolean(S.settings?.hideAmounts) && !(Number.isFinite(Number(merged.settings?.hideAmountsUpdatedAt)) && Number(merged.settings.hideAmountsUpdatedAt) > Number(S.settings?.hideAmountsUpdatedAt || 0));
   S = migrate({ ...merged, syncId: id, deviceId: S.deviceId, consent: S.consent, localOnly: S.localOnly,
-    wellness: S.wellness, pushSettings: S.pushSettings, settings: { ...merged.settings, faithEnabled: S.settings.faithEnabled } });
+    wellness: S.wellness, pushSettings: S.pushSettings, settings: { ...merged.settings, faithEnabled: S.settings.faithEnabled, ...(hideKeep ? { hideAmounts: true } : {}) } });
   delete S._syncConflict;
   if (Number.isSafeInteger(nextRevision) && nextRevision >= 0) {
     vaultOwner = id; vaultRevision = nextRevision;
@@ -458,6 +459,7 @@ function applySilentRemoteMerge(remoteState, id, nextRevision) {
   }
   applyTheme(); applyStaticLang();
 }
+let consecutive304Retry = 0, terminalSyncError = false;
 async function doSyncPush(keepalive = false, { force = false } = {}) {
   if (!syncReady()) return { ok: false, reason: 'local-only' };
   if (!force && S.syncState === 'synced' && syncedEditVersion === editVersion && vaultOwner === S.syncId) {
@@ -477,6 +479,7 @@ async function doSyncPush(keepalive = false, { force = false } = {}) {
         const result = await continuity.pushEncryptedVault(S, getApiBase(), { consent: S.consent, keepalive, baseRevision: Number.isSafeInteger(baseRev) && baseRev >= 0 ? baseRev : 0 });
         if (!syncReady() || S.syncId !== id) return { ok: false };
         if (result.ok) {
+          terminalSyncError = false; consecutive304Retry = 0;
           vaultOwner = id; vaultRevision = result.revision;
           S._vaultOwner = id; S._vaultRevision = result.revision; S.serverRevision = result.revision;
           delete S._syncConflict;
@@ -496,6 +499,7 @@ async function doSyncPush(keepalive = false, { force = false } = {}) {
             continue;
           }
         }
+        if ([401, 410, 413, 422].includes(result.status)) terminalSyncError = true;
         return result;
       }
       return { ok: false, reason: 'merge-retry-exhausted' };
@@ -524,7 +528,8 @@ async function doSyncPull(merge = true) {
   if (r.ok) { vaultOwner = id; vaultRevision = r.revision ?? 0; lastPullAt = Date.now(); }
   if (r.revoked) { S.localOnly = true; S.consent.sync = false; S.syncState = 'local'; await writeDevice(); updateSyncPill(); return r; }
   if (r.ok && r.unchanged) {
-    if (!unsent && version === editVersion) { syncedEditVersion = editVersion; S.syncState = 'synced'; lastSynced = Date.now(); }
+    if (!unsent && version === editVersion) { syncedEditVersion = editVersion; S.syncState = 'synced'; lastSynced = Date.now(); consecutive304Retry = 0; }
+    else if (unsent && !pendingPush && !terminalSyncError && consecutive304Retry < 2) { consecutive304Retry++; scheduleSyncPush(); }
     updateSyncPill();
     return { ok: true, found: true, unchanged: true };
   }
@@ -563,12 +568,13 @@ function syncLabel() {
   return tr('waiting_sync');
 }
 function updateSyncPill() {
+  const lbl = syncLabel();
   const el = $('#syncPillTxt');
-  if (el) el.textContent = syncLabel();
+  if (el) el.textContent = lbl;
   const dot = $('#syncPillDot');
   if (dot) dot.className = 'badge-dot' + (storageOK && syncReady() && S.syncState === 'synced' ? '' : ' off');
   const pill = $('#btnSyncPill');
-  if (pill) { delete pill.dataset.conflict; pill.onclick = openPrivacy; }
+  if (pill) { delete pill.dataset.conflict; pill.setAttribute('aria-label', lbl); pill.setAttribute('title', lbl); pill.onclick = openPrivacy; }
 }
 
 function detectPlatform() {
@@ -897,8 +903,8 @@ function renderWeatherCard() {
   const nowP = pNow();
   const curHourKey = `${tKey()}T${String(nowP.h).padStart(2, '0')}`;
   const allHourly = Array.isArray(w.hourly) ? w.hourly : [];
-  const startIdx = Math.max(0, allHourly.findIndex(x => String(x.time || '').slice(0, 13) >= curHourKey));
-  const nextHours = allHourly.slice(startIdx, startIdx + 6);
+  const rawStartIdx = allHourly.findIndex(x => String(x.time || '').slice(0, 13) >= curHourKey);
+  const nextHours = rawStartIdx >= 0 ? allHourly.slice(rawStartIdx, rawStartIdx + 6) : [];
   el.hidden = false;
   el.innerHTML = ` <button type="button" class="weather-main" id="weatherToggleBtn" aria-expanded="${ui.weatherOpen}"> ${weatherImgTag(info, 'weather-art')} <div class="weather-meta">
         <b><span class="num">${cur.temp}°</span><span class="w-label">${esc(info.label)}</span></b>
@@ -1531,6 +1537,7 @@ function moduleSetting(name) {
 function changeModule(name,value) {
   const [owner,key] = moduleSetting(name);
   owner[key] = value;
+  if (name === 'hideAmounts') S.settings.hideAmountsUpdatedAt = Date.now();
   if (name === 'periodTracker' && !value) {
     const state = S;
     S.printable.includeCycle = false;

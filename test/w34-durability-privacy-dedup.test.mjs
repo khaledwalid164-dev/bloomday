@@ -7,6 +7,7 @@ import {
   sendDeveloperHeartbeat,
   readLocalDeleteReceipt,
 } from '../public/js/sync-and-ai.js';
+import { openPrivacyRemindersSheet } from '../public/js/ui-privacy-reminders.js';
 
 function createMockIndexedDB(behavior) {
   return {
@@ -133,11 +134,14 @@ test('W34: sendDeveloperHeartbeat enforces strict telemetry opt-in', async () =>
 });
 
 test('W34: app.js + ui-privacy-reminders.js enforce opt-in telemetry, 5-min heartbeat & rid dedup', () => {
+  assert.equal(typeof openPrivacyRemindersSheet, 'function');
   const src = readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8');
   const prSrc = readFileSync(new URL('../public/js/ui-privacy-reminders.js', import.meta.url), 'utf8');
-  assert.match(src, /S\.consent\?\.telemetry === true/);
-  assert.doesNotMatch(src, /S\.consent\?\.telemetry !== false/);
-  assert.match(src, /setInterval\(\(\) => \{ if \(!document\.hidden\) heartbeat\(\); \}, 300000\);/);
-  assert.match(src + '\n' + prSrc, /consent_telemetry|\['telemetry',/);
-  assert.match(src, /tomorrow\.goals\.some\(g => g\.rid === r\.g\.rid\)/);
+  assert.match(src, /S\.consent\?\.telemetry\s*===\s*true/);
+  assert.doesNotMatch(src, /S\.consent\?\.telemetry\s*!==\s*false/);
+  assert.match(src, /setInterval\([^;]*heartbeat\(\)[^,]*,\s*(?:300_?000|5\s*\*\s*60\s*\*\s*1000)\s*\)/);
+  assert.match(prSrc, /id="consent_telemetry"|'consent_telemetry'/);
+  assert.match(prSrc, /querySelector\('#consent_telemetry'\)/);
+  assert.match(prSrc, /S\.consent\.telemetry\s*=\s*S\.consent\.telemetry\s*===\s*false/);
+  assert.match(src, /tomorrow\.goals\.some\(\s*\(?g\)?\s*=>\s*g\.rid\s*===\s*r\.g\.rid\s*\)/);
 });

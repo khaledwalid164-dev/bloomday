@@ -71,8 +71,8 @@ function makeKpi(label, value) {
 
 function applyLang() {
   $('tabTelemetry').hidden = session?.role !== 'analytics';
-  $('tabTelemetry').textContent = lang === 'ar' ? 'المستخدمون المتصلون' : 'Online users';
-  $('telemetryTitle').textContent = lang === 'ar' ? 'إحصاءات المطوّر والمستخدمون المتصلون' : 'Developer Telemetry & Online Users';
+  $('tabTelemetry').textContent = lang === 'ar' ? 'الأجهزة المشاركة' : 'Participating devices';
+  $('telemetryTitle').textContent = lang === 'ar' ? 'إحصاءات المطوّر والأجهزة المشاركة' : 'Developer Telemetry & Participating Devices';
   $('refreshTelemetry').textContent = lang === 'ar' ? 'تحديث' : 'Refresh';
   const t = I18N[lang];
   document.documentElement.lang = lang;
@@ -234,8 +234,8 @@ async function loadTelemetry() {
     return;
   }
   const { users, onlineNow, totalUsers } = result.data;
-  summary.textContent = ar ? `نشط خلال ٣ دقائق: ${onlineNow} من ${totalUsers}`
-    : `${onlineNow} of ${totalUsers} active in the last 3 minutes`;
+  summary.textContent = ar ? `نشط خلال آخر 6 دقائق: ${onlineNow} من ${totalUsers}`
+    : `${onlineNow} of ${totalUsers} active in the last 6 minutes`;
   const table = el('table');
   const header = table.createTHead().insertRow();
   for (const label of ar ? ['الحالة','الاسم','المعرّف','الدولة','الوقت لكل قسم'] :

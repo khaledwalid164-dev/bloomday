@@ -1,6 +1,22 @@
-# BloomDay v7.2.0 Verification Report
+# BloomDay v12.5.0 Verification Report
 
-**2026-12-28 · Final Radical-Closure Cross-Platform Release (`Android · iOS · Windows · macOS/Linux · Web/PWA`)**
+**2027-01-02 · Radical Bug-Fix & Display/WCAG Closure Release (`Android · iOS · Windows · Web/PWA`)**
+
+Targets: `app.bloomday.companion` (`versionCode 1250`, `CFBundleVersion 1250`, Windows Portable `12.5.0`, `/install`).
+
+- **Strict Scope:** Bug fixes, data-integrity fixes, and display/WCAG fixes ONLY. Zero new UI features, zero default-consent/setting changes, zero manual Quran text edits.
+- **Automated Verification Gates:** `release:publish` (`i18n parity 670/670`, deterministic OTA ZIP, `migration-rollback`, `wave6-radical-closure`, `v7-blueprint-acceptance`, `v71-security-and-gallery`, `bloomday.test.mjs`, `comprehensive-1000`, `mega-5000`, secret scan `0 leaks`), `v12-4-deep-audit-fixes`, `v12-5-radical-closure`, `w34..w38`, `architecture-audit`, `live-v70-full-eval`, and `agent-browser` AR/EN × 320px/390px live QA.
+- **Exact checksums, CI run links, and live Worker Version ID:** verified and attached at publish time for tag `v12.5.0` (never hard-coded ahead of build).
+
+## Honest External Boundaries
+
+- **`BD-62` / `R03` (`approval_required_hold`):** scholarly + clinical certification for Mushaf edition / Yusuf 39 & 41 / automated faith matching remains a human-only gate.
+- **`BD-20`:** legal redistribution sign-off for third-party photos remains a human review item.
+- **Physical devices / stores (`BD-31`):** Play Console AAB upload, signed Apple `.ipa`, physical Xiaomi/iPhone hardware tests, battery, and real push delivery remain human/device-side checks.
+
+---
+
+## Historical v7.2.0 Baseline (Archived)
 
 Targets: `app.bloomday.companion` (`versionCode 720`, `CFBundleVersion 720`, Windows Portable `7.2.0` with 1-click `Install-BloomDay.bat`, `/install` with real ISO/IEC 18004 inline SVG QR code).
 

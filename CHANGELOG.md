@@ -2,6 +2,18 @@
 
 All notable releases and architectural milestones of **BloomDay** are recorded here.
 
+## [v12.5.0] - 2027-01-02
+### Fixed (Bug-Fix & Display/WCAG Closure Only)
+- **Chunked Encrypted Vault (`BD-10`):** Added `worker/src/vault-chunks.mjs` + client `pushChunkedVaultEnvelope` for `>1.5 MiB` vaults with CAS commit, `304 ETag` before chunk reassembly, shrink-to-inline cleanup, TTL orphan GC, and safe `handleSyncDelete` purge.
+- **Storage, Sync & Privacy (`BD-40`, `P0-03`, `BD-34`, `BD-67`, `P1-01`, `BD-56`):** Strict `parseCandidateState` schema validation preserving backup fallback, bounded 304+unsent retry, `reminders` ID-union, `Math.max(v)` preserving `theme: 'auto'`, `hideAmounts` privacy-wins & inline edit guard, 48h hourly weather slice without post-18:00 wrap, `studyNotebooks` stripped from scrubbed export, server cycle-enabled guard, and `periodStarts` check in `ota-updater.js`.
+- **Money (`BD-38`, `BD-41`, `BD-15`, `BD-45`, `BD-46`):** O(1) delta undo in `spending-ledger.js` (dual-format read), durable income/undo tombstones, Arabic `٫`/`٬` decimal normalization, in-memory rollback on failed `saveNow()`, and `24×24` `#mRefundChk`.
+- **Goals, Study & Roadmap (`BD-09`, `P0-05`, `P1-04`, `BD-27`, `BD-19`):** Split `defUpdatedAt`/`progressUpdatedAt`, repeating-goal template sync, `90m -> 1h 30m` normalization & zero-value validation, `_bdCtx.S` in `ui-roadmap-bindings.js`, 20-source water-filling study packing inside `<=12` chunks, and updated `studyUploadHint`.
+- **Kitchen, Style, Travel, Data & WCAG (`P1-08`, `BD-29`, `BD-51`, `BD-52`, `BD-37`, `BD-17`, `BD-53`, `BD-54`, `P1-10`, `BD-58`, `BD-61`, `BD-65`, `BD-32`, `BD-30`, `BD-23`, `BD-14`, `BD-69`):** Arabic `غ` step scaling, anchored `بط` vegetarian filter, `showCalories` breakdown gating + serving count on Log button, structured empty diet plan, 4 corrected USDA rows (`R65`/`R69` split/`R76`/`R90`) + `R121 en` cleared, blank/uniform outfit rejection, lookbook weather context, `0` travel `mismatchedText`, `DZ-DNT-1D` & `IN-C5-5D` timing fixes, midnight-crossing formatting, hadith `58113` reclassified from `duas` -> `relief`, `Hidden Figures` -> `PG`, `472/472` `gallery-catalog.json` dims/bytes synced, `idx_push_updated_id` added, admin overview pagination + 6-min copy, portable CI tests, `tsconfig.json` UI coverage, and remaining `aria-allowed-attr`/`small24` fixes.
+
+## [v12.4.0] - 2027-01-02
+### Fixed
+- Deep-audit P0-01..P0-06 and P1-01..P1-15 bug fixes, admin `is_online` filter, deterministic CRLF->LF OTA ZIP, WCAG contrast/ARIA fixes, and `<=360px` 6px topbar overflow fix (`a9fe9eb`).
+
 ## [v10.0.1] - 2026-12-30
 ### Added & Changed
 - Completed 100/100 modest hijabi lookbook (`H001..H100.webp`) and 170/170 AR+EN kitchen YouTube links.

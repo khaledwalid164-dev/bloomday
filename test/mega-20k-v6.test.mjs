@@ -7,10 +7,12 @@ import { auditRecipes } from './recipe-audit-v8.mjs';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { DatabaseSync } from 'node:sqlite';
+import { fileURLToPath } from 'node:url';
 
 import {
   MAX_OUTBOX_BATCH_BYTES,
@@ -188,9 +190,12 @@ import { T, CATS, MOODS, ENERGY, LEVELS, BADGES } from '../public/js/i18n.js';
  * Paths, In-Memory Storage Harness, Deterministic PRNG & Assertion Counter
  * ========================================================================== */
 
-const CANDIDATE_ROOT = 'E:\\AI-Workspace\\BloomDay-Lab\\run-20261227\\candidate';
-const KIT_ROOT = 'E:\\AI-Workspace\\BloomDay-Lab\\run-20261227\\kit\\BloomDay-Antigravity';
-const TMP_ROOT = process.env.TEMP || 'E:\\AI-Workspace\\BloomDay-Lab\\run-20261227\\tmp';
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const CANDIDATE_ROOT = path.resolve(__dirname, '..');
+const LAB_ROOT = process.env.BLOOMDAY_LAB_ROOT || path.resolve(CANDIDATE_ROOT, '..', '..', 'BloomDay-Lab', 'run-20261227');
+const KIT_ROOT = process.env.BLOOMDAY_KIT_ROOT || path.join(LAB_ROOT, 'kit', 'BloomDay-Antigravity');
+const TMP_ROOT = process.env.BLOOMDAY_TMP_DIR || process.env.TEMP || process.env.TMPDIR || os.tmpdir();
 
 const tempFilesToClean = [];
 
@@ -603,11 +608,16 @@ test('Family 2: Habits Engine Recurrence, Leap/DST/TZ, Snooze, Edit, Undo & Ritu
 /* ============================================================================
  * FAMILY 3: Quantity40, Dialects & Negated Mood (>= 20,000 assertions)
  * ========================================================================== */
-test('Family 3: Quantity40, Arabic-Indic/Persian Digits, Dialects & X08 Negated Mood', () => {
+test('Family 3: Quantity40, Arabic-Indic/Persian Digits, Dialects & X08 Negated Mood', (t) => {
   const F = 2;
   const rng = mulberry32(0x30003);
 
-  const q40Raw = fs.readFileSync(path.join(KIT_ROOT, 'reference', 'quantity40.csv'), 'utf8').trim().split(/\r?\n/).slice(1);
+  const q40Path = path.join(KIT_ROOT, 'reference', 'quantity40.csv');
+  if (!fs.existsSync(q40Path)) {
+    t.skip(`external fixture not present: ${q40Path}`);
+    return;
+  }
+  const q40Raw = fs.readFileSync(q40Path, 'utf8').trim().split(/\r?\n/).slice(1);
   const q40Rows = q40Raw.map((line) => {
     const m = line.match(/^("([^"]+)"|([^,]+)),([^,]+),/);
     return { input: (m[2] ?? m[3]).trim(), expected: m[4].trim() };
@@ -1103,10 +1113,14 @@ test('Family 7: Native Bridge Owned Range, Privacy Masking, Reconcile & Schedule
 /* ============================================================================
  * FAMILY 8: Bilingual Faith Integrity (>= 20,000 assertions)
  * ========================================================================== */
-test('Family 8: Bilingual Faith SHA-256 Digests, ar_match=0, Tamper, R03 & External Ibn Kathir', () => {
+test('Family 8: Bilingual Faith SHA-256 Digests, ar_match=0, Tamper, R03 & External Ibn Kathir', (t) => {
   const F = 7;
   const faithDbPath = path.join(KIT_ROOT, 'v2', 'faith.sqlite');
   const englishDbPath = path.join(KIT_ROOT, 'v3', 'english.sqlite');
+  if (!fs.existsSync(faithDbPath) || !fs.existsSync(englishDbPath)) {
+    t.skip('external faith/english sqlite fixtures not present');
+    return;
+  }
 
   const svc = createFaithService({ faithDbPath, englishDbPath });
   const status = svc.getStatus();
@@ -1567,7 +1581,7 @@ test('Family 12: 1,000 Multi-Day Evolving Personas (>= 20,000) + T1 Local Save p
   }
 
   // 12B. T1 Local Save p95 Latency Benchmark:
-  // 3 devices x 1,095 days x 15 habits/day (49,275 habit records per device!)
+  // 3 devices x 1,095 days x 15 habits/day (16,425 habit records per device; 49,275 total across 3 devices)
   const devices = [];
   for (let d = 0; d < 3; d++) {
     const days = {};

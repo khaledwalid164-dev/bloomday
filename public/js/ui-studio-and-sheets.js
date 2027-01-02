@@ -96,9 +96,9 @@ function openWellnessSheet() {
       irregularReason: cy?.irregularReason || null
     });
     const tabsHtml = `<div class="cycle-tabs" role="tablist">
-      <button type="button" class="tab" role="tab" data-cy-tab="today" aria-selected="${activeTab === 'today'}" aria-pressed="${activeTab === 'today'}">${esc(ar ? 'اليوم والمرحلة' : 'Today & Phase')}</button>
-      <button type="button" class="tab" role="tab" data-cy-tab="log" aria-selected="${activeTab === 'log'}" aria-pressed="${activeTab === 'log'}">${esc(ar ? 'تسجيل وتعديل' : 'Log & Edit')}</button>
-      <button type="button" class="tab" role="tab" data-cy-tab="guide" aria-selected="${activeTab === 'guide'}" aria-pressed="${activeTab === 'guide'}">${esc(ar ? 'الدليل الطبي' : 'Medical Guide')}</button>
+      <button type="button" class="tab" role="tab" data-cy-tab="today" aria-selected="${activeTab === 'today'}">${esc(ar ? 'اليوم والمرحلة' : 'Today & Phase')}</button>
+      <button type="button" class="tab" role="tab" data-cy-tab="log" aria-selected="${activeTab === 'log'}">${esc(ar ? 'تسجيل وتعديل' : 'Log & Edit')}</button>
+      <button type="button" class="tab" role="tab" data-cy-tab="guide" aria-selected="${activeTab === 'guide'}">${esc(ar ? 'الدليل الطبي' : 'Medical Guide')}</button>
     </div>`;
     const todayPane = `<div class="cycle-card">${cy ? (cy.day == null
       ? `<b style="font-size:1.08rem">${esc(cy.phaseLabel || (ar ? 'تحتاج تأكيدًا' : 'Needs confirmation'))}</b><p style="margin-top:8px;font-size:.93rem">${esc(cy.promptMessage || cy.tip)}</p>`
@@ -551,8 +551,8 @@ function bindCountryCityPicker({
   const drawCountries = (scrollSelected = false) => {
     const q = norm(cSearch.value);
     const items = allCountries.filter(c => !q || norm(c.name).includes(q) || norm(c.en).includes(q) || norm(c.ar).includes(q) || c.code.toLowerCase() === q);
-    cList.innerHTML = items.map(c => ` <button type="button" class="picker-item" data-cc="${c.code}" aria-selected="${_bdCtx.S.profile.countryCode === c.code}"> ${safeFlagHTML(c.code, c.name)}<span>${esc(c.name)}</span><small>${esc(c.defaultCity)}</small> </button> `).join('');
-    if (scrollSelected && !q) { const sel = cList.querySelector('[aria-selected="true"]'); if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest' }); }
+    cList.innerHTML = items.map(c => ` <button type="button" class="picker-item" data-cc="${c.code}" aria-pressed="${_bdCtx.S.profile.countryCode === c.code}"> ${safeFlagHTML(c.code, c.name)}<span>${esc(c.name)}</span><small>${esc(c.defaultCity)}</small> </button> `).join('');
+    if (scrollSelected && !q) { const sel = cList.querySelector('[aria-pressed="true"]'); if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest' }); }
   };
   const renderCombinedCities = (localHits, remoteHits = []) => {
     if (!cityList || !cityList.isConnected) return;
@@ -574,7 +574,7 @@ function bindCountryCityPicker({
     const curCityN = norm(_bdCtx.S.profile.city || '');
     cityList.innerHTML = merged.length ? merged.map((r, i) => {
       const isSel = (curCityN && curCityN === norm(r.en || r.name)) || (curDispN && curDispN === norm(r.name));
-      return `<button type="button" class="picker-item" data-city-idx="${i}" aria-selected="${Boolean(isSel)}"> <span>📍</span><span>${esc(r.displayName)}</span><small>${esc(r.sub || '')}</small> </button>`;
+      return `<button type="button" class="picker-item" data-city-idx="${i}" aria-pressed="${Boolean(isSel)}"> <span>📍</span><span>${esc(r.displayName)}</span><small>${esc(r.sub || '')}</small> </button>`;
     }).join('') : `<p class="tiny muted" style="padding:10px;text-align:center">${esc(tr('allGovsHint'))}</p>`;
     cityList.onclick = ev => {
       const b = ev.target.closest('[data-city-idx]'); if (!b) return;

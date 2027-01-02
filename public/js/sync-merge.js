@@ -513,6 +513,18 @@ function mergeSettingsAndConsent(L, R, older, newer, fieldMeta) {
       settings[k] = lSet[k] === true && rSet[k] === true;
       continue;
     }
+    if (k === 'hideAmounts') {
+      const lTs = Number(lSet.hideAmountsUpdatedAt);
+      const rTs = Number(rSet.hideAmountsUpdatedAt);
+      if (Number.isFinite(lTs) && Number.isFinite(rTs) && lTs !== rTs) {
+        settings.hideAmounts = lTs > rTs ? Boolean(lSet.hideAmounts) : Boolean(rSet.hideAmounts);
+        settings.hideAmountsUpdatedAt = Math.max(lTs, rTs);
+      } else {
+        settings.hideAmounts = Boolean(lSet.hideAmounts) || Boolean(rSet.hideAmounts);
+        if (Number.isFinite(lTs) || Number.isFinite(rTs)) settings.hideAmountsUpdatedAt = Math.max(Number.isFinite(lTs) ? lTs : 0, Number.isFinite(rTs) ? rTs : 0);
+      }
+      continue;
+    }
     const metaKey = L.fieldMeta?.[`settings.${k}`] || R.fieldMeta?.[`settings.${k}`] ? `settings.${k}`
       : (L.fieldMeta?.[k] || R.fieldMeta?.[k] ? k : null);
     if (metaKey && fieldMeta[metaKey]) {
@@ -679,12 +691,10 @@ export function mergeStates(localState, remoteState) {
 
   const hasRemN = Array.isArray(newer.reminders), hasRemO = Array.isArray(older.reminders);
   let reminders = [];
-  if ((fieldMeta.reminders?.cleared === true && (!hasRemN || newer.reminders.length === 0)) || (hasRemN && newer.reminders.length === 0)) {
+  if (fieldMeta.reminders?.cleared === true && (!hasRemN || newer.reminders.length === 0) && (!hasRemO || older.reminders.length === 0)) {
     reminders = []; _cleared.reminders = true;
-  } else if (hasRemN && hasRemO) {
+  } else if (hasRemN || hasRemO) {
     reminders = mergeCollectionById(older.reminders, newer.reminders, 'reminder', tomb, inlineLog, { tsFn: x => Number(x.updatedAt || x.ts || 0) });
-  } else {
-    reminders = (hasRemN ? newer.reminders : (hasRemO ? older.reminders : [])).filter(r => r && !tomb.isDeleted('reminder', r.id, r));
   }
 
   const optionalSlices = {};
@@ -842,6 +852,11 @@ export function mergeVaultStatesNonDestructive(localState, remoteState) {
       const x = a[key], y = b[key];
       if (key === 'schemaVersion' && (x !== undefined || y !== undefined)) {
         out[key] = Math.max(Number(x || 0), Number(y || 0));
+      } else if (key === 'v' && name === 'root' && (x !== undefined || y !== undefined)) {
+        out[key] = Math.max(2, Number(x) || 0, Number(y) || 0);
+      } else if (key === 'hideAmounts' && name === 'settings' && (x !== undefined || y !== undefined)) {
+        const ax = Number(a.hideAmountsUpdatedAt), by = Number(b.hideAmountsUpdatedAt);
+        out[key] = (Number.isFinite(ax) && Number.isFinite(by) && ax !== by) ? (ax > by ? Boolean(x) : Boolean(y)) : (Boolean(x) || Boolean(y));
       } else if (OPT_OUT_SENSITIVE_KEYS.has(key) || (name === 'consent' && (typeof x === 'boolean' || typeof y === 'boolean'))) {
         out[key] = x === true && y === true;
       } else if (['tombstones', 'deletedIds'].includes(key) && (isPlainObj(x) || isPlainObj(y))) {

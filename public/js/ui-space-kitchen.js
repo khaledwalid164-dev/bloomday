@@ -95,7 +95,7 @@ const styles = `<style>
 .bd-kitchen :is(h3,h4,p,figure,ul){margin:0}
 .bd-kitchen :is(button,a,summary,label){cursor:pointer}
 .bd-kitchen :is(button,a.k-link,input){border:1px solid var(--line);border-radius:16px;background:var(--surface-2);color:inherit;font:inherit;padding:8px 13px;min-height:44px;min-width:44px}
-.bd-kitchen input[type=checkbox]{min-height:0;width:18px;height:18px;accent-color:var(--primary-strong);vertical-align:middle}
+.bd-kitchen input[type=checkbox]{width:24px;height:24px;min-width:24px;min-height:24px;accent-color:var(--primary-strong);vertical-align:middle}
 .bd-kitchen input[type=search]{width:100%;min-width:0;padding:13px}
 .bd-kitchen input[type=number]{width:7em}
 .bd-kitchen :is([aria-pressed=true],.k-main){background:var(--primary-strong);color:var(--surface-2)}
@@ -227,7 +227,7 @@ export async function renderKitchenStudio(container, ctx) {
       ? `<details class="k-steps"${picked===id?' open':''}><summary>👩‍🍳 ${t('طريقة التحضير السريعة','Preparation steps')} (${r.steps[lang].length}) ▾</summary><ol class="k-steps-list">${r.steps[lang].map(s => `<li>${esc(scaleStepText(s, r, n))}</li>`).join('')}</ol></details>` : '';
     const scaleRatio = n / Math.max(1, r.servings);
     const ps = /** @type {any} */ (r).perServing || null;
-    const perIngBtn = `<details class="k-kcal-breakdown"><summary>📊 ${t('السعرات لكل مكوّن (عربي وإنجليزي)','Calories per ingredient (AR & EN)')} ▾</summary><div style="margin-top:6px;display:grid;gap:4px">
+    const perIngBtn = ks.showCalories !== false ? `<details class="k-kcal-breakdown"><summary>📊 ${t('السعرات لكل مكوّن (عربي وإنجليزي)','Calories per ingredient (AR & EN)')} ▾</summary><div style="margin-top:6px;display:grid;gap:4px">
       ${scaled.ingredients.map((/** @type {any} */ i) => {
         const nameAr = i.name?.ar || '';
         const nameEn = i.name?.en || '';
@@ -238,7 +238,8 @@ export async function renderKitchenStudio(container, ctx) {
         return `<div class="k-line"><span class="tiny">${biLabel} · <small class="muted" dir="ltr" style="white-space:nowrap">${Number(i.grams)} g</small></span><mark class="tiny" dir="ltr" style="white-space:nowrap;flex-shrink:0">${kcalTxt}</mark></div>`;
       }).join('')}
       ${ps?.kcal != null ? `<div class="tiny" style="font-weight:700;color:var(--primary-strong);margin-top:4px">${t('إجمالي الحصة الواحدة:','Per serving:')} <span dir="ltr">${Math.round(Number(ps.kcal))} kcal</span> · ${t('بروتين','Protein')} <span dir="ltr">${ps.protein_g != null ? Math.round(Number(ps.protein_g) * 10) / 10 : '—'} g</span> · ${t('كربوهيدرات','Carbs')} <span dir="ltr">${ps.carbohydrate_g != null ? Math.round(Number(ps.carbohydrate_g) * 10) / 10 : '—'} g</span> · ${t('دهون','Fat')} <span dir="ltr">${ps.fat_g != null ? Math.round(Number(ps.fat_g) * 10) / 10 : '—'} g</span></div>` : ''}
-    </div></details>`;
+    </div></details>` : '';
+    const sTxt = String(n);
     return `<article tabindex="-1" data-recipe="${esc(id)}" class="${picked===id?'k-picked':''}">
       ${photoSrc?`<figure><img src="${esc(photoSrc)}" alt="${esc(photoAlt)}" width="800" height="500" loading="lazy" decoding="async"></figure>`:''}
       ${perIngBtn}
@@ -253,7 +254,7 @@ export async function renderKitchenStudio(container, ctx) {
       ${videos?`<div class="k-row">${videos}</div>`:''}
       ${videos && note?`<details><summary>${t('ما الفرق عن الفيديو؟','How the video may differ')}</summary>${esc(note)}</details>`:''}
       ${button('cook',t('اطبخيها خطوة بخطوة','Cook step-by-step'),id,'class="k-main"')}
-      <div class="k-row">${button('log',t('أكلتها','Log meal'),id)}
+      <div class="k-row">${button('log',t(`أكلتها (${sTxt} حصة)`,`Log meal (${sTxt} serv.)`),id)}
       ${undo?.recipeId===id?button('undo',t('تراجع','Undo')):''}</div>
       <label><input type="checkbox" data-shop="${esc(id)}" ${ks.shopping?.includes(id)?'checked':''}> ${t('أضيفي لقائمة التسوق','Add to shopping list')}</label>
     </article>`;
@@ -305,7 +306,7 @@ export async function renderKitchenStudio(container, ctx) {
     const matches = allowed(list,refined.session.allergensExclude,max).filter(r => {
       if (ks.category==='veg') {
         const meatReEn = /\b(?:beef|chicken|lamb|meat|tilapia|tuna|salmon|shrimp|prawn|thigh|breast|drumstick|wing|steak|sirloin|ribeye|brisket|veal|pork|bacon|ham|anchov\w*|sardine|mackerel|cod|crab|lobster|clam|mussel|squid|calamari|octopus|liver|turkey|duck|quail|mutton|goat|mince|kebab|kabab|pastrami|mortadella|hot ?dog|frankfurter|pepperoni|salami|sujuk|sausage|burger|kofta|shawarma|tawook|zinger|gelatin|chicken broth|beef broth|bone broth)\b/i;
-        const meatReAr = /(?:دجاج|فراخ|لحم|لحمة|كفتة|كباب|شاورما|ستيك|برجر|سمك|تونة|سلمون|جمبري|روبيان|كابوريا|كاليماري|سبيط|كبدة|سجق|بسطرمة|لانشون|سلامي|بيبروني|رومي|بط|سمان|جيلاتين|مرق\s*دجاج|مرق\s*لحم|شوربة\s*دجاج|شوربة\s*لحم)/;
+        const meatReAr = /(?:دجاج|فراخ|لحم|لحمة|كفتة|كباب|شاورما|ستيك|برجر|سمك|تونة|سلمون|جمبري|روبيان|كابوريا|كاليماري|سبيط|كبدة|سجق|بسطرمة|لانشون|سلامي|بيبروني|رومي|(?<![\p{L}])(?:[وفبلك]?ال|[وفبلك])?بط(?:ة|ات)?(?![\p{L}])|سمان|جيلاتين|مرق\s*دجاج|مرق\s*لحم|شوربة\s*دجاج|شوربة\s*لحم)/u;
         const vegHayEn = [r.title.en, ...r.ingredients.map(i => i.name.en)].join(' ');
         const vegHayAr = [r.title.ar, ...r.ingredients.map(i => i.name.ar)].join(' ');
         const tags = getRecipeAllergenInfo(r).tags;

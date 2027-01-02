@@ -156,7 +156,9 @@ test('5. P0/P1 Diet stale detection, USDA fallback contract, FDC fixes, veg filt
   const r82 = recipes.find(r => r.recipeId === 'R82');
   const r86 = recipes.find(r => r.recipeId === 'R86');
   assert.ok(r69.ingredients.some(i => i.fdcId === 170151));
-  assert.ok(!r69.ingredients.some(i => i.fdcId === 171016));
+  assert.ok(r69.ingredients.some(i => i.fdcId === 174277 && /soy sauce/i.test(i.name.en)));
+  assert.ok(r69.ingredients.some(i => i.fdcId === 171016 && /sesame oil/i.test(i.name.en)));
+  assert.ok(!r69.ingredients.some(i => i.fdcId === 171016 && /seeds|soy/i.test(i.name.en)));
   assert.ok(r71.ingredients.some(i => i.fdcId === 170886));
   assert.ok(r82.ingredients.some(i => i.fdcId === 171287) && r82.ingredients.some(i => i.fdcId === 171265));
   assert.ok(r82.perServing.kcal < 380);

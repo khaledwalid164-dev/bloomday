@@ -101,3 +101,125 @@ export async function decryptVaultPayload(syncId, envelope) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid vault payload');
   return value;
 }
+
+/** @param {string} str */
+async function sha256HexString(str) {
+  const digest = await crypto.subtle.digest('SHA-256', utf8.encode(str));
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** @param {string} str @param {number} maxBytes */
+function splitUtf8SafeChunks(str, maxBytes) {
+  const limit = Math.max(4, Math.min(384 * 1024, Math.floor(maxBytes)));
+  /** @type {string[]} */
+  const chunks = [];
+  let start = 0;
+  let bytes = 0;
+  for (let i = 0; i < str.length; ) {
+    const code = str.charCodeAt(i);
+    let step = 1;
+    let charBytes = 1;
+    if (code >= 0xD800 && code <= 0xDBFF && i + 1 < str.length) {
+      const next = str.charCodeAt(i + 1);
+      if (next >= 0xDC00 && next <= 0xDFFF) { step = 2; charBytes = 4; }
+      else charBytes = 3;
+    } else if (code > 0x7FF) charBytes = 3;
+    else if (code > 0x7F) charBytes = 2;
+    if (bytes > 0 && bytes + charBytes > limit) {
+      chunks.push(str.slice(start, i));
+      start = i;
+      bytes = 0;
+    }
+    bytes += charBytes;
+    i += step;
+  }
+  if (start < str.length) chunks.push(str.slice(start));
+  return chunks;
+}
+
+/**
+ * @param {{
+ *   base: string,
+ *   syncId: string,
+ *   envelope: Envelope,
+ *   baseRevision: number,
+ *   ownershipProof?: string,
+ *   fetchImpl?: typeof globalThis.fetch,
+ *   chunkBytes?: number,
+ *   headers?: Record<string, string>,
+ *   signal?: AbortSignal
+ * }} opts
+ * @returns {Promise<Record<string, any>>}
+ */
+export async function pushChunkedVaultEnvelope({
+  base,
+  syncId,
+  envelope,
+  baseRevision,
+  ownershipProof = '',
+  fetchImpl,
+  chunkBytes = 320 * 1024,
+  headers,
+  signal
+}) {
+  const cleanBase = String(base || '').trim().replace(/\/+$/, '');
+  const doFetch = fetchImpl || globalThis.fetch;
+  const rand = crypto.getRandomValues(new Uint8Array(16));
+  const uploadId = 'up_' + Array.from(rand, b => b.toString(16).padStart(2, '0')).join('');
+  const raw = JSON.stringify(envelope);
+  const envelopeSha256 = await sha256HexString(raw);
+  const chunks = splitUtf8SafeChunks(raw, chunkBytes);
+  const reqHeaders = { 'Content-Type': 'application/json', ...(headers && typeof headers === 'object' ? headers : {}) };
+
+  for (let i = 0; i < chunks.length; i++) {
+    const chunkSha256 = await sha256HexString(chunks[i]);
+    const res = await doFetch(cleanBase + '/api/vault/push/chunk', {
+      method: 'POST',
+      cache: 'no-store',
+      redirect: 'error',
+      signal: signal || AbortSignal.timeout?.(15000),
+      headers: reqHeaders,
+      body: JSON.stringify({ syncId, uploadId, chunkIndex: i, chunkTotal: chunks.length, chunkData: chunks[i], chunkSha256 })
+    });
+    /** @type {any} */
+    let data = null;
+    try { data = await res.json(); } catch { /* handled below */ }
+    if (!res.ok || data?.ok !== true) {
+      return { ok: false, status: res.status, revoked: res.status === 410, error: data?.error || 'Chunk upload failed' };
+    }
+  }
+
+  const commitRes = await doFetch(cleanBase + '/api/vault/push/commit', {
+    method: 'POST',
+    cache: 'no-store',
+    redirect: 'error',
+    signal: signal || AbortSignal.timeout?.(15000),
+    headers: reqHeaders,
+    body: JSON.stringify({
+      syncId,
+      uploadId,
+      baseRevision,
+      expectedRevision: baseRevision,
+      envelopeSha256,
+      ...(ownershipProof ? { ownershipProof } : {})
+    })
+  });
+  if (commitRes.status === 409) {
+    /** @type {any} */
+    let cData = null;
+    try { cData = await commitRes.json(); } catch { /* bodyless 409 */ }
+    return {
+      ok: false,
+      status: 409,
+      conflict: true,
+      serverRevision: cData?.serverRevision ?? cData?.revision ?? null,
+      serverUpdatedAt: cData?.serverUpdatedAt ?? cData?.updatedAt ?? null
+    };
+  }
+  /** @type {any} */
+  let commitData = null;
+  try { commitData = await commitRes.json(); } catch { /* non-JSON error body */ }
+  return commitRes.ok && commitData?.ok === true
+    ? commitData
+    : { ok: false, status: commitRes.status, revoked: commitRes.status === 410, error: commitData?.error || 'Chunk commit failed' };
+}

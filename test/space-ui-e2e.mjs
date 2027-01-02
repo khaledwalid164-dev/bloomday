@@ -2,21 +2,34 @@
 // BloomDay v10.0 Comprehensive E2E Suite (ar-390, en-390, ar-1280, en-1280) + 18+ mobile 390x844 screenshots.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile, rm, lstat } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { dirname, join, parse, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { once } from 'node:events';
 
 const candidate = dirname(dirname(fileURLToPath(import.meta.url)));
-const lab = String.raw`E:\AI-Workspace\BloomDay-Lab\run-20261227`;
-const brave = String.raw`E:\Programs\BraveSoftware\Brave-Browser\Application\brave.exe`;
-const cli = String.raw`E:\AI-Workspace\bin\agent-browser.cmd`;
-const tmp = join(lab, 'tmp'), profile = join(tmp, 'space-e2e-profile');
+const repoRootDrive = parse(candidate).root;
+const lab = process.env.BLOOMDAY_LAB_ROOT || resolve(candidate, '..', '..', 'BloomDay-Lab', 'run-20261227');
+const braveCandidates = [
+  process.env.BLOOMDAY_BROWSER_BIN,
+  process.env.CHROME_BIN,
+  join(repoRootDrive, 'Programs', 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
+  process.env.PROGRAMFILES && join(process.env.PROGRAMFILES, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
+  process.env.PROGRAMFILES && join(process.env.PROGRAMFILES, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+  process.env['PROGRAMFILES(X86)'] && join(process.env['PROGRAMFILES(X86)'], 'Google', 'Chrome', 'Application', 'chrome.exe'),
+  '/usr/bin/chromium',
+  '/usr/bin/google-chrome',
+].filter(Boolean);
+const brave = braveCandidates.find(p => existsSync(p)) || braveCandidates[0] || 'chromium';
+const cli = process.env.AGENT_BROWSER_CLI || resolve(candidate, '..', '..', 'bin', process.platform === 'win32' ? 'agent-browser.cmd' : 'agent-browser');
+const tmp = process.env.BLOOMDAY_TMP_DIR || (existsSync(lab) ? join(lab, 'tmp') : join(tmpdir(), 'bloomday-space-e2e')), profile = join(tmp, 'space-e2e-profile');
 const shotDir = join(tmp, 'v100', 'screenshots');
 const db = join(tmp, 'space-e2e-db.sqlite');
 const files = ['', '-wal', '-shm', '-journal'].map(s => db + s);
-const output = join(lab, 'results', 'candidate', 'space-ui-e2e.json');
+const output = process.env.BLOOMDAY_E2E_OUTPUT || (existsSync(lab) ? join(lab, 'results', 'candidate', 'space-ui-e2e.json') : join(tmp, 'space-ui-e2e.json'));
 const report = { started: new Date(), version: '10.0.0', flows: {}, screenshots: [], externalRequests: [], consoleErrors: [], pageErrors: [], failures: [] };
 const env = { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH, TEMP: tmp, TMP: tmp,
   USERPROFILE: profile, HOME: profile, LOCALAPPDATA: profile, APPDATA: profile,
@@ -662,8 +675,13 @@ async function flow(lang,origin,session,width,height) {
 }
 
 async function main() {
-  assert([join(lab,'candidate'),join(lab,'worktree-v81'),String.raw`E:\AI-Workspace\projects\bloomday`]
-    .some(path=>path.toLowerCase()===candidate.toLowerCase()),'unexpected repository path');
+  assert(
+    process.env.BLOOMDAY_E2E_ALLOW_ANY_CWD === '1'
+      || [join(lab, 'candidate'), join(lab, 'worktree-v81'), resolve(candidate, '..', '..', 'projects', 'bloomday')]
+        .some(p => p.toLowerCase() === candidate.toLowerCase())
+      || existsSync(join(candidate, 'public', 'index.html')),
+    'unexpected repository path'
+  );
   await mkdir(tmp,{recursive:true});
   await mkdir(shotDir,{recursive:true});
   await rm(profile,{recursive:true,force:true}).catch(()=>{});
@@ -721,6 +739,9 @@ async function main() {
   assert(snapshot.length>0 && /button/i.test(snapshot),'no interactive snapshot');
 }
 
+if (!existsSync(brave)) {
+  console.log('SKIP space-ui-e2e: browser binary not available:', brave);
+} else {
 try { await main(); }
 catch(e) { report.failures.push(e.message); }
 finally {
@@ -751,4 +772,5 @@ finally {
     pageErrors:report.pageErrors.length,failures:report.failures.length,
     firstFailures:report.failures.slice(0,4)}));
   if (!report.ok) process.exitCode=1;
+}
 }

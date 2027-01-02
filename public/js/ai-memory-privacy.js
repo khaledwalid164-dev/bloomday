@@ -1243,6 +1243,14 @@ export function clipStudySourcesForCloud(sources, limits = {}) {
 
   const slotsLeft = Math.max(0, maxSources - keptBinary.length);
   const outText = [];
+  const clipHeadTail = (body, b) => {
+    if (body.length <= b) return body;
+    const m = '\n[...]\n';
+    if (b <= m.length + 12) return body.slice(0, b);
+    const h = Math.floor((b - m.length) / 2);
+    const t = b - m.length - h;
+    return `${body.slice(0, h)}${m}${body.slice(body.length - t)}`;
+  };
   if (slotsLeft === 0) {
     clippedCount += textCandidates.length;
   } else if (textCandidates.length <= slotsLeft) {
@@ -1250,7 +1258,7 @@ export function clipStudySourcesForCloud(sources, limits = {}) {
       const rawTxt = String(src.text ?? src.content ?? '');
       if (rawTxt.length > maxTextChars) {
         clippedTextCount++;
-        outText.push({ ...src, kind: 'text', text: rawTxt.slice(0, maxTextChars), truncatedForCloud: true });
+        outText.push({ ...src, kind: 'text', text: clipHeadTail(rawTxt, maxTextChars), truncatedForCloud: true });
       } else {
         outText.push({ ...src });
       }
@@ -1266,7 +1274,7 @@ export function clipStudySourcesForCloud(sources, limits = {}) {
         const rawTxt = String(src.text ?? src.content ?? '');
         if (rawTxt.length > maxTextChars) {
           clippedTextCount++;
-          outText.push({ ...src, kind: 'text', text: rawTxt.slice(0, maxTextChars), truncatedForCloud: true });
+          outText.push({ ...src, kind: 'text', text: clipHeadTail(rawTxt, maxTextChars), truncatedForCloud: true });
         } else {
           outText.push({ ...src });
         }
@@ -1287,8 +1295,9 @@ export function clipStudySourcesForCloud(sources, limits = {}) {
         const sepTotal = (sections.length - 1) * 2;
         const headerTotal = sections.reduce((sum, s) => sum + s.header.length, 0);
         const usable = Math.max(0, maxTextChars - sepTotal - headerTotal);
-        const perBudget = Math.max(0, Math.floor(usable / sections.length));
-        packedText = sections.map(s => s.header + s.body.slice(0, perBudget)).join('\n\n').slice(0, maxTextChars);
+        const perBudget = Math.max(24, Math.floor(usable / sections.length));
+        packedText = sections.map(s => s.header + clipHeadTail(s.body, perBudget)).join('\n\n');
+        if (packedText.length > maxTextChars) packedText = packedText.slice(0, maxTextChars);
       }
       sourcesIncludedCount += group.length;
       outText.push({
