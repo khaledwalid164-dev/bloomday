@@ -7,8 +7,8 @@ android {
         applicationId "app.bloomday.companion"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1260
-        versionName "12.6.0"
+        versionCode 1261
+        versionName "12.6.1"
         resConfigs "ar", "en"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

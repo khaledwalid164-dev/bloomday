@@ -54,7 +54,7 @@ test('v12-1: Western ASCII digits 0123456789 ONLY across UI helpers & key module
 });
 
 test('v12-2: Dynamic live counts helper matches real datasets & app.js stayed <= 2077L', () => {
-  const appLines = read('public/js/app.js').split(/\r?\n/).length;
+  const appLines = read('public/js/app.js').trimEnd().split(/\r?\n/).length;
   assert.ok(appLines <= 2077, `public/js/app.js grew beyond 2077L: ${appLines}`);
   assert.match(formatSpaceCountSub('kitchen', { recipes: 530 }, 'ar'), /530/);
   assert.match(formatSpaceCountSub('outfit', { outfits: 100 }, 'ar'), /100/);

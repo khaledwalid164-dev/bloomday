@@ -2,6 +2,13 @@
 
 All notable releases and architectural milestones of **BloomDay** are recorded here.
 
+## [v12.6.1] - 2027-01-02
+### Fixed (Red-Team, Multimodal & Privacy Hardening — Zero Feature/Setting Changes)
+- **Live Outfit Vision Restored (`V-01` P0):** Replaced deprecated `gemini-2.5-flash` default in `worker/src/outfit-vision.mjs` with active `gemini-3.1-flash-lite` (verified HTTP `200` on real `H001.webp`/`H030.webp` and synthetic garments).
+- **Security & Privacy (`V-02`, `V-03`, `V-04`, `V-09`, `V-10`, ReDoS):** Passed `{ userName: context?.name }` into `sanitizeSearchQuery` (`worker/src/index.mjs:199`); added PNG/JPEG/WEBP magic-bytes validation rejecting SVG-as-PNG on `/api/outfit/vision`; enforced `403 Invalid ownershipProof` in `handleSyncPush` when a different proof collides with stored `sync_ownership`; expanded `safePublicUrl` in `live-web-search.mjs` to block `0.0.0.0`, `172.16-31.*`, `[::1]`, `[::ffff:*]`, `fc/fd/fe80`; replaced unbounded `request.text()` in `handleTranscribe` JSON branch with `readBoundedText`; replaced polynomial ArXiv `<id>` regex with linear `O(n)` `extractXmlTag`.
+- **Accuracy & AI Self-Awareness (`V-05`, `V-06`, `V-07`, `V-08`, `V-11`):** Mapped unlabelled negative CSV refunds (`-50`) to `'income'` in `parseFinanceCsv`; added canonical 12-route `bloom://` list to `ai-engine.mjs` preventing invalid `bloom://entertainment` links; stripped `javascript:`/`data:`/`vbscript:` markdown schemes in `parseAiDeepLinks`; synced stale counts (`200` travel itineraries, `530` recipes, `145` hadiths, `84` badges, `v12.6`); added honest `truncated: true` & `omittedSources` in `normalizeStudySourcesWithMeta`.
+- **Regression Suite:** Added `test/v12-6-1-redteam-hardening.test.mjs` (registered in `.github/workflows/architecture-guard.yml`).
+
 ## [v12.6.0] - 2027-01-02
 ### Fixed (Zero-Bug Technical Closure Only — Zero Feature/Consent Changes)
 - **Runtime Crashes & Logic Bugs (`BD-53`, Composer, Money, Kitchen):** Fixed `ReferenceError: result` -> `out` + `ask.disabled = true` + `extractionRejected` catch guard in `ui-style-evaluator.js`; fixed `parseSmartTask(raw, opts.lang || 'ar')` string arg in `ui-unified-composer.js`; fixed `qtyMatch === QTY_AR_UNIT_RE` (`Boolean(mAr)`) in `ui-space-money.js`; forwarded `isRefund` in `spending-ledger.js` `createReceiptDraft`; clamped optional Diet Builder `servingScale` to `[0.5, 50]` in `ui-space-kitchen.js`.

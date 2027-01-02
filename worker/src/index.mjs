@@ -115,6 +115,28 @@ async function readBoundedJson(request, maxBytes) {
   catch { return { errorResponse: json({ ok: false, error: 'Invalid JSON' }, 400) }; }
 }
 
+function hasValidImageMagicBytes(b64, mime) {
+  let bytes;
+  try {
+    const headB64 = b64.slice(0, 24);
+    const bin = atob(headB64);
+    bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+  } catch { return false; }
+  if (mime === 'image/png') {
+    return bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47
+      && bytes[4] === 0x0D && bytes[5] === 0x0A && bytes[6] === 0x1A && bytes[7] === 0x0A;
+  }
+  if (mime === 'image/jpeg') {
+    return bytes.length >= 3 && bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF;
+  }
+  if (mime === 'image/webp') {
+    return bytes.length >= 12
+      && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46
+      && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
+  }
+  return false;
+}
+
 async function handleOutfitVision(request, env) {
   const { body, errorResponse } = await readBoundedJson(request, 360 * 1024);
   if (errorResponse) return errorResponse;
@@ -126,6 +148,7 @@ async function handleOutfitVision(request, env) {
   if (!b64 || !/^image\/(jpeg|png|webp)$/.test(mime)) return json({ ok: false, error: 'Valid imageBase64 and mimeType required' }, 400);
   const pad = b64.endsWith('==') ? 2 : (b64.endsWith('=') ? 1 : 0);
   if (Math.floor((b64.length * 3) / 4) - pad > OUTFIT_VISION_MAX_BYTES) return json({ ok: false, error: 'Image too large (max 260 KB)' }, 413);
+  if (!hasValidImageMagicBytes(b64, mime)) return json({ ok: false, error: 'Invalid image signature for declared mimeType' }, 400);
   const syncId = String(body?.syncId || '').trim();
   if (env.DB) {
     const quota = await consumeDailyAiQuota(env, syncId);
@@ -196,7 +219,7 @@ async function handleAi(request, env) {
   // Live SSRF-guarded zero-cost web search for current events/facts (strictly PII-stripped!)
   let webSearch = { ok: false, sources: [], promptContext: '' };
   if (typeof shouldRunLiveWebSearch === 'function' && shouldRunLiveWebSearch(rawPrompt)) {
-    const cleanQ = sanitizeSearchQuery(rawPrompt);
+    const cleanQ = sanitizeSearchQuery(rawPrompt, { userName: String(context?.name || '').trim() });
     if (cleanQ && cleanQ.length >= 3) {
       webSearch = await runLiveWebSearch(cleanQ, { lang, env, caches: globalThis.caches }).catch(() => webSearch);
     }
@@ -362,11 +385,10 @@ async function handleTranscribe(request, env) {
     if (form.get('dataClass') != null) dataClass = form.get('dataClass');
     if (form.get('audienceAge') != null) audienceAge = form.get('audienceAge');
   } else {
-    let raw = '';
-    try { raw = await request.text(); } catch { return json({ ok: false, error: 'Bad body' }, 400); }
-    if (new TextEncoder().encode(raw).byteLength > maxHeaderBytes) {
-      return json({ ok: false, error: 'Audio too large (max 6 MB)' }, 413);
-    }
+    const bounded = await readBoundedText(request, maxHeaderBytes);
+    if (bounded.badBody) return json({ ok: false, error: 'Bad body' }, 400);
+    if (bounded.tooLarge) return json({ ok: false, error: 'Audio too large (max 6 MB)' }, 413);
+    const raw = bounded.text;
     let body;
     try { body = JSON.parse(raw); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
     if (!body?.audioBase64 || typeof body.audioBase64 !== 'string') {
@@ -523,11 +545,12 @@ async function parseAndValidateStudyRequest(request) {
   if (contentLength > 0 && contentLength > MAX_STUDY_JSON_CHARS) {
     return { errorResponse: json({ ok: false, error: 'Study payload too large (max 9 MB JSON)', ...studyFallbackMeta }, 413) };
   }
-  let raw = '';
-  try { raw = await request.text(); } catch { return { errorResponse: json({ ok: false, error: 'Bad body' }, 400) }; }
-  if (raw.length > MAX_STUDY_JSON_CHARS) {
+  const bounded = await readBoundedText(request, MAX_STUDY_JSON_CHARS);
+  if (bounded.badBody) return { errorResponse: json({ ok: false, error: 'Bad body' }, 400) };
+  if (bounded.tooLarge) {
     return { errorResponse: json({ ok: false, error: 'Study payload too large (max 9 MB JSON)', ...studyFallbackMeta }, 413) };
   }
+  const raw = bounded.text;
   let body;
   try { body = JSON.parse(raw); } catch { return { errorResponse: json({ ok: false, error: 'Invalid JSON' }, 400) }; }
 
@@ -701,8 +724,8 @@ async function handleOtaManifest(request, env) {
   const noStore = { 'Cache-Control': 'no-store, max-age=0' };
   const fallback = {
     schema: 1,
-    version: '12.6.0',
-    minNativeVersionCode: 1260,
+    version: '12.6.1',
+    minNativeVersionCode: 1261,
     bundleUrl: '',
     sha256: '',
     sizeBytes: 0,
