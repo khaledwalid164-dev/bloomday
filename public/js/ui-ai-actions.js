@@ -136,7 +136,7 @@ function executeAiActions(actions) {
       if (!undoTx.prevPrintable) undoTx.prevPrintable = structuredClone(_appCtx.S.printable || defPrintable(L()));
       const patch = { ...act };
       if (!_appCtx.S.wellness?.cycleEnabled) patch.includeCycle = false;
-      if (Array.isArray(patch.blocks)) { patch.blocks = patch.blocks.map(b => ({ time: b.time || '', text: b.title || b.text || '', kind: 'custom', done: false })); }
+      if (Array.isArray(patch.blocks)) { patch.blocks = patch.blocks.filter(b => b && typeof b === 'object').map(b => ({ time: b.time || '', text: b.title || b.text || '', kind: 'custom', done: false })); }
       _appCtx.S.printable = applyPrintablePatch(_appCtx.S.printable || defPrintable(L()), patch);
       appliedLabels.push(isAr ? 'تحديث المخطط الورقي' : 'Updated A4 planner');
     }

@@ -29,3 +29,4 @@ mobile/android/capacitor-cordova-android-plugins/build/
 .DS_Store
 Thumbs.db
 .agents/
+crates/bloomday-core/target/

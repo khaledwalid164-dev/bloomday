@@ -32,16 +32,59 @@ const VAULT_ENTITIES = Object.freeze({
   repeats: 'repeat', reminders: 'reminder'
 });
 const isPlainObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const finiteNum = (v, fb = 0) => {
+  if (typeof v === 'boolean' || v === null || v === undefined || v === '') return fb;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fb;
+};
+const finiteRev = (v) => {
+  if (typeof v === 'boolean' || v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+const cmpRec = (a, b, tsFn) => {
+  const revA = finiteNum(a?.rev ?? a?.revision, 0);
+  const revB = finiteNum(b?.rev ?? b?.revision, 0);
+  if (revA > 0 && revB > 0 && revA !== revB) return revB > revA ? 1 : -1;
+  const tsA = finiteNum(tsFn(a), 0);
+  const tsB = finiteNum(tsFn(b), 0);
+  if (tsA !== tsB) return tsB > tsA ? 1 : -1;
+  return compareCodeUnits(canonicalString(b), canonicalString(a));
+};
+const mergeHideAmounts = (lSet = {}, rSet = {}) => {
+  const hasL = Object.hasOwn(lSet, 'hideAmounts');
+  const hasR = Object.hasOwn(rSet, 'hideAmounts');
+  const hasTsL = Object.hasOwn(lSet, 'hideAmountsUpdatedAt') && Number.isFinite(Number(lSet.hideAmountsUpdatedAt));
+  const hasTsR = Object.hasOwn(rSet, 'hideAmountsUpdatedAt') && Number.isFinite(Number(rSet.hideAmountsUpdatedAt));
+  const hasAnyTs = hasTsL || hasTsR;
+  if (!hasL && !hasR) return hasAnyTs ? { hasHide: false, hasAnyTs, hideAmountsUpdatedAt: Math.max(hasTsL ? Number(lSet.hideAmountsUpdatedAt) : 0, hasTsR ? Number(rSet.hideAmountsUpdatedAt) : 0) } : { hasHide: false, hasAnyTs: false };
+  const lTs = hasTsL ? Number(lSet.hideAmountsUpdatedAt) : 0;
+  const rTs = hasTsR ? Number(rSet.hideAmountsUpdatedAt) : 0;
+  const valL = Boolean(lSet.hideAmounts);
+  const valR = Boolean(rSet.hideAmounts);
+  let hideAmounts;
+  let winTs;
+  if (hasL && !hasR) { hideAmounts = valL; winTs = lTs; }
+  else if (!hasL && hasR) { hideAmounts = valR; winTs = rTs; }
+  else if (lTs !== rTs) { hideAmounts = lTs > rTs ? valL : valR; winTs = Math.max(lTs, rTs); }
+  else { hideAmounts = valL || valR; winTs = Math.max(lTs, rTs); }
+  return { hasHide: true, hideAmounts, hasAnyTs, hideAmountsUpdatedAt: winTs };
+};
 const recordIdOf = (x) => x?.id ?? x?.entryId ?? x?.receiptId ?? x?.uuid ?? x?.opId ?? x?.key;
 const entityOf = (name) => VAULT_ENTITIES[name] ?? name;
 const rowTime = (row) => {
   const t = row?.deletedAt ?? row?.updatedAt ?? row?.ts ?? row?.createdAt ?? row?.at ?? row?.doneAt;
   const n = Number(t);
-  return Number.isFinite(n) ? n : (Date.parse(t) || 0);
+  if (Number.isFinite(n)) return n;
+  const p = typeof t === 'string' ? Date.parse(t) : NaN;
+  return Number.isFinite(p) ? p : 0;
 };
 const rowOrder = (a, b) => {
-  const ar = Number(a?.rev ?? a?.revision), br = Number(b?.rev ?? b?.revision);
-  return (Number.isFinite(ar) && Number.isFinite(br) && ar - br) || rowTime(a) - rowTime(b) || (ar || 0) - (br || 0);
+  const ar = finiteRev(a?.rev ?? a?.revision), br = finiteRev(b?.rev ?? b?.revision);
+  if (ar !== null && br !== null && ar !== br) return ar - br;
+  const dt = rowTime(a) - rowTime(b);
+  if (dt !== 0) return dt;
+  return (ar ?? 0) - (br ?? 0);
 };
 const isUnversioned = (row) => !rowTime(row) && row?.rev == null && row?.revision == null;
 const isInlineDeleted = (row) => Boolean(row && typeof row === 'object' && (row.deleted || row.deletedAt || row._deleted || row.tombstone));
@@ -167,7 +210,7 @@ function mergeFieldMeta(mL = {}, mR = {}) {
     if (!a && !b) continue;
     if (!a) { out[k] = { ...b }; continue; }
     if (!b) { out[k] = { ...a }; continue; }
-    out[k] = compareRecords(a, b, r => Number(r?.ts || 0)) > 0 ? { ...b } : { ...a };
+    out[k] = cmpRec(a, b, r => finiteNum(r?.ts, 0)) > 0 ? { ...b } : { ...a };
   }
   return out;
 }
@@ -289,7 +332,7 @@ function mergeFavorites(a, b, entityName, tomb) {
       if (id == null || tomb.isDeleted(entityName, id, item) || isInlineDeleted(item)) continue;
       const sk = String(id);
       const prev = out.get(sk);
-      if (!prev || compareRecords(prev, item, rowTime) > 0) out.set(sk, item);
+      if (!prev || cmpRec(prev, item, rowTime) > 0) out.set(sk, item);
     } else {
       const sk = String(item);
       if (tomb.isDeleted(entityName, sk, null)) continue;
@@ -310,20 +353,20 @@ function goalHabitKey(g) {
 }
 
 function compareGoalWinner(a, b) {
-  const revA = Number(a?.rev ?? a?.revision ?? 0);
-  const revB = Number(b?.rev ?? b?.revision ?? 0);
+  const revA = finiteNum(a?.rev ?? a?.revision, 0);
+  const revB = finiteNum(b?.rev ?? b?.revision, 0);
   if (revA > 0 && revB > 0 && revA !== revB) return revB > revA ? 1 : -1;
-  const tsA = Number(a?.updatedAt || a?.doneAt || a?.at || 0);
-  const tsB = Number(b?.updatedAt || b?.doneAt || b?.at || 0);
+  const tsA = finiteNum(a?.updatedAt ?? a?.doneAt ?? a?.at, 0);
+  const tsB = finiteNum(b?.updatedAt ?? b?.doneAt ?? b?.at, 0);
   if (tsA !== tsB) return tsB > tsA ? 1 : -1;
   if (Boolean(a?.done) !== Boolean(b?.done)) return b?.done ? 1 : -1;
   return compareCodeUnits(canonicalString(b), canonicalString(a));
 }
 
 function mergeGoalPair(a, b) {
-  const defCmp = (a?.defUpdatedAt != null || b?.defUpdatedAt != null)
-    ? compareRecords(a, b, r => Number(r?.defUpdatedAt ?? r?.updatedAt ?? r?.at ?? 0))
-    : compareGoalWinner(a, b);
+  const effDefTs = (r) => finiteNum(r?.defUpdatedAt ?? r?.updatedAt ?? r?.at, 0);
+  const hasDefTs = a?.defUpdatedAt != null || b?.defUpdatedAt != null;
+  const defCmp = hasDefTs ? cmpRec(a, b, effDefTs) : compareGoalWinner(a, b);
   const win = defCmp > 0 ? b : a;
   const lose = win === b ? a : b;
   const out = { ...lose, ...win };
@@ -331,34 +374,53 @@ function mergeGoalPair(a, b) {
     if (win[dk] !== undefined) out[dk] = win[dk];
     else if (lose[dk] !== undefined) out[dk] = lose[dk];
   }
+  if (hasDefTs) out.defUpdatedAt = Math.max(effDefTs(a), effDefTs(b));
+  const cA = finiteNum(a?.count, 0), cB = finiteNum(b?.count, 0);
   const hasProgTs = a?.progressUpdatedAt != null || b?.progressUpdatedAt != null;
   if (hasProgTs) {
-    const pA = Number(a?.progressUpdatedAt || 0), pB = Number(b?.progressUpdatedAt || 0);
-    const pWin = pB > pA ? b : (pA > pB ? a : (Number(b?.count || 0) >= Number(a?.count || 0) ? b : a));
-    if (pWin.count !== undefined) out.count = pWin.count;
+    const pA = finiteNum(a?.progressUpdatedAt, 0), pB = finiteNum(b?.progressUpdatedAt, 0);
+    const pWin = pB > pA ? b : (pA > pB ? a : (cB > cA ? b : (cA > cB ? a : (compareCodeUnits(canonicalString(b), canonicalString(a)) > 0 ? b : a))));
+    if (pWin.count !== undefined) out.count = finiteNum(pWin.count, 0);
+    else if (typeof a?.count === 'number' || typeof b?.count === 'number') out.count = Math.max(cA, cB);
     out.progressUpdatedAt = Math.max(pA, pB);
   } else if (typeof a?.count === 'number' || typeof b?.count === 'number') {
-    out.count = Math.max(Number(a?.count || 0), Number(b?.count || 0));
+    out.count = Math.max(cA, cB);
   }
-  const targetNum = Number(out.target);
+  const targetNum = finiteNum(out.target, NaN);
   if (out.kind !== 'check' && Number.isFinite(targetNum) && targetNum > 0 && typeof out.count === 'number') {
     out.done = out.count >= targetNum || Boolean(a?.done && b?.done);
   } else if (a?.done !== undefined || b?.done !== undefined) {
+    const pA = finiteNum(a?.progressUpdatedAt, 0), pB = finiteNum(b?.progressUpdatedAt, 0);
     out.done = hasProgTs
-      ? (Number(b?.progressUpdatedAt || 0) > Number(a?.progressUpdatedAt || 0) ? Boolean(b.done)
-        : (Number(a?.progressUpdatedAt || 0) > Number(b?.progressUpdatedAt || 0) ? Boolean(a.done) : Boolean(a?.done || b?.done)))
+      ? (pB > pA ? Boolean(b.done) : (pA > pB ? Boolean(a.done) : Boolean(a?.done || b?.done)))
       : Boolean(win.done);
   }
   if (out.done) {
-    const doneSide = a?.done && b?.done ? (Number(a.doneAt || 0) >= Number(b.doneAt || 0) ? a : b) : (a?.done ? a : b);
-    if (doneSide?.doneAt != null) out.doneAt = doneSide.doneAt;
+    let doneSide;
+    if (a?.done && b?.done) {
+      const dA = finiteNum(a.doneAt, 0), dB = finiteNum(b.doneAt, 0);
+      doneSide = dB > dA ? b : (dA > dB ? a : (compareCodeUnits(canonicalString(b), canonicalString(a)) > 0 ? b : a));
+    } else {
+      doneSide = a?.done ? a : b;
+    }
+    if (doneSide?.doneAt != null) out.doneAt = Number.isFinite(Number(doneSide.doneAt)) ? Number(doneSide.doneAt) : null;
     if (doneSide?.doneH != null) out.doneH = doneSide.doneH;
-  } else if (out.done === false && (a?.doneAt !== undefined || b?.doneAt !== undefined)) {
-    out.doneAt = null;
+  } else if (out.done === false && (a?.doneAt !== undefined || b?.doneAt !== undefined || a?.doneH !== undefined || b?.doneH !== undefined)) {
+    if (a?.doneAt !== undefined || b?.doneAt !== undefined) out.doneAt = null;
     if (a?.doneH !== undefined || b?.doneH !== undefined) out.doneH = null;
   }
-  if (a?.updatedAt !== undefined || b?.updatedAt !== undefined) out.updatedAt = Math.max(Number(a?.updatedAt || 0), Number(b?.updatedAt || 0));
-  if (a?._mergedFromConflictAt || b?._mergedFromConflictAt) out._mergedFromConflictAt = { ...(lose._mergedFromConflictAt || {}), ...(win._mergedFromConflictAt || {}) };
+  if (a?.updatedAt !== undefined || b?.updatedAt !== undefined) out.updatedAt = Math.max(finiteNum(a?.updatedAt, 0), finiteNum(b?.updatedAt, 0));
+  if (a?._mergedFromConflictAt || b?._mergedFromConflictAt) {
+    const ma = isPlainObj(a?._mergedFromConflictAt) ? a._mergedFromConflictAt : {};
+    const mb = isPlainObj(b?._mergedFromConflictAt) ? b._mergedFromConflictAt : {};
+    const mc = {};
+    for (const ck of Array.from(new Set([...Object.keys(ma), ...Object.keys(mb)])).sort(compareCodeUnits)) {
+      mc[ck] = Array.isArray(ma[ck]) || Array.isArray(mb[ck])
+        ? unionSorted(ma[ck], mb[ck])
+        : (ma[ck] ?? mb[ck]);
+    }
+    out._mergedFromConflictAt = mc;
+  }
   return out;
 }
 
@@ -430,10 +492,10 @@ function mergeDayModeMeta(L, R) {
     for (const [fk, tk] of [['rest', 'restTs'], ['light', 'lightTs']]) {
       const hasA = typeof a[fk] === 'boolean', hasB = typeof b[fk] === 'boolean';
       if (!hasA && !hasB) continue;
-      if (hasA && !hasB) { entry[fk] = a[fk]; entry[tk] = Number(a[tk] || 0); }
-      else if (!hasA && hasB) { entry[fk] = b[fk]; entry[tk] = Number(b[tk] || 0); }
+      if (hasA && !hasB) { entry[fk] = a[fk]; entry[tk] = finiteNum(a[tk], 0); }
+      else if (!hasA && hasB) { entry[fk] = b[fk]; entry[tk] = finiteNum(b[tk], 0); }
       else {
-        const ta = Number(a[tk] || 0), tb = Number(b[tk] || 0);
+        const ta = finiteNum(a[tk], 0), tb = finiteNum(b[tk], 0);
         entry[fk] = ta > tb ? a[fk] : (tb > ta ? b[fk] : (a[fk] && b[fk]));
         entry[tk] = Math.max(ta, tb);
       }
@@ -447,7 +509,7 @@ function mergeDayFlagList(L, R, listKey, flagKey, removedKey, tombEntity, merged
   const hasAny = Array.isArray(L?.[listKey]) || Array.isArray(R?.[listKey]) || Array.isArray(L?.[removedKey]) || Array.isArray(R?.[removedKey])
     || Object.values(mergedMeta).some(v => typeof v?.[flagKey] === 'boolean');
   if (!hasAny) return null;
-  const maxTs = Math.max(Number(L?.updatedAt || 0), Number(R?.updatedAt || 0));
+  const maxTs = Math.max(finiteNum(L?.updatedAt, 0), finiteNum(R?.updatedAt, 0));
   const dates = new Set([...(Array.isArray(L?.[listKey]) ? L[listKey] : []), ...(Array.isArray(R?.[listKey]) ? R[listKey] : []), ...Object.keys(mergedMeta)]);
   const out = [];
   for (const d of Array.from(dates).filter(Boolean).map(String).sort(compareCodeUnits)) {
@@ -486,7 +548,7 @@ function mergeCollectionById(a, b, entityName, tomb, inlineLog, { idFn, tsFn, ne
     if (!prev) {
       map.set(id, row);
     } else {
-      const win = compareRecords(prev, row, getTs) > 0 ? row : prev;
+      const win = cmpRec(prev, row, getTs) > 0 ? row : prev;
       const lose = win === row ? prev : row;
       const merged = { ...lose, ...win };
       for (const field of nestedArrays) {
@@ -514,15 +576,16 @@ function mergeSettingsAndConsent(L, R, older, newer, fieldMeta) {
       continue;
     }
     if (k === 'hideAmounts') {
-      const lTs = Number(lSet.hideAmountsUpdatedAt);
-      const rTs = Number(rSet.hideAmountsUpdatedAt);
-      if (Number.isFinite(lTs) && Number.isFinite(rTs) && lTs !== rTs) {
-        settings.hideAmounts = lTs > rTs ? Boolean(lSet.hideAmounts) : Boolean(rSet.hideAmounts);
-        settings.hideAmountsUpdatedAt = Math.max(lTs, rTs);
-      } else {
-        settings.hideAmounts = Boolean(lSet.hideAmounts) || Boolean(rSet.hideAmounts);
-        if (Number.isFinite(lTs) || Number.isFinite(rTs)) settings.hideAmountsUpdatedAt = Math.max(Number.isFinite(lTs) ? lTs : 0, Number.isFinite(rTs) ? rTs : 0);
-      }
+      const hm = mergeHideAmounts(lSet, rSet);
+      if (hm.hasHide) settings.hideAmounts = hm.hideAmounts;
+      if (hm.hasAnyTs) settings.hideAmountsUpdatedAt = hm.hideAmountsUpdatedAt;
+      else delete settings.hideAmountsUpdatedAt;
+      continue;
+    }
+    if (k === 'hideAmountsUpdatedAt') {
+      const hm = mergeHideAmounts(lSet, rSet);
+      if (hm.hasAnyTs) settings.hideAmountsUpdatedAt = hm.hideAmountsUpdatedAt;
+      else delete settings.hideAmountsUpdatedAt;
       continue;
     }
     const metaKey = L.fieldMeta?.[`settings.${k}`] || R.fieldMeta?.[`settings.${k}`] ? `settings.${k}`
@@ -532,7 +595,7 @@ function mergeSettingsAndConsent(L, R, older, newer, fieldMeta) {
       const rMeta = R.fieldMeta?.[metaKey];
       if (lMeta && !rMeta && Object.hasOwn(lSet, k)) settings[k] = lSet[k];
       else if (rMeta && !lMeta && Object.hasOwn(rSet, k)) settings[k] = rSet[k];
-      else if (lMeta && rMeta) settings[k] = compareRecords(lMeta, rMeta, m => Number(m?.ts || 0)) > 0 ? rSet[k] : lSet[k];
+      else if (lMeta && rMeta) settings[k] = cmpRec(lMeta, rMeta, m => finiteNum(m?.ts, 0)) > 0 ? rSet[k] : lSet[k];
     }
   }
   if (settings.voiceGender !== undefined) settings.voiceGender = settings.voiceGender === 'male' ? 'male' : 'female';
@@ -563,7 +626,7 @@ function mergeSettingsAndConsent(L, R, older, newer, fieldMeta) {
 function mergeGenericBranch(a, b, tomb, inlineLog) {
   const oA = isPlainObj(a) ? a : {};
   const oB = isPlainObj(b) ? b : {};
-  const out = compareRecords(oA, oB, rowTime) > 0 ? { ...oA, ...oB } : { ...oB, ...oA };
+  const out = cmpRec(oA, oB, rowTime) > 0 ? { ...oA, ...oB } : { ...oB, ...oA };
   for (const k of Array.from(new Set([...Object.keys(oA), ...Object.keys(oB)])).sort(compareCodeUnits)) {
     const x = oA[k], y = oB[k];
     if (Array.isArray(x) || Array.isArray(y)) {
@@ -602,7 +665,7 @@ export function mergeStates(localState, remoteState) {
   if (freshL && !freshR) { newer = R; older = L; }
   else if (freshR && !freshL) { newer = L; older = R; }
   else {
-    const cmp = compareRecords(L, R, s => Number(s?.updatedAt || 0));
+    const cmp = cmpRec(L, R, s => finiteNum(s?.updatedAt, 0));
     newer = cmp > 0 ? R : L;
     older = cmp > 0 ? L : R;
   }
@@ -628,18 +691,18 @@ export function mergeStates(localState, remoteState) {
     const dL = L.days[k], dR = R.days[k];
     if (!dL && !dR) continue;
     const hadAppts = Array.isArray(dL?.appointments) || Array.isArray(dR?.appointments);
-    const review = dL?.review && dR?.review ? (compareRecords(dL.review, dR.review, x => Number(x?.at || 0)) > 0 ? dR.review : dL.review) : (dL?.review || dR?.review);
-    const mood = dL?.mood && dR?.mood ? (compareRecords(dL.mood, dR.mood, x => Number(x?.at || 0)) > 0 ? dR.mood : dL.mood) : (dL?.mood || dR?.mood);
-    const weather = dL?.weather && dR?.weather ? (compareRecords(dL.weather, dR.weather, x => Number(x?.fetchedAt || 0)) > 0 ? dR.weather : dL.weather) : (dL?.weather || dR?.weather);
+    const review = dL?.review && dR?.review ? (cmpRec(dL.review, dR.review, x => finiteNum(x?.at, 0)) > 0 ? dR.review : dL.review) : (dL?.review || dR?.review);
+    const mood = dL?.mood && dR?.mood ? (cmpRec(dL.mood, dR.mood, x => finiteNum(x?.at, 0)) > 0 ? dR.mood : dL.mood) : (dL?.mood || dR?.mood);
+    const weather = dL?.weather && dR?.weather ? (cmpRec(dL.weather, dR.weather, x => finiteNum(x?.fetchedAt, 0)) > 0 ? dR.weather : dL.weather) : (dL?.weather || dR?.weather);
     days[k] = {
       ...(older.days[k] || {}), ...(newer.days[k] || {}),
       goals: mergeGoalList(dL?.goals, dR?.goals, tomb, inlineLog),
-      ...(hadAppts ? { appointments: mergeCollectionById(dL?.appointments, dR?.appointments, 'appointment', tomb, inlineLog, { tsFn: x => Number(x.updatedAt || x.createdAt || x.at || 0) }) } : {}),
+      ...(hadAppts ? { appointments: mergeCollectionById(dL?.appointments, dR?.appointments, 'appointment', tomb, inlineLog, { tsFn: x => finiteNum(x.updatedAt ?? x.createdAt ?? x.at, 0) }) } : {}),
       ...(review ? { review } : {}), ...(mood ? { mood } : {}), ...(weather ? { weather } : {})
     };
   }
 
-  const chatSort = (a, b) => (Number(a.ts || 0) - Number(b.ts || 0)) || compareCodeUnits(String(a.id), String(b.id));
+  const chatSort = (a, b) => (finiteNum(a.ts, 0) - finiteNum(b.ts, 0)) || compareCodeUnits(String(a.id), String(b.id));
   const mergeChatArr = (arrA, arrB) => {
     const map = new Map();
     for (const msg of [...(Array.isArray(arrA) ? arrA : []), ...(Array.isArray(arrB) ? arrB : [])]) {
@@ -649,18 +712,18 @@ export function mergeStates(localState, remoteState) {
       if (tomb.isDeleted('chat', mid, msg)) continue;
       const prev = map.get(mid);
       if (!prev) { map.set(mid, msg); continue; }
-      const mTs = Math.max(Number(msg.editedAt || 0), Number(msg.ts || 0));
-      const pTs = Math.max(Number(prev.editedAt || 0), Number(prev.ts || 0));
+      const mTs = Math.max(finiteNum(msg.editedAt, 0), finiteNum(msg.ts, 0));
+      const pTs = Math.max(finiteNum(prev.editedAt, 0), finiteNum(prev.ts, 0));
       if (mTs > pTs || (mTs === pTs && msg.redacted && !prev.redacted)) map.set(mid, msg);
       else if (mTs === pTs && Boolean(msg.redacted) === Boolean(prev.redacted) &&
-               compareRecords(prev, msg, x => Math.max(Number(x.editedAt || 0), Number(x.ts || 0))) > 0) map.set(mid, msg);
+               cmpRec(prev, msg, x => Math.max(finiteNum(x.editedAt, 0), finiteNum(x.ts, 0))) > 0) map.set(mid, msg);
     }
     return Array.from(map.values()).sort(chatSort).slice(-200);
   };
   const aiChat = mergeChatArr(L.aiChat, R.aiChat);
-  const aiMemories = mergeCollectionById(L.aiMemories, R.aiMemories, 'memory', tomb, inlineLog, { tsFn: x => Number(x.ts || x.updatedAt || 0), sortFn: chatSort }).slice(-100);
-  const studyNotebooks = sanitizeStudyNotebooks(mergeCollectionById(L.studyNotebooks, R.studyNotebooks, 'notebook', tomb, inlineLog, { tsFn: x => Number(x.updatedAt || 0), nestedArrays: ['pages', 'cards', 'notes', 'sources'] }));
-  const repeats = mergeCollectionById(older.repeats, newer.repeats, 'repeat', tomb, inlineLog, { tsFn: x => Number(x.updatedAt || x.effectiveFromTs || 0) });
+  const aiMemories = mergeCollectionById(L.aiMemories, R.aiMemories, 'memory', tomb, inlineLog, { tsFn: x => finiteNum(x.ts ?? x.updatedAt, 0), sortFn: chatSort }).slice(-100);
+  const studyNotebooks = sanitizeStudyNotebooks(mergeCollectionById(L.studyNotebooks, R.studyNotebooks, 'notebook', tomb, inlineLog, { tsFn: x => finiteNum(x.updatedAt, 0), nestedArrays: ['pages', 'cards', 'notes', 'sources'] }));
+  const repeats = mergeCollectionById(older.repeats, newer.repeats, 'repeat', tomb, inlineLog, { tsFn: x => finiteNum(x.updatedAt ?? x.effectiveFromTs, 0) });
 
   const badges = {};
   for (const bid of Array.from(new Set([...Object.keys(L.badges), ...Object.keys(R.badges)])).sort(compareCodeUnits)) {
@@ -671,23 +734,23 @@ export function mergeStates(localState, remoteState) {
   const slR = isPlainObj(R.wellness.symptomLogs) ? R.wellness.symptomLogs : {};
   const symptomLogs = {};
   for (const dk of Array.from(new Set([...Object.keys(slL), ...Object.keys(slR)])).sort(compareCodeUnits)) {
-    symptomLogs[dk] = slL[dk] && slR[dk] ? (compareRecords(slL[dk], slR[dk], x => Number(x.updatedAt || x.at || 0)) > 0 ? slR[dk] : slL[dk]) : (slL[dk] || slR[dk]);
+    symptomLogs[dk] = slL[dk] && slR[dk] ? (cmpRec(slL[dk], slR[dk], x => finiteNum(x.updatedAt ?? x.at, 0)) > 0 ? slR[dk] : slL[dk]) : (slL[dk] || slR[dk]);
   }
   const wellness = { ...older.wellness, ...newer.wellness, ...(L.wellness.symptomLogs || R.wellness.symptomLogs ? { symptomLogs } : {}) };
   for (const wk of WELLNESS_OPT_OUT_KEYS) {
     if (Object.hasOwn(L.wellness, wk) || Object.hasOwn(R.wellness, wk)) wellness[wk] = L.wellness[wk] === true && R.wellness[wk] === true;
   }
-  const printable = L.printable && R.printable ? (compareRecords(L.printable, R.printable, x => Number(x.updatedAt || 0)) > 0 ? R.printable : L.printable) : (L.printable || R.printable || null);
+  const printable = L.printable && R.printable ? (cmpRec(L.printable, R.printable, x => finiteNum(x.updatedAt, 0)) > 0 ? R.printable : L.printable) : (L.printable || R.printable || null);
   const created = [L.created, R.created].filter(Boolean).sort(compareCodeUnits)[0] || null;
   const fieldMeta = mergeFieldMeta(L.fieldMeta, R.fieldMeta);
   const { settings, consent } = mergeSettingsAndConsent(L, R, older, newer, fieldMeta);
 
   const _cleared = {};
-  const newerHasNewerNameMeta = Boolean(newer.fieldMeta?.name && newer.fieldMeta.name.cleared !== true && Number(newer.fieldMeta.name.ts || 0) > Number(fieldMeta.name?.ts || 0));
+  const newerHasNewerNameMeta = Boolean(newer.fieldMeta?.name && newer.fieldMeta.name.cleared !== true && finiteNum(newer.fieldMeta.name.ts, 0) > finiteNum(fieldMeta.name?.ts, 0));
   let name = '';
   if (fieldMeta.name?.cleared === true && !newerHasNewerNameMeta) { name = ''; _cleared.name = true; }
-  else if (Object.hasOwn(newer, 'name') && newer.name !== undefined) { name = String(newer.name); if (name === '') _cleared.name = true; }
-  else if (Object.hasOwn(older, 'name') && older.name !== undefined) name = String(older.name);
+  else if (Object.hasOwn(newer, 'name') && newer.name !== undefined) { name = String(newer.name); if (name === '' && (newer._cleared?.name === true || older._cleared?.name === true)) _cleared.name = true; }
+  else if (Object.hasOwn(older, 'name') && older.name !== undefined) { name = String(older.name); if (name === '' && (newer._cleared?.name === true || older._cleared?.name === true)) _cleared.name = true; }
 
   const hasRemN = Array.isArray(newer.reminders), hasRemO = Array.isArray(older.reminders);
   let reminders = [];
@@ -757,23 +820,27 @@ export function mergeStates(localState, remoteState) {
       if (!entry || !entry.id) continue;
       const key = `${entry.entity || 'any'}:${entry.id}`;
       const prev = logMap.get(key);
-      if (!prev || compareRecords(prev, entry, e => Number(e.ts || e.deletedAt || 0)) > 0) logMap.set(key, entry);
+      if (!prev || cmpRec(prev, entry, e => finiteNum(e.ts ?? e.deletedAt, 0)) > 0) logMap.set(key, entry);
     }
     const gc = pruneTombstones(Array.from(logMap.values()).sort((a, b) => compareCodeUnits(`${a.entity}:${a.id}`, `${b.entity}:${b.id}`)), mergedWatermarks);
     tombstoneLog = gc.kept;
     if (gc.needsFullResync) needsFullResync = true;
   }
 
-  const maxSchema = Math.max(Number(L.schemaVersion || 0), Number(R.schemaVersion || 0));
-  const maxStateSeq = Math.max(Number(L.stateSeq || 0), Number(R.stateSeq || 0));
+  const maxSchema = Math.max(finiteNum(L.schemaVersion, 0), finiteNum(R.schemaVersion, 0));
+  const maxStateSeq = Math.max(finiteNum(L.stateSeq, 0), finiteNum(R.stateSeq, 0));
   const syncIdRaw = newer.syncId || older.syncId;
-  return {
+  const mergedHasData = Object.values(days).some(d => (Array.isArray(d?.goals) && d.goals.length > 0) || (Array.isArray(d?.appointments) && d.appointments.length > 0))
+    || aiChat.length > 0 || studyNotebooks.length > 0 || Object.keys(fieldMeta).length > 0;
+  const outIsFresh = (freshL && freshR) && !mergedHasData;
+  const hasFreshProp = Object.hasOwn(L, 'isFreshDefault') || Object.hasOwn(R, 'isFreshDefault');
+  const mergedOut = {
     ...older, ...newer, ...optionalSlices,
-    v: Math.max(2, Number(L.v || 0), Number(R.v || 0)),
+    v: Math.max(2, finiteNum(L.v, 0), finiteNum(R.v, 0)),
     ...(L.schemaVersion !== undefined || R.schemaVersion !== undefined ? { schemaVersion: maxSchema } : {}),
     ...(L.stateSeq !== undefined || R.stateSeq !== undefined ? { stateSeq: maxStateSeq } : {}),
     syncId: syncIdRaw ? normalizeSyncId(syncIdRaw) : generateSyncId(),
-    updatedAt: Math.max(Number(L.updatedAt || 0), Number(R.updatedAt || 0)),
+    updatedAt: Math.max(finiteNum(L.updatedAt, 0), finiteNum(R.updatedAt, 0)),
     created, name,
     lang: newer.lang || older.lang || 'ar',
     profile: { ...older.profile, ...newer.profile },
@@ -792,6 +859,9 @@ export function mergeStates(localState, remoteState) {
     ...(tombstoneLog.length ? { tombstoneLog } : {}),
     ...(needsFullResync ? { needsFullResync: true } : {})
   };
+  if (hasFreshProp) mergedOut.isFreshDefault = outIsFresh && (L.isFreshDefault === true || R.isFreshDefault === true);
+  else if (!outIsFresh) delete mergedOut.isFreshDefault;
+  return mergedOut;
 }
 
 /* ============ 5. Vault Snapshot Non-Destructive Merge (Shared Unified Path) ============ */
@@ -813,10 +883,15 @@ export function mergeVaultStatesNonDestructive(localState, remoteState) {
       }
       const prev = rows.get(key);
       if (isPlainObj(row) && !markers) {
-        if (name === 'goals' && prev) {
-          const mg = mergeGoalPair(prev, row);
-          const titles = [...new Set([prev.t ?? prev.title, row.t ?? row.title].filter(v => typeof v === 'string'))].sort();
-          if (titles.length > 1) mg._mergedFromConflictAt = { ...(mg._mergedFromConflictAt || {}), [row.t !== undefined || prev.t !== undefined ? 't' : 'title']: titles };
+        if (name === 'goals') {
+          const normRow = mergeGoalPair(row, row);
+          const mg = prev ? mergeGoalPair(prev, normRow) : normRow;
+          if (prev) {
+            const tk = normRow.t !== undefined || prev.t !== undefined ? 't' : 'title';
+            const prevTitles = Array.isArray(mg._mergedFromConflictAt?.[tk]) ? mg._mergedFromConflictAt[tk] : [];
+            const titles = [...new Set([...prevTitles, prev.t ?? prev.title, normRow.t ?? normRow.title].filter(v => typeof v === 'string'))].sort(compareCodeUnits);
+            if (titles.length > 1) mg._mergedFromConflictAt = { ...(mg._mergedFromConflictAt || {}), [tk]: titles };
+          }
           rows.set(key, mg);
         } else {
           rows.set(key, combine(prev || {}, row, name));
@@ -851,12 +926,20 @@ export function mergeVaultStatesNonDestructive(localState, remoteState) {
       if (key === '_mergedFromConflictAt') continue;
       const x = a[key], y = b[key];
       if (key === 'schemaVersion' && (x !== undefined || y !== undefined)) {
-        out[key] = Math.max(Number(x || 0), Number(y || 0));
+        out[key] = Math.max(finiteNum(x, 0), finiteNum(y, 0));
+      } else if (key === 'updatedAt' && (x !== undefined || y !== undefined)) {
+        out[key] = Math.max(finiteNum(x, 0), finiteNum(y, 0));
+      } else if (key === 'stateSeq' && (x !== undefined || y !== undefined)) {
+        out[key] = Math.max(finiteNum(x, 0), finiteNum(y, 0));
       } else if (key === 'v' && name === 'root' && (x !== undefined || y !== undefined)) {
-        out[key] = Math.max(2, Number(x) || 0, Number(y) || 0);
+        out[key] = Math.max(2, finiteNum(x, 0), finiteNum(y, 0));
       } else if (key === 'hideAmounts' && name === 'settings' && (x !== undefined || y !== undefined)) {
-        const ax = Number(a.hideAmountsUpdatedAt), by = Number(b.hideAmountsUpdatedAt);
-        out[key] = (Number.isFinite(ax) && Number.isFinite(by) && ax !== by) ? (ax > by ? Boolean(x) : Boolean(y)) : (Boolean(x) || Boolean(y));
+        const hm = mergeHideAmounts(a, b);
+        if (hm.hasHide) out[key] = hm.hideAmounts;
+        if (hm.hasAnyTs) out.hideAmountsUpdatedAt = hm.hideAmountsUpdatedAt;
+      } else if (key === 'hideAmountsUpdatedAt' && name === 'settings' && (x !== undefined || y !== undefined)) {
+        const hm = mergeHideAmounts(a, b);
+        if (hm.hasAnyTs) out[key] = hm.hideAmountsUpdatedAt;
       } else if (OPT_OUT_SENSITIVE_KEYS.has(key) || (name === 'consent' && (typeof x === 'boolean' || typeof y === 'boolean'))) {
         out[key] = x === true && y === true;
       } else if (['tombstones', 'deletedIds'].includes(key) && (isPlainObj(x) || isPlainObj(y))) {
@@ -901,8 +984,13 @@ export function mergeVaultStatesNonDestructive(localState, remoteState) {
       const lm = left.fieldMeta?.[mk], rm = right.fieldMeta?.[mk];
       if (lm && !rm && left.settings?.theme !== undefined) result.settings.theme = left.settings.theme;
       else if (rm && !lm && right.settings?.theme !== undefined) result.settings.theme = right.settings.theme;
-      else if (lm && rm) result.settings.theme = compareRecords(lm, rm, m => Number(m?.ts || 0)) > 0 ? right.settings?.theme : left.settings?.theme;
+      else if (lm && rm) result.settings.theme = cmpRec(lm, rm, m => finiteNum(m?.ts, 0)) > 0 ? right.settings?.theme : left.settings?.theme;
     }
+  }
+  const freshL = isFreshDefaultState(left), freshR = isFreshDefaultState(right);
+  const vHasData = isPlainObj(result.days) && Object.values(result.days).some(d => (Array.isArray(d?.goals) && d.goals.length > 0) || (Array.isArray(d?.appointments) && d.appointments.length > 0));
+  if ((!freshL || !freshR || vHasData) && (Object.hasOwn(left, 'isFreshDefault') || Object.hasOwn(right, 'isFreshDefault') || Object.hasOwn(result, 'isFreshDefault'))) {
+    result.isFreshDefault = false;
   }
   return result;
 }

@@ -16,7 +16,9 @@ import {
 import {
   sendWebPushNotification,
   sendTelegramNotification,
+  validateWebPushEndpoint,
 } from './webpush.mjs';
+import { sha256Hex } from './sync-merge-core.mjs';
 import { ensureExtendedSchema } from './cf-quota-shield.mjs';
 import { syncRemindersQueueForUser } from './push-scheduler.mjs';
 
@@ -33,9 +35,30 @@ export const ALLOWED_HEARTBEAT_FIELDS = new Set([
   'isOnline', 'platform', 'appVersion', 'lang',
 ]);
 
+const DEFAULT_ADMIN_ORIGINS = new Set([
+  'https://bloomday-api.khaledwalid164.workers.dev',
+  'https://bloomday.app',
+]);
+const LOCAL_ADMIN_ORIGIN_RE = /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d{1,5})?$/;
+
 export function corsHeaders() {
   return {
     'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type,Authorization,X-Admin-Token,X-Bloom-Sync-Id,X-Bloom-Ownership-Proof,X-Ownership-Proof,If-None-Match',
+  };
+}
+
+export function adminCorsHeaders(request, env = {}) {
+  const origin = String(request?.headers?.get?.('origin') || '').trim();
+  const extra = String(env?.BLOOMDAY_ADMIN_ORIGINS || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+  const allowed = origin && (DEFAULT_ADMIN_ORIGINS.has(origin) || extra.includes(origin) || LOCAL_ADMIN_ORIGIN_RE.test(origin));
+  return {
+    ...(allowed ? { 'Access-Control-Allow-Origin': origin } : {}),
+    'Vary': 'Origin',
     'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type,Authorization,X-Admin-Token',
   };
@@ -60,6 +83,72 @@ export function json(data, status = 200, extraHeaders = {}) {
       ...extraHeaders,
     },
   });
+}
+
+export function jsonAdmin(request, env, data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      ...adminCorsHeaders(request, env),
+      ...apiSecurityHeaders(),
+      'Cache-Control': 'private, no-store',
+      ...extraHeaders,
+    },
+  });
+}
+
+export function readSyncIdFromRequest(request, fallbackValue = '') {
+  const hdr = request?.headers?.get?.('x-bloom-sync-id');
+  if (typeof hdr === 'string' && hdr.trim()) return hdr.trim();
+  return String(fallbackValue ?? '').trim();
+}
+
+export function readOwnershipProofFromRequest(request, fallbackValue = '') {
+  const hdr = request?.headers?.get?.('x-bloom-ownership-proof')
+    || request?.headers?.get?.('x-ownership-proof');
+  if (typeof hdr === 'string' && hdr.trim()) return hdr.trim();
+  return typeof fallbackValue === 'string' ? fallbackValue.trim() : '';
+}
+
+export async function verifyOrBindOwnership(env, hash, proof, { allowBind = true, rawSyncId = '', isSha256Id = false } = {}) {
+  const db = env?.DB || env;
+  if (!db || typeof db.prepare !== 'function') return { ok: true, owned: false, bound: false };
+  const cleanProof = typeof proof === 'string' ? proof.trim() : '';
+  const storedOwner = await db.prepare(
+    'SELECT ownership_proof_hash FROM sync_ownership WHERE sync_id_hash = ?',
+  ).bind(hash).first();
+  if (storedOwner?.ownership_proof_hash) {
+    if (!cleanProof) {
+      return { ok: false, status: 403, error: 'ownershipProof required for owned profile' };
+    }
+    const proofHash = await sha256Hex(`proof:${cleanProof}`);
+    if (!safeEqual(storedOwner.ownership_proof_hash, proofHash)) {
+      return { ok: false, status: 403, error: 'Invalid ownershipProof' };
+    }
+    return { ok: true, owned: true, bound: false };
+  }
+  if (!allowBind || !cleanProof) {
+    return { ok: true, owned: false, bound: false };
+  }
+  if (cleanProof.length < 8
+    || (rawSyncId && !isSha256Id && cleanProof.toUpperCase() === String(rawSyncId).trim().toUpperCase())
+    || (isSha256Id && cleanProof.toLowerCase() === `sha256:${hash}`)) {
+    return { ok: false, status: 400, error: 'ownershipProof must be >= 8 chars and distinct from syncId' };
+  }
+  const proofHash = await sha256Hex(`proof:${cleanProof}`);
+  const nowTs = Date.now();
+  await db.prepare(
+    `INSERT OR IGNORE INTO sync_ownership (sync_id_hash, ownership_proof_hash, created_at, updated_at)
+     VALUES (?, ?, ?, ?)`,
+  ).bind(hash, proofHash, nowTs, nowTs).run();
+  const after = await db.prepare(
+    'SELECT ownership_proof_hash FROM sync_ownership WHERE sync_id_hash = ?',
+  ).bind(hash).first();
+  if (after?.ownership_proof_hash && !safeEqual(after.ownership_proof_hash, proofHash)) {
+    return { ok: false, status: 403, error: 'Invalid ownershipProof' };
+  }
+  return { ok: true, owned: true, bound: true };
 }
 
 export function safeEqual(a, b) {
@@ -167,10 +256,14 @@ export async function upsertUnderstanding(db, hash, u) {
   await buildUpsertUnderstandingStmt(db, hash, u).run();
 }
 
-export async function handleGetUnderstanding(url, env) {
-  const syncId = String(url.searchParams.get('id') || '').trim();
+export async function handleGetUnderstanding(url, env, request = null) {
+  await ensureExtendedSchema(env.DB);
+  const syncId = readSyncIdFromRequest(request, url.searchParams.get('id'));
   if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
   const hash = await hashSyncId(syncId);
+  const proof = readOwnershipProofFromRequest(request, url.searchParams.get('ownershipProof'));
+  const own = await verifyOrBindOwnership(env, hash, proof, { allowBind: false, rawSyncId: syncId });
+  if (!own.ok) return json({ ok: false, error: own.error }, own.status);
   let row = null;
   let emotions = [];
   if (typeof env.DB.batch === 'function') {
@@ -195,11 +288,15 @@ export async function handleGetUnderstanding(url, env) {
 }
 
 export async function handleForgetUnderstanding(request, env) {
+  await ensureExtendedSchema(env.DB);
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
-  const syncId = String(body?.syncId || '').trim();
+  const syncId = readSyncIdFromRequest(request, body?.syncId);
   if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
   const hash = await hashSyncId(syncId);
+  const proof = readOwnershipProofFromRequest(request, body?.ownershipProof);
+  const own = await verifyOrBindOwnership(env, hash, proof, { allowBind: false, rawSyncId: syncId });
+  if (!own.ok) return json({ ok: false, error: own.error }, own.status);
 
   const cur = await env.DB.prepare('SELECT * FROM user_understanding WHERE sync_id_hash = ?').bind(hash).first();
 
@@ -246,9 +343,10 @@ export async function handleForgetUnderstanding(request, env) {
 }
 
 export async function handleEmotionCheckin(request, env) {
+  await ensureExtendedSchema(env.DB);
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
-  const syncId = String(body?.syncId || '').trim();
+  const syncId = readSyncIdFromRequest(request, body?.syncId);
   if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
   // Hard privacy gate: zero D1 writes when explicit consent.moodSharing !== true
   if (body?.consent?.moodSharing !== true) {
@@ -261,6 +359,9 @@ export async function handleEmotionCheckin(request, env) {
     }, 403);
   }
   const hash = await hashSyncId(syncId);
+  const proof = readOwnershipProofFromRequest(request, body?.ownershipProof);
+  const own = await verifyOrBindOwnership(env, hash, proof, { allowBind: true, rawSyncId: syncId });
+  if (!own.ok) return json({ ok: false, error: own.error }, own.status);
 
   const emotion = String(body?.emotion || 'steady').trim().toLowerCase().slice(0, 24);
   const intensity = Math.max(1, Math.min(5, Math.round(Number(body?.intensity) || 3)));
@@ -287,9 +388,12 @@ export async function handlePushSubscribe(request, env) {
   await ensureExtendedSchema(env.DB);
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
-  const syncId = String(body?.syncId || '').trim();
+  const syncId = readSyncIdFromRequest(request, body?.syncId);
   if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
   const hash = await hashSyncId(syncId);
+  const proof = readOwnershipProofFromRequest(request, body?.ownershipProof);
+  const ownCheck = await verifyOrBindOwnership(env, hash, proof, { allowBind: false, rawSyncId: syncId });
+  if (!ownCheck.ok) return json({ ok: false, error: ownCheck.error }, ownCheck.status);
 
   const tz = String(body?.tz || 'UTC').slice(0, 60);
   const lang = body?.lang === 'en' ? 'en' : 'ar';
@@ -324,6 +428,16 @@ export async function handlePushSubscribe(request, env) {
   }
   if (!endpoint && !telegramChatId) {
     return json({ ok: false, error: 'Push subscription or Telegram chat ID required' }, 400);
+  }
+  if (endpoint) {
+    const epCheck = validateWebPushEndpoint(endpoint);
+    if (!epCheck.ok) {
+      return json({ ok: false, error: epCheck.error }, 400);
+    }
+  }
+  if (!ownCheck.owned && proof) {
+    const bindRes = await verifyOrBindOwnership(env, hash, proof, { allowBind: true, rawSyncId: syncId });
+    if (!bindRes.ok) return json({ ok: false, error: bindRes.error }, bindRes.status);
   }
 
   const now = Date.now();
@@ -379,11 +493,15 @@ export async function handlePushSubscribe(request, env) {
 }
 
 export async function handlePushUnsubscribe(request, env) {
+  await ensureExtendedSchema(env.DB);
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
-  const syncId = String(body?.syncId || '').trim();
+  const syncId = readSyncIdFromRequest(request, body?.syncId);
   if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
   const hash = await hashSyncId(syncId);
+  const proof = readOwnershipProofFromRequest(request, body?.ownershipProof);
+  const own = await verifyOrBindOwnership(env, hash, proof, { allowBind: false, rawSyncId: syncId });
+  if (!own.ok) return json({ ok: false, error: own.error }, own.status);
   const endpoint = String(body?.endpoint || '').trim();
 
   if (endpoint) {
@@ -398,11 +516,15 @@ export async function handlePushUnsubscribe(request, env) {
 }
 
 export async function handlePushTest(request, env) {
+  await ensureExtendedSchema(env.DB);
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
-  const syncId = String(body?.syncId || '').trim();
+  const syncId = readSyncIdFromRequest(request, body?.syncId);
   if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
   const hash = await hashSyncId(syncId);
+  const proof = readOwnershipProofFromRequest(request, body?.ownershipProof);
+  const own = await verifyOrBindOwnership(env, hash, proof, { allowBind: false, rawSyncId: syncId });
+  if (!own.ok) return json({ ok: false, error: own.error }, own.status);
 
   const u = await env.DB.prepare('SELECT display_name, lang, emotional_baseline FROM user_understanding WHERE sync_id_hash = ?').bind(hash).first();
   const subsRes = await env.DB.prepare('SELECT * FROM push_subscriptions WHERE sync_id_hash = ? LIMIT 10').bind(hash).all();
@@ -575,7 +697,7 @@ export async function handleAdminFeedbackSummary(request, env) {
   const configured = String(env.BLOOMDAY_ADMIN_TOKEN || '').trim();
   const provided = extractAdminToken(request);
   if (!configured || !safeEqual(configured, provided)) {
-    return json({ ok: false, error: 'Unauthorized' }, 401);
+    return jsonAdmin(request, env, { ok: false, error: 'Unauthorized' }, 401);
   }
   const agg = await queryFeedbackAggregates(env.DB);
   const res = await env.DB.prepare(
@@ -703,7 +825,7 @@ export async function handleAdminFeedbackSummary(request, env) {
     aiRequestsToday = Number(aiRow?.total || 0);
   } catch { /* non-fatal */ }
 
-  return json({
+  return jsonAdmin(request, env, {
     ok: true,
     total,
     categories,
@@ -751,7 +873,7 @@ export function telemetryFields(input) {
 
 export async function developerOverview(request, env) {
   const token = String(env.BLOOMDAY_ADMIN_TOKEN || '').trim();
-  if (!token || !safeEqual(token, extractAdminToken(request))) return json({ ok: false, error: 'Unauthorized' }, 401);
+  if (!token || !safeEqual(token, extractAdminToken(request))) return jsonAdmin(request, env, { ok: false, error: 'Unauthorized' }, 401);
   await ensureExtendedSchema(env.DB);
   const reqUrl = new URL(request.url, 'https://localhost');
   const rawOffset = Number(reqUrl.searchParams.get('offset'));
@@ -866,7 +988,9 @@ export async function developerOverview(request, env) {
   const onlineNow = totalsRow ? Number(totalsRow.online_now || 0) : users.filter(u => u.onlineNow).length;
   const totalStudySeconds = Number(aggregateSectionSeconds.study ?? totalsRow?.study_seconds ?? 0);
 
-  return json(
+  return jsonAdmin(
+    request,
+    env,
     {
       ok: true,
       totalUsers,

@@ -5,6 +5,7 @@
 // and obvious bot-probe fast rejection.
 
 const EXTENDED_SCHEMA_DBS = new WeakSet();
+const EXTENDED_SCHEMA_INFLIGHT = new WeakMap();
 const EXPECTED_EXTENDED_TABLES = [
   'sync_vaults',
   'developer_telemetry',
@@ -71,23 +72,31 @@ const SCHEMA_CHECK_SQL =
  */
 export async function ensureExtendedSchema(db) {
   if (!db || typeof db.prepare !== 'function' || EXTENDED_SCHEMA_DBS.has(db)) return;
-  try {
-    const check = await db.prepare(SCHEMA_CHECK_SQL).bind(...EXPECTED_EXTENDED_TABLES).first();
-    if (Number(check?.n || 0) >= EXPECTED_EXTENDED_TABLES.length) {
-      EXTENDED_SCHEMA_DBS.add(db);
-      return;
-    }
-  } catch {
-    // Proceed to DDL bootstrap if mocked DB does not support sqlite_master COUNT(*)
-  }
-  for (const sql of [...EXTENDED_SCHEMA_DDL, ...V7_SCHEMA_DDL]) {
+  const inflight = EXTENDED_SCHEMA_INFLIGHT.get(db);
+  if (inflight) return inflight;
+  const task = (async () => {
     try {
-      await db.prepare(sql).bind().run();
+      const check = await db.prepare(SCHEMA_CHECK_SQL).bind(...EXPECTED_EXTENDED_TABLES).first();
+      if (Number(check?.n || 0) >= EXPECTED_EXTENDED_TABLES.length) {
+        EXTENDED_SCHEMA_DBS.add(db);
+        return;
+      }
     } catch {
-      // Ignore if a mocked single-table DB intentionally omits push_subscriptions (e.g. partial index)
+      // Proceed to DDL bootstrap if mocked DB does not support sqlite_master COUNT(*)
     }
-  }
-  EXTENDED_SCHEMA_DBS.add(db);
+    for (const sql of [...EXTENDED_SCHEMA_DDL, ...V7_SCHEMA_DDL]) {
+      try {
+        await db.prepare(sql).bind().run();
+      } catch {
+        // Ignore if a mocked single-table DB intentionally omits push_subscriptions (e.g. partial index)
+      }
+    }
+    EXTENDED_SCHEMA_DBS.add(db);
+  })().finally(() => {
+    EXTENDED_SCHEMA_INFLIGHT.delete(db);
+  });
+  EXTENDED_SCHEMA_INFLIGHT.set(db, task);
+  return task;
 }
 
 // ---- Bounded per-isolate IP rate limiter (zero D1/KV cost) ----
@@ -198,6 +207,9 @@ export function checkIsolateRateLimit(request, bucket, env = {}, { limit = 20, w
     return { allowed: true, remaining: Math.max(0, limit - 1), retryAfterSec: 0 };
   }
 
+  // True LRU: refresh insertion order on hit so least-recently-used entries evict first.
+  rateLimitBuckets.delete(key);
+  rateLimitBuckets.set(key, entry);
   entry.count += 1;
   if (entry.count > limit) {
     const retryAfterSec = Math.max(1, Math.ceil((entry.resetAt - nowMs) / 1000));

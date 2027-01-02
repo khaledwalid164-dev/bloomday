@@ -1,0 +1,35 @@
+name: Rust Core & Formal Verification
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'crates/bloomday-core/**'
+      - '.github/workflows/rust-formal-verify.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'crates/bloomday-core/**'
+      - '.github/workflows/rust-formal-verify.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cargo-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Ensure Rust stable toolchain
+        run: |
+          if ! command -v cargo >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --component clippy
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          else
+            rustup component add clippy || true
+          fi
+      - name: Run bloomday-core tests
+        run: cargo test --manifest-path crates/bloomday-core/Cargo.toml
+      - name: Run clippy with -D warnings
+        run: cargo clippy --manifest-path crates/bloomday-core/Cargo.toml --all-targets -- -D warnings

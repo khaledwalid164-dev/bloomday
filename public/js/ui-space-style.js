@@ -47,6 +47,13 @@ const styles = `<style>
 
 /** @type {Promise<Look[]>|null} */
 let looksCache = null;
+const styleViewState = {
+  tab: 'lookbook',
+  occasion: 'all',
+  mood: 'all',
+  limit: 20,
+  picked: ''
+};
 function loadLooks() {
   looksCache ??= fetch('./data/outfits-v100.json')
     .then(r => (r.ok ? r.json() : null))
@@ -61,19 +68,24 @@ export function renderStyleStudio(container, ctx) {
   const { esc } = ctx;
   /** @param {string} a @param {string} e */
   const t = (a, e) => (ar ? a : e);
-  const picked = ctx.initialId || ctx.initialRecipeId || ctx.initialTripId || '';
+  const explicitPicked = ctx.initialId || ctx.initialRecipeId || ctx.initialTripId || '';
+  if (explicitPicked) {
+    styleViewState.picked = explicitPicked;
+    styleViewState.tab = 'lookbook';
+  }
+  const picked = styleViewState.picked;
 
-  let occasion = 'all';
-  let mood = 'all';
-  let limit = 20;
+  let occasion = styleViewState.occasion;
+  let mood = styleViewState.mood;
+  let limit = styleViewState.limit;
   let cleanup = () => {};
 
   const root = document.createElement('section');
   root.className = 'bd-style-v10';
   root.dir = ar ? 'rtl' : 'ltr';
   root.innerHTML = `${styles}<nav class="st-tabs" role="tablist">
-    <button type="button" class="btn sm" role="tab" data-st-tab="lookbook" aria-selected="true">${esc(t('إلهام محجبات', 'Modest Looks'))}</button>
-    <button type="button" class="btn soft sm" role="tab" data-st-tab="evaluate" aria-selected="false">${esc(t('تقييم إطلالتي', 'Evaluate Outfit'))}</button>
+    <button type="button" class="btn sm" role="tab" data-st-tab="lookbook" aria-selected="${styleViewState.tab === 'lookbook'}">${esc(t('إلهام محجبات', 'Modest Looks'))}</button>
+    <button type="button" class="btn soft sm" role="tab" data-st-tab="evaluate" aria-selected="${styleViewState.tab === 'evaluate'}">${esc(t('تقييم إطلالتي', 'Evaluate Outfit'))}</button>
   </nav><div class="space-stack" id="stPanel"></div>`;
   container.replaceChildren(root);
   const panel = /** @type {HTMLElement} */ (root.querySelector('#stPanel'));
@@ -89,6 +101,7 @@ export function renderStyleStudio(container, ctx) {
   /** @param {string} tab */
   function setTab(tab) {
     cleanup(); cleanup = () => {};
+    styleViewState.tab = tab;
     root.querySelectorAll('[data-st-tab]').forEach(b => {
       const on = /** @type {HTMLElement} */ (b).dataset.stTab === tab;
       b.className = on ? 'btn sm' : 'btn soft sm';
@@ -141,9 +154,9 @@ export function renderStyleStudio(container, ctx) {
       }).join('')}</div>
       ${filtered.length > limit ? `<button type="button" class="btn soft" id="stMoreBtn" style="width:100%">${esc(t(`عرض المزيد (${filtered.length - limit})`, `Show more (${filtered.length - limit})`))}</button>` : ''}`;
 
-      panel.querySelectorAll('[data-st-occ]').forEach(b => b.addEventListener('click', () => { occasion = /** @type {HTMLElement} */ (b).dataset.stOcc || 'all'; limit = 20; draw(); }));
-      panel.querySelectorAll('[data-st-mood]').forEach(b => b.addEventListener('click', () => { mood = /** @type {HTMLElement} */ (b).dataset.stMood || 'all'; limit = 20; draw(); }));
-      panel.querySelector('#stMoreBtn')?.addEventListener('click', () => { limit += 20; draw(); });
+      panel.querySelectorAll('[data-st-occ]').forEach(b => b.addEventListener('click', () => { occasion = /** @type {HTMLElement} */ (b).dataset.stOcc || 'all'; limit = 20; styleViewState.occasion = occasion; styleViewState.limit = limit; draw(); }));
+      panel.querySelectorAll('[data-st-mood]').forEach(b => b.addEventListener('click', () => { mood = /** @type {HTMLElement} */ (b).dataset.stMood || 'all'; limit = 20; styleViewState.mood = mood; styleViewState.limit = limit; draw(); }));
+      panel.querySelector('#stMoreBtn')?.addEventListener('click', () => { limit += 20; styleViewState.limit = limit; draw(); });
       panel.querySelectorAll('[data-st-ask]').forEach(b => b.addEventListener('click', () => {
         const lk = looks.find(x => x.id === /** @type {HTMLElement} */ (b).dataset.stAsk);
         if (lk && ctx.onOpenAi) {
@@ -165,7 +178,7 @@ export function renderStyleStudio(container, ctx) {
     draw();
   }
 
-  setTab('lookbook');
+  setTab(styleViewState.tab === 'evaluate' ? 'evaluate' : 'lookbook');
 }
 
 /** @param {string} lang */

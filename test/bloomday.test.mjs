@@ -498,7 +498,7 @@ test('v3 HTTP routes: understanding learning, permanent forget, push subscriptio
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         syncId,
-        subscription: { endpoint: 'https://push.example.test/sub/1', keys: { p256dh: b64urlEncode(uaPubRaw), auth: b64urlEncode(auth) } },
+        subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/sub-1', keys: { p256dh: b64urlEncode(uaPubRaw), auth: b64urlEncode(auth) } },
         telegramChatId: '123456789',
         tz: 'UTC',
         lang: 'en',
@@ -515,7 +515,7 @@ test('v3 HTTP routes: understanding learning, permanent forget, push subscriptio
     let pushCalls = 0;
     let tgCalls = 0;
     const mockFetch = async (url) => {
-      if (String(url).includes('push.example.test')) { pushCalls++; return new Response('', { status: 201 }); }
+      if (String(url).includes('fcm.googleapis.com')) { pushCalls++; return new Response('', { status: 201 }); }
       if (String(url).includes('api.telegram.org')) { tgCalls++; return new Response('{"ok":true}', { status: 200 }); }
       return new Response('', { status: 404 });
     };

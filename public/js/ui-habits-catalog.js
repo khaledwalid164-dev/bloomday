@@ -53,9 +53,11 @@ function makeHabitRule(h, tk, ws, lang, uid) {
     ? { type: 'every_n_days', interval: h.interval || 2, anchorDate: tk }
     : freq === 'weekdays'
       ? { type: 'weekdays', days: [0, 1, 2, 3, 4] }
-      : freq === 'weekly_quota'
-        ? { type: 'weekly_quota', count: h.count || 3, flexible: true }
-        : { type: 'daily' };
+      : (freq === 'weekly_quota' || freq === '3x_week')
+        ? { type: 'weekly_quota', count: h.count || 3, target: h.count || 3, flexible: true }
+        : freq === 'monthly_quota'
+          ? { type: 'monthly_quota', count: h.count || 1, target: h.count || 1, flexible: true }
+          : { type: 'daily' };
   const target = toPosFloat(h.target, 1);
   const light = toPosFloat(h.light, Math.min(1, target));
   const isTimeUnit = /^(min|mins|minute|minutes|hr|hrs|hour|hours|دقيقة|دقائق|ساعة|ساعات)$/i.test(unit.trim());
@@ -139,6 +141,7 @@ export async function bindHabitsCatalog(page, ctx) {
       const badge = h.freq === 'daily' ? (isAr ? 'يومي' : 'Daily')
         : h.freq === 'weekdays' ? (isAr ? 'أيام العمل' : 'Weekdays')
         : h.freq === 'every_n_days' ? (isAr ? `كل ${h.interval || 2} أيام` : `Every ${h.interval || 2}d`)
+        : h.freq === 'monthly_quota' ? (isAr ? `${h.count || 1}× شهريًا` : `${h.count || 1}× / mo`)
         : (isAr ? `${h.count || 3}× أسبوعيًا` : `${h.count || 3}× / wk`);
       return `<article class="hab-cat-item ${added ? 'added' : ''}">
         <div class="hab-cat-info">

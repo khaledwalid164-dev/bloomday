@@ -91,6 +91,10 @@ async function vaultAddress(id) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalizeSyncId(id)));
   return 'sha256:' + Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
 }
+function syncAuthHeaders(syncId, opts = {}, headerId = syncId) {
+  const proof = opts?.ownershipProof || getOwnershipProof({ createIfMissing: false, pairingCode: syncId });
+  return { ...(opts?.headers || {}), 'X-Bloom-Sync-Id': headerId, ...(proof ? { 'X-Bloom-Ownership-Proof': proof } : {}) };
+}
 
 async function vaultRequest(url, opts, payload) {
   const body = payload && JSON.stringify(payload);
@@ -220,6 +224,7 @@ export async function pushEncryptedVault(state, apiBase = getApiBase(), opts = {
     }
     if (result.ok && (!Number.isSafeInteger(result.revision) || result.revision < 1 ||
         result.sha256 !== envelope.sha256)) return { ok: false, error: 'Invalid vault acknowledgement' };
+    if (result.ok && hasLS()) { try { window.localStorage.setItem('bloomday_e2ee_bound', '1'); } catch { /* ignore */ } }
     return result;
   } catch { return { ok: false, error: 'Vault upload failed' }; }
 }
@@ -230,16 +235,21 @@ export async function pullEncryptedVault(syncId, apiBase = getApiBase(), opts = 
   const gate = checkOutboundGate('sync', opts.state, opts);
   if (!gate.ok) return gate;
   try {
-    const address = encodeURIComponent(await vaultAddress(id));
+    const address = await vaultAddress(id);
     const knownRev = Number.isSafeInteger(opts.knownRevision) && opts.knownRevision > 0 ? opts.knownRevision : 0;
-    const reqOpts = knownRev > 0
-      ? { ...opts, headers: { ...(opts.headers || {}), 'If-None-Match': `"rev-${knownRev}"` } }
-      : opts;
-    const data = await vaultRequest(apiBase + '/api/vault/pull?id=' + address, reqOpts);
+    const isBound = knownRev > 0 || (Number.isSafeInteger(opts.vaultRevision) && opts.vaultRevision > 0) ||
+      (Number.isSafeInteger(opts.state?._vaultRevision) && opts.state._vaultRevision > 0) ||
+      (hasLS() && Boolean(window.localStorage.getItem('bloomday_e2ee_bound')));
+    const headers = syncAuthHeaders(id, opts, address);
+    if (knownRev > 0) headers['If-None-Match'] = `"rev-${knownRev}"`;
+    const data = await vaultRequest(apiBase + '/api/vault/pull', { ...opts, headers });
     if (!data.ok) return data;
     if (data.notModified) return { ok: true, found: true, unchanged: true, state: null, revision: knownRev };
     if (data.vault === null) {
-      if (data.hasLegacyProfile === true) return syncPull(id, apiBase, opts);
+      if (data.hasLegacyProfile === true) {
+        if (isBound) return { ok: false, error: 'e2ee_downgrade_blocked' };
+        return syncPull(id, apiBase, opts);
+      }
       return { ok: true, found: false, state: null, revision: 0 };
     }
     const envelope = typeof data.vault.envelope_json === 'string'
@@ -948,7 +958,7 @@ export async function eraseLocalDevice(opts = {}) {
     const idbEpoch = hasIDB() ? Number(await idbGetKey(IDB_WIPE_EPOCH_KEY) || 0) : 0;
     const wipeEpoch = bumpWipeEpoch(Number.isInteger(idbEpoch) ? idbEpoch : 0);
     const clearedStores = [];
-    for (const k of [LS_KEY, `${LS_KEY}.bak`, LS_META_KEY, STORAGE_NOTIFY_KEY, LEGACY_LS_KEY, `${LEGACY_LS_KEY}.bak`, PRE_UPDATE_LS_KEY, SENSITIVE_LS_KEY, OUTBOX_LS_KEY, OWNERSHIP_PROOF_LS_KEY]) {
+    for (const k of [LS_KEY, `${LS_KEY}.bak`, LS_META_KEY, STORAGE_NOTIFY_KEY, LEGACY_LS_KEY, `${LEGACY_LS_KEY}.bak`, PRE_UPDATE_LS_KEY, SENSITIVE_LS_KEY, OUTBOX_LS_KEY, OWNERSHIP_PROOF_LS_KEY, 'bloomday_e2ee_bound']) {
       removeLsKey(k); clearedStores.push(`ls:${k}`);
     }
     if (hasLS()) {
@@ -1751,8 +1761,9 @@ export async function syncPull(syncId, apiBase = getApiBase(), opts = {}) {
     return { ok: false, found: false, blocked: true, reason: gate.reason, syncState: gate.syncState, error: gate.reason };
   }
   try {
-    const res = await (opts.fetchImpl || globalThis.fetch)(`${apiBase}/api/sync/pull?id=${encodeURIComponent(normId)}`, {
+    const res = await (opts.fetchImpl || globalThis.fetch)(`${apiBase}/api/sync/pull`, {
       method: 'GET',
+      headers: syncAuthHeaders(normId, opts),
       signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined
     });
     const rawText = await res.text().catch(() => '');
@@ -1802,7 +1813,8 @@ export async function fetchUnderstanding(syncId, apiBase = getApiBase(), opts = 
     if (hit && Date.now() < hit.expiresAt) return { ok: true, understanding: hit.understanding, cached: true };
   }
   try {
-    const res = await (opts?.fetchImpl || fetch)(`${apiBase}/api/profile/understanding?id=${encodeURIComponent(normId)}`, {
+    const res = await (opts?.fetchImpl || fetch)(`${apiBase}/api/profile/understanding`, {
+      headers: syncAuthHeaders(normId, opts),
       signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined
     });
     const data = await res.json().catch(() => ({}));
@@ -1825,10 +1837,10 @@ export async function forgetUnderstandingTrait(syncId, { traitId = '', topic = '
   if (!isValidSyncId(normId)) return { ok: false };
   understandingCache.delete(normId);
   try {
-    const res = await fetch(`${apiBase}/api/profile/understanding/forget`, {
+    const res = await (opts?.fetchImpl || fetch)(`${apiBase}/api/profile/understanding/forget`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ syncId: normId, traitId, topic, clearAll }),
+      headers: { 'Content-Type': 'application/json', ...syncAuthHeaders(normId, opts) },
+      body: JSON.stringify({ traitId, topic, clearAll }),
       signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined
     });
     const data = await res.json().catch(() => ({}));

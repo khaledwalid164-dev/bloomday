@@ -33,6 +33,27 @@ function pickToneForGender(gender, requested = '') {
   return match ? match.id : list[0].id;
 }
 
+const SAFE_GOAL_ID_RE = /^[A-Za-z0-9_.:-]{1,80}$/;
+
+function sanitizeImportedGoalIds(data, fallbackFn) {
+  const cleanId = (rawId) => {
+    const s = String(rawId ?? '').trim();
+    return SAFE_GOAL_ID_RE.test(s) ? s : `g_${fallbackFn()}`;
+  };
+  if (Array.isArray(data.goals)) {
+    data.goals = data.goals.map(g => (g && typeof g === 'object' ? { ...g, id: cleanId(g.id) } : g));
+  }
+  for (const day of Object.values(data.days)) {
+    if (day && Array.isArray(day.goals)) {
+      day.goals = day.goals.map(g => (g && typeof g === 'object' ? { ...g, id: cleanId(g.id) } : g));
+    }
+  }
+  if (Array.isArray(data.deletedGoalIds)) {
+    data.deletedGoalIds = data.deletedGoalIds.filter(id => SAFE_GOAL_ID_RE.test(String(id ?? '').trim())).map(id => String(id).trim());
+  }
+  return data;
+}
+
 export function createSettingsPrivacyController(_bdCtx) {
   const { $, $$, esc, ico, uid, L, tr, tz, tKey, ui, pullProfile, safeFlagHTML, syncCompanionAvatar, defaultConsent, downloadBlobFile, migrate, save, saveNow, doSyncPush, verifyUpdateBackup, switchLanguage, applyStaticLang, renderHero, renderMsg, toast, openSheet, setSheetBody, closeSheet, stopActiveAudio, speakText, openCalmSheet, enableBackgroundPushFlow, openOwnerInsightsSheet, openLocationSheet, openStagedLinkModal, openDeleteChoiceModal, renderTab, applyTheme, runUpdateCheck } = _bdCtx;
 
@@ -179,6 +200,7 @@ function openPrivacy() {
         try {
           const raw = JSON.parse(await file.text()), data = raw?.scrubbed ? raw.data : raw;
           if (!data?.days || typeof data.days !== 'object' || Array.isArray(data.days)) throw new Error('invalid');
+          sanitizeImportedGoalIds(data, uid);
           const curState = _bdCtx.S || {};
           const merged = mergeStates(curState, data);
           _bdCtx.S = migrate({

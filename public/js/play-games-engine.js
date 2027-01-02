@@ -338,7 +338,7 @@ export function mountGamesStudio(container, ctx) {
     const tierHit = [0, 0, 0, 0], tierTot = [0, 0, 0, 0];
 
     const onKey = (/** @type {KeyboardEvent} */ e) => {
-      if (!body.isConnected) return;
+      if (!container.isConnected || !body.isConnected) { stopActive(); return; }
       if (!locked && ['1', '2', '3', '4'].includes(e.key)) {
         const btn = /** @type {HTMLButtonElement|null} */ (body.querySelector(`[data-oi="${Number(e.key) - 1}"]`));
         btn?.click();
@@ -458,7 +458,10 @@ export function mountGamesStudio(container, ctx) {
     const deck = shuffle([...pool.slice(0, pairs), ...pool.slice(0, pairs)]);
     /** @type {number[]} */ let open = [];
     const matched = new Set();
-    let moves = 0, secs = 0, busy = false, timer = window.setInterval(() => { secs++; const el = body.querySelector('#geMT'); if (el) el.textContent = `${secs}s`; }, 1000);
+    let moves = 0, secs = 0, busy = false, timer = window.setInterval(() => {
+      if (!container.isConnected || !body.isConnected) { window.clearInterval(timer); return; }
+      secs++; const el = body.querySelector('#geMT'); if (el) el.textContent = `${secs}s`;
+    }, 1000);
     cleanup = () => window.clearInterval(timer);
     const paint = () => {
       body.innerHTML = `<section class="ge-card"><div class="ge-between"><h4 style="margin:0">🃏 ${cols}×${Math.round((pairs * 2) / cols)}</h4>
@@ -552,7 +555,7 @@ export function mountGamesStudio(container, ctx) {
         });
         const fb = body.querySelector('#geCFb');
         if (fb) fb.innerHTML = isOk ? `<div class="ge-exp is-ok">✓ +${pts}</div>` : `<div class="ge-exp is-bad">✕ ${esc(t(`لون الخط الصحيح: ${ink.ar}`, `Correct ink: ${ink.en}`))}</div>`;
-        timer = window.setTimeout(() => { r++; next(); }, isOk ? 340 : 950);
+        timer = window.setTimeout(() => { if (!container.isConnected || !body.isConnected) { clearT(); return; } r++; next(); }, isOk ? 340 : 950);
       };
       body.innerHTML = `<section class="ge-card" style="text-align:center">
         <div class="ge-between"><span class="tiny muted">${r + 1}/${totalRounds}</span><strong>⭐ ${score}</strong><button type="button" class="btn soft sm" id="geQuit">${esc(t('إنهاء', 'Exit'))}</button></div>
@@ -563,7 +566,7 @@ export function mountGamesStudio(container, ctx) {
         <div id="geCFb"></div></section>`;
       body.querySelector('#geQuit')?.addEventListener('click', () => { stopActive(); drawCatalog(); });
       body.querySelectorAll('[data-cm]').forEach(el => el.addEventListener('click', () => answer(String(/** @type {HTMLElement} */ (el).dataset.cm))));
-      if (roundMs > 0) timer = window.setTimeout(() => answer('', true), roundMs);
+      if (roundMs > 0) timer = window.setTimeout(() => { if (!container.isConnected || !body.isConnected) { clearT(); return; } answer('', true); }, roundMs);
     };
     next();
   }

@@ -1,17 +1,18 @@
 {
   "schema": 1,
-  "version": "12.6.1",
-  "minNativeVersionCode": 1261,
+  "version": "12.7.0",
+  "minNativeVersionCode": 1270,
   "bundleUrl": "https://bloomday-api.khaledwalid164.workers.dev/ota/bloomday-web.zip",
-  "sha256": "12b91f29ef808bc80186e7ffbdacb9f4b556e797ba8b3ecfb63b48a8fb4c260f",
-  "sizeBytes": 2297781,
-  "fileCount": 128,
-  "releasedAt": "2027-01-02T03:10:45.742Z",
+  "sha256": "4315bcebbea5f88a5611795e1f95f9f1a14827e3cacc561fac689645b9f5ef53",
+  "sizeBytes": 2308463,
+  "fileCount": 129,
+  "releasedAt": "2027-01-02T16:35:11.291Z",
   "releaseUrl": "https://github.com/khaledwalid164-dev/bloomday/releases/latest",
   "reproducible": true,
   "dosTimestamp": "1980-01-01T00:00:00Z",
   "notes": {
     "ar": "تحديث تلقائي آمن لـ BloomDay مع حفظ كامل لبياناتكِ ومزامنة فورية.",
     "en": "Safe automatic BloomDay update with full data preservation and instant sync."
-  }
+  },
+  "sigEd25519": "7xx5dYHbidOyHTkWdcs3x3len4xOekqIhUIFCVkcZolcl3OoSKoMWHeup518E2kYmqZ68+V6DC2VVKPlPzCUDw=="
 }

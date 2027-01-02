@@ -1,10 +1,10 @@
-# BloomDay v12.6.1 · Google Play Console
+# BloomDay v12.7.0 · Google Play Console
 
-[Install without a store](https://bloomday-api.khaledwalid164.workers.dev/install) includes an inline QR code for opening the page on a phone. Choose the Android APK or web app, use **Add to Home Screen** in Safari on iOS, or follow the macOS web app instructions. On Windows, extract the portable ZIP and run `Install-BloomDay.bat` for one-click installation. Google Play and App Store distribution are optional. Final `v12.6.1` OTA SHA-256 and byte count are published in `public/ota/manifest.json` and the `v12.6.1` GitHub Release.
+[Install without a store](https://bloomday-api.khaledwalid164.workers.dev/install) includes an inline QR code for opening the page on a phone. Choose the Android APK or web app, use **Add to Home Screen** in Safari on iOS, or follow the macOS web app instructions. On Windows, extract the portable ZIP and run `Install-BloomDay.bat` for one-click installation. Google Play and App Store distribution are optional. Final `v12.7.0` OTA SHA-256 and byte count are published in `public/ota/manifest.json` and the `v12.7.0` GitHub Release.
 
 For eligible cloud text-to-speech (TTS) requests, BloomDay can fall back from Gemini to Groq if Gemini is unavailable. Provider eligibility and privacy checks still apply.
 
-Package `app.bloomday.companion` · versionCode `1261` · Developer Khaled Walid
+Package `app.bloomday.companion` · versionCode `1270` · Developer Khaled Walid
 
 Use these answers for the mixed-audience build described below. Before submission, compare the signed AAB and its live network traffic with the form, including third-party SDKs, provider retention and reporting. Hold submission if they differ.
 

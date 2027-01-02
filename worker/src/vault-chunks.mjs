@@ -1,20 +1,37 @@
 // BloomDay v12.5.0 — Chunked Resumable Encrypted Vault (BD-10).
-// Leaf module: imports only vault-crypto.js, sync-merge-core.mjs, and push-admin-routes.mjs (zero cycles).
-import { verifyBackupEnvelope } from '../../public/js/vault-crypto.js';
+// Leaf module: imports only sync-merge-core.mjs and push-admin-routes.mjs (zero cycles).
 import { sha256Hex } from './sync-merge-core.mjs';
-import { json, parseJsonSafe } from './push-admin-routes.mjs';
+import { json, parseJsonSafe, verifyOrBindOwnership } from './push-admin-routes.mjs';
 
 export const MAX_CHUNK_BYTES = 384 * 1024;
 export const MAX_CHUNK_TOTAL = 32;
+export const MAX_VAULT_ASSEMBLED_BYTES = MAX_CHUNK_BYTES * MAX_CHUNK_TOTAL;
 export const MAX_PENDING_UPLOADS = 3;
 export const ORPHAN_TTL_MS = 15 * 60 * 1000;
 
 const UPLOAD_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
 const HEX64_RE = /^[0-9a-f]{64}$/i;
+const B64_SAMPLE_RE = /^[A-Za-z0-9+/=]+$/;
 const ensuredDbs = new WeakSet();
 const utf8Enc = new TextEncoder();
 
 const utf8Bytes = (s) => utf8Enc.encode(s).byteLength;
+
+function isValidVaultEnvelopeHeader(envObj) {
+  if (!envObj || typeof envObj !== 'object' || Array.isArray(envObj)) return false;
+  const isV1 = envObj.v === 1;
+  const isV2 = envObj.v === 2;
+  if (!isV1 && !isV2) return false;
+  if (envObj.alg !== 'AES-256-GCM' || envObj.kdf !== 'PBKDF2-SHA256-210k' || envObj.schemaVersion !== 7) return false;
+  if (!Number.isSafeInteger(envObj.updatedAt) || envObj.updatedAt < 0) return false;
+  if (envObj.enc !== undefined && envObj.enc !== 'gzip') return false;
+  if (typeof envObj.iv !== 'string' || envObj.iv.length < 16 || envObj.iv.length > 24 || !B64_SAMPLE_RE.test(envObj.iv)) return false;
+  if (typeof envObj.salt !== 'string' || envObj.salt.length < 22 || envObj.salt.length > 64 || !B64_SAMPLE_RE.test(envObj.salt)) return false;
+  if (isV2 && (typeof envObj.saltB64 !== 'string' || envObj.saltB64 !== envObj.salt)) return false;
+  if (typeof envObj.ct !== 'string' || envObj.ct.length < 24 || !B64_SAMPLE_RE.test(envObj.ct.slice(0, 64)) || !B64_SAMPLE_RE.test(envObj.ct.slice(-64))) return false;
+  if (typeof envObj.sha256 !== 'string' || !HEX64_RE.test(envObj.sha256)) return false;
+  return true;
+}
 
 export async function ensureVaultChunksTable(db) {
   if (!db || ensuredDbs.has(db)) return;
@@ -44,9 +61,13 @@ export function parseChunkPointer(raw) {
 
 const isRevoked = (db, hash) => db.prepare('SELECT 1 AS revoked FROM sync_revocations WHERE sync_id_hash = ?').bind(hash).first();
 
-export async function handleVaultChunkPush(db, hash, body, now = Date.now()) {
+export async function handleVaultChunkPush(db, hash, body, now = Date.now(), ownershipProof = '', rawSyncId = '') {
   await ensureVaultChunksTable(db);
   if (await isRevoked(db, hash)) return json({ ok: false, revoked: true }, 410);
+  const effProof = ownershipProof || (typeof body?.ownershipProof === 'string' ? body.ownershipProof.trim() : '');
+  const isSha256Id = String(rawSyncId || '').startsWith('sha256:');
+  const ownCheck = await verifyOrBindOwnership({ DB: db }, hash, effProof, { allowBind: false, rawSyncId, isSha256Id });
+  if (!ownCheck.ok) return json({ ok: false, error: ownCheck.error }, ownCheck.status);
 
   const uploadId = typeof body?.uploadId === 'string' ? body.uploadId : '';
   const { chunkIndex, chunkTotal, chunkData, chunkSha256 } = body || {};
@@ -90,11 +111,15 @@ export async function handleVaultChunkPush(db, hash, body, now = Date.now()) {
        chunk_sha256 = excluded.chunk_sha256,
        created_at = excluded.created_at`,
   ).bind(hash, uploadId, chunkIndex, chunkTotal, chunkData, actualSha, now).run();
+  if (!ownCheck.owned && effProof) {
+    const bindRes = await verifyOrBindOwnership({ DB: db }, hash, effProof, { allowBind: true, rawSyncId, isSha256Id });
+    if (!bindRes.ok) return json({ ok: false, error: bindRes.error }, bindRes.status);
+  }
 
   return json({ ok: true, uploadId, chunkIndex, chunkTotal, chunkSha256: actualSha });
 }
 
-export async function handleVaultChunkCommit(db, hash, rawSyncId, body, now = Date.now()) {
+export async function handleVaultChunkCommit(db, hash, rawSyncId, body, now = Date.now(), ownershipProof = '') {
   await ensureVaultChunksTable(db);
   const uploadId = typeof body?.uploadId === 'string' ? body.uploadId : '';
   const { baseRevision, envelopeSha256 } = body || {};
@@ -106,6 +131,10 @@ export async function handleVaultChunkCommit(db, hash, rawSyncId, body, now = Da
     return json({ ok: false, error: 'Invalid vault commit request' }, 400);
   }
   if (await isRevoked(db, hash)) return json({ ok: false, revoked: true }, 410);
+  const effProof = ownershipProof || (typeof body?.ownershipProof === 'string' ? body.ownershipProof.trim() : '');
+  const isSha256Id = String(rawSyncId || '').startsWith('sha256:');
+  const ownCheck = await verifyOrBindOwnership({ DB: db }, hash, effProof, { allowBind: false, rawSyncId, isSha256Id });
+  if (!ownCheck.ok) return json({ ok: false, error: ownCheck.error }, ownCheck.status);
 
   const chunkRes = await db.prepare(
     'SELECT chunk_index, chunk_total, chunk_data, chunk_sha256 FROM sync_vault_chunks WHERE sync_id_hash = ? AND upload_id = ? ORDER BY chunk_index ASC',
@@ -116,16 +145,22 @@ export async function handleVaultChunkCommit(db, hash, rawSyncId, body, now = Da
   if (!Number.isInteger(total) || total < 1 || total > MAX_CHUNK_TOTAL || rows.length !== total) {
     return json({ ok: false, error: 'Incomplete vault chunks' }, 400);
   }
+  let totalBytes = 0;
   for (let i = 0; i < total; i++) {
-    if (Number(rows[i].chunk_index) !== i || Number(rows[i].chunk_total) !== total || typeof rows[i].chunk_data !== 'string') {
+    if (Number(rows[i].chunk_index) !== i || Number(rows[i].chunk_total) !== total || typeof rows[i].chunk_data !== 'string' || !HEX64_RE.test(String(rows[i].chunk_sha256 || ''))) {
       return json({ ok: false, error: 'Corrupt vault chunk sequence' }, 400);
+    }
+    totalBytes += utf8Bytes(rows[i].chunk_data);
+    if (totalBytes > MAX_VAULT_ASSEMBLED_BYTES) {
+      return json({ ok: false, error: 'Vault exceeds maximum size' }, 413);
     }
   }
 
+  // Lightweight envelope header check + chunk/envelope SHA-256 without 12 MB atob/btoa roundtrip.
   const rawEnvelopeStr = rows.map(r => r.chunk_data).join('');
   const rawSha256 = await sha256Hex(rawEnvelopeStr);
   const envelope = parseJsonSafe(rawEnvelopeStr, null);
-  if (!envelope || !await verifyBackupEnvelope(envelope)) {
+  if (!isValidVaultEnvelopeHeader(envelope)) {
     return json({ ok: false, error: 'Invalid vault envelope' }, 400);
   }
   if (envelopeSha256 !== undefined) {
@@ -143,7 +178,7 @@ export async function handleVaultChunkCommit(db, hash, rawSyncId, body, now = Da
     uploadId,
     chunkCount: total,
     sha256: envelope.sha256,
-    bytes: utf8Bytes(rawEnvelopeStr),
+    bytes: totalBytes,
   });
 
   const saved = await db.prepare(
@@ -157,15 +192,8 @@ export async function handleVaultChunkCommit(db, hash, rawSyncId, body, now = Da
   ).bind(hash, pointerJson, envelope.sha256, now, hash, expectedRevision, expectedRevision, hash, expectedRevision, expectedRevision).first();
 
   if (saved) {
-    if (typeof body?.ownershipProof === 'string') {
-      const proof = body.ownershipProof.trim();
-      if (proof.length >= 8 && proof.toUpperCase() !== String(rawSyncId || '').toUpperCase()) {
-        const proofHash = await sha256Hex(`proof:${proof}`);
-        await db.prepare(
-          `INSERT OR IGNORE INTO sync_ownership (sync_id_hash, ownership_proof_hash, created_at, updated_at)
-           VALUES (?, ?, ?, ?)`,
-        ).bind(hash, proofHash, now, now).run();
-      }
+    if (!ownCheck.owned && effProof) {
+      await verifyOrBindOwnership({ DB: db }, hash, effProof, { allowBind: true, rawSyncId, isSha256Id });
     }
     if (oldUploadId && oldUploadId !== uploadId) {
       await db.prepare('DELETE FROM sync_vault_chunks WHERE sync_id_hash = ? AND upload_id = ?').bind(hash, oldUploadId).run();

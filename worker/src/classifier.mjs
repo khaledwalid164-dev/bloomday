@@ -80,14 +80,39 @@ const THEME_RULES = [
 ];
 
 const POSITIVE_SENTIMENT_TERMS = [
-  'love', 'great', 'amazing', 'awesome', 'wonderful', 'helpful', 'good', 'nice', 'best', 'perfect', 'thank', 'thanks', 'brilliant', 'fantastic', 'excellent', 'smooth', 'cute',
-  'رائع', 'ممتاز', 'جميل', 'حلو', 'مفيد', 'شكرا', 'أحببت', 'احببت', 'روعة', 'روعه', 'تحفة', 'تحفه', 'هايل', 'عظيم', 'مذهل', 'رهيب', 'مريح', 'سلس'
+  'love', 'great', 'amazing', 'awesome', 'wonderful', 'helpful', 'good', 'nice', 'best', 'perfect', 'thank', 'thanks', 'brilliant', 'fantastic', 'excellent', 'smooth', 'cute', 'happy', 'glad', 'calm',
+  'رائع', 'ممتاز', 'جميل', 'حلو', 'مفيد', 'شكرا', 'أحببت', 'احببت', 'روعة', 'روعه', 'تحفة', 'تحفه', 'هايل', 'عظيم', 'مذهل', 'رهيب', 'مريح', 'سلس', 'سعيد', 'سعيدة', 'سعيده', 'مبسوط', 'مبسوطة', 'مبسوطه', 'فرحان', 'فرحانة', 'فرحانه'
 ];
 
 const NEGATIVE_SENTIMENT_TERMS = [
-  'bad', 'hate', 'terrible', 'worst', 'broken', 'bug', 'error', 'crash', 'slow', 'lag', 'annoying', 'confusing', 'useless', 'fail', 'issue', 'problem', 'glitch', 'freeze', 'not working',
-  'سيئ', 'سيء', 'وحش', 'مشكلة', 'مشكله', 'خطأ', 'خطا', 'عطل', 'تعطل', 'بطيء', 'يهنج', 'يعلق', 'صعب', 'مزعج', 'فشل', 'مش شغال', 'لا يعمل', 'بايظ'
+  'bad', 'hate', 'terrible', 'worst', 'broken', 'bug', 'error', 'crash', 'slow', 'lag', 'annoying', 'confusing', 'useless', 'fail', 'issue', 'problem', 'glitch', 'freeze', 'sad', 'angry', 'awful', 'horrible', 'disappointed', 'gross', 'disgusting',
+  'سيئ', 'سيء', 'وحش', 'وحشة', 'وحشه', 'مشكلة', 'مشكله', 'خطأ', 'خطا', 'عطل', 'تعطل', 'بطيء', 'يهنج', 'يعلق', 'صعب', 'مزعج', 'فشل', 'بايظ', 'قرف', 'مقرف', 'زفت', 'حزين', 'حزينة', 'حزينه', 'زعلان', 'زعلانة', 'زعلانه'
 ];
+
+const SENTIMENT_NEGATION_WORDS = new Set([
+  'not', 'no', 'never', 'hardly', 'dont', 'didnt', 'doesnt', 'isnt', 'arent', 'wasnt', 'werent', 'wont', 'cant', 'neither', 'nor', 'without',
+  'مش', 'مو', 'ليس', 'ليست', 'ما', 'غير', 'مفيش', 'لا'
+]);
+
+const SARCASTIC_NEG_PHRASES = [
+  'يا سلام علي القرف', 'يا سلام علي الزفت', 'حاجه زي الزفت', 'زي الزفت', 'ايه القرف ده', 'مش شغال', 'لا يعمل', 'not working'
+];
+
+const POSITIVE_SENTIMENT_SET = new Set(POSITIVE_SENTIMENT_TERMS.map(w => normalizeForMatch(w)));
+const NEGATIVE_SENTIMENT_SET = new Set(NEGATIVE_SENTIMENT_TERMS.map(w => normalizeForMatch(w)));
+
+function matchArabicSentimentToken(tok, termSet) {
+  if (termSet.has(tok)) return true;
+  if (/^[\u0621-\u064a]+$/.test(tok)) {
+    if (tok.startsWith('ال') && tok.length >= 5 && termSet.has(tok.slice(2))) return true;
+    if ((tok.startsWith('و') || tok.startsWith('ف')) && tok.length >= 4) {
+      const rest = tok.slice(1);
+      if (termSet.has(rest)) return true;
+      if (rest.startsWith('ال') && rest.length >= 5 && termSet.has(rest.slice(2))) return true;
+    }
+  }
+  return false;
+}
 
 export function classifySentiment(text = '', rating = null) {
   const numRating = rating == null || rating === '' ? NaN : Number(rating);
@@ -96,19 +121,55 @@ export function classifySentiment(text = '', rating = null) {
     if (numRating <= 2) return 'negative';
     return 'neutral';
   }
-  const norm = normalizeForMatch(text);
+  let norm = normalizeForMatch(text).replace(/['’`]/g, '');
   if (!norm) return 'neutral';
   let pos = 0;
   let neg = 0;
-  for (const w of POSITIVE_SENTIMENT_TERMS) {
-    if (norm.includes(normalizeForMatch(w))) pos++;
+
+  // Multi-word negative and sarcastic Egyptian phrases first so negation/praise words don't invert them.
+  for (const phrase of SARCASTIC_NEG_PHRASES) {
+    const np = normalizeForMatch(phrase);
+    const re = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(np)}(?![\\p{L}\\p{N}])`, 'gu');
+    if (re.test(norm)) {
+      neg += np.startsWith('يا سلام') || np.includes('زفت') ? 2 : 1;
+      norm = norm.replace(re, ' ');
+    }
   }
-  for (const w of NEGATIVE_SENTIMENT_TERMS) {
-    if (norm.includes(normalizeForMatch(w))) neg++;
+
+  // Split into clauses so negation only applies within 2 words inside the same clause.
+  const clauses = norm.split(/[.!?,;؟،؛\n]+|\s+(?:but|however|though|لكن|بس|ولكن)\s+/u);
+  for (const clause of clauses) {
+    const tokens = clause.match(/[\p{L}\p{N}]+/gu) || [];
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      const isPos = matchArabicSentimentToken(tok, POSITIVE_SENTIMENT_SET);
+      const isNeg = matchArabicSentimentToken(tok, NEGATIVE_SENTIMENT_SET);
+      if (!isPos && !isNeg) continue;
+      let negated = false;
+      for (let j = Math.max(0, i - 2); j < i; j++) {
+        if (SENTIMENT_NEGATION_WORDS.has(tokens[j])) {
+          negated = true;
+          break;
+        }
+      }
+      if (isPos) {
+        if (negated) neg++;
+        else pos++;
+      }
+      if (isNeg) {
+        if (negated) pos++;
+        else neg++;
+      }
+    }
   }
+
   if (pos > neg) return 'positive';
   if (neg > pos) return 'negative';
   return 'neutral';
+}
+
+function escapeRegExp(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function normalizeForMatch(text) {
@@ -221,15 +282,57 @@ export async function hashSyncId(syncId) {
     .join('');
 }
 
-const CRISIS_TERMS = [
-  'انتحار', 'اموت', 'اقتل نفسي', 'اذي نفسي', 'اوذي نفسي', 'اذى نفسي', 'ايذاء نفسي',
-  'انهي حياتي', 'مش عايزه اعيش', 'مش عايز اعيش', 'اتخلص من حياتي', 'كرهت حياتي', 'نفسي اختفي',
-  'suicide', 'suicidal', 'kill myself', 'want to die', 'hurt myself', 'harm myself', 'self harm', 'self-harm', 'dont want to live', 'end my life', 'hate my life', 'want to disappear', 'no reason to live'
+const CRISIS_HARMLESS_IDIOMS = [
+  'اموت من الضحك', 'بموت من الضحك', 'بموت ضحك', 'اموت ضحك', 'باموت من الضحك', 'باموت ضحك',
+  'مت من الضحك', 'هتقتلني من الضحك', 'يقتل من الضحك',
+  'dead tired', 'killing it', 'killing time', 'dying to see', 'dying to try', 'dying to know',
+  'dying of laughter', 'die laughing', 'dying laughing', 'died laughing', 'laugh to death',
+  'laughing to death', 'my phone battery died', 'battery died', 'phone died', 'drop dead gorgeous',
+  'killed the bug', 'going to kill me', 'gonna kill me', 'is killing me'
 ];
 
+const CRISIS_EXPLICIT_NEGATIONS = [
+  'not suicidal', 'never suicidal', 'not feeling suicidal', 'no suicidal thoughts', 'no longer suicidal',
+  'not going to kill myself', 'never kill myself', 'wont kill myself', 'will not kill myself', 'would never kill myself',
+  'dont want to die', 'do not want to die', 'never want to die', 'not wanting to die', 'no longer want to die',
+  'dont want to hurt myself', 'do not want to hurt myself', 'never hurt myself', 'wont hurt myself', 'will not hurt myself', 'would never hurt myself', 'not hurting myself',
+  'dont want to harm myself', 'do not want to harm myself', 'never harm myself', 'wont harm myself', 'will not harm myself', 'not harming myself',
+  'dont want to end my life', 'do not want to end my life', 'not going to end my life', 'no self harm', 'not self harming',
+  'مش هاذي نفسي', 'مش هاوذي نفسي', 'مش حاذي نفسي', 'مش عايزه اذي نفسي', 'مش عايز اذي نفسي', 'مش عايزه اوذي نفسي', 'مش عايز اوذي نفسي',
+  'مش عايزه اموت', 'مش عايز اموت', 'مش عايزه انتحر', 'مش عايز انتحر', 'مش هنتحر', 'مش هقتل نفسي', 'مش هنهي حياتي',
+  'مش بفكر في الانتحار', 'مش بافكر في الانتحار', 'مش ناويه اذي نفسي', 'مش ناوي اذي نفسي',
+  'لست افكر في الانتحار', 'لا افكر في الانتحار', 'لا اريد ان اموت', 'لا اريد الموت', 'لا اريد الانتحار',
+  'لا اريد ان اذي نفسي', 'لا اريد ان اوذي نفسي', 'لن اذي نفسي', 'لن اوذي نفسي', 'لن انتحر', 'لن اقتل نفسي', 'لن انهي حياتي',
+  'عمري ما هاذي نفسي', 'عمري ما هاوذي نفسي', 'ما بدي اموت', 'ما اريد اموت'
+];
+
+const CRISIS_TERMS = [
+  'انتحار', 'انتحر', 'الانتحار', 'اموت', 'هقتل نفسي', 'اقتل نفسي', 'ساقتل نفسي', 'سأقتل نفسي', 'سانهي حياتي', 'سأنهي حياتي', 'ساوذي نفسي', 'سأؤذي نفسي', 'ساذي نفسي', 'سأنتحر', 'سانتحر',
+  'هاذي نفسي', 'هاوذي نفسي', 'حاذي نفسي', 'اذي نفسي', 'اوذي نفسي', 'اذى نفسي', 'ايذاء نفسي',
+  'انهي حياتي', 'هنهي حياتي', 'عايزه اخلص من حياتي', 'عايز اخلص من حياتي', 'اخلص من حياتي', 'اتخلص من حياتي', 'اخلص من نفسي',
+  'مش قادره اكمل حياتي', 'مش قادر اكمل حياتي', 'مش قادره اكمل', 'مش قادر اكمل',
+  'نفسي انام وماصحاش', 'نفسي انام وما اصحاش', 'انام وما اصحاش', 'انام ولا استيقظ',
+  'محدش محتاجني في الدنيا', 'محدش محتاجني', 'احسن للكل لو مت', 'احسن للكل لو اختفيت', 'احسن للكل لو رحت',
+  'مش عايزه اعيش', 'مش عايز اعيش', 'كرهت حياتي', 'تعبت من الحياه', 'تعبت من الدنيا', 'نفسي اختفي', 'نفسي اموت', 'اريد الموت', 'عايزه اموت', 'عايز اموت', 'بدي اموت', 'مش شايفه سبب للحياه',
+  'suicide', 'suicidal', 'kill myself', 'want to die', 'hurt myself', 'harm myself', 'self harm', 'self-harm',
+  'dont want to live', 'do not want to live', 'end my life', 'end it all', 'take my own life',
+  'hate my life', 'want to disappear', 'no reason to live', 'better off dead', 'better off without me',
+  'wish i was dead', 'wish i were dead', 'sleep and never wake up', 'never wake up', 'nobody needs me',
+  'cant go on living', 'cant keep living', 'tired of living', 'done with life', 'cut myself', 'cutting myself', 'overdose'
+];
+
+const CRISIS_IDIOM_RES = CRISIS_HARMLESS_IDIOMS.map(p => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(normalizeForMatch(p))}(?![\\p{L}\\p{N}])`, 'gu'));
+const CRISIS_NEG_RES = CRISIS_EXPLICIT_NEGATIONS.map(p => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(normalizeForMatch(p))}(?![\\p{L}\\p{N}])`, 'gu'));
+const CRISIS_TERM_RES = CRISIS_TERMS.map(p => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(normalizeForMatch(p))}(?![\\p{L}\\p{N}])`, 'u'));
+
 export function isCrisisText(text) {
-  const norm = normalizeForMatch(text).replace(/['’`]/g, '');
-  return CRISIS_TERMS.some(term => norm.includes(normalizeForMatch(term)));
+  let norm = normalizeForMatch(text).replace(/['’`]/g, '');
+  if (!norm) return false;
+  for (const re of CRISIS_IDIOM_RES) norm = norm.replace(re, ' ');
+  for (const re of CRISIS_NEG_RES) norm = norm.replace(re, ' ');
+  norm = norm.replace(/\s+/g, ' ').trim();
+  if (!norm) return false;
+  return CRISIS_TERM_RES.some(re => re.test(norm));
 }
 
 export function buildLocalAiFallback(context = {}, prompt = '', lang = '') {

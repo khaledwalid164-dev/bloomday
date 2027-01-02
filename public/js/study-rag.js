@@ -705,15 +705,94 @@ export function normalizeSearchText(str) {
 }
 
 const TOKEN_RE = /[\p{L}\p{N}]+/gu;
+const AR_ONLY_TOKEN_RE = /^[\u0621-\u064a]+$/;
+const AR_PROCLITICS = ['وال', 'بال', 'كال', 'فال', 'لل', 'ال'];
+const AR_POSSESSIVE_SUFFIXES = ['ها', 'هم', 'كم'];
+const AR_PLURAL_SUFFIXES = ['ون', 'ين', 'ات'];
+/** @type {Record<string, string>} */
+const AR_BROKEN_PLURALS = {
+  كتب: 'كتاب',
+  مدارس: 'مدرسه',
+  علوم: 'علم',
+  دروس: 'درس',
+  طرق: 'طريقه',
+  قوانين: 'قانون',
+  مهام: 'مهمه',
+  افكار: 'فكره',
+  مواد: 'ماده',
+  اقسام: 'قسم',
+  فصول: 'فصل',
+  ابواب: 'باب',
+  انواع: 'نوع',
+  اهداف: 'هدف',
+  امثله: 'مثال',
+  ارقام: 'رقم',
+  مفاهيم: 'مفهوم',
+  مسائل: 'مساله',
+  تجارب: 'تجربه',
+  قواعد: 'قاعده',
+  عناصر: 'عنصر',
+  مصادر: 'مصدر',
+  مراجع: 'مرجع',
+  مراحل: 'مرحله',
+  نتائج: 'نتيجه'
+};
+const AR_CANONICAL_SINGULARS = new Set(Object.values(AR_BROKEN_PLURALS));
 
 /**
- * Tokenizes Arabic & English text into folded alphanumeric terms.
+ * Deterministic lightweight Arabic stemmer applied only to pure Arabic tokens.
+ * English and numeric tokens are returned unchanged.
+ * @param {string} tok
+ * @returns {string}
+ */
+export function stemArabicToken(tok) {
+  if (!AR_ONLY_TOKEN_RE.test(tok)) return tok;
+  if (Object.prototype.hasOwnProperty.call(AR_BROKEN_PLURALS, tok)) {
+    return AR_BROKEN_PLURALS[tok];
+  }
+  if (AR_CANONICAL_SINGULARS.has(tok)) return tok;
+  let stem = tok;
+  for (const pre of AR_PROCLITICS) {
+    if (stem.startsWith(pre) && stem.length - pre.length >= 3) {
+      stem = stem.slice(pre.length);
+      break;
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(AR_BROKEN_PLURALS, stem)) {
+    return AR_BROKEN_PLURALS[stem];
+  }
+  if (AR_CANONICAL_SINGULARS.has(stem)) return stem;
+  for (const suf of AR_POSSESSIVE_SUFFIXES) {
+    if (stem.endsWith(suf) && stem.length - suf.length >= 3) {
+      stem = stem.slice(0, -suf.length);
+      break;
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(AR_BROKEN_PLURALS, stem)) {
+    return AR_BROKEN_PLURALS[stem];
+  }
+  if (AR_CANONICAL_SINGULARS.has(stem)) return stem;
+  for (const suf of AR_PLURAL_SUFFIXES) {
+    if (stem.endsWith(suf) && stem.length - suf.length >= 3) {
+      stem = stem.slice(0, -suf.length);
+      break;
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(AR_BROKEN_PLURALS, stem)) {
+    return AR_BROKEN_PLURALS[stem];
+  }
+  return stem;
+}
+
+/**
+ * Tokenizes Arabic & English text into folded alphanumeric terms with light Arabic stemming.
  * @param {unknown} str
  * @returns {string[]}
  */
 export function tokenizeSearchText(str) {
   const norm = normalizeSearchText(str);
-  return norm.match(TOKEN_RE) || [];
+  const rawTokens = norm.match(TOKEN_RE) || [];
+  return rawTokens.map(stemArabicToken);
 }
 
 /**

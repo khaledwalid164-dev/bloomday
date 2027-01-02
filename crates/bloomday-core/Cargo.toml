@@ -1,0 +1,11 @@
+[package]
+name = "bloomday-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Formally verifiable zero-dependency core primitives (HLC, LWW, u128 largest-remainder allocation) for BloomDay."
+
+[dependencies]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }

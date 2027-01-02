@@ -606,9 +606,12 @@ export function buildAiContext(state, weather = null, nowInfo = {}, consent = un
     if (mapped) ctx.dietPref = { goal: mapped };
   }
   try {
-    if (allowlist.has('dietPref') || allowlist.has('goals')) {
+    if (allowlist.has('tasteProfile') && (!hasConsentObj || (consent.shareHabits !== false && consent.includeStudy !== false))) {
       const tp = buildUserTasteProfile(s);
-      if (tp && Object.keys(tp).length) ctx.tasteProfile = tp;
+      if (tp && Object.keys(tp).length) {
+        if (hasConsentObj && consent.shareFaith !== true) delete tp.mushafProgress;
+        if (Object.keys(tp).length) ctx.tasteProfile = tp;
+      }
     }
   } catch { /* non-fatal taste profile */ }
   if (allowlist.has('streak')) ctx.streak = Number(nowInfo.streak || 0);
@@ -1030,6 +1033,7 @@ export function classifyOutboundPayload({ category, state, context, consent, pro
   }
   const sensitive = ['cycle', 'faith', 'finance', 'privateChats', 'privateChat', 'wellness']
     .some(key => hasSensitiveValue(context?.[key]))
+    || hasSensitiveValue(context?.tasteProfile?.mushafProgress)
     || (typeof prompt === 'string' && classifyChatDataClass(prompt) !== 'public');
   return { dataClass: state?.localOnly === false && allowed && !sensitive ? 'public' : 'private', audienceAge };
 }
@@ -1073,7 +1077,7 @@ export async function askAiCompanion(prompt, state, weather = null, nowInfo = {}
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        syncId: state?.syncId || '',
+        syncId: (consent?.sync !== false && state?.consent?.sync !== false) ? (state?.syncId || '') : '',
         ...outboundMeta,
         chatDataClass,
         consent: { moodSharing: consent?.moodSharing === true },

@@ -1,6 +1,7 @@
 // @ts-check
 const utf8 = new TextEncoder();
-const format = Object.freeze({ v: 1, alg: 'AES-256-GCM', kdf: 'PBKDF2-SHA256-210k', schemaVersion: 7 });
+const formatV1 = Object.freeze({ v: 1, alg: 'AES-256-GCM', kdf: 'PBKDF2-SHA256-210k', schemaVersion: 7 });
+const format = Object.freeze({ v: 2, alg: 'AES-256-GCM', kdf: 'PBKDF2-SHA256-210k', schemaVersion: 7 });
 
 /** @param {unknown} id */
 export function normalizeId(id) {
@@ -28,17 +29,22 @@ async function saltFor(id) {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', utf8.encode('bloomday-vault-v1:' + normalizeId(id))));
 }
 
-/** @param {string} syncId */
-export async function deriveVaultKey(syncId) {
-  const salt = await saltFor(syncId);
-  const material = await crypto.subtle.importKey('raw', utf8.encode(normalizeId(syncId)), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 210000, hash: 'SHA-256' },
+/**
+ * @param {string} syncId
+ * @param {Uint8Array | null} [customSalt]
+ */
+export async function deriveVaultKey(syncId, customSalt = null) {
+  const norm = normalizeId(syncId);
+  if (!norm) throw new Error('Missing Sync ID');
+  const salt = customSalt instanceof Uint8Array ? customSalt : await saltFor(norm);
+  const material = await crypto.subtle.importKey('raw', utf8.encode(norm), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: /** @type {BufferSource} */ (salt), iterations: 210000, hash: 'SHA-256' },
     material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 
 /** @param {Uint8Array} ct @param {Uint8Array} iv @param {string} [metadata] */
 async function checksum(ct, iv, metadata = '') {
-  // Preserve the legacy digest for raw v1. Bind gzip metadata for keyless backup validation.
+  // Preserve the legacy digest for raw v1. Bind gzip & v2 salt metadata for keyless backup validation.
   const suffix = utf8.encode(metadata);
   const bytes = new Uint8Array(ct.length + iv.length + suffix.length);
   bytes.set(ct);
@@ -53,32 +59,56 @@ export async function encryptVaultPayload(syncId, plainObj) {
   const json = JSON.stringify(plainObj);
   if (!json?.startsWith('{')) throw new TypeError('Expected a JSON object');
   const iv = crypto.getRandomValues(new Uint8Array(12));
+  const saltBytes = crypto.getRandomValues(new Uint8Array(16));
+  const saltB64 = encode(saltBytes);
   const updatedAt = Date.now();
-  const key = await deriveVaultKey(syncId);
+  const key = await deriveVaultKey(syncId, saltBytes);
   const gzip = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
   const bytes = gzip
     ? await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()
     : utf8.encode(json);
+  const aadText = gzip ? updatedAt + ':v2:gzip' : updatedAt + ':v2';
   const ct = new Uint8Array(await crypto.subtle.encrypt({
-    name: 'AES-GCM', iv, additionalData: utf8.encode(gzip ? updatedAt + ':gzip' : String(updatedAt))
+    name: 'AES-GCM', iv, additionalData: utf8.encode(aadText)
   }, key, bytes));
-  return { ...format, ...(gzip ? { enc: 'gzip' } : {}), iv: encode(iv), salt: encode(await saltFor(syncId)), ct: encode(ct),
-    sha256: await checksum(ct, iv, gzip ? updatedAt + ':gzip' : ''), updatedAt };
+  return {
+    ...format,
+    ...(gzip ? { enc: 'gzip' } : {}),
+    iv: encode(iv),
+    salt: saltB64,
+    saltB64,
+    ct: encode(ct),
+    sha256: await checksum(ct, iv, `${aadText}:${saltB64}`),
+    updatedAt
+  };
 }
 
 /** @typedef {Awaited<ReturnType<typeof encryptVaultPayload>>} Envelope */
 /** @param {unknown} envelope */
 export async function verifyBackupEnvelope(envelope) {
   try {
-    const e = /** @type {Envelope} */ (envelope);
+    const e = /** @type {Envelope & {v: number}} */ (envelope);
+    if (!e || typeof e !== 'object' || Array.isArray(e)) return false;
+    const isV2 = e.v === format.v;
+    const isV1 = (/** @type {number} */ (e.v)) === formatV1.v;
+    if (!isV1 && !isV2) return false;
     const keys = [...Object.keys(format), 'iv', 'salt', 'ct', 'sha256', 'updatedAt'];
+    if (isV2) keys.push('saltB64');
     if (e.enc === 'gzip') keys.push('enc');
     else if (e.enc !== undefined) return false;
-    if (Object.keys(e).length !== keys.length || !keys.every(k => Object.hasOwn(e, k)) || e.v !== format.v || e.alg !== format.alg ||
-        e.kdf !== format.kdf || e.schemaVersion !== 7 || !Number.isSafeInteger(e.updatedAt) ||
-        e.updatedAt < 0 || decode(e.salt).length !== 32) return false;
+    if (Object.keys(e).length !== keys.length || !keys.every(k => Object.hasOwn(e, k)) ||
+        e.alg !== format.alg || e.kdf !== format.kdf || e.schemaVersion !== 7 ||
+        !Number.isSafeInteger(e.updatedAt) || e.updatedAt < 0) return false;
     const iv = decode(e.iv), ct = decode(e.ct);
-    return iv.length === 12 && ct.length >= 18 && e.sha256 === await checksum(ct, iv, e.enc === 'gzip' ? e.updatedAt + ':gzip' : '');
+    if (iv.length !== 12 || ct.length < 18) return false;
+    if (isV1) {
+      if (decode(e.salt).length !== 32) return false;
+      return e.sha256 === await checksum(ct, iv, e.enc === 'gzip' ? e.updatedAt + ':gzip' : '');
+    }
+    if (typeof e.saltB64 !== 'string' || e.salt !== e.saltB64) return false;
+    if (decode(e.saltB64).length !== 16) return false;
+    const aadText = e.enc === 'gzip' ? e.updatedAt + ':v2:gzip' : e.updatedAt + ':v2';
+    return e.sha256 === await checksum(ct, iv, `${aadText}:${e.saltB64}`);
   } catch { return false; }
 }
 
@@ -87,12 +117,24 @@ export async function decryptVaultPayload(syncId, envelope) {
   if (!await verifyBackupEnvelope(envelope)) {
     throw new DOMException('Invalid vault or Sync ID', 'OperationError');
   }
-  if (envelope.salt !== encode(await saltFor(syncId))) throw new Error('Invalid vault or Sync ID');
+  const isV1 = (/** @type {number} */ (envelope.v)) === 1;
+  if (isV1 && envelope.salt !== encode(await saltFor(syncId))) {
+    throw new Error('Invalid vault or Sync ID');
+  }
   const gzip = envelope.enc === 'gzip';
   if (gzip && typeof DecompressionStream !== 'function') throw new Error('Gzip decompression unavailable');
-  let bytes = await crypto.subtle.decrypt({
-    name: 'AES-GCM', iv: decode(envelope.iv), additionalData: utf8.encode(gzip ? envelope.updatedAt + ':gzip' : String(envelope.updatedAt))
-  }, await deriveVaultKey(syncId), decode(envelope.ct));
+  const saltBytes = isV1 ? null : decode(envelope.saltB64);
+  const aadText = isV1
+    ? (gzip ? envelope.updatedAt + ':gzip' : String(envelope.updatedAt))
+    : (gzip ? envelope.updatedAt + ':v2:gzip' : envelope.updatedAt + ':v2');
+  let bytes;
+  try {
+    bytes = await crypto.subtle.decrypt({
+      name: 'AES-GCM', iv: decode(envelope.iv), additionalData: utf8.encode(aadText)
+    }, await deriveVaultKey(syncId, saltBytes), decode(envelope.ct));
+  } catch {
+    throw new DOMException('Invalid vault or Sync ID', 'OperationError');
+  }
   if (gzip) {
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
     bytes = await new Response(stream).arrayBuffer();
@@ -169,7 +211,11 @@ export async function pushChunkedVaultEnvelope({
   const raw = JSON.stringify(envelope);
   const envelopeSha256 = await sha256HexString(raw);
   const chunks = splitUtf8SafeChunks(raw, chunkBytes);
-  const reqHeaders = { 'Content-Type': 'application/json', ...(headers && typeof headers === 'object' ? headers : {}) };
+  const reqHeaders = {
+    'Content-Type': 'application/json',
+    ...(headers && typeof headers === 'object' ? headers : {}),
+    ...(ownershipProof ? { 'X-Bloom-Ownership-Proof': String(ownershipProof) } : {})
+  };
 
   for (let i = 0; i < chunks.length; i++) {
     const chunkSha256 = await sha256HexString(chunks[i]);

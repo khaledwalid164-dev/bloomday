@@ -1377,7 +1377,8 @@
       },
       "en": "Morning routine",
       "freq": "daily",
-      "light": 1
+      "light": 1,
+      "ar": "روتين الصباح"
     },
     {
       "id": "h_hydration_target",
@@ -1418,7 +1419,8 @@
       },
       "en": "Daily protein meal",
       "freq": "daily",
-      "light": 1
+      "light": 1,
+      "ar": "وجبة غنية بالبروتين يوميًا"
     },
     {
       "id": "h_fiber_meal",
@@ -1431,7 +1433,8 @@
       },
       "en": "Daily fiber-rich meal",
       "freq": "daily",
-      "light": 1
+      "light": 1,
+      "ar": "وجبة غنية بالألياف يوميًا"
     },
     {
       "id": "h_sleep_no_caffeine",
@@ -1458,7 +1461,8 @@
       },
       "en": "Sleep schedule consistency",
       "freq": "daily",
-      "light": 1
+      "light": 1,
+      "ar": "الالتزام بموعد نوم ثابت"
     },
     {
       "id": "h_study_session",
@@ -1471,7 +1475,8 @@
       },
       "en": "45-minute study session",
       "freq": "daily",
-      "light": 10
+      "light": 10,
+      "ar": "جلسة مذاكرة 45 دقيقة"
     },
     {
       "id": "h_deep_work",
@@ -1484,7 +1489,8 @@
       },
       "en": "90-minute deep work session",
       "freq": "daily",
-      "light": 15
+      "light": 15,
+      "ar": "جلسة عمل عميق 90 دقيقة"
     },
     {
       "id": "h_quick_break",
@@ -1497,7 +1503,8 @@
       },
       "en": "5-minute quick break",
       "freq": "daily",
-      "light": 1
+      "light": 1,
+      "ar": "استراحة سريعة 5 دقائق"
     },
     {
       "id": "h_priority_daily",
@@ -1510,7 +1517,8 @@
       },
       "en": "Set 3 daily priorities",
       "freq": "daily",
-      "light": 2
+      "light": 2,
+      "ar": "تحديد 3 أولويات يومية"
     },
     {
       "id": "h_weekly_plan",
@@ -1524,7 +1532,8 @@
       "en": "Create weekly plan",
       "freq": "weekly_quota",
       "count": 1,
-      "light": 3
+      "light": 3,
+      "ar": "إعداد خطة أسبوعية"
     },
     {
       "id": "h_finance_review",
@@ -1538,7 +1547,8 @@
       "en": "Weekly finance review",
       "freq": "weekly_quota",
       "count": 1,
-      "light": 1
+      "light": 1,
+      "ar": "مراجعة مالية أسبوعية"
     },
     {
       "id": "h_savings_auto",
@@ -1552,7 +1562,8 @@
       "en": "Automatic savings transfer",
       "freq": "weekly_quota",
       "count": 1,
-      "light": 1
+      "light": 1,
+      "ar": "تحويل ادخار تلقائي"
     },
     {
       "id": "h_family_call",
@@ -1566,7 +1577,8 @@
       "en": "Weekly family call",
       "freq": "weekly_quota",
       "count": 1,
-      "light": 1
+      "light": 1,
+      "ar": "مكالمة عائلية أسبوعية"
     },
     {
       "id": "h_date_night",
@@ -1580,7 +1592,8 @@
       "en": "Date night",
       "freq": "weekly_quota",
       "count": 1,
-      "light": 1
+      "light": 1,
+      "ar": "أمسية تواصل مميزة"
     },
     {
       "id": "h_learning_goal",
@@ -1593,7 +1606,8 @@
       },
       "en": "15 minutes of language learning",
       "freq": "daily",
-      "light": 3
+      "light": 3,
+      "ar": "تعلّم لغة لمدة 15 دقيقة"
     },
     {
       "id": "h_mindful_eating",
@@ -1601,12 +1615,13 @@
       "goalCat": "health",
       "target": 1,
       "unit": {
-        "ar": " مرة",
+        "ar": "مرة",
         "en": "time"
       },
       "en": "Mindful eating practice",
       "freq": "daily",
-      "light": 1
+      "light": 1,
+      "ar": "تناول الطعام بوعي وهدوء"
     },
     {
       "id": "h_tea_time",
@@ -1619,7 +1634,8 @@
       },
       "en": "Tea time ritual",
       "freq": "daily",
-      "light": 1
+      "light": 1,
+      "ar": "وقت هادئ لكوب شاي"
     },
     {
       "id": "h_reading_goal",
@@ -1632,7 +1648,8 @@
       },
       "en": "Read 20 pages daily",
       "freq": "daily",
-      "light": 5
+      "light": 5,
+      "ar": "قراءة 20 صفحة يوميًا"
     },
     {
       "id": "h_photo_weekly",
@@ -1646,7 +1663,8 @@
       "en": "7 photos this week",
       "freq": "weekly_quota",
       "count": 1,
-      "light": 1
+      "light": 1,
+      "ar": "التقاط 7 صور هذا الأسبوع"
     },
     {
       "id": "h_craft_monthly",
@@ -1660,7 +1678,8 @@
       "en": "One craft project monthly",
       "freq": "monthly_quota",
       "count": 1,
-      "light": 1
+      "light": 1,
+      "ar": "مشروع حِرفي واحد شهريًا"
     },
     {
       "id": "h_fitness_challenge",
@@ -1674,7 +1693,8 @@
       "en": "30-minute fitness challenge weekly",
       "freq": "weekly_quota",
       "count": 1,
-      "light": 8
+      "light": 8,
+      "ar": "تحدّي لياقة 30 دقيقة أسبوعيًا"
     },
     {
       "id": "h_grateful_thoughts",
@@ -1687,7 +1707,8 @@
       },
       "en": "5 grateful thoughts daily",
       "freq": "daily",
-      "light": 1
+      "light": 1,
+      "ar": "5 أفكار امتنان يوميًا"
     },
     {
       "id": "h_morning_light",
@@ -1700,7 +1721,8 @@
       },
       "en": "10 minutes morning light exposure",
       "freq": "daily",
-      "light": 3
+      "light": 3,
+      "ar": "التعرّض لضوء الصباح 10 دقائق"
     },
     {
       "id": "h_evening_winddown",
@@ -1713,7 +1735,8 @@
       },
       "en": "30-minute evening wind-down",
       "freq": "daily",
-      "light": 3
+      "light": 3,
+      "ar": "تهدئة المساء لمدة 30 دقيقة"
     },
     {
       "id": "h_study_goal_weekly",
@@ -1727,7 +1750,8 @@
       "en": "3 study goals per week",
       "freq": "weekly_quota",
       "count": 1,
-      "light": 2
+      "light": 2,
+      "ar": "3 أهداف دراسية أسبوعيًا"
     },
     {
       "id": "h_focus_goal_daily",
@@ -1740,7 +1764,8 @@
       },
       "en": "Daily focus goal",
       "freq": "daily",
-      "light": 1
+      "light": 1,
+      "ar": "هدف تركيز يومي"
     },
     {
       "id": "h_water_with_meals",
@@ -1753,7 +1778,8 @@
       },
       "en": "Water with each meal",
       "freq": "daily",
-      "light": 1
+      "light": 1,
+      "ar": "شرب الماء مع كل وجبة"
     },
     {
       "id": "h_fruit_snack",
@@ -1766,7 +1792,8 @@
       },
       "en": "Fruit snack daily",
       "freq": "daily",
-      "light": 1
+      "light": 1,
+      "ar": "وجبة خفيفة من الفاكهة يوميًا"
     },
     {
       "id": "h_veg_snack",
@@ -1779,7 +1806,8 @@
       },
       "en": "Vegetable snack daily",
       "freq": "daily",
-      "light": 1
+      "light": 1,
+      "ar": "وجبة خفيفة من الخضار يوميًا"
     },
     {
       "id": "h_daily_reflection",
@@ -1792,7 +1820,8 @@
       },
       "en": "5-minute daily reflection",
       "freq": "daily",
-      "light": 1
+      "light": 1,
+      "ar": "تأمل يومي لمدة 5 دقائق"
     },
     {
       "id": "h_weekly_gratitude",
@@ -1806,10 +1835,11 @@
       "en": "Weekly gratitude session",
       "freq": "weekly_quota",
       "count": 1,
-      "light": 2
+      "light": 2,
+      "ar": "جلسة امتنان أسبوعية"
     },
     {
-      "id": null,
+      "id": "h_full_morning_routine",
       "cat": "routines",
       "goalCat": "work",
       "target": 1,
@@ -1824,7 +1854,7 @@
       "ORIGINGROUP": "new"
     },
     {
-      "id": null,
+      "id": "h_full_evening_routine",
       "cat": "routines",
       "goalCat": "work",
       "target": 1,
@@ -1835,7 +1865,8 @@
       "en": "Full evening routine",
       "freq": "daily",
       "light": 1,
-      "ORIGINGROUP": "new"
+      "ORIGINGROUP": "new",
+      "ar": "روتين مسائي كامل"
     },
     {
       "id": "hv11_cinnamon_water",

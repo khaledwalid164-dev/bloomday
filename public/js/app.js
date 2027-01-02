@@ -1,55 +1,30 @@
 // BloomDay v8 · local-first bilingual shell
-import { loadUnifiedMediaCatalog, resolveAnyPhotoAsset, getSectionPhotos, renderPhotoCardHtml } from './media-1100.js';
-import { createNavStack, pushHistoryGuard, saveSpaceViewState, consumeSpaceViewState, getUiMode, setUiMode } from './ui-nav-stack.js';
-import { mountFaithV10, loadFaith100Hope } from './ui-faith-mushaf.js';
-import { searchAppKnowledge, validateBloomRoute, parseAiDeepLinks, cleanAiDisplayText } from './ai-app-index.js';
+import { loadUnifiedMediaCatalog, getSectionPhotos, renderPhotoCardHtml } from './media-1100.js';
+import { createNavStack, pushHistoryGuard, saveSpaceViewState, consumeSpaceViewState, getUiMode } from './ui-nav-stack.js';
+import { validateBloomRoute } from './ai-app-index.js';
 import { renderAchievementsPage } from './ui-achievements.js';
-import { renderTravelStudio, pickSpotlightTripCard } from './ui-space-travel.js';
-import { renderKitchenStudio, pickSpotlightRecipeCard } from './ui-space-kitchen.js';
-import { renderMoneyStudio } from './ui-space-money.js';
-import { renderStyleStudio, renderPlayStudio, pickSpotlightStyleCard, pickSpotlightPlayCard } from './ui-space-style-play.js';
-import { loadWardrobePalettes } from './outfit-style.js';
-import { loadPlayPack } from './play-hobbies.js';
-import { loadTravelPack, filterTrips } from './travel-planner.js';
 import * as continuity from './sync-and-ai.js';
-import { flagOf, flagImgHTML, getSortedCountries, findCountry } from '../data/countries.js';
-import { getMajorCities, findMajorCity, searchLocalCities } from '../data/cities.js';
+import { flagOf, findCountry } from '../data/countries.js';
+import { findMajorCity } from '../data/cities.js';
 import { getFeatureFlags, isOutboundAllowed } from './feature-flags.js';
 import { applySpaceCardCounts, bindSpaceCardClicks, mountSpaceCardCovers, ensureSugCarousel } from './catalog-counts.js';
-import { t, applyLang, toWesternDigits, CATS, MOODS, ENERGY, LEVELS, BADGES, LIB, RITUALS, REV_TAGS, GRATITUDE_PROMPTS, norm,
-  parseGoal, readFeelings, targetText, progText, timeLabel, durText, nowParts, K, parseK, addDays, dowOf,
-  diffDays, dowShortOrder, daysInMonth, todayKey, fmtDate, fmtClock, phaseOf, greetOf,
+import { t, applyLang, toWesternDigits, CATS, ENERGY, LEVELS, BADGES, LIB, RITUALS, norm,
+  parseGoal, targetText, progText, timeLabel, durText, nowParts, addDays, dowOf,
+  diffDays, todayKey, fmtDate, fmtClock, phaseOf, greetOf,
   binOfHour, BIN_NAMES, DOW, MONTHS } from './i18n.js';
-import { searchCities, fetchWeather, describeWeather, weatherInsights, getWeatherHeroMood, setWeatherConsent, getWeatherOfflineMessage } from './weather.js';
+import { fetchWeather, describeWeather, weatherInsights, getWeatherHeroMood, setWeatherConsent, getWeatherOfflineMessage } from './weather.js';
 import { generateSyncId, normalizeSyncId, isValidSyncId, createDefaultLocalState, mergeVaultStatesNonDestructive,
-  getLastStateSeq, saveLocalStateDurable, commitLocalState, CONFLICT_MESSAGES, savePreUpdateBackupToIdb, loadLocalState, eraseLocalDevice,
-  deleteAllDataEverywhere, queryDeleteReceipt, retryPendingDelete, resetAfterConfirmedDelete,
-  mergeStates, buildScrubbedExport, disableCycleTracking, stageDeviceLink, commitDeviceLink, cancelDeviceLink,
-  getApiBase, getDoNotLearnCategories, setDoNotLearnCategory, hardDeleteTextEverywhere, deleteChatMessage,
-  redactChatMessagePart, deleteChatMessages, addAiMemory, deleteAiMemory, clearAllAiData, filterMessagesByScope,
-  filterMemoriesByScope, buildAiContext, askAiCompanion, transcribeVoiceBlob,
-  synthesizeVoiceTts, analyzeStudySources, askStudyQuestion, submitFeedback, fetchUnderstanding,
-  forgetUnderstandingTrait, sendEmotionCheckin, fetchVapidPublicKey, subscribeBackgroundPush, updatePushPreferences,
-  unsubscribeBackgroundPush, sendTestPush, buildProactiveCheckin } from './sync-and-ai.js';
-import { MAX_STUDY_BYTES, MAX_STUDY_SOURCES, MAX_TEXT_CHARS_PER_SOURCE, prepareStudySourceFromFile,
-  normalizeStudySource, stripBinaryFromSources, sanitizeClassification, createStudyNotebook, sanitizeStudyNotebooks,
-  buildNotebookLmExportMarkdown, renderMindMapHTML } from './study.js';
-import { bindNativeBackButton, onInstallAvailabilityChange, isNativeApp, isStandaloneApp, isIOS, canInstallPWA,
-  promptInstallPWA, urlBase64ToUint8Array, reconcileOnLifecycleEvent } from './native-bridge.js';
-import { defWellness, CYCLE_SYMPTOMS, CYCLE_FLOWS, getTodayCycleLog, logCycleSymptoms, getCycleStatus,
-  logPeriodStart, removePeriodStart, isPeriodDay, isPredictedPeriodDay, getMedicalCycleGuidance, defReminders, checkDueReminders,
-  requestNotificationPermission, downloadICS, downloadAppointmentICS, calmBreathingHTML, mountCalmBreathing } from './wellness.js';
-import { defPrintable, syncPrintableFromState, applyPrintablePatch, renderPrintableA4HTML, triggerSinglePagePrint } from './printable.js';
+  getLastStateSeq, saveLocalStateDurable, commitLocalState, loadLocalState, mergeStates, disableCycleTracking,
+  getApiBase, buildProactiveCheckin, fetchUnderstanding, sendEmotionCheckin } from './sync-and-ai.js';
+import { sanitizeStudyNotebooks } from './study.js';
+import { bindNativeBackButton, onInstallAvailabilityChange, isNativeApp, isStandaloneApp, reconcileOnLifecycleEvent } from './native-bridge.js';
+import { defWellness, getTodayCycleLog, getCycleStatus, defReminders, checkDueReminders, downloadAppointmentICS } from './wellness.js';
+import { defPrintable, applyPrintablePatch, triggerSinglePagePrint } from './printable.js';
 import { APP_VERSION, NATIVE_VERSION_CODE, savePreUpdateBackupVerified, notifyNativeAppReady, checkForAppUpdate, downloadAndStageNativeOta } from './ota-updater.js';
-import { normalizeWeekStart, snoozeOccurrence, editHabitSeries, projectDayOccurrences, applyHabitEvent,
-  undoSingleEvent, computeWeeklyProgress, applyRitualTemplate, computeStreaks, getLightDayTarget, mergeTombstones } from './habits-engine.js';
-import { mountFaithReader } from './faith-reader.js';
-import { createKitchenSession, filterRecipes } from './kitchen.js';
-import { toMinorUnits, CURRENCY_DECIMALS } from './spending-ledger.js';
-import { ROADMAP_MODULE_CATALOG, createRoadmapState, isModuleEnabled, setModuleKillSwitch, pinModuleToToday,
-  runRoadmapModule, createExamPlan, createTrip, createEncryptedCapsuleAsync, openEncryptedCapsuleAsync,
-  CAPSULE_CLOCK_DISCLAIMER, buildYearReview, createWallet, addSavingsEntry, getSavingsSummary,
-  STARTER_ROUTINE_TEMPLATES, importRoutineTemplate } from './roadmap-modules.js';
+import { normalizeWeekStart, applyRitualTemplate } from './habits-engine.js';
+import { createKitchenSession } from './kitchen.js';
+import { CURRENCY_DECIMALS } from './spending-ledger.js';
+import { ROADMAP_MODULE_CATALOG, createRoadmapState, isModuleEnabled } from './roadmap-modules.js';
 import { createGoalSheetsController } from './ui-goal-sheets.js';
 import { createAiActionsController } from './ui-ai-actions.js';
 import { createAiCompanionController } from './ui-ai-companion.js';
@@ -59,7 +34,7 @@ import { createHabitsAndModalsController } from './ui-habits-and-modals.js';
 import { createRoadmapBindingsController } from './ui-roadmap-bindings.js';
 import { createSettingsPrivacyController } from './ui-settings-privacy.js';
 import { subscribeStateUpdates, getWipeEpoch, getLoadedWipeEpoch, setLoadedWipeEpoch } from './storage-lock.js';
-import { evaluateTimedGoalCompletion, buildTimedGoalGuardModalHtml, startGoalTimer, getGoalTimerMode,
+import { startGoalTimer, getGoalTimerMode,
   shouldPromptUniversalCompletion, buildUniversalCompletionModalHtml, bindUniversalCompletionModal, formatRemainingTargetArEn } from './goal-timer-guard.js';
 import { BADGES_V12, computeBadgeCurrentV12 } from './badges-catalog.js';
 'use strict';
@@ -106,7 +81,7 @@ function safeFlagHTML(code, name, w = 22) {
   if (/^[a-z]{2}$/.test(lc)) {
     const h = Math.round(w * 0.68);
     const fb = esc(flagOf(code));
-    return `<img class="flag-img" src="images/flags/${lc}.webp" width="${w}" height="${h}" alt="${esc(name || '')}" decoding="async" onerror="this.replaceWith(document.createTextNode('${fb}'))">`;
+    return `<img class="flag-img" src="images/flags/${lc}.webp" width="${w}" height="${h}" alt="${esc(name || '')}" decoding="async" data-fallback-mode="text" data-fallback-text="${fb}">`;
   }
   return `<span class="flag-emoji" aria-hidden="true">${esc(flagOf(code))}</span>`;
 }
@@ -881,7 +856,7 @@ function buildNowInfo() {
 
 function weatherImgTag(info, cls = 'weather-art') {
   if (!info || !info.img) return `<svg class="${esc(cls)}" aria-hidden="true"><use href="#${esc(info?.iconId || 'w-sun')}"/></svg>`;
-  return `<img class="${esc(cls)}" src="${esc(info.img)}" alt="${esc(info.label || '')}" loading="lazy" onerror="this.style.display='none'">`;
+  return `<img class="${esc(cls)}" src="${esc(info.img)}" alt="${esc(info.label || '')}" loading="lazy" data-fallback-hide="1">`;
 }
 
 function renderWeatherCard() {
@@ -978,12 +953,13 @@ function ringSVG(pct) {
 const stepOf = g => ((g.unit === 'صفحة' || g.unit === 'page') && g.target >= 15) ? 5 : g.target >= 50 ? 10 : g.target >= 30 ? 5 : 1;
 
 function goalRow(g, k, showMenu = true) {
+  const gid = esc(g.id);
   const p = gProgress(g) * 100, running = Boolean(g.timer);
   const sub = [];
-  if (g.kind !== 'check') sub.push(`<span data-prog="${g.id}">${esc(progText(g, timerElapsedMin(g), L()))}</span>`);
+  if (g.kind !== 'check') sub.push(`<span data-prog="${gid}">${esc(progText(g, timerElapsedMin(g), L()))}</span>`);
   const remG = (!g.done && (g.kind === 'time' || (g.kind === 'count' && g.target > 1)) && (g.count || 0) > 0 && (g.count || 0) < g.target)
     ? formatRemainingTargetArEn(g, g.count || 0, L()) : null;
-  if (remG) sub.push(`<span class="space-status" data-rem="${g.id}">${esc(remG.message)}</span>`);
+  if (remG) sub.push(`<span class="space-status" data-rem="${gid}">${esc(remG.message)}</span>`);
   if (g.atTime) sub.push(`<span class="num">${esc(g.atTime)}</span>`);
   else if (g.time) sub.push(`<span>${esc(timeLabel(g.time, L()))}</span>`);
   if (g.rep) sub.push(`<span style="display:inline-flex;align-items:center;gap:3px">${ico('s-repeat').replace('class="ico"', 'class="ico" style="width:14px;height:14px"')} ${esc(tr('daily'))}</span>`);
@@ -991,21 +967,21 @@ function goalRow(g, k, showMenu = true) {
   let helper = '';
   if (!g.done && g.kind === 'count') {
     const st = stepOf(g);
-    helper = `<button type="button" class="step sm plus" data-act="goalPlus" data-id="${g.id}" data-k="${k}" aria-label="+${st}">${st > 1 ? `<b class="num" style="font-size:.78rem">+${st}</b>` : ico('s-plus')}</button>`;
+    helper = `<button type="button" class="step sm plus" data-act="goalPlus" data-id="${gid}" data-k="${k}" aria-label="+${st}">${st > 1 ? `<b class="num" style="font-size:.78rem">+${st}</b>` : ico('s-plus')}</button>`;
   }
   if (!g.done && g.kind === 'time') {
     const tLabel = L() === 'ar'
       ? (running ? `إيقاف مؤقت ${g.t}` : `تشغيل مؤقت ${g.t}`)
       : (running ? `Pause timer for ${g.t}` : `Start timer for ${g.t}`);
-    helper = `<button type="button" class="step sm ${running ? 'plus' : ''}" data-act="goalTimer" data-id="${g.id}" data-k="${k}" aria-label="${esc(tLabel)}">${ico(running ? 's-pause' : 's-play').replace('class="ico"', 'class="ico" style="fill:currentColor"')}</button>`;
+    helper = `<button type="button" class="step sm ${running ? 'plus' : ''}" data-act="goalTimer" data-id="${gid}" data-k="${k}" aria-label="${esc(tLabel)}">${ico(running ? 's-pause' : 's-play').replace('class="ico"', 'class="ico" style="fill:currentColor"')}</button>`;
   }
   const focusBtn = (!g.done && showMenu)
-    ? `<button type="button" class="tl-mini-btn" data-act="focusOpen" data-id="${g.id}" data-k="${k}" aria-label="${esc(tr('focusStart'))}">${ico('s-focus')}</button>`
+    ? `<button type="button" class="tl-mini-btn" data-act="focusOpen" data-id="${gid}" data-k="${k}" aria-label="${esc(tr('focusStart'))}">${ico('s-focus')}</button>`
     : '';
-  const menuAttr = showMenu ? `role="button" tabindex="0" data-act="goalMenu" data-id="${g.id}" data-k="${k}"` : '';
-  return `<article class="goal ${g.done ? 'done' : ''}" data-gid="${g.id}"> ${catIcon(g.cat)} <div class="g-main" ${menuAttr}> <div class="g-t">${esc(g.t)}</div> ${sub.length ? `<div class="g-sub">${sub.join('')}</div>` : ''}
-      ${g.kind !== 'check' ? `<div class="g-bar"><i data-bar="${g.id}" style="width:${p.toFixed(0)}%"></i></div>` : ''} </div>
-    <div class="g-act">${focusBtn}${helper}<button type="button" class="chk" data-act="goalToggle" data-id="${g.id}" data-k="${k}" aria-pressed="${g.done}" aria-label="${esc(g.t)}">${ico('s-check')}</button></div> </article>`;
+  const menuAttr = showMenu ? `role="button" tabindex="0" data-act="goalMenu" data-id="${gid}" data-k="${k}"` : '';
+  return `<article class="goal ${g.done ? 'done' : ''}" data-gid="${gid}"> ${catIcon(g.cat)} <div class="g-main" ${menuAttr}> <div class="g-t">${esc(g.t)}</div> ${sub.length ? `<div class="g-sub">${sub.join('')}</div>` : ''}
+      ${g.kind !== 'check' ? `<div class="g-bar"><i data-bar="${gid}" style="width:${p.toFixed(0)}%"></i></div>` : ''} </div>
+    <div class="g-act">${focusBtn}${helper}<button type="button" class="chk" data-act="goalToggle" data-id="${gid}" data-k="${k}" aria-pressed="${g.done}" aria-label="${esc(g.t)}">${ico('s-check')}</button></div> </article>`;
 }
 
 function getAppointments(k) {
@@ -1526,7 +1502,13 @@ const TRAVEL_COUNTRIES = new Set(['EG', 'DZ', 'IN', 'BD']);
 const isTravelSupported = cc => TRAVEL_COUNTRIES.has(String(cc || '').trim().toUpperCase());
 const hubGroups = {Learn:['study','faith'], Care:['kitchen','outfit'], Manage:['money','printable'], Explore:['travel','play']};
 const photoSections = {study:'09',faith:'19',kitchen:'01',outfit:'12',money:'13',printable:'08',travel:'04',play:'17'};
-const studios = {travel:renderTravelStudio,kitchen:renderKitchenStudio,money:renderMoneyStudio,outfit:renderStyleStudio,play:renderPlayStudio};
+const studioLoaders = {
+  travel: () => import('./ui-space-travel.js').then(m => m.renderTravelStudio),
+  kitchen: () => import('./ui-space-kitchen.js').then(m => m.renderKitchenStudio),
+  money: () => import('./ui-space-money.js').then(m => m.renderMoneyStudio),
+  outfit: () => import('./ui-space-style.js').then(m => m.renderStyleStudio),
+  play: () => import('./ui-space-play.js').then(m => m.renderPlayStudio),
+};
 const hubLabel = (id,suffix='') => tr('hub'+id[0].toUpperCase()+id.slice(1)+suffix);
 const routeAlias = id => ({spending:'money',fx:'money',palettes:'outfit',ideas:'play'})[id] || id;
 function moduleSetting(name) {
@@ -1636,7 +1618,7 @@ function renderSpace() {
   page.innerHTML = `<div class="tabcol"><div class="card-h"><button type="button" class="btn soft" data-space-sec="overview">${tr('hubBack')}</button><h2>${hubLabel(sec)}</h2></div><div id="spaceTool" class="bd-${prefix}-root"></div></div>`;
   $('[data-space-sec]',page).onclick = () => restoreSpace(consumeSpaceViewState());
   const root = $('#spaceTool');
-  if (studios[sec]) {
+  if (studioLoaders[sec]) {
     const ctx = {state:S, lang:L(), esc, toast, saveNow, getApiBase, findCountry, getCountryFlagHtml:safeFlagHTML, printText,
       userCountry: String(S.profile?.countryCode || '').trim().toUpperCase(),
       initialTripId:ui.initialId, initialRecipeId:ui.initialId, initialId:ui.initialId, openFx:sec==='money'&&ui.initialId==='fx', onOpenAi:prompt => openAiSheet(prompt),
@@ -1646,7 +1628,12 @@ function renderSpace() {
         return { ...w, tempC: w.tempC ?? w.temp, isRainy: w.isRainy !== undefined ? Boolean(w.isRainy) : isRainyWmoCode(w.code) };
       }};
     ui.initialId = undefined;
-    Promise.resolve().then(() => studios[sec](root,ctx)).catch(() => { root.textContent = tr('hubFailed'); });
+    studioLoaders[sec]().then(fn => root.isConnected ? fn(root, ctx) : null).then(handle => {
+      if (handle && typeof handle.destroy === 'function') {
+        if (root.isConnected) faithMounted = handle;
+        else handle.destroy();
+      }
+    }).catch(() => { if (root.isConnected) root.textContent = tr('hubFailed'); });
   } else if (sec === 'personal' || sec === 'faith') {
     const personal = sec === 'personal', setting = personal ? 'periodTracker' : 'faithEnabled';
     const [owner,key] = moduleSetting(setting), enabled = owner[key] === true;
@@ -1654,28 +1641,17 @@ function renderSpace() {
       <div class="toggle"><span id="optionalLabel">${tr(personal?'hubCycle':'hubFaith')}</span><button type="button" class="sw" id="optionalSwitch" role="switch" aria-labelledby="optionalLabel" aria-checked="${enabled}"></button></div>
       ${personal && enabled ? spaceButton(tr('wellnessMenu'),'data-act="wellnessOpen"') : ''}</section><div id="readerHost"></div>`;
     $('#optionalSwitch').onclick = () => { changeModule(setting,!enabled); saveNow(); renderSpace(); renderHero(); };
-    if (!personal && enabled) faithMounted = mountFaithV10($('#readerHost'),{lang:L(),state:S,saveNow,toast});
+    if (!personal && enabled) {
+      import('./ui-faith-mushaf.js').then(m => {
+        const host = $('#readerHost');
+        if (host && host.isConnected) faithMounted = m.mountFaithV10(host, { lang: L(), state: S, saveNow, toast });
+      }).catch(() => { if (root.isConnected) root.textContent = tr('hubFailed'); });
+    }
   } else if (sec === 'roadmap') {
     root.innerHTML = researchPanel() + roadmapPanel(isAr);
     $('#spResearch')?.addEventListener('submit',submitResearch);
     bindRoadmapTools(page);
   }
-}
-const dailyTools = [
-  ['kitchen','pickMeal',pickSpotlightRecipeCard], ['outfit','pickStyle',pickSpotlightStyleCard],
-  ['play','pickPlay',pickSpotlightPlayCard], ['travel','pickTrip',pickSpotlightTripCard]
-];
-async function alternatives(id,catalog,state,lang,country) {
-  if (id === 'kitchen') {
-    const {recipes} = await (await fetch('./data/recipes-bilingual.json')).json();
-    return filterRecipes(recipes,{allergensExclude:state.kitchenState?.allergensExclude || []}).matched .map(m => m.recipe).filter(r => !r.imageMatchNote).map(r => ({id:r.recipeId,title:r.title[lang],asset:resolveAnyPhotoAsset(r.mediaPhotoId || r.imageId,catalog)}));
-  }
-  if (id === 'travel') {
-    const cc = String(country || state?.profile?.countryCode || '').trim().toUpperCase();
-    return filterTrips(await loadTravelPack(), cc ? { country: cc } : undefined).map(t => ({id:t.id,title:t['title_'+lang],asset:resolveAnyPhotoAsset(t.cover,catalog)}));
-  }
-  const items = await (id === 'outfit' ? loadWardrobePalettes() : loadPlayPack());
-  return items.map(item => ({id:item.id,title:item[lang],asset:resolveAnyPhotoAsset(item.photo,catalog)}));
 }
 async function renderDailyPicks() {
   // Removed in BloomDay v9.0 to keep Today calm and focused.
@@ -1817,6 +1793,18 @@ document.addEventListener('click', e => {
   const fn = ACT[el.dataset.act]; if (fn) { e.preventDefault(); fn(el, e); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetState) closeSheet(); });
+window.addEventListener('error', (ev) => {
+  const el = ev.target;
+  if (!(el instanceof HTMLImageElement)) return;
+  if (el.dataset.fallbackHide === '1') { el.style.display = 'none'; return; }
+  if (el.dataset.fallbackText === undefined) return;
+  if (el.dataset.fallbackMode === 'text') { el.replaceWith(document.createTextNode(el.dataset.fallbackText)); return; }
+  const cls = el.dataset.fallbackClass;
+  const fb = document.createElement('div');
+  if (cls === 'pl-poster-fb' || cls === 'pl-hobby-emo' || cls === 'flag-emoji') fb.className = cls;
+  fb.textContent = el.dataset.fallbackText;
+  el.replaceWith(fb);
+}, true);
 
 /* ============ Self-Hosted OTA & Seamless PWA Auto-Updater ============ */
 let pendingOtaApply = null;
@@ -1924,8 +1912,9 @@ function tickAll() {
     let running = false;
     for (const g of (day.goals || [])) if (g.timer) {
       running = true;
-      const b = $(`[data-bar="${g.id}"]`); if (b) b.style.width = `${(gProgress(g) * 100).toFixed(0)}%`;
-      const pt = $(`[data-prog="${g.id}"]`); if (pt) pt.textContent = progText(g, timerElapsedMin(g), L());
+      const selId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(String(g.id)) : String(g.id).replace(/[^a-zA-Z0-9_-]/g, '\\$&');
+      const b = $(`[data-bar="${selId}"]`); if (b) b.style.width = `${(gProgress(g) * 100).toFixed(0)}%`;
+      const pt = $(`[data-prog="${selId}"]`); if (pt) pt.textContent = progText(g, timerElapsedMin(g), L());
       if (!g.done && gProgress(g) >= 1) { markDone(g, true); afterChange(tk); }
     }
     if (running && tickN % 15 === 0 && ui.tab === 'today') renderRing();

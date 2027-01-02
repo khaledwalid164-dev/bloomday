@@ -1,5 +1,5 @@
 // @ts-check
-import { convertCurrencyExact, CURRENCY_DECIMALS } from './fx-converter.js';
+import { convertCurrencyExact, CURRENCY_DECIMALS, normalizeDecimalString } from './fx-converter.js';
 export { CURRENCY_DECIMALS };
 
 /** Reconcile the blueprint's approved minor-unit rows without modifying the draft.
@@ -69,13 +69,14 @@ export const RECORD_TYPES = Object.freeze([
 ]);
 
 export const OCR_ENGINE_STATUS = Object.freeze({
-  available: false,
-  requiresNativeEngine: 'tesseract-local',
+  available: true,
+  mode: 'hybrid-local-and-optin-vision',
+  requiresNativeEngine: null,
   claimedAccuracyFromMathTests: false,
   manualCropFallback: true,
   note: Object.freeze({
-    ar: 'قراءة صور الإيصالات (OCR) تتطلب محرك Tesseract محليًا أو أصليًا على الجهاز — اختبارات الحساب لا تثبت دقة OCR.',
-    en: 'Image receipt OCR requires a native/local Tesseract engine — math reconciliation tests do not prove OCR accuracy.'
+    ar: 'مسح الإيصالات يدعم القراءة المحلية عبر المتصفح (إن توفّرت) وميزة المسح الاختياري عبر الخادم بموافقتكِ، مع بقاء الإدخال اليدوي متاحًا دائمًا — اختبارات الحساب لا تثبت دقة OCR.',
+    en: 'Receipt scanning supports local on-device OCR (when available) plus optional opt-in server vision OCR with your consent, with manual entry always available — math reconciliation tests do not prove OCR accuracy.'
   })
 });
 
@@ -145,13 +146,8 @@ export function getCurrencyDecimals(currency) {
  */
 export function toMinorUnits(amountInput, currency = 'EGP') {
   const decimals = getCurrencyDecimals(currency);
-  const raw = normalizeDigits(String(amountInput ?? ''))
-    .trim()
-    .replace(/\u066C/g, '')
-    .replace(/\u066B/g, '.')
-    .replace(/[,_\s]+(?=\d{3}(?:\D|$))/g, '');
-  const normalized = raw.replace(',', '.');
-  if (!/^-?\d+(?:\.\d+)?$/.test(normalized)) {
+  const normalized = normalizeDecimalString(String(amountInput ?? ''));
+  if (!normalized || !/^-?\d+(?:\.\d+)?$/.test(normalized)) {
     throw new Error(`Invalid monetary amount: "${amountInput}"`);
   }
   const neg = normalized.startsWith('-');
@@ -556,7 +552,14 @@ export function parseFreeTextExpense(rawText, options = {}) {
 
   const negated = /(didn'?t\s+(?:actually\s+)?pay|never\s+paid|cancelled|canceled|مش\s*دفعت|مدفعتش|ملغيتش|اتلغت|لم\s*أدفع)/i.test(lower);
   const currencyMatch = lower.match(/\b(egp|usd|eur|gbp|sar|aed|kwd|bhd|omr|jod|mad|jpy|cad|aud|inr|ngn|sgd|try)\b/i);
-  const currency = currencyMatch ? currencyMatch[1].toUpperCase() : (options.defaultCurrency ? String(options.defaultCurrency).toUpperCase() : null);
+  let currency = currencyMatch ? currencyMatch[1].toUpperCase() : null;
+  if (!currency) {
+    if (/\$/.test(normalized)) currency = 'USD';
+    else if (/€/.test(normalized)) currency = 'EUR';
+    else if (/£/.test(normalized)) currency = 'GBP';
+    else if (/ج\.?\s*م\.?(?:\s|$|[^\p{L}])/u.test(normalized)) currency = 'EGP';
+  }
+  if (!currency && options.defaultCurrency) currency = String(options.defaultCurrency).toUpperCase();
   const currencyCode = currency || 'EGP';
   const isSplit = /\bsplit\b|قسمنا|بيننا|بينا|مشاركة/i.test(lower);
 
@@ -795,8 +798,17 @@ export function createReceiptDraft(input) {
   };
 }
 
+/** @param {string} dateStr */
+function parseUtcDayIndex(dateStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+  if (m) return Math.floor(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86_400_000);
+  const ms = Date.parse(`${dateStr}T00:00:00Z`);
+  return Number.isFinite(ms) ? Math.floor(ms / 86_400_000) : NaN;
+}
+
 /**
  * Detect potential duplicate receipts without EVER auto-deleting.
+ * Uses O(1) bucketed Map lookup by `(currency, total, normalizedMerchant)` and `idempotencyKey`.
  * @param {{ receiptId?: string, merchant: string, date: string, currency: string, total: number, idempotencyKey?: string }} candidate
  * @param {Array<{ receiptId: string, merchant: string, date: string, currency: string, total: number, idempotencyKey?: string }>} existing
  */
@@ -804,27 +816,43 @@ export function detectDuplicateReceipts(candidate, existing) {
   const normMerchant = (/** @type {string} */ m) => String(m || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const candMerchant = normMerchant(candidate.merchant);
   const candCurr = String(candidate.currency || '').toUpperCase();
-  const candTime = Date.parse(`${candidate.date}T00:00:00Z`);
+  const candIdem = candidate.idempotencyKey || '';
+  const candDay = parseUtcDayIndex(candidate.date);
 
   /** @type {Array<{ receiptId: string, matchType: 'exact_duplicate' | 'near_duplicate', matchReasons: string[], score: number }>} */
   const matches = [];
-  for (const row of Array.isArray(existing) ? existing : []) {
-    if (candidate.receiptId && row.receiptId === candidate.receiptId) continue;
-    const sameCurr = String(row.currency || '').toUpperCase() === candCurr;
-    const sameTotal = row.total === candidate.total;
-    const sameMerchant = normMerchant(row.merchant) === candMerchant;
-    const sameDate = row.date === candidate.date;
-    const rowTime = Date.parse(`${row.date}T00:00:00Z`);
-    const dayDiff = Number.isFinite(candTime) && Number.isFinite(rowTime)
-      ? Math.abs(Math.round((candTime - rowTime) / 86_400_000))
-      : 999;
+  /** @type {Set<any>} */
+  const seen = new Set();
+  const bucketKey = `${candCurr}|${candidate.total}|${candMerchant}`;
+  /** @type {Map<string, Array<any>>} */
+  const byBucket = new Map();
 
-    if (candidate.idempotencyKey && row.idempotencyKey && candidate.idempotencyKey === row.idempotencyKey) {
+  for (const row of Array.isArray(existing) ? existing : []) {
+    if (!row || (candidate.receiptId && row.receiptId === candidate.receiptId)) continue;
+    if (candIdem && row.idempotencyKey === candIdem) {
+      seen.add(row);
       matches.push({ receiptId: row.receiptId, matchType: 'exact_duplicate', matchReasons: ['idempotency_key', 'merchant', 'date', 'amount', 'currency'], score: 100 });
-    } else if (sameCurr && sameTotal && sameMerchant && sameDate) {
+      continue;
+    }
+    if (row.total !== candidate.total) continue;
+    const rowCurr = String(row.currency || '').toUpperCase();
+    if (rowCurr !== candCurr) continue;
+    const rk = `${rowCurr}|${row.total}|${normMerchant(row.merchant)}`;
+    if (rk !== bucketKey) continue;
+    const arr = byBucket.get(rk);
+    if (arr) arr.push(row);
+    else byBucket.set(rk, [row]);
+  }
+
+  for (const row of byBucket.get(bucketKey) || []) {
+    if (seen.has(row)) continue;
+    if (row.date === candidate.date) {
       matches.push({ receiptId: row.receiptId, matchType: 'exact_duplicate', matchReasons: ['merchant', 'date', 'amount', 'currency'], score: 95 });
-    } else if (sameCurr && sameTotal && sameMerchant && dayDiff <= 1) {
-      matches.push({ receiptId: row.receiptId, matchType: 'near_duplicate', matchReasons: ['merchant', 'near_date', 'amount', 'currency'], score: 75 });
+    } else {
+      const rowDay = parseUtcDayIndex(row.date);
+      if (Number.isFinite(candDay) && Number.isFinite(rowDay) && Math.abs(candDay - rowDay) <= 1) {
+        matches.push({ receiptId: row.receiptId, matchType: 'near_duplicate', matchReasons: ['merchant', 'near_date', 'amount', 'currency'], score: 75 });
+      }
     }
   }
 
@@ -909,7 +937,7 @@ export function summarizeMonthSpending(entries, yearMonth, options = {}) {
     : daysInMonth(yearMonth);
 
   /** @type {Record<string, any>} */
-  const byCurrency = {};
+  const byCurrency = Object.create(null);
   let unknownCurrencyCount = 0;
 
   for (const entry of Array.isArray(entries) ? entries : []) {
@@ -931,7 +959,7 @@ export function summarizeMonthSpending(entries, yearMonth, options = {}) {
         debtMinor: 0,
         fixedMinor: 0,
         variableMinor: 0,
-        byCategory: /** @type {Record<string, number>} */ ({}),
+        byCategory: /** @type {Record<string, number>} */ (Object.create(null)),
         evidenceIds: /** @type {string[]} */ ([])
       };
     }

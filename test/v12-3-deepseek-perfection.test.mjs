@@ -184,7 +184,7 @@ test('v12.3 [2] P0: sync_ownership is TOFU on push & vault push and blocks proof
       baseRevision: 1,
       ownershipProof: vProofB,
     }), new URL('https://bloomday.test/api/vault/push'), env);
-    assert.equal(vp2.status, 200);
+    assert.equal(vp2.status, 403);
 
     const vdWrong = await handleSyncDelete(jsonReq('https://bloomday.test/api/sync/delete', {
       syncId: sid2,

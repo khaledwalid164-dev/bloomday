@@ -902,7 +902,7 @@ const OTA_URL_CASES = [
   ['https://bloomday-api.khaledwalid164.workers.dev/ota/bloomday-web.zip', true],
   ['https://bloomday-api.khaledwalid164.workers.dev/ota/v7.2.0/app.zip', true],
   ['https://github.com/khaledwalid164-dev/bloomday/releases/download/v7.2.0/BloomDay-v7.2.0-ota-web.zip', true],
-  ['https://objects.githubusercontent.com/github-production-release-asset/123/abc.zip', true],
+  ['https://objects.githubusercontent.com/github-production-release-asset/123/abc.zip', false],
   ['http://bloomday-api.khaledwalid164.workers.dev/ota/bloomday-web.zip', false],
   ['http://github.com/khaledwalid164-dev/bloomday/releases/download/v7.2.0/a.zip', false],
   ['https://bloomday-api.khaledwalid164.workers.dev/api/health', false],
