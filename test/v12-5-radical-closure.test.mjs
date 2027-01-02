@@ -157,12 +157,23 @@ test('v12.5 [BD-10] 2.2 MiB chunked encrypted vault push/pull, 409 preserves liv
   assert.equal(pulled1.state.days['2027-01-01'].goals.slice(1).map(g => g.note).join(''), bigBlob);
   assert.equal(pulled1.state.name, 'ChunkUser');
 
-  // 304 Not Modified on If-None-Match BEFORE chunk reassembly
+  // Unauthenticated ETag probe without ownershipProof MUST return 403 (P0-1 IDOR fix)
   const etag = `"rev-${pulled1.revision}"`;
-  const r304 = await handleVaultRoute(
+  const rUnauth = await handleVaultRoute(
     new Request(`${base}/api/vault/pull?id=${encodeURIComponent(syncId)}`, {
       method: 'GET',
       headers: { 'If-None-Match': etag },
+    }),
+    new URL(`${base}/api/vault/pull?id=${encodeURIComponent(syncId)}`),
+    { DB: db, BLOOM_SYNC_REMOTE: 'true', BLOOM_LOCAL_ONLY: 'false' },
+  );
+  assert.equal(rUnauth.status, 403);
+
+  // 304 Not Modified on If-None-Match BEFORE chunk reassembly (with valid ownershipProof)
+  const r304 = await handleVaultRoute(
+    new Request(`${base}/api/vault/pull?id=${encodeURIComponent(syncId)}`, {
+      method: 'GET',
+      headers: { 'If-None-Match': etag, 'X-Bloom-Ownership-Proof': getOwnershipProof(syncId) },
     }),
     new URL(`${base}/api/vault/pull?id=${encodeURIComponent(syncId)}`),
     { DB: db, BLOOM_SYNC_REMOTE: 'true', BLOOM_LOCAL_ONLY: 'false' },

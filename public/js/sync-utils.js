@@ -56,7 +56,7 @@ export const RETENTION_TABLE = Object.freeze([
 
 /** Minimal allowlisted field selectors per AI tool purpose (BD-22). */
 export const TOOL_CONTEXT_ALLOWLIST = Object.freeze({
-  chat: Object.freeze(['name', 'assistantName', 'aiTone', 'lang', 'companionGender', 'voiceGender', 'location', 'localTime', 'hour', 'phase', 'weather', 'goals', 'habits', 'appointments', 'energy', 'moodTrend', 'streak', 'achievements', 'dietPref', 'memories', 'recentChat', 'conversationDigest', 'printable', 'studySummary', 'appMatches', 'cycle']),
+  chat: Object.freeze(['name', 'assistantName', 'aiTone', 'lang', 'companionGender', 'voiceGender', 'location', 'localTime', 'hour', 'phase', 'weather', 'goals', 'habits', 'appointments', 'energy', 'moodTrend', 'streak', 'achievements', 'dietPref', 'tasteProfile', 'memories', 'recentChat', 'conversationDigest', 'printable', 'studySummary', 'appMatches', 'cycle']),
   habit: Object.freeze(['name', 'lang', 'localTime', 'hour', 'phase', 'goals', 'streak', 'energy']),
   study: Object.freeze(['lang', 'studySummary', 'recentChat']),
   weather: Object.freeze(['lang', 'location', 'localTime', 'weather']),
@@ -122,18 +122,22 @@ export function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
 
-export function randomToken(bytesLen = 32) {
-  const bytes = new Uint8Array(bytesLen);
-  if (globalThis.crypto && typeof globalThis.crypto.getRandomValues === 'function') {
-    globalThis.crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < bytesLen; i++) bytes[i] = Math.floor(Math.random() * 256);
+function requireCsprngBytes(bytesLen) {
+  if (!globalThis.crypto || typeof globalThis.crypto.getRandomValues !== 'function') {
+    throw new Error('CSPRNG unavailable: crypto.getRandomValues is required');
   }
+  const bytes = new Uint8Array(bytesLen);
+  globalThis.crypto.getRandomValues(bytes);
+  return bytes;
+}
+
+export function randomToken(bytesLen = 32) {
+  const bytes = requireCsprngBytes(bytesLen);
   return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 }
 
 export function shortId() {
-  return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+  return randomToken(5) + Date.now().toString(36).slice(-4);
 }
 
 export function normTopic(text) {
@@ -146,6 +150,7 @@ export function normTopic(text) {
     .replace(/ؤ/g, 'و')
     .replace(/ئ/g, 'ي')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/(^|\s)ال(?=[\p{L}]{2,})/gu, '$1')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -333,12 +338,7 @@ export function checkOutboundGate(category, state, opts = {}) {
 
 
 export function generateSyncId() {
-  const bytes = new Uint8Array(12);
-  if (globalThis.crypto && typeof globalThis.crypto.getRandomValues === 'function') {
-    globalThis.crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < 12; i++) bytes[i] = Math.floor(Math.random() * 256);
-  }
+  const bytes = requireCsprngBytes(12);
   const chunk = (start) => {
     let s = '';
     for (let i = start; i < start + 4; i++) s += SYNC_CHARSET[bytes[i] % SYNC_CHARSET.length];

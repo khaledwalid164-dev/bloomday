@@ -1,0 +1,21 @@
+name: Semgrep Security Scan
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install Semgrep
+        run: python3 -m pip install --disable-pip-version-check --upgrade semgrep
+      - name: Run tuned BloomDay Semgrep rules
+        run: semgrep scan --config .semgrep/bloomday-rules.yaml --error public/js worker/src

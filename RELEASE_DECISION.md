@@ -1,7 +1,7 @@
-# BloomDay v12.6.1 — Release Decision
+# BloomDay v12.7.0 — Release Decision
 
 **Date:** 2027-01-02
-**Tag / Version:** `v12.6.1` (`versionCode 1261` / `CFBundleVersion 1261`)
+**Tag / Version:** `v12.7.0` (`versionCode 1270` / `CFBundleVersion 1270`)
 **Live App & Install Hub:** `https://bloomday-api.khaledwalid164.workers.dev` · `https://bloomday-api.khaledwalid164.workers.dev/install`
 **Worker Version ID:** *(recorded post-deploy in release summary)*
 
@@ -13,5 +13,5 @@
 
 ## Backups & Rollback
 
-- Local backup: `E:\AI-Workspace\backups\bloomday-v12.6.1-20270102` (plus prior `bloomday-v12.6.0-20270102`, `bloomday-v12.5.0-20270102` & `bloomday-v12.4.0-20270102`).
+- Local backup: `E:\AI-Workspace\backups\bloomday-v12.7.0-20270102` (plus prior `bloomday-v12.6.0-20270102`, `bloomday-v12.5.0-20270102` & `bloomday-v12.4.0-20270102`).
 - Existing `0001..0005` migrations untouched; `sync_vault_chunks` uses isolated lazy table init (`worker/src/vault-chunks.mjs`).

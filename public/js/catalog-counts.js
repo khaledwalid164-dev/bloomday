@@ -25,20 +25,48 @@ async function fetchArrayCount(url, key, fallback) {
   }
 }
 
+function positiveCount(value, fallback) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.trunc(n) : fallback;
+}
+
+async function fetchCatalogMeta() {
+  try {
+    const res = await fetch('./data/catalog-meta.json');
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || typeof data !== 'object') return null;
+    const hasAnyCount = ['recipes', 'outfits', 'movies', 'habits'].some(k => Number(data[k]) > 0);
+    if (!hasAnyCount) return null;
+    return {
+      recipes: positiveCount(data.recipes, DEFAULT_CATALOG_COUNTS.recipes),
+      outfits: positiveCount(data.outfits, DEFAULT_CATALOG_COUNTS.outfits),
+      movies: positiveCount(data.movies, DEFAULT_CATALOG_COUNTS.movies),
+      hobbies: positiveCount(data.hobbies, DEFAULT_CATALOG_COUNTS.hobbies),
+      habits: positiveCount(data.habits, DEFAULT_CATALOG_COUNTS.habits)
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function loadCatalogCounts() {
   if (countsPromise) return countsPromise;
-  countsPromise = Promise.all([
-    fetchArrayCount('./data/recipes-bilingual.json', 'recipes', DEFAULT_CATALOG_COUNTS.recipes),
-    fetchArrayCount('./data/outfits-v100.json', 'looks', DEFAULT_CATALOG_COUNTS.outfits),
-    fetchArrayCount('./data/entertainment-v100.json', 'items', DEFAULT_CATALOG_COUNTS.movies),
-    fetchArrayCount('./data/habits-catalog.json', 'habits', DEFAULT_CATALOG_COUNTS.habits)
-  ]).then(([recipes, outfits, movies, habits]) => ({
-    recipes,
-    outfits,
-    movies,
-    hobbies: DEFAULT_CATALOG_COUNTS.hobbies,
-    habits
-  })).catch(() => ({ ...DEFAULT_CATALOG_COUNTS }));
+  countsPromise = fetchCatalogMeta().then(meta => {
+    if (meta) return meta;
+    return Promise.all([
+      fetchArrayCount('./data/recipes-bilingual.json', 'recipes', DEFAULT_CATALOG_COUNTS.recipes),
+      fetchArrayCount('./data/outfits-v100.json', 'looks', DEFAULT_CATALOG_COUNTS.outfits),
+      fetchArrayCount('./data/entertainment-v100.json', 'items', DEFAULT_CATALOG_COUNTS.movies),
+      fetchArrayCount('./data/habits-catalog.json', 'habits', DEFAULT_CATALOG_COUNTS.habits)
+    ]).then(([recipes, outfits, movies, habits]) => ({
+      recipes,
+      outfits,
+      movies,
+      hobbies: DEFAULT_CATALOG_COUNTS.hobbies,
+      habits
+    }));
+  }).catch(() => ({ ...DEFAULT_CATALOG_COUNTS }));
   return countsPromise;
 }
 

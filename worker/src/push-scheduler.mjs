@@ -13,6 +13,10 @@ const DEFAULT_PUSH_MAX_SUBREQUESTS_PER_TICK = 40;
 const REMINDERS_BATCH_IDS_CHUNK = 80;
 const DEFAULT_OUTBOX_TTL_MS = 6 * 60 * 60 * 1000;
 const MAX_OUTBOX_ATTEMPTS = 3;
+const MAX_DTF_CACHE = 64;
+const RETENTION_BATCH_LIMIT = 500;
+const DTF_CACHE = new Map();
+const LAST_PRUNED_HOUR_BY_DB = new WeakMap();
 
 const OUTBOX_SCHEMA_DBS = new WeakSet();
 const PUSH_DUE_OUTBOX_DDL = `CREATE TABLE IF NOT EXISTS push_due_outbox (
@@ -92,6 +96,28 @@ async function loadExistingSlotKeys(db, slotKeys) {
   return existing;
 }
 
+async function loadExistingOutboxKeys(db, outboxKeys) {
+  const existing = new Set();
+  const unique = [...new Set(outboxKeys.filter(Boolean))];
+  if (!unique.length) return existing;
+  for (let i = 0; i < unique.length; i += REMINDERS_BATCH_IDS_CHUNK) {
+    const chunk = unique.slice(i, i + REMINDERS_BATCH_IDS_CHUNK);
+    const placeholders = chunk.map(() => '?').join(',');
+    try {
+      const res = await db.prepare(
+        `SELECT outbox_key FROM push_due_outbox WHERE outbox_key IN (${placeholders})`
+      ).bind(...chunk).all();
+      for (const r of (res?.results || [])) {
+        if (r?.outbox_key) existing.add(String(r.outbox_key));
+      }
+    } catch {
+      // Table may not exist yet on legacy DBs; caller runs ensureDueOutboxTable before insert.
+      return existing;
+    }
+  }
+  return existing;
+}
+
 async function loadSubscriptionsByIds(db, subIds) {
   const byId = new Map();
   const unique = [...new Set(subIds.filter(Boolean))];
@@ -121,17 +147,39 @@ function getAffectedRows(runResult) {
   return 0;
 }
 
+function getCachedDateTimeFormatter(tz, variant) {
+  const safeTz = tz || 'UTC';
+  const key = `${safeTz}|${variant}`;
+  const cached = DTF_CACHE.get(key);
+  if (cached) {
+    // Refresh recency for simple LRU eviction.
+    DTF_CACHE.delete(key);
+    DTF_CACHE.set(key, cached);
+    return cached;
+  }
+  const fmt = variant === 'validate'
+    ? new Intl.DateTimeFormat('en-US', { timeZone: safeTz })
+    : new Intl.DateTimeFormat('en-GB', {
+        timeZone: safeTz,
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false,
+      });
+  if (DTF_CACHE.size >= MAX_DTF_CACHE) {
+    const oldest = DTF_CACHE.keys().next().value;
+    if (oldest !== undefined) DTF_CACHE.delete(oldest);
+  }
+  DTF_CACHE.set(key, fmt);
+  return fmt;
+}
+
 export function localTimeParts(tz, nowDate = new Date()) {
-  let safeTz = 'UTC';
+  let partsFmt;
   try {
-    new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC' }).format(nowDate);
-    safeTz = tz || 'UTC';
-  } catch { safeTz = 'UTC'; }
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: safeTz,
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hour12: false,
-  }).formatToParts(nowDate);
+    partsFmt = getCachedDateTimeFormatter(tz || 'UTC', 'parts');
+  } catch {
+    partsFmt = getCachedDateTimeFormatter('UTC', 'parts');
+  }
+  const parts = partsFmt.formatToParts(nowDate);
   const map = {};
   for (const p of parts) map[p.type] = p.value;
   const h = Number(map.hour) === 24 ? 0 : Number(map.hour || 0);
@@ -427,18 +475,23 @@ export async function runDueNudges(env, {
 
     if (pageCandidates.length > 0) {
       const existingSlots = await loadExistingSlotKeys(env.DB, pageCandidates.map(c => c.slotKey));
-      const toEnqueue = pageCandidates.filter(c => !existingSlots.has(c.slotKey));
-      if (toEnqueue.length > 0) {
-        await ensureDueOutboxTable(env.DB);
-        for (let i = 0; i < toEnqueue.length; i += REMINDERS_BATCH_IDS_CHUNK) {
-          const chunk = toEnqueue.slice(i, i + REMINDERS_BATCH_IDS_CHUNK);
-          const stmts = chunk.map(c => env.DB.prepare(
-            `INSERT OR IGNORE INTO push_due_outbox
-               (outbox_key, sub_id, reminder_id, day_key, due_at, expires_at, payload_json, attempts, status, last_error, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, 0, 'pending', NULL, ?)`
-          ).bind(c.outboxKey, c.subId, c.reminderId, c.dayKey, c.dueAt, c.expiresAt, c.payloadJson, nowMs));
-          const results = await runBatchOrSeq(env.DB, stmts);
-          for (const r of results) enqueued += getAffectedRows(r);
+      const slotFiltered = pageCandidates.filter(c => !existingSlots.has(c.slotKey));
+      if (slotFiltered.length > 0) {
+        // Avoid repeated INSERT OR IGNORE storms across ticks for already-queued outbox rows.
+        const existingOutbox = await loadExistingOutboxKeys(env.DB, slotFiltered.map(c => c.outboxKey));
+        const toEnqueue = slotFiltered.filter(c => !existingOutbox.has(c.outboxKey));
+        if (toEnqueue.length > 0) {
+          await ensureDueOutboxTable(env.DB);
+          for (let i = 0; i < toEnqueue.length; i += REMINDERS_BATCH_IDS_CHUNK) {
+            const chunk = toEnqueue.slice(i, i + REMINDERS_BATCH_IDS_CHUNK);
+            const stmts = chunk.map(c => env.DB.prepare(
+              `INSERT OR IGNORE INTO push_due_outbox
+                 (outbox_key, sub_id, reminder_id, day_key, due_at, expires_at, payload_json, attempts, status, last_error, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, 0, 'pending', NULL, ?)`
+            ).bind(c.outboxKey, c.subId, c.reminderId, c.dayKey, c.dueAt, c.expiresAt, c.payloadJson, nowMs));
+            const results = await runBatchOrSeq(env.DB, stmts);
+            for (const r of results) enqueued += getAffectedRows(r);
+          }
         }
       }
     }
@@ -712,25 +765,55 @@ export async function runDueNudges(env, {
     }
   }
 
-  if (sent > 0 || pruneRetention === true) {
-    try {
-      const cutoff = shiftDayKey(localTimeParts('UTC', now).dayKey, -14);
-      const outboxCutoffMs = nowMs - 14 * 86_400_000;
-      await env.DB.prepare(
+  const utcNow = localTimeParts('UTC', now);
+  const utcHourKey = `${utcNow.dayKey}T${String(utcNow.h).padStart(2, '0')}`;
+  const hourlyGateDue = checked > 0 && sent > 0 && LAST_PRUNED_HOUR_BY_DB.get(env.DB) !== utcHourKey;
+  if (pruneRetention === true || hourlyGateDue) {
+    if (hourlyGateDue) LAST_PRUNED_HOUR_BY_DB.set(env.DB, utcHourKey);
+    const cutoffDay14 = shiftDayKey(utcNow.dayKey, -14);
+    const outboxCutoffMs7d = nowMs - 7 * 86_400_000;
+    const appliedOpsCutoffMs30d = nowMs - 30 * 86_400_000;
+    const vaultChunksCutoffMs24h = nowMs - 86_400_000;
+    const retentionStatements = [
+      [
         `DELETE FROM push_dispatch_slots WHERE due_slot_key IN
-         (SELECT due_slot_key FROM push_dispatch_slots WHERE scheduled_day < ? AND status != 'reserved' LIMIT 500)`
-      ).bind(cutoff).run();
-      await env.DB.prepare(
+         (SELECT due_slot_key FROM push_dispatch_slots WHERE scheduled_day < ? AND status != 'reserved' LIMIT ${RETENTION_BATCH_LIMIT})`,
+        [cutoffDay14],
+      ],
+      [
         `DELETE FROM proactive_nudges WHERE id IN
-         (SELECT id FROM proactive_nudges WHERE scheduled_day < ? AND status != 'reserved' LIMIT 500)`
-      ).bind(cutoff).run();
-      if (outboxAvailable) {
-        await env.DB.prepare(
-          `DELETE FROM push_due_outbox WHERE outbox_key IN
-           (SELECT outbox_key FROM push_due_outbox WHERE status != 'pending' AND updated_at < ? LIMIT 500)`
-        ).bind(outboxCutoffMs).run();
-      }
-    } catch { /* Best-effort retention must not fail delivery. */ }
+         (SELECT id FROM proactive_nudges WHERE scheduled_day < ? AND status != 'reserved' LIMIT ${RETENTION_BATCH_LIMIT})`,
+        [cutoffDay14],
+      ],
+      [
+        `DELETE FROM push_due_outbox WHERE outbox_key IN
+         (SELECT outbox_key FROM push_due_outbox WHERE status != 'pending' AND updated_at < ? LIMIT ${RETENTION_BATCH_LIMIT})`,
+        [outboxCutoffMs7d],
+      ],
+      [
+        `DELETE FROM applied_ops WHERE (sync_id_hash, op_id) IN
+         (SELECT sync_id_hash, op_id FROM applied_ops WHERE applied_at < ? LIMIT ${RETENTION_BATCH_LIMIT})`,
+        [appliedOpsCutoffMs30d],
+      ],
+      [
+        // Preserve chunks referenced by a live sync_vaults pointer; prune only orphaned/stale chunks > 24h.
+        `DELETE FROM sync_vault_chunks WHERE rowid IN
+         (SELECT c.rowid FROM sync_vault_chunks c
+          WHERE c.created_at < ?
+            AND NOT EXISTS (
+              SELECT 1 FROM sync_vaults v
+              WHERE v.sync_id_hash = c.sync_id_hash
+                AND instr(v.envelope_json, '"uploadId":"' || c.upload_id || '"') > 0
+            )
+          LIMIT ${RETENTION_BATCH_LIMIT})`,
+        [vaultChunksCutoffMs24h],
+      ],
+    ];
+    for (const [sql, params] of retentionStatements) {
+      try {
+        await env.DB.prepare(sql).bind(...params).run();
+      } catch { /* Best-effort retention per table must not fail delivery. */ }
+    }
   }
 
   return {

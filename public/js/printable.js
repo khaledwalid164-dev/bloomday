@@ -752,6 +752,7 @@ function printViaHiddenIframe(a4Html, safeLang, safeDir, safeTitle) {
     iframe = document.createElement('iframe');
     iframe.setAttribute('aria-hidden', 'true');
     iframe.setAttribute('title', safeTitle);
+    iframe.setAttribute('sandbox', 'allow-modals allow-same-origin');
     iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none';
     document.body.appendChild(iframe);
     const win = iframe.contentWindow;
@@ -775,11 +776,13 @@ function printViaHiddenIframe(a4Html, safeLang, safeDir, safeTitle) {
       if (timer) { clearTimeout(timer); timer = null; }
       try { win.removeEventListener?.('afterprint', cleanup); } catch { /* ignore */ }
       try { iframe?.remove(); } catch { /* ignore */ }
+      try { window.focus?.(); } catch { /* ignore */ }
     };
     try { win.addEventListener?.('afterprint', cleanup); } catch { /* ignore */ }
     timer = setTimeout(cleanup, 30000);
     win.focus?.();
     win.print();
+    try { window.focus?.(); } catch { /* ignore */ }
     return true;
   } catch (err) {
     console.warn('[BloomDay Print] Hidden iframe print failed, falling back:', err);

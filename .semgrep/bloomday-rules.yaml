@@ -1,0 +1,58 @@
+rules:
+  - id: bloomday-unescaped-goal-id-attr
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Escape goal IDs with esc(g.id) (or pre-escaped gid) before interpolating into HTML attributes.
+    pattern-regex: (?:data-id|data-gid|data-prog|data-bar|data-rem)="\$\{g\.id\}"
+    paths:
+      include:
+        - public/js/**
+
+  - id: bloomday-inline-onerror-handler
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Avoid inline onerror="..." HTML handlers; use data-fallback-* attributes with a single delegated capture error listener.
+    pattern-regex: \bonerror\s*=\s*["']
+    paths:
+      include:
+        - public/js/**
+
+  - id: bloomday-dynamic-code-exec
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Disallow eval() and new Function() in application and worker code.
+    patterns:
+      - pattern-either:
+          - pattern: eval(...)
+          - pattern: new Function(...)
+    paths:
+      include:
+        - public/js/**
+        - worker/src/**
+
+  - id: bloomday-unbounded-request-text
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Use readBoundedJson/readBoundedText instead of unbounded await request.text() in Cloudflare Workers.
+    pattern: await $REQ.text()
+    paths:
+      include:
+        - worker/src/**
+
+  - id: bloomday-webpush-endpoint-https-guard
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Web Push endpoints must be validated via validateWebPushEndpoint or an explicit HTTPS URL protocol check before sending.
+    patterns:
+      - pattern: sendWebPushNotification($SUB, ...)
+      - pattern-not-inside: |
+          ...
+          validateWebPushEndpoint(...)
+          ...
+      - pattern-not-inside: |
+          ...
+          $URL.protocol !== 'https:'
+          ...
+    paths:
+      include:
+        - worker/src/**

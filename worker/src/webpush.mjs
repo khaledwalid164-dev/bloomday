@@ -197,18 +197,70 @@ export async function decryptWebPushPayload(bodyBytes, { subscriberPrivateJwk, s
   return td.decode(padded.slice(0, end));
 }
 
+const ALLOWED_PUSH_EXACT_HOSTS = new Set([
+  'fcm.googleapis.com',
+  'android.googleapis.com',
+  'updates.push.services.mozilla.com',
+]);
+
+const ALLOWED_PUSH_SUFFIXES = [
+  '.push.services.mozilla.com',
+  '.notify.windows.com',
+  '.push.apple.com',
+  '.webpush.microsoft.com',
+];
+
+const IPV4_LITERAL_RE = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+const DNS_LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
+export function validateWebPushEndpoint(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
+    return { ok: false, error: 'Push endpoint URL required' };
+  }
+  let parsed;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    return { ok: false, error: 'Invalid endpoint URL' };
+  }
+  if (parsed.protocol !== 'https:') {
+    return { ok: false, error: 'HTTPS endpoint required' };
+  }
+  if (parsed.username || parsed.password) {
+    return { ok: false, error: 'Credentials in push endpoint are not allowed' };
+  }
+  if (parsed.port && parsed.port !== '443') {
+    return { ok: false, error: 'Non-standard push endpoint port is not allowed' };
+  }
+  const host = parsed.hostname.toLowerCase().replace(/\.$/, '');
+  if (!host || IPV4_LITERAL_RE.test(host) || host.includes(':') || host.startsWith('[') || host.endsWith('.local') || host.endsWith('.internal') || host === 'localhost' || host.endsWith('.localhost')) {
+    return { ok: false, error: 'Disallowed push endpoint host' };
+  }
+  if (ALLOWED_PUSH_EXACT_HOSTS.has(host)) {
+    return { ok: true, url: parsed };
+  }
+  for (const suffix of ALLOWED_PUSH_SUFFIXES) {
+    if (host.endsWith(suffix)) {
+      const prefix = host.slice(0, host.length - suffix.length);
+      const labels = prefix.split('.');
+      if (labels.length >= 1 && labels.every(lbl => DNS_LABEL_RE.test(lbl))) {
+        return { ok: true, url: parsed };
+      }
+    }
+  }
+  return { ok: false, error: 'Push endpoint host is not in allowlist' };
+}
+
 export async function sendWebPushNotification(
   { endpoint, p256dh, auth },
   payload,
   { vapidPublicKey, vapidPrivateKeyJwk, vapidSubject = 'mailto:bloomday@khaled.app', fetchImpl = fetch } = {}
 ) {
-  let parsed;
-  try {
-    parsed = new URL(String(endpoint || ''));
-    if (parsed.protocol !== 'https:') return { ok: false, status: 0, gone: false, error: 'HTTPS endpoint required' };
-  } catch {
-    return { ok: false, status: 0, gone: false, error: 'Invalid endpoint URL' };
+  const epCheck = validateWebPushEndpoint(endpoint);
+  if (!epCheck.ok) {
+    return { ok: false, status: 0, gone: false, error: epCheck.error };
   }
+  const parsed = epCheck.url;
   if (!vapidPublicKey || !vapidPrivateKeyJwk) {
     return { ok: false, status: 0, gone: false, error: 'VAPID keys not configured' };
   }
@@ -223,6 +275,7 @@ export async function sendWebPushNotification(
     const { body } = await encryptWebPushPayload(payload, { p256dh, auth });
     const res = await fetchImpl(parsed.toString(), {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/octet-stream',
         'Content-Encoding': 'aes128gcm',

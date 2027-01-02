@@ -3,7 +3,7 @@
 // Immutable versioned cache name (BD-27).
 // Never mutate an existing version's cache, never call skipWaiting() if any critical asset fails,
 // and never delete the last-known-good cache until explicit BLOOM_APP_HEALTHY confirmation.
-const CACHE_VERSION = '12.6.1';
+const CACHE_VERSION = '12.7.0';
 const CACHE_PREFIX = 'bloomday-shell-';
 const CACHE_NAME = `${CACHE_PREFIX}v${CACHE_VERSION}`;
 const MEDIA_CACHE_PREFIX = 'bloomday-media-';
@@ -87,6 +87,7 @@ const PRECACHE_URLS = [
   './js/ui-space-style.js',
   './js/ui-space-play.js',
   './js/ui-space-style-play.js',
+  './data/catalog-meta.json',
   './data/habits-catalog.json',
   './js/ui-goal-sheets.js',
   './js/ui-ai-actions.js',
@@ -200,8 +201,13 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// Serialize promotions and inserts so parallel gallery loads respect the cap.
+// Serialize cache writes so parallel loads respect LRU bounds without write amplification on hits.
+const MAX_DYNAMIC_CACHE_ENTRIES = 120;
+const PRECACHE_SET = new Set(PRECACHE_URLS);
 const imageWrites = new Map();
+const mediaLruOrder = new Map();
+const dynamicCacheLru = new Map();
+let dynamicWrites = Promise.resolve();
 const mediaOrigin = 'https://bloomday-api.khaledwalid164.workers.dev';
 const catalogPhoto = /^images\/(?:dishes|outfits|posters|hobbies|travel)\/[\w-]+\.webp$/;
 function hasAuthOrCookie(req) {
@@ -215,28 +221,109 @@ function cacheable(req, res, allowCloud = false) {
     !/private|no-store/i.test(res.headers.get('cache-control') || '');
 }
 
+function keyUrl(key) {
+  return typeof key === 'string' ? key : key?.url || String(key);
+}
+
+function touchLruMap(map, url, keyRef, maxSize) {
+  const existing = map.get(url);
+  if (existing !== undefined) map.delete(url);
+  map.set(url, existing !== undefined ? existing : keyRef);
+  while (maxSize > 0 && map.size > maxSize) {
+    const oldest = map.keys().next().value;
+    if (oldest === undefined) break;
+    map.delete(oldest);
+  }
+}
+
 async function galleryResponse(req, name, limit, cloud = false) {
   if (hasAuthOrCookie(req)) return fetch(req);
   const cache = await caches.open(name).catch(() => null);
   const hit = await cache?.match(req).catch(() => null);
-  if (hit && name !== MEDIA_CACHE_NAME) return hit;
+  if (hit) {
+    if (name === MEDIA_CACHE_NAME) touchLruMap(mediaLruOrder, keyUrl(req), req, limit);
+    return hit;
+  }
   const cleanReq = new Request(req.url, { method: 'GET', credentials: 'omit' });
-  const res = hit || await fetch(cleanReq).catch(err => {
+  const res = await fetch(cleanReq).catch(err => {
     if (cloud) return fetch(req); // Older hosts without CORS can still display images.
     throw err;
   });
   if (cache && cacheable(cleanReq, res, cloud)) {
     const copy = res.clone();
     const write = (imageWrites.get(name) || Promise.resolve()).then(async () => {
-      if (hit) await cache.delete(req);
       await cache.put(req, copy);
-      const keys = await cache.keys();
-      for (const key of keys.slice(0, -limit)) await cache.delete(key);
+      if (name === MEDIA_CACHE_NAME) {
+        const reqUrl = keyUrl(req);
+        if (mediaLruOrder.has(reqUrl)) mediaLruOrder.delete(reqUrl);
+        mediaLruOrder.set(reqUrl, req);
+        const keys = await cache.keys();
+        if (keys.length > limit) {
+          const present = new Map();
+          for (const k of keys) present.set(keyUrl(k), k);
+          const evictCandidates = [];
+          for (const [u, k] of present) {
+            if (!mediaLruOrder.has(u)) evictCandidates.push([u, k]);
+          }
+          for (const [u, storedKey] of mediaLruOrder) {
+            if (present.has(u)) evictCandidates.push([u, storedKey || present.get(u)]);
+          }
+          const toDrop = keys.length - limit;
+          for (let i = 0; i < toDrop && i < evictCandidates.length; i++) {
+            const [u, k] = evictCandidates[i];
+            await cache.delete(k);
+            mediaLruOrder.delete(u);
+          }
+        }
+      } else {
+        const keys = await cache.keys();
+        for (const key of keys.slice(0, -limit)) await cache.delete(key);
+      }
     }).catch(() => {});
     imageWrites.set(name, write);
     await write;
   }
   return res;
+}
+
+function toRelativeShellKey(reqOrKey, root) {
+  const u = keyUrl(reqOrKey);
+  if (u.startsWith('./')) return u;
+  return u.startsWith(root) ? './' + u.slice(root.length) : u;
+}
+
+async function putDynamicShellEntry(cache, req, copy, root) {
+  const write = dynamicWrites.then(async () => {
+    const rel = toRelativeShellKey(req, root);
+    await cache.put(req, copy);
+    if (PRECACHE_SET.has(rel)) return;
+    const reqUrl = keyUrl(req);
+    if (dynamicCacheLru.has(reqUrl)) dynamicCacheLru.delete(reqUrl);
+    dynamicCacheLru.set(reqUrl, req);
+    const keys = await cache.keys();
+    const dynamicPresent = new Map();
+    for (const k of keys) {
+      const kRel = toRelativeShellKey(k, root);
+      if (!PRECACHE_SET.has(kRel)) dynamicPresent.set(keyUrl(k), k);
+    }
+    if (dynamicPresent.size > MAX_DYNAMIC_CACHE_ENTRIES) {
+      const evictCandidates = [];
+      for (const [u, k] of dynamicPresent) {
+        if (!dynamicCacheLru.has(u)) evictCandidates.push([u, k]);
+      }
+      for (const [u, storedKey] of dynamicCacheLru) {
+        if (dynamicPresent.has(u)) evictCandidates.push([u, storedKey || dynamicPresent.get(u)]);
+      }
+      const toDrop = dynamicPresent.size - MAX_DYNAMIC_CACHE_ENTRIES;
+      for (let i = 0; i < toDrop && i < evictCandidates.length; i++) {
+        const [u, k] = evictCandidates[i];
+        await cache.delete(k);
+        dynamicCacheLru.delete(u);
+      }
+    }
+  }).catch(() => {});
+  dynamicWrites = write;
+  await write;
 }
 
 self.addEventListener('fetch', (event) => {
@@ -294,7 +381,7 @@ self.addEventListener('fetch', (event) => {
       return;
     }
   }
-  const publicPack = /^data\/(?:(?:media-1100|gallery-catalog|image-catalog|recipes-bilingual|usda-index|usda-ar-catalog|ingredients-per-100g|menu-drafts|palettes|play-pack|travel-pack|travel-(?:EG|DZ|IN|BD)|space-covers|faith-verbatim-starter|faith-100-hope|faith-bukhari-muslim|faith-duas-authentic|entertainment-v90|entertainment-v100|outfits-v100|habits-catalog)\.json|mushaf\/(?:index|p\d{2})\.json)$/.test(relative);
+  const publicPack = /^data\/(?:(?:catalog-meta|media-1100|gallery-catalog|image-catalog|recipes-bilingual|usda-index|usda-ar-catalog|ingredients-per-100g|menu-drafts|palettes|play-pack|travel-pack|travel-(?:EG|DZ|IN|BD)|space-covers|faith-verbatim-starter|faith-100-hope|faith-bukhari-muslim|faith-duas-authentic|entertainment-v90|entertainment-v100|outfits-v100|habits-catalog)\.json|mushaf\/(?:index|p\d{2})\.json)$/.test(relative);
   const publicImage = /^images\/curated\/[A-Za-z0-9_-]+\.webp$/.test(relative);
   const gameBank = /^data\/games\/(?:emoji|maths|odd|pattern|trivia|word)\.json$/.test(relative);
   if (!url.href.startsWith(root) || url.search || hasAuthOrCookie(req) ||
@@ -303,7 +390,12 @@ self.addEventListener('fetch', (event) => {
   // Immutable shell assets: serve verified cache first, then credential-free network fetch.
   event.respondWith(
     matchFromAnyBloomCache(req).then((cached) => {
-      if (cached) return cached;
+      if (cached) {
+        if (!PRECACHE_SET.has('./' + relative)) {
+          touchLruMap(dynamicCacheLru, keyUrl(req), req, MAX_DYNAMIC_CACHE_ENTRIES);
+        }
+        return cached;
+      }
       const cleanReq = new Request(req.url, { method: 'GET', credentials: 'omit' });
       const onDemand = (gameBank || publicImage) && self.location.origin !== mediaOrigin;
       return fetch(cleanReq).catch(err => {
@@ -315,7 +407,8 @@ self.addEventListener('fetch', (event) => {
         }
         if (res && cacheable(cleanReq, res, onDemand) && (precacheVerified || publicPack || publicImage || gameBank)) {
           const copy = res.clone();
-          await caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          const cache = await caches.open(CACHE_NAME).catch(() => null);
+          if (cache) await putDynamicShellEntry(cache, req, copy, root);
         }
         return res;
       });

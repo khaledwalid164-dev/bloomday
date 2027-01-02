@@ -34,60 +34,28 @@ import {
   createCircuitBreaker
 } from './ai-engine.mjs';
 import {
-  buildEligibilityReport,
-  normalizeDataClass,
-  parseStrictNumber,
-  resolvePolicyFlags
+  buildEligibilityReport, normalizeDataClass, parseStrictNumber, resolvePolicyFlags
 } from './provider-registry.mjs';
 import { createBridgeClient } from './bridge-contract.mjs';
 import { analyzeOutfitVisionCascade, OUTFIT_VISION_MAX_BYTES } from './outfit-vision.mjs';
+import { analyzeReceiptOcrCascade, RECEIPT_OCR_MAX_BYTES } from './receipt-ocr.mjs';
 import {
-  ensureExtendedSchema,
-  checkIsolateRateLimit,
-  rateLimitExceededResponse,
-  withEdgeCache,
-  hashCacheKey,
-  getMemoizedOtaManifest,
-  getMemoizedEligibilitySummary,
-  consumeDailyAiQuota as consumeDailyAiQuotaCore,
-  isObviousBotProbe,
+  ensureExtendedSchema, checkIsolateRateLimit, rateLimitExceededResponse, withEdgeCache,
+  hashCacheKey, getMemoizedOtaManifest, getMemoizedEligibilitySummary,
+  consumeDailyAiQuota as consumeDailyAiQuotaCore, isObviousBotProbe,
 } from './cf-quota-shield.mjs';
-import {
-  handleWeather,
-  handleGeocode,
-  handleResearchPublic,
-  handleFx,
-} from './public-proxy-routes.mjs';
-import {
-  localTimeParts,
-  runDueNudges,
-} from './push-scheduler.mjs';
+import { handleWeather, handleGeocode, handleResearchPublic, handleFx } from './public-proxy-routes.mjs';
+import { localTimeParts, runDueNudges } from './push-scheduler.mjs';
 import { mergeArrayById, mergeStatesNonDestructive, stripUnsafeKeys } from './sync-merge-core.mjs';
 import {
-  corsHeaders,
-  json,
-  parseJsonSafe,
-  understandingDiffers,
-  buildUpsertUnderstandingStmt,
-  upsertUnderstanding,
-  handleGetUnderstanding,
-  handleForgetUnderstanding,
-  handleEmotionCheckin,
-  handlePushSubscribe,
-  handlePushUnsubscribe,
-  handlePushTest,
-  handleFeedback,
-  handleAdminFeedbackSummary,
-  developerOverview,
+  corsHeaders, adminCorsHeaders, json, parseJsonSafe, understandingDiffers, buildUpsertUnderstandingStmt,
+  upsertUnderstanding, handleGetUnderstanding, handleForgetUnderstanding, handleEmotionCheckin,
+  handlePushSubscribe, handlePushUnsubscribe, handlePushTest, handleFeedback,
+  handleAdminFeedbackSummary, developerOverview,
 } from './push-admin-routes.mjs';
 import {
-  readBoundedText,
-  handleSyncPush,
-  handleSyncOps,
-  handleSyncPull,
-  handleSyncDelete,
-  handleGetDeleteReceipt,
-  handleVaultRoute,
+  readBoundedText, handleSyncPush, handleSyncOps, handleSyncPull, handleSyncDelete,
+  handleGetDeleteReceipt, handleVaultRoute,
 } from './sync-routes.mjs';
 export { ensureExtendedSchema, runDueNudges, mergeArrayById, mergeStatesNonDestructive, stripUnsafeKeys };
 
@@ -104,6 +72,7 @@ const TRANSCRIBE_CIRCUIT_BREAKER = createCircuitBreaker();
 const TTS_CIRCUIT_BREAKER = createCircuitBreaker();
 const STUDY_CIRCUIT_BREAKER = createCircuitBreaker();
 const OUTFIT_VISION_CIRCUIT_BREAKER = createCircuitBreaker();
+const RECEIPT_OCR_CIRCUIT_BREAKER = createCircuitBreaker();
 
 async function readBoundedJson(request, maxBytes) {
   const tooLarge = () => ({ errorResponse: json({ ok: false, error: 'Payload too large' }, 413) });
@@ -137,28 +106,54 @@ function hasValidImageMagicBytes(b64, mime) {
   return false;
 }
 
-async function handleOutfitVision(request, env) {
+async function parseVisionImageRequest(request, env, maxImageBytes) {
   const { body, errorResponse } = await readBoundedJson(request, 360 * 1024);
-  if (errorResponse) return errorResponse;
+  if (errorResponse) return { errorResponse };
   if (String(env.BLOOM_LOCAL_ONLY || '').toLowerCase() === 'true' || String(env.BLOOM_AI_CLOUD || '').toLowerCase() === 'false') {
-    return json({ ok: false, fallbackLocal: true, reason: 'local_only' }, 200);
+    return { errorResponse: json({ ok: false, fallbackLocal: true, reason: 'local_only' }, 200) };
   }
   const b64 = String(body?.imageBase64 || '').replace(/^data:image\/[a-z+]+;base64,/i, '').trim();
   const mime = String(body?.mimeType || 'image/jpeg').trim().toLowerCase();
-  if (!b64 || !/^image\/(jpeg|png|webp)$/.test(mime)) return json({ ok: false, error: 'Valid imageBase64 and mimeType required' }, 400);
-  const pad = b64.endsWith('==') ? 2 : (b64.endsWith('=') ? 1 : 0);
-  if (Math.floor((b64.length * 3) / 4) - pad > OUTFIT_VISION_MAX_BYTES) return json({ ok: false, error: 'Image too large (max 260 KB)' }, 413);
-  if (!hasValidImageMagicBytes(b64, mime)) return json({ ok: false, error: 'Invalid image signature for declared mimeType' }, 400);
+  if (!b64 || !/^image\/(jpeg|png|webp)$/.test(mime)) {
+    return { errorResponse: json({ ok: false, error: 'Valid imageBase64 and mimeType required' }, 400) };
+  }
+  if (estimateBase64DecodedBytes(b64) > maxImageBytes) {
+    return { errorResponse: json({ ok: false, error: 'Image too large (max 260 KB)' }, 413) };
+  }
+  if (!hasValidImageMagicBytes(b64, mime)) {
+    return { errorResponse: json({ ok: false, error: 'Invalid image signature for declared mimeType' }, 400) };
+  }
   const syncId = String(body?.syncId || '').trim();
   if (env.DB) {
     const quota = await consumeDailyAiQuota(env, syncId);
-    if (!quota.allowed) return json({ ok: false, fallbackLocal: true, reason: quota.reason || 'quota-fallback' }, 200);
+    if (!quota.allowed) return { errorResponse: json({ ok: false, fallbackLocal: true, reason: quota.reason || 'quota-fallback' }, 200) };
   }
-  const result = await analyzeOutfitVisionCascade({
-    imageBase64: b64, mimeType: mime, occasion: body?.occasion, tempC: body?.tempC, isRainy: body?.isRainy,
-    localSwatches: Array.isArray(body?.localSwatches) ? body.localSwatches : [], env,
+  return {
+    body,
+    b64,
+    mime,
     policyOpts: { dataClass: body?.dataClass ?? env?.BLOOM_DATA_CLASS, audienceAge: body?.audienceAge ?? env?.BLOOM_AUDIENCE_AGE, distributionMode: env?.BLOOM_DISTRIBUTION_MODE },
-    circuitBreaker: OUTFIT_VISION_CIRCUIT_BREAKER
+  };
+}
+
+async function handleOutfitVision(request, env) {
+  const parsed = await parseVisionImageRequest(request, env, OUTFIT_VISION_MAX_BYTES);
+  if (parsed.errorResponse) return parsed.errorResponse;
+  const result = await analyzeOutfitVisionCascade({
+    imageBase64: parsed.b64, mimeType: parsed.mime, occasion: parsed.body?.occasion, tempC: parsed.body?.tempC, isRainy: parsed.body?.isRainy,
+    localSwatches: Array.isArray(parsed.body?.localSwatches) ? parsed.body.localSwatches : [], env,
+    policyOpts: parsed.policyOpts, circuitBreaker: OUTFIT_VISION_CIRCUIT_BREAKER
+  });
+  return json(result, 200);
+}
+
+async function handleReceiptOcr(request, env) {
+  const parsed = await parseVisionImageRequest(request, env, RECEIPT_OCR_MAX_BYTES);
+  if (parsed.errorResponse) return parsed.errorResponse;
+  const lang = parsed.body?.lang === 'en' ? 'en' : 'ar';
+  const result = await analyzeReceiptOcrCascade({
+    imageBase64: parsed.b64, mimeType: parsed.mime, lang, env,
+    policyOpts: parsed.policyOpts, circuitBreaker: RECEIPT_OCR_CIRCUIT_BREAKER
   });
   return json(result, 200);
 }
@@ -322,20 +317,36 @@ async function handleAi(request, env) {
   });
 }
 
+function estimateBase64DecodedBytes(b64Raw) {
+  let clean = String(b64Raw || '').trim();
+  const du = clean.match(/^data:([^;,]+);base64,(.*)$/is);
+  if (du) clean = du[2].trim();
+  let nonWs = 0, last1 = '', last2 = '';
+  for (let i = 0; i < clean.length; i++) {
+    const c = clean.charCodeAt(i);
+    if (c <= 32) continue;
+    nonWs++; last2 = last1; last1 = clean[i];
+  }
+  if (!nonWs) return 0;
+  const pad = last1 === '=' ? (last2 === '=' ? 2 : 1) : 0;
+  return Math.max(0, Math.floor((nonWs * 3) / 4) - pad);
+}
+
 function decodeBase64ToBytes(b64Raw) {
   let clean = String(b64Raw || '').trim();
   let detectedMime = '';
   const dataUrl = clean.match(/^data:([^;,]+);base64,(.*)$/is);
-  if (dataUrl) {
-    detectedMime = dataUrl[1].trim().toLowerCase();
-    clean = dataUrl[2].trim();
-  }
+  if (dataUrl) { detectedMime = dataUrl[1].trim().toLowerCase(); clean = dataUrl[2].trim(); }
   clean = clean.replace(/\s+/g, '');
   if (!clean) return { bytes: new Uint8Array(0), detectedMime };
-  const binary = atob(clean);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return { bytes, detectedMime };
+  const out = new Uint8Array(estimateBase64DecodedBytes(clean));
+  const CHUNK = 32768;
+  let off = 0;
+  for (let i = 0; i < clean.length; i += CHUNK) {
+    const bin = atob(clean.slice(i, i + CHUNK));
+    for (let j = 0; j < bin.length; j++) out[off++] = bin.charCodeAt(j);
+  }
+  return { bytes: off === out.length ? out : out.subarray(0, off), detectedMime };
 }
 
 function safeProviderError(code) {
@@ -573,19 +584,24 @@ async function parseAndValidateStudyRequest(request) {
       if (typeof src.dataBase64 !== 'string' || !src.dataBase64.trim()) {
         return { errorResponse: json({ ok: false, error: 'Binary source missing dataBase64' }, 400) };
       }
-      let decoded;
-      try {
-        decoded = decodeBase64ToBytes(src.dataBase64);
-      } catch {
-        return { errorResponse: json({ ok: false, error: 'Invalid base64 in study source' }, 400) };
+      const dataUrlHead = src.dataBase64.match(/^\s*data:([^;,]+);base64,/i);
+      const preMime = String(src.mimeType || dataUrlHead?.[1] || '').split(';')[0].trim().toLowerCase();
+      if (preMime && !STUDY_ALLOWED_MIMES.has(preMime)) {
+        return { errorResponse: json({ ok: false, error: `Unsupported MIME type: ${preMime || 'unknown'}` }, 400) };
       }
+      const estBytes = estimateBase64DecodedBytes(src.dataBase64);
+      if (estBytes === 0) return { errorResponse: json({ ok: false, error: 'Empty binary study source' }, 400) };
+      if (totalBinaryBytes + estBytes > STUDY_MAX_BINARY_BYTES) {
+        return { errorResponse: json({ ok: false, error: 'Total study files exceed 6 MB limit', ...studyFallbackMeta }, 413) };
+      }
+      let decoded;
+      try { decoded = decodeBase64ToBytes(src.dataBase64); }
+      catch { return { errorResponse: json({ ok: false, error: 'Invalid base64 in study source' }, 400) }; }
       const mimeType = String(src.mimeType || decoded.detectedMime || '').split(';')[0].trim().toLowerCase();
       if (!STUDY_ALLOWED_MIMES.has(mimeType)) {
         return { errorResponse: json({ ok: false, error: `Unsupported MIME type: ${mimeType || 'unknown'}` }, 400) };
       }
-      if (!decoded.bytes.byteLength) {
-        return { errorResponse: json({ ok: false, error: 'Empty binary study source' }, 400) };
-      }
+      if (!decoded.bytes.byteLength) return { errorResponse: json({ ok: false, error: 'Empty binary study source' }, 400) };
       totalBinaryBytes += decoded.bytes.byteLength;
       if (totalBinaryBytes > STUDY_MAX_BINARY_BYTES) {
         return { errorResponse: json({ ok: false, error: 'Total study files exceed 6 MB limit', ...studyFallbackMeta }, 413) };
@@ -724,8 +740,8 @@ async function handleOtaManifest(request, env) {
   const noStore = { 'Cache-Control': 'no-store, max-age=0' };
   const fallback = {
     schema: 1,
-    version: '12.6.1',
-    minNativeVersionCode: 1261,
+    version: '12.7.0',
+    minNativeVersionCode: 1270,
     bundleUrl: '',
     sha256: '',
     sizeBytes: 0,
@@ -742,11 +758,12 @@ async function handleOtaManifest(request, env) {
 
 export default {
   async fetch(request, env, ctx) {
-    if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: corsHeaders() });
-    }
     const url = new URL(request.url);
     const { pathname } = url;
+    if (request.method === 'OPTIONS') {
+      const hdrs = pathname.startsWith('/api/admin/') ? adminCorsHeaders(request, env) : corsHeaders();
+      return new Response(null, { status: 204, headers: hdrs });
+    }
 
     const guard = (bucket, limit) => {
       const rl = checkIsolateRateLimit(request, bucket, env, { limit });
@@ -760,7 +777,10 @@ export default {
         const limited = guard('fx', 30); if (limited) return limited;
         return await handleFx(url, env, ctx);
       }
-      if (request.method === 'GET' && (pathname === '/api/admin/developer-overview' || pathname === '/api/admin/overview')) return await developerOverview(request, env);
+      if (request.method === 'GET' && (pathname === '/api/admin/developer-overview' || pathname === '/api/admin/overview')) {
+        const limited = guard('admin', 20); if (limited) return limited;
+        return await developerOverview(request, env);
+      }
       if ((request.method === 'GET' && pathname === '/api/vault/pull') ||
           (request.method === 'POST' && ['/api/vault/push', '/api/vault/push/chunk', '/api/vault/push/commit', '/api/telemetry/heartbeat'].includes(pathname))) {
         const limited = guard(pathname === '/api/telemetry/heartbeat' ? 'telemetry' : 'sync', pathname === '/api/telemetry/heartbeat' ? 12 : pathname === '/api/vault/push/chunk' ? 80 : 40);
@@ -768,57 +788,29 @@ export default {
         return await handleVaultRoute(request, url, env);
       }
       if (request.method === 'GET' && pathname === '/api/health') {
-        const policyFlags = resolvePolicyFlags(env);
-        const bridgeEnabled = createBridgeClient({ env }).isEnabled();
+        const policyFlags = resolvePolicyFlags(env), bridgeEnabled = createBridgeClient({ env }).isEnabled();
         const eligibilitySummary = getMemoizedEligibilitySummary(env, buildEligibilityReport);
         const aiProviders = listConfiguredAiProviders(env);
         const buildHealthRes = () => json({
-          ok: true,
-          service: 'bloomday',
-          version: '10.0',
-          e2eeVault: true, developerTelemetryScoped: true, fxRates: true,
-          db: Boolean(env.DB),
-          pushConfigured: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
-          telegramConfigured: Boolean(env.TELEGRAM_BOT_TOKEN),
-          voiceConfigured: Boolean(env.GROQ_API_KEY || env.GEMINI_API_KEY),
+          ok: true, service: 'bloomday', version: '10.0', e2eeVault: true, developerTelemetryScoped: true, fxRates: true,
+          db: Boolean(env.DB), pushConfigured: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
+          telegramConfigured: Boolean(env.TELEGRAM_BOT_TOKEN), voiceConfigured: Boolean(env.GROQ_API_KEY || env.GEMINI_API_KEY),
           ttsConfigured: Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY),
           studyConfigured: Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY || env.OPENROUTER_API_KEY),
-          notebookLmBridge: true,
-          otaConfigured: true,
-          securityHardened: true,
-          permissionsPolicy: true,
-          opLogSync: true,
-          transactionalDelete: true,
-          deepResearchPublicOnly: true,
-          quotaCeiling: true,
-          bridgeDispatchEnabled: bridgeEnabled,
-          eligibilitySummary,
-          localOnlyDefault: policyFlags.BLOOM_LOCAL_ONLY,
-          longContextTurns: 24,
-          studyClassification: true,
-          quotaShield: true,
-          aiProviders
+          notebookLmBridge: true, otaConfigured: true, securityHardened: true, permissionsPolicy: true,
+          opLogSync: true, transactionalDelete: true, deepResearchPublicOnly: true, quotaCeiling: true,
+          bridgeDispatchEnabled: bridgeEnabled, eligibilitySummary, localOnlyDefault: policyFlags.BLOOM_LOCAL_ONLY,
+          longContextTurns: 24, studyClassification: true, quotaShield: true, aiProviders
         }, 200, { 'Cache-Control': 'public, max-age=60' });
         if (!globalThis.caches?.default) return buildHealthRes();
         const envKeyHash = await hashCacheKey(JSON.stringify({
-          v: '10.0',
-          db: Boolean(env.DB),
-          push: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
-          tg: Boolean(env.TELEGRAM_BOT_TOKEN),
-          voice: Boolean(env.GROQ_API_KEY || env.GEMINI_API_KEY),
+          v: '10.0', db: Boolean(env.DB), push: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
+          tg: Boolean(env.TELEGRAM_BOT_TOKEN), voice: Boolean(env.GROQ_API_KEY || env.GEMINI_API_KEY),
           tts: Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY),
           study: Boolean(env.GEMINI_API_KEY || env.GROQ_API_KEY || env.OPENROUTER_API_KEY),
-          bridge: bridgeEnabled,
-          policy: policyFlags,
-          elig: eligibilitySummary,
-          providers: aiProviders,
+          bridge: bridgeEnabled, policy: policyFlags, elig: eligibilitySummary, providers: aiProviders,
         }));
-        return await withEdgeCache(
-          `https://cache.bloomday.internal/health/${envKeyHash}`,
-          60,
-          buildHealthRes,
-          ctx,
-        );
+        return await withEdgeCache(`https://cache.bloomday.internal/health/${envKeyHash}`, 60, buildHealthRes, ctx);
       }
       if (request.method === 'GET' && pathname === '/api/ota/manifest') return await handleOtaManifest(request, env);
       if (request.method === 'GET' && pathname === '/api/weather') {
@@ -848,7 +840,7 @@ export default {
       }
       if (request.method === 'GET' && pathname === '/api/sync/pull') {
         const limited = guard('sync', 40); if (limited) return limited;
-        return await handleSyncPull(url, env);
+        return await handleSyncPull(url, env, request);
       }
       if (request.method === 'POST' && pathname === '/api/research/public') {
         const limited = guard('research', 15); if (limited) return limited;
@@ -878,9 +870,13 @@ export default {
         const limited = guard('ai', 15); if (limited) return limited;
         return await handleOutfitVision(request, env);
       }
+      if (request.method === 'POST' && pathname === '/api/money/receipt-ocr') {
+        const limited = guard('ai', 15); if (limited) return limited;
+        return await handleReceiptOcr(request, env);
+      }
       if (request.method === 'GET' && pathname === '/api/profile/understanding') {
         const limited = guard('sync', 30); if (limited) return limited;
-        return await handleGetUnderstanding(url, env);
+        return await handleGetUnderstanding(url, env, request);
       }
       if (request.method === 'POST' && pathname === '/api/profile/understanding/forget') {
         const limited = guard('sync', 20); if (limited) return limited;
@@ -926,7 +922,10 @@ export default {
         const limited = guard('telemetry', 12); if (limited) return limited;
         return await handleFeedback(request, env);
       }
-      if (request.method === 'GET' && pathname === '/api/admin/feedback-summary') return await handleAdminFeedbackSummary(request, env);
+      if (request.method === 'GET' && pathname === '/api/admin/feedback-summary') {
+        const limited = guard('admin', 20); if (limited) return limited;
+        return await handleAdminFeedbackSummary(request, env);
+      }
       if (env.ASSETS && !pathname.startsWith('/api/')) {
         const assetRes = await env.ASSETS.fetch(request);
         const ct = String(assetRes.headers.get('content-type') || '').toLowerCase();
@@ -945,7 +944,8 @@ export default {
         return assetRes;
       }
       return json({ ok: false, error: 'Not Found' }, 404);
-    } catch {
+    } catch (err) {
+      if (err?.status === 503) return json({ ok: false, error: 'Service temporarily unavailable' }, 503);
       return json({ ok: false, error: 'Internal Error' }, 500);
     }
   },

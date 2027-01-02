@@ -13,6 +13,7 @@ let activeAudio = null;
 let activeAudioUrl = '';
 let activeSpeakBtn = null;
 let ttsSeq = 0;
+const guestChatBuffer = [];
 
 function resetSpeakBtn(btn) {
   if (!btn) return;
@@ -75,27 +76,53 @@ async function speakText(text, btnEl = null) {
   }
   const gender = _bdCtx.S.settings?.companionGender === 'male' ? 'male' : 'female';
   const voiceName = ensureVoicePreset(gender);
+  let createdObjectUrl = '';
   try {
     const r = await synthesizeVoiceTts({ text: clean, gender, voiceName, lang: L() }, getApiBase(), { state: _bdCtx.S, consent: _bdCtx.S.consent || {} });
     if (mySeq !== ttsSeq) return;
     let srcUrl = '';
     if (r && r.ok && r.audioBase64) {
       srcUrl = `data:${r.mimeType || 'audio/wav'};base64,${r.audioBase64}`;
-    } else if (r && r.ok && r.blob) { srcUrl = URL.createObjectURL(r.blob); activeAudioUrl = srcUrl; }
+    } else if (r && r.ok && r.blob) {
+      createdObjectUrl = URL.createObjectURL(r.blob);
+      srcUrl = createdObjectUrl;
+      activeAudioUrl = createdObjectUrl;
+    }
     if (srcUrl && typeof Audio !== 'undefined') {
       const audio = new Audio(srcUrl);
       activeAudio = audio;
       audio.onended = () => { if (mySeq === ttsSeq) stopActiveAudio(); };
       audio.onerror = () => {
-        if (mySeq !== ttsSeq) return;
-        if (activeAudioUrl) { try { URL.revokeObjectURL(activeAudioUrl); } catch { /* ignore */ } activeAudioUrl = ''; }
+        if (mySeq !== ttsSeq) {
+          if (createdObjectUrl) { try { URL.revokeObjectURL(createdObjectUrl); } catch { /* ignore */ } }
+          return;
+        }
+        if (createdObjectUrl) {
+          try { URL.revokeObjectURL(createdObjectUrl); } catch { /* ignore */ }
+          if (activeAudioUrl === createdObjectUrl) activeAudioUrl = '';
+          createdObjectUrl = '';
+        } else if (activeAudioUrl) {
+          try { URL.revokeObjectURL(activeAudioUrl); } catch { /* ignore */ }
+          activeAudioUrl = '';
+        }
         activeAudio = null;
         fallbackBrowserSpeak(clean, gender, btnEl, mySeq);
       };
       await audio.play();
       return;
     }
-  } catch { /* fallback below */ }
+  } catch {
+    if (createdObjectUrl) {
+      try { URL.revokeObjectURL(createdObjectUrl); } catch { /* ignore */ }
+      if (activeAudioUrl === createdObjectUrl) activeAudioUrl = '';
+      createdObjectUrl = '';
+    } else if (activeAudioUrl) {
+      try { URL.revokeObjectURL(activeAudioUrl); } catch { /* ignore */ }
+      activeAudioUrl = '';
+    }
+    if (mySeq === ttsSeq) activeAudio = null;
+    /* fallback below */
+  }
   if (mySeq !== ttsSeq) return;
   fallbackBrowserSpeak(clean, gender, btnEl, mySeq);
 }
@@ -227,8 +254,11 @@ function openAiSheet(initialPrompt = '') {
   });
   const draw = () => {
     const activeSid = _bdCtx.S.activeSessionId || 'default';
-    const msgs = filterMessagesByScope(_bdCtx.S.aiChat || [], { sessionId: activeSid, guestMode: activeSid === 'guest' });
-    const mems = filterMemoriesByScope(_bdCtx.S.aiMemories || [], { sessionId: activeSid, guestMode: activeSid === 'guest' });
+    const isGuest = activeSid === 'guest';
+    const msgs = isGuest
+      ? guestChatBuffer
+      : filterMessagesByScope(_bdCtx.S.aiChat || [], { sessionId: activeSid, guestMode: false });
+    const mems = filterMemoriesByScope(_bdCtx.S.aiMemories || [], { sessionId: activeSid, guestMode: isGuest });
     const vGender = _bdCtx.S.settings?.companionGender === 'male' ? 'male' : 'female';
     const memNormSet = new Set(mems.map(m => norm(m.text)).filter(Boolean));
     const forgottenNormSet = new Set((_bdCtx.S.forgottenTopics || []).map(norm).filter(Boolean));
@@ -300,9 +330,11 @@ function openAiSheet(initialPrompt = '') {
       pendingSuggestedRem = null;
       redactMsgId = null;
       const activeSid = _bdCtx.S.activeSessionId || 'default';
-      const nowWithScope = { ...buildNowInfo(), sessionId: activeSid, guestMode: activeSid === 'guest' };
-      _bdCtx.S.aiChat.push({ id: `m_${uid()}`, role: 'user', text: prompt, ts: Date.now(), sessionId: activeSid });
-      saveNow();
+      const isGuest = activeSid === 'guest';
+      const nowWithScope = { ...buildNowInfo(), sessionId: activeSid, guestMode: isGuest };
+      const userMsg = { id: `m_${uid()}`, role: 'user', text: prompt, ts: Date.now(), sessionId: activeSid };
+      if (isGuest) guestChatBuffer.push(userMsg);
+      else { _bdCtx.S.aiChat.push(userMsg); saveNow(); }
       draw();
       const sendBtn = $('#aiSendBtn');
       if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = tr('aiThinking'); }
@@ -310,7 +342,7 @@ function openAiSheet(initialPrompt = '') {
       const appMatchesPayload = appMatchesRaw.map(m => ({ route: m.route, title: L() === 'ar' ? m.labelAr : m.labelEn }));
       const res = await askAiCompanion(prompt, _bdCtx.S, _bdCtx.S.weatherCache, { ...nowWithScope, appMatches: appMatchesPayload }, getApiBase(), { mode: 'chat', state: _bdCtx.S, consent: _bdCtx.S.consent || {} });
       _bdCtx.lastAiSource = res.source || '';
-      if (res.learnedMemory) {
+      if (!isGuest && res.learnedMemory) {
         const lowerForgotten = new Set((_bdCtx.S.forgottenTopics || []).map(x => String(x).toLowerCase()));
         if (!lowerForgotten.has(String(res.learnedMemory).toLowerCase())) { addAiMemory(_bdCtx.S, res.learnedMemory, 'learned', { sessionId: activeSid }); }
       }
@@ -326,15 +358,16 @@ function openAiSheet(initialPrompt = '') {
         if (appliedLabels.length) toast(tr('aiActionApplied'),tr('undo'),() => undoAiAction(msgId));
       }
       const comfortCard = null; // AI hadith auto-injection removed permanently per v11 policy
-      _bdCtx.S.aiChat.push({
+      const assistantMsg = {
         id: msgId, role: 'assistant', text: res.text, ts: Date.now(), sessionId: activeSid,
         ...(comfortCard ? { comfortCard } : {}),
         ...(appMatchesPayload.length ? { deepLinks: appMatchesPayload.map(m => ({ route: m.route, label: m.title })) } : {}),
         ...(Array.isArray(res.webSources) && res.webSources.length ? { webSources: res.webSources } : {}),
         ...(appliedLabels.length ? { appliedLabels } : {}),
         ...(uiHints.length ? { uiHints } : {})
-      });
-      saveNow();
+      };
+      if (isGuest) guestChatBuffer.push(assistantMsg);
+      else { _bdCtx.S.aiChat.push(assistantMsg); saveNow(); }
       if (_bdCtx.S.localOnly === false) {
         fetchUnderstanding(_bdCtx.S.syncId, getApiBase(), { state: _bdCtx.S, consent: _bdCtx.S.consent || {} }).then(u => {
           if (u.ok && u.understanding) { _bdCtx.liveUnderstanding = u.understanding; if (ui.tab === 'today') renderMsg(); if (_bdCtx.sheetState?.type === 'ai' && ui.memOpen) draw(); }
@@ -352,11 +385,20 @@ function openAiSheet(initialPrompt = '') {
       delSelBtn.onclick = () => {
         const ids = Array.from(aiSelectedIds);
         if (!ids.length) return;
-        const count = deleteChatMessages(_bdCtx.S, ids, { forgetSnippets: false });
+        const activeSid = _bdCtx.S.activeSessionId || 'default';
+        let count = 0;
+        if (activeSid === 'guest') {
+          const idSet = new Set(ids);
+          for (let i = guestChatBuffer.length - 1; i >= 0; i--) {
+            if (idSet.has(guestChatBuffer[i].id)) { guestChatBuffer.splice(i, 1); count++; }
+          }
+        } else {
+          count = deleteChatMessages(_bdCtx.S, ids, { forgetSnippets: false });
+          saveNow();
+        }
         ids.forEach(id => ui.undoSnapshots.delete(id));
         aiSelectedIds.clear();
         aiMultiMode = false;
-        saveNow();
         if (count > 0) toast(tr('aiMsgDeleted'));
         draw();
       };
@@ -391,12 +433,17 @@ function openAiSheet(initialPrompt = '') {
     $('#aiInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
     $$('[data-ai-q]').forEach(b => { b.onclick = () => send(b.dataset.aiQ); });
     $$('[data-ai-speak-id]').forEach(b => {
-      b.onclick = () => { const msg = (_bdCtx.S.aiChat || []).find(m => m.id === b.dataset.aiSpeakId); if (msg) speakText(msg.text, b); };
+      b.onclick = () => {
+        const pool = (_bdCtx.S.activeSessionId || 'default') === 'guest' ? guestChatBuffer : (_bdCtx.S.aiChat || []);
+        const msg = pool.find(m => m.id === b.dataset.aiSpeakId);
+        if (msg) speakText(msg.text, b);
+      };
     });
     $$('[data-ai-undo]').forEach(b => { b.onclick = () => { if (undoAiAction(b.dataset.aiUndo)) draw(); }; });
     $$('[data-ai-report]').forEach(b => {
       b.onclick = () => {
-        const msg = (_bdCtx.S.aiChat || []).find(m => m.id === b.dataset.aiReport);
+        const pool = (_bdCtx.S.activeSessionId || 'default') === 'guest' ? guestChatBuffer : (_bdCtx.S.aiChat || []);
+        const msg = pool.find(m => m.id === b.dataset.aiReport);
         if (!msg) return;
         _bdCtx.S.reportedAiOutputs = Array.isArray(_bdCtx.S.reportedAiOutputs) ? _bdCtx.S.reportedAiOutputs : [];
         _bdCtx.S.reportedAiOutputs.push({
@@ -419,7 +466,9 @@ function openAiSheet(initialPrompt = '') {
       };
     });
     if (redactMsgId) {
-      const targetMsg = (_bdCtx.S.aiChat || []).find(m => m.id === redactMsgId);
+      const isGuestRedact = (_bdCtx.S.activeSessionId || 'default') === 'guest';
+      const targetPool = isGuestRedact ? guestChatBuffer : (_bdCtx.S.aiChat || []);
+      const targetMsg = targetPool.find(m => m.id === redactMsgId);
       const chunks = targetMsg ? splitRedactChunks(targetMsg.text) : [];
       $$('[data-redact-chip]').forEach(chBtn => {
         chBtn.onclick = () => {
@@ -440,10 +489,12 @@ function openAiSheet(initialPrompt = '') {
       if (rApply) rApply.onclick = async () => {
         const snippet = (ci?.value ?? redactCustomText ?? '').trim();
         if (!snippet || !redactMsgId) return;
-        const res = redactChatMessagePart(_bdCtx.S, redactMsgId, snippet, { forget: redactForget });
+        const res = isGuestRedact
+          ? redactChatMessagePart({ aiChat: guestChatBuffer, forgottenTopics: [] }, redactMsgId, snippet, { forget: false })
+          : redactChatMessagePart(_bdCtx.S, redactMsgId, snippet, { forget: redactForget });
         if (!res.ok) { toast(L() === 'ar' ? 'النص غير موجود داخل هذه الرسالة' : 'Snippet not found in this message'); return; }
         if (res.deletedWhole) ui.undoSnapshots.delete(redactMsgId);
-        if (redactForget) {
+        if (!isGuestRedact && redactForget) {
           const nt = norm(res.removedSnippet || snippet);
           for (const mem of (_bdCtx.S.aiMemories || []).slice()) {
             const nmTxt = norm(mem.text || '');
@@ -459,7 +510,7 @@ function openAiSheet(initialPrompt = '') {
         }
         redactMsgId = null;
         redactCustomText = '';
-        saveNow();
+        if (!isGuestRedact) saveNow();
         toast(tr('aiRedactedOk'));
         draw();
       };
@@ -467,11 +518,16 @@ function openAiSheet(initialPrompt = '') {
     $$('[data-bloom-route]').forEach(b => { b.onclick = () => navigateBloomRoute(b.dataset.bloomRoute); });
     $$('[data-ai-del]').forEach(b => {
       b.onclick = () => {
-        deleteChatMessage(_bdCtx.S, b.dataset.aiDel);
+        if ((_bdCtx.S.activeSessionId || 'default') === 'guest') {
+          const idx = guestChatBuffer.findIndex(m => m.id === b.dataset.aiDel);
+          if (idx >= 0) guestChatBuffer.splice(idx, 1);
+        } else {
+          deleteChatMessage(_bdCtx.S, b.dataset.aiDel);
+          saveNow();
+        }
         ui.undoSnapshots.delete(b.dataset.aiDel);
         aiSelectedIds.delete(b.dataset.aiDel);
         if (redactMsgId === b.dataset.aiDel) redactMsgId = null;
-        saveNow();
         toast(tr('aiMsgDeleted'));
         draw();
       };
@@ -529,6 +585,7 @@ function openAiSheet(initialPrompt = '') {
       $('#memAddBtn').onclick = addMem;
       $('#memInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addMem(); } });
       $('#memClearBtn').onclick = e => armBtn(e.currentTarget, tr('aiMemoryClearConfirm'), async () => {
+        guestChatBuffer.length = 0;
         clearAllAiData(_bdCtx.S);
         ui.undoSnapshots.clear();
         aiSelectedIds.clear();

@@ -23,7 +23,7 @@ export const POLICY_FLAG_DEFAULTS = Object.freeze({
 });
 
 export const RETRY_POLICY = Object.freeze({
-  maxExternalAttempts: 2,
+  maxExternalAttempts: 4,
   firstTokenTimeoutMs: 8000,
   interactiveTimeoutMs: 20000,
   circuitFailureThreshold: 3,

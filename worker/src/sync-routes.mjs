@@ -33,7 +33,20 @@ import {
   understandingDiffers,
   upsertUnderstanding,
   telemetryFields,
+  readSyncIdFromRequest,
+  readOwnershipProofFromRequest,
+  verifyOrBindOwnership,
 } from './push-admin-routes.mjs';
+export { verifyOrBindOwnership };
+
+export class SyncStorageError extends Error {
+  constructor(message = 'Sync storage unavailable', cause = null) {
+    super(message);
+    this.name = 'SyncStorageError';
+    this.status = 503;
+    this.cause = cause;
+  }
+}
 
 const MAX_SYNC_BYTES = 512 * 1024;
 const MAX_VAULT_BYTES = 1_572_864;
@@ -52,8 +65,8 @@ function didStateCasFail(res) {
 export async function getRevocationRecord(db, hash) {
   try {
     return await db.prepare('SELECT revocation_epoch, deleted_at, receipt_id FROM sync_revocations WHERE sync_id_hash = ?').bind(hash).first();
-  } catch {
-    return null;
+  } catch (err) {
+    throw new SyncStorageError('Revocation check failed', err);
   }
 }
 
@@ -69,8 +82,8 @@ export async function getChangesSince(db, hash, sinceRev) {
       body: parseJsonSafe(r.body_json, null),
       createdAt: Number(r.created_at || 0),
     }));
-  } catch {
-    return [];
+  } catch (err) {
+    throw new SyncStorageError('Change log query failed', err);
   }
 }
 
@@ -154,7 +167,9 @@ async function readPushPreconditionState(db, hash, payloadSha256) {
         existing: exRes?.results?.[0] ?? null,
         dupRow: dupRes?.results?.[0] ?? null,
       };
-    } catch { /* fall through to sequential reads for partial mocks */ }
+    } catch (err) {
+      throw new SyncStorageError('Push precondition check failed', err);
+    }
   }
   const revoked = await getRevocationRecord(db, hash);
   const existing = await db.prepare('SELECT revision, updated_at, payload_json FROM user_states WHERE sync_id_hash = ?').bind(hash).first();
@@ -233,7 +248,7 @@ export async function handleSyncPush(request, env) {
   let body;
   try { body = JSON.parse(bodyRead.text); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
 
-  const syncId = String(body?.syncId || '').trim();
+  const syncId = readSyncIdFromRequest(request, body?.syncId);
   const state = body?.state;
   if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
   if (!state || typeof state !== 'object') return json({ ok: false, error: 'State object required' }, 400);
@@ -255,29 +270,23 @@ export async function handleSyncPush(request, env) {
   const stateForDb = stripUnsafeKeys(stripNotebookBinaries(stripDisallowedSensitiveFields(rawStateForDb, body?.consent)));
   const payloadSha256 = await sha256Hex(JSON.stringify(canonicalizeValue(stateForDb)));
 
-  const { revoked, existing, dupRow } = await readPushPreconditionState(env.DB, hash, payloadSha256);
+  let preconditions;
+  try {
+    preconditions = await readPushPreconditionState(env.DB, hash, payloadSha256);
+  } catch (err) {
+    if (err instanceof SyncStorageError || err?.status === 503) {
+      return json({ ok: false, error: 'Service temporarily unavailable' }, 503);
+    }
+    throw err;
+  }
+  const { revoked, existing, dupRow } = preconditions;
   if (revoked) {
     return json({ ok: false, error: 'Profile permanently deleted', revoked: true, revocationEpoch: Number(revoked.revocation_epoch || 1) }, 410);
   }
 
-  const ownershipProof = typeof body?.ownershipProof === 'string' ? body.ownershipProof.trim() : '';
-  if (ownershipProof) {
-    if (ownershipProof.length < 8 || ownershipProof.toUpperCase() === syncId.toUpperCase()) {
-      return json({ ok: false, error: 'ownershipProof must be >= 8 chars and distinct from syncId' }, 400);
-    }
-    const proofHash = await sha256Hex(`proof:${ownershipProof}`);
-    const nowTs = Date.now();
-    await env.DB.prepare(
-      `INSERT OR IGNORE INTO sync_ownership (sync_id_hash, ownership_proof_hash, created_at, updated_at)
-       VALUES (?, ?, ?, ?)`,
-    ).bind(hash, proofHash, nowTs, nowTs).run();
-    const storedOwner = await env.DB.prepare(
-      'SELECT ownership_proof_hash FROM sync_ownership WHERE sync_id_hash = ?'
-    ).bind(hash).first();
-    if (storedOwner?.ownership_proof_hash && !safeEqual(storedOwner.ownership_proof_hash, proofHash)) {
-      return json({ ok: false, error: 'Invalid ownershipProof' }, 403);
-    }
-  }
+  const ownershipProof = readOwnershipProofFromRequest(request, body?.ownershipProof);
+  const ownCheck = await verifyOrBindOwnership(env, hash, ownershipProof, { allowBind: false, rawSyncId: syncId });
+  if (!ownCheck.ok) return json({ ok: false, error: ownCheck.error }, ownCheck.status);
 
   const currentRev = existing ? Number(existing.revision || 1) : 0;
   if (dupRow && Number(dupRow.revision || 0) === currentRev && (!hasExpectedRev || expectedRevision === currentRev)) {
@@ -290,7 +299,15 @@ export async function handleSyncPush(request, env) {
   }
 
   if (hasExpectedRev && expectedRevision !== currentRev) {
-    const changesSince = await getChangesSince(env.DB, hash, expectedRevision);
+    let changesSince;
+    try {
+      changesSince = await getChangesSince(env.DB, hash, expectedRevision);
+    } catch (err) {
+      if (err instanceof SyncStorageError || err?.status === 503) {
+        return json({ ok: false, error: 'Service temporarily unavailable' }, 503);
+      }
+      throw err;
+    }
     const serverUpdatedAt = existing ? Number(existing.updated_at || 0) : null;
     return json({
       ok: false, conflict: true, error: 'Revision conflict', expectedRevision, serverRevision: currentRev, serverUpdatedAt,
@@ -306,6 +323,11 @@ export async function handleSyncPush(request, env) {
     });
   }
 
+  if (!ownCheck.owned && ownershipProof) {
+    const bindRes = await verifyOrBindOwnership(env, hash, ownershipProof, { allowBind: true, rawSyncId: syncId });
+    if (!bindRes.ok) return json({ ok: false, error: bindRes.error }, bindRes.status);
+  }
+
   let finalState = stateForDb;
   let merged = false;
   let conflicts = [];
@@ -318,6 +340,8 @@ export async function handleSyncPush(request, env) {
   }
 
   const payloadJson = JSON.stringify(finalState);
+  const payloadLen = payloadJson.length;
+  const payloadHead = payloadJson.slice(0, 64);
   const lang = String(finalState.lang || 'ar').slice(0, 8);
   const countryCode = String(finalState.profile?.countryCode || '').slice(0, 8);
   const city = String(finalState.profile?.city || '').slice(0, 80);
@@ -346,13 +370,14 @@ export async function handleSyncPush(request, env) {
     env.DB.prepare(
       `INSERT OR REPLACE INTO sync_payload_hashes (sync_id_hash, payload_sha256, revision, updated_at, response_json)
        SELECT ?, ?, ?, ?, ?
-       WHERE EXISTS (SELECT 1 FROM user_states WHERE sync_id_hash = ? AND revision = ? AND payload_json = ?)`,
-    ).bind(hash, payloadSha256, nextRev, incomingUpdatedAt, JSON.stringify(ack), hash, nextRev, payloadJson),
+       WHERE EXISTS (SELECT 1 FROM user_states WHERE sync_id_hash = ? AND revision = ? AND updated_at = ? AND length(payload_json) = ? AND substr(payload_json, 1, 64) = ?)
+         AND NOT EXISTS (SELECT 1 FROM sync_payload_hashes WHERE sync_id_hash = ? AND revision = ? AND payload_sha256 <> ?)`,
+    ).bind(hash, payloadSha256, nextRev, incomingUpdatedAt, JSON.stringify(ack), hash, nextRev, incomingUpdatedAt, payloadLen, payloadHead, hash, nextRev, payloadSha256),
     env.DB.prepare(
       `INSERT OR IGNORE INTO sync_changes (sync_id_hash, revision, op_id, kind, body_json, created_at)
        SELECT ?, ?, ?, 'state', ?, ?
-       WHERE EXISTS (SELECT 1 FROM user_states WHERE sync_id_hash = ? AND revision = ? AND payload_json = ?)`,
-    ).bind(hash, nextRev, opId, payloadJson, nowMs, hash, nextRev, payloadJson),
+       WHERE EXISTS (SELECT 1 FROM sync_payload_hashes WHERE sync_id_hash = ? AND revision = ? AND payload_sha256 = ?)`,
+    ).bind(hash, nextRev, opId, payloadJson, nowMs, hash, nextRev, payloadSha256),
   ];
   // Complete-revision-boundary pruning: never truncate partial multi-op revisions.
   if (nextRev > 20) {
@@ -360,8 +385,8 @@ export async function handleSyncPush(request, env) {
       env.DB.prepare(
         `DELETE FROM sync_changes
          WHERE sync_id_hash = ? AND revision <= ?
-           AND EXISTS (SELECT 1 FROM user_states WHERE sync_id_hash = ? AND revision = ? AND payload_json = ?)`,
-      ).bind(hash, nextRev - 20, hash, nextRev, payloadJson),
+           AND EXISTS (SELECT 1 FROM sync_payload_hashes WHERE sync_id_hash = ? AND revision = ? AND payload_sha256 = ?)`,
+      ).bind(hash, nextRev - 20, hash, nextRev, payloadSha256),
     );
   }
   if (nextRev > 5) {
@@ -369,8 +394,8 @@ export async function handleSyncPush(request, env) {
       env.DB.prepare(
         `DELETE FROM sync_payload_hashes
          WHERE sync_id_hash = ? AND revision <= ?
-           AND EXISTS (SELECT 1 FROM user_states WHERE sync_id_hash = ? AND revision = ? AND payload_json = ?)`,
-      ).bind(hash, nextRev - 5, hash, nextRev, payloadJson),
+           AND EXISTS (SELECT 1 FROM sync_payload_hashes WHERE sync_id_hash = ? AND revision = ? AND payload_sha256 = ?)`,
+      ).bind(hash, nextRev - 5, hash, nextRev, payloadSha256),
     );
   }
   let firstWriteRes = null;
@@ -514,7 +539,7 @@ export async function handleSyncOps(request, env) {
   let body;
   try { body = JSON.parse(bodyRead.text); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
 
-  const syncId = String(body?.syncId || '').trim();
+  const syncId = readSyncIdFromRequest(request, body?.syncId);
   if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
   const ops = Array.isArray(body?.ops) ? body.ops : null;
   if (!ops || ops.length === 0) return json({ ok: false, error: 'Non-empty ops array required' }, 400);
@@ -523,10 +548,21 @@ export async function handleSyncOps(request, env) {
   }
 
   const hash = await hashSyncId(syncId);
-  const revoked = await getRevocationRecord(env.DB, hash);
+  let revoked;
+  try {
+    revoked = await getRevocationRecord(env.DB, hash);
+  } catch (err) {
+    if (err instanceof SyncStorageError || err?.status === 503) {
+      return json({ ok: false, error: 'Service temporarily unavailable' }, 503);
+    }
+    throw err;
+  }
   if (revoked) {
     return json({ ok: false, error: 'Profile permanently deleted', revoked: true, revocationEpoch: Number(revoked.revocation_epoch || 1) }, 410);
   }
+  const ownershipProof = readOwnershipProofFromRequest(request, body?.ownershipProof);
+  const ownCheck = await verifyOrBindOwnership(env, hash, ownershipProof, { allowBind: false, rawSyncId: syncId });
+  if (!ownCheck.ok) return json({ ok: false, error: ownCheck.error }, ownCheck.status);
 
   const batchId = String(body?.batchId || crypto.randomUUID()).slice(0, 80);
   const hasExpectedRev = body?.expectedRevision !== undefined && body?.expectedRevision !== null;
@@ -596,9 +632,16 @@ export async function handleSyncOps(request, env) {
 
   const nextRev = currentRev + 1;
   const payloadJson = JSON.stringify(nextState);
+  const payloadLen = payloadJson.length;
+  const payloadHead = payloadJson.slice(0, 64);
+  const payloadTail = payloadJson.slice(-64);
   const nextLang = String(nextState.lang || 'ar').slice(0, 8);
   const nextCc = String(nextState.profile?.countryCode || '').slice(0, 8);
   const nextCity = String(nextState.profile?.city || '').slice(0, 80);
+  if (!ownCheck.owned && ownershipProof) {
+    const bindRes = await verifyOrBindOwnership(env, hash, ownershipProof, { allowBind: true, rawSyncId: syncId });
+    if (!bindRes.ok) return json({ ok: false, error: bindRes.error }, bindRes.status);
+  }
   const stmts = [
     existing
       ? env.DB.prepare(
@@ -618,13 +661,13 @@ export async function handleSyncOps(request, env) {
       env.DB.prepare(
         `INSERT OR IGNORE INTO applied_ops (sync_id_hash, op_id, batch_id, revision, receipt_json, applied_at)
          SELECT ?, ?, ?, ?, ?, ?
-         WHERE EXISTS (SELECT 1 FROM user_states WHERE sync_id_hash = ? AND revision = ? AND payload_json = ?)`,
-      ).bind(hash, op.opId, batchId, nextRev, receiptJson, nowMs, hash, nextRev, payloadJson),
+         WHERE EXISTS (SELECT 1 FROM user_states WHERE sync_id_hash = ? AND revision = ? AND updated_at = ? AND length(payload_json) = ? AND substr(payload_json, 1, 64) = ? AND substr(payload_json, -64) = ?)`,
+      ).bind(hash, op.opId, batchId, nextRev, receiptJson, nowMs, hash, nextRev, nowMs, payloadLen, payloadHead, payloadTail),
       env.DB.prepare(
         `INSERT OR IGNORE INTO sync_changes (sync_id_hash, revision, op_id, kind, body_json, created_at)
          SELECT ?, ?, ?, ?, ?, ?
-         WHERE EXISTS (SELECT 1 FROM user_states WHERE sync_id_hash = ? AND revision = ? AND payload_json = ?)`,
-      ).bind(hash, nextRev, op.opId, `${op.entity}:${op.operation}`, JSON.stringify(op), nowMs, hash, nextRev, payloadJson),
+         WHERE EXISTS (SELECT 1 FROM user_states WHERE sync_id_hash = ? AND revision = ? AND updated_at = ? AND length(payload_json) = ? AND substr(payload_json, 1, 64) = ? AND substr(payload_json, -64) = ?)`,
+      ).bind(hash, nextRev, op.opId, `${op.entity}:${op.operation}`, JSON.stringify(op), nowMs, hash, nextRev, nowMs, payloadLen, payloadHead, payloadTail),
     );
     appliedOpIds.push(op.opId);
   }
@@ -657,15 +700,26 @@ export async function handleSyncOps(request, env) {
   });
 }
 
-export async function handleSyncPull(url, env) {
+export async function handleSyncPull(url, env, request = null) {
   await ensureExtendedSchema(env.DB);
-  const syncId = String(url.searchParams.get('id') || '').trim();
+  const syncId = readSyncIdFromRequest(request, url.searchParams.get('id'));
   if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
   const hash = await hashSyncId(syncId);
-  const revoked = await getRevocationRecord(env.DB, hash);
+  let revoked;
+  try {
+    revoked = await getRevocationRecord(env.DB, hash);
+  } catch (err) {
+    if (err instanceof SyncStorageError || err?.status === 503) {
+      return json({ ok: false, error: 'Service temporarily unavailable' }, 503);
+    }
+    throw err;
+  }
   if (revoked) {
     return json({ ok: true, found: false, revoked: true, revocationEpoch: Number(revoked.revocation_epoch || 1), state: null });
   }
+  const ownershipProof = readOwnershipProofFromRequest(request, url.searchParams.get('ownershipProof'));
+  const ownCheck = await verifyOrBindOwnership(env, hash, ownershipProof, { allowBind: false, rawSyncId: syncId });
+  if (!ownCheck.ok) return json({ ok: false, error: ownCheck.error }, ownCheck.status);
   const row = await env.DB.prepare('SELECT revision, updated_at, payload_json FROM user_states WHERE sync_id_hash = ?').bind(hash).first();
   if (!row) return json({ ok: true, found: false });
 
@@ -682,10 +736,10 @@ export async function handleSyncDelete(request, env) {
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON' }, 400); }
 
-  const syncId = String(body?.syncId || '').trim();
+  const syncId = readSyncIdFromRequest(request, body?.syncId);
   if (!isValidSyncIdFormat(syncId)) return json({ ok: false, error: 'Invalid Sync ID format' }, 400);
   if (body?.confirmDelete === false) return json({ ok: false, error: 'Deletion not confirmed' }, 400);
-  const ownershipProof = String(body?.ownershipProof || '').trim();
+  const ownershipProof = readOwnershipProofFromRequest(request, body?.ownershipProof);
   if (!ownershipProof || ownershipProof.length < 8) {
     return json({ ok: false, error: 'ownershipProof (>= 8 chars, decoupled from syncId) is required' }, 400);
   }
@@ -801,15 +855,19 @@ export async function handleVaultRoute(request, url, env) {
     }
     body = parseJsonSafe(raw + decoder.decode(), null);
   }
-  const id = pull ? url.searchParams.get('id') : body?.syncId;
+  const id = readSyncIdFromRequest(request, pull ? url.searchParams.get('id') : body?.syncId);
   if (typeof id !== 'string' || (!isValidSyncIdFormat(id) && !/^sha256:[0-9a-f]{64}$/.test(id))) {
     return json({ ok: false, error: 'Invalid Sync ID' }, 400);
   }
-  const hash = id.startsWith('sha256:') ? id.slice(7) : await hashSyncId(id);
+  const isSha256Id = id.startsWith('sha256:');
+  const hash = isSha256Id ? id.slice(7) : await hashSyncId(id);
+  const ownershipProof = readOwnershipProofFromRequest(request, pull ? url.searchParams.get('ownershipProof') : body?.ownershipProof);
   const db = env.DB;
   await ensureExtendedSchema(db);
   const gone = () => json({ ok: false, revoked: true }, 410);
   const revoked = () => db.prepare('SELECT 1 AS revoked FROM sync_revocations WHERE sync_id_hash = ?').bind(hash).first();
+  const ownCheck = await verifyOrBindOwnership(env, hash, ownershipProof, { allowBind: false, rawSyncId: id, isSha256Id });
+  if (!ownCheck.ok) return json({ ok: false, error: ownCheck.error }, ownCheck.status);
   if (pull) {
     let isRevoked = null;
     let row = null;
@@ -843,10 +901,10 @@ export async function handleVaultRoute(request, url, env) {
   const now = Date.now();
   if (url.pathname === '/api/vault/push/chunk') {
     if (await revoked()) return gone();
-    return await handleVaultChunkPush(db, hash, body, now);
+    return await handleVaultChunkPush(db, hash, body, now, ownershipProof, id);
   }
   if (url.pathname === '/api/vault/push/commit') {
-    return await handleVaultChunkCommit(db, hash, id, body, now);
+    return await handleVaultChunkCommit(db, hash, id, body, now, ownershipProof);
   }
   if (heartbeat) {
     const sections = body.sectionSeconds ?? {};
@@ -924,15 +982,8 @@ export async function handleVaultRoute(request, url, env) {
   ).bind(hash, JSON.stringify(envelope), envelope.sha256, now, hash, expectedRevision, expectedRevision, hash, expectedRevision, expectedRevision).first();
   if (saved) {
     if (priorRow?.envelope_json) await cleanupReplacedChunkPointer(db, hash, priorRow.envelope_json);
-    if (typeof body?.ownershipProof === 'string') {
-      const proof = body.ownershipProof.trim();
-      if (proof.length >= 8 && proof.toUpperCase() !== id.toUpperCase()) {
-        const proofHash = await sha256Hex(`proof:${proof}`);
-        await db.prepare(
-          `INSERT OR IGNORE INTO sync_ownership (sync_id_hash, ownership_proof_hash, created_at, updated_at)
-           VALUES (?, ?, ?, ?)`,
-        ).bind(hash, proofHash, now, now).run();
-      }
+    if (!ownCheck.owned && ownershipProof) {
+      await verifyOrBindOwnership(env, hash, ownershipProof, { allowBind: true, rawSyncId: id, isSha256Id });
     }
     return json({ ok: true, revision: saved.revision, sha256: envelope.sha256 });
   }

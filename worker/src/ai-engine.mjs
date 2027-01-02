@@ -589,9 +589,10 @@ export function parseCompanionOutput(rawText, prompt = '', lang = 'ar', opts = {
   return { text, meta };
 }
 
-async function callOpenAiCompat({ url, apiKey, model, system, messages, maxTokens = 1050, fetchImpl = fetch }) {
+async function callOpenAiCompat({ url, apiKey, model, system, messages, maxTokens = 1050, timeoutMs = RETRY_POLICY.firstTokenTimeoutMs, fetchImpl = fetch }) {
   const headers = { 'Content-Type': 'application/json' };
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+  const clampedTimeout = Math.max(500, Math.min(RETRY_POLICY.interactiveTimeoutMs, Number(timeoutMs) || RETRY_POLICY.firstTokenTimeoutMs));
   const res = await safeFetchWithRevalidatedRedirects(url, {
     method: 'POST',
     headers,
@@ -601,7 +602,7 @@ async function callOpenAiCompat({ url, apiKey, model, system, messages, maxToken
       max_tokens: maxTokens,
       temperature: 0.78
     }),
-    signal: AbortSignal.timeout ? AbortSignal.timeout(RETRY_POLICY.firstTokenTimeoutMs) : undefined
+    signal: AbortSignal.timeout ? AbortSignal.timeout(clampedTimeout) : undefined
   }, [new URL(url).hostname], 3, fetchImpl);
   if (!res.ok) return { ok: false, res, text: null };
   const d = await res.json();
@@ -646,6 +647,8 @@ export async function callFreeAiCascade({
   const breaker = getCascadeBreaker({ circuitBreaker });
   let externalAttempts = 0;
   const maxExt = RETRY_POLICY.maxExternalAttempts;
+  const deadlineMs = Date.now() + RETRY_POLICY.interactiveTimeoutMs;
+  const failedProviders = new Set();
 
   const parseReply = raw => {
     const parsed = parseCompanionOutput(raw, prompt, lang, { assistantName: safeAssistantName, studySources: context?.studySources, hasStudySources: context?.hasStudySources });
@@ -676,7 +679,15 @@ export async function callFreeAiCascade({
 
   for (const providerId of orderedIds) {
     if (externalAttempts >= maxExt) break;
+    if (failedProviders.has(providerId)) continue;
     const t0 = Date.now();
+    const remainingMs = deadlineMs - t0;
+    if (remainingMs <= 500) break;
+    if (!breaker.canAttempt(providerId, t0).ok) {
+      failedProviders.add(providerId);
+      continue;
+    }
+    const attemptTimeoutMs = Math.max(500, Math.min(RETRY_POLICY.firstTokenTimeoutMs, remainingMs));
     try {
       externalAttempts++;
       if (providerId === 'gemini') {
@@ -695,10 +706,11 @@ export async function callFreeAiCascade({
             contents,
             generationConfig: { maxOutputTokens: 1050, temperature: 0.72 }
           }),
-          signal: AbortSignal.timeout ? AbortSignal.timeout(RETRY_POLICY.firstTokenTimeoutMs) : undefined
+          signal: AbortSignal.timeout ? AbortSignal.timeout(attemptTimeoutMs) : undefined
         });
         recordBloomProviderUse('gemini', { now: Date.now(), ok: res.ok, status: res.status, latencyMs: Math.max(0, Date.now() - t0) });
         if (!res.ok) {
+          failedProviders.add('gemini');
           handleCascadeHttpFailure(breaker, 'gemini', res, Date.now());
         } else {
           breaker.recordSuccess('gemini');
@@ -708,22 +720,26 @@ export async function callFreeAiCascade({
             const parsed = parseReply(raw);
             if (parsed.text) return { ...parsed, source: 'gemini', attempts: externalAttempts };
           }
+          failedProviders.add('gemini');
         }
       } else if (providerId === 'groq') {
         const out = await callOpenAiCompat({
           url: 'https://api.groq.com/openai/v1/chat/completions',
           apiKey: env.GROQ_API_KEY,
           model: env.GROQ_MODEL || 'openai/gpt-oss-120b',
-          system, messages, maxTokens: 1050, fetchImpl
+          system, messages, maxTokens: 1050, timeoutMs: attemptTimeoutMs, fetchImpl
         });
         recordBloomProviderUse('groq', { now: Date.now(), ok: out.ok, status: out.res?.status ?? 0, latencyMs: Math.max(0, Date.now() - t0) });
-        if (!out.ok) handleCascadeHttpFailure(breaker, 'groq', out.res, Date.now());
-        else {
+        if (!out.ok) {
+          failedProviders.add('groq');
+          handleCascadeHttpFailure(breaker, 'groq', out.res, Date.now());
+        } else {
           breaker.recordSuccess('groq');
           if (out.text) {
             const parsed = parseReply(out.text);
             if (parsed.text) return { ...parsed, source: 'groq', attempts: externalAttempts };
           }
+          failedProviders.add('groq');
         }
       } else if (providerId === 'freellmapi') {
         const base = String(env.FREELLMAPI_URL).trim().replace(/\/+$/, '');
@@ -731,48 +747,57 @@ export async function callFreeAiCascade({
           url: `${base}/chat/completions`,
           apiKey: env.FREELLMAPI_KEY || env.FREELLMAPI_UNIFIED_KEY || '',
           model: env.FREELLMAPI_MODEL || 'auto',
-          system, messages, maxTokens: 1050, fetchImpl
+          system, messages, maxTokens: 1050, timeoutMs: attemptTimeoutMs, fetchImpl
         });
         recordBloomProviderUse('freellmapi', { now: Date.now(), ok: out.ok, status: out.res?.status ?? 0, latencyMs: Math.max(0, Date.now() - t0) });
-        if (!out.ok) handleCascadeHttpFailure(breaker, 'freellmapi', out.res, Date.now());
-        else {
+        if (!out.ok) {
+          failedProviders.add('freellmapi');
+          handleCascadeHttpFailure(breaker, 'freellmapi', out.res, Date.now());
+        } else {
           breaker.recordSuccess('freellmapi');
           if (out.text) {
             const parsed = parseReply(out.text);
             if (parsed.text) return { ...parsed, source: 'freellmapi', attempts: externalAttempts };
           }
+          failedProviders.add('freellmapi');
         }
       } else if (providerId === 'openrouter') {
         const out = await callOpenAiCompat({
           url: 'https://openrouter.ai/api/v1/chat/completions',
           apiKey: env.OPENROUTER_API_KEY,
           model: 'openrouter/free',
-          system, messages, maxTokens: 1050, fetchImpl
+          system, messages, maxTokens: 1050, timeoutMs: attemptTimeoutMs, fetchImpl
         });
         recordBloomProviderUse('openrouter', { now: Date.now(), ok: out.ok, status: out.res?.status ?? 0, latencyMs: Math.max(0, Date.now() - t0) });
-        if (!out.ok) handleCascadeHttpFailure(breaker, 'openrouter', out.res, Date.now());
-        else {
+        if (!out.ok) {
+          failedProviders.add('openrouter');
+          handleCascadeHttpFailure(breaker, 'openrouter', out.res, Date.now());
+        } else {
           breaker.recordSuccess('openrouter');
           if (out.text) {
             const parsed = parseReply(out.text);
             if (parsed.text) return { ...parsed, source: 'openrouter', attempts: externalAttempts };
           }
+          failedProviders.add('openrouter');
         }
       } else if (providerId === 'zai') {
         const out = await callOpenAiCompat({
           url: 'https://api.z.ai/api/paas/v4/chat/completions',
           apiKey: env.ZAI_API_KEY,
           model: 'glm-4.7-flash',
-          system, messages, maxTokens: 1050, fetchImpl
+          system, messages, maxTokens: 1050, timeoutMs: attemptTimeoutMs, fetchImpl
         });
         recordBloomProviderUse('zai', { now: Date.now(), ok: out.ok, status: out.res?.status ?? 0, latencyMs: Math.max(0, Date.now() - t0) });
-        if (!out.ok) handleCascadeHttpFailure(breaker, 'zai', out.res, Date.now());
-        else {
+        if (!out.ok) {
+          failedProviders.add('zai');
+          handleCascadeHttpFailure(breaker, 'zai', out.res, Date.now());
+        } else {
           breaker.recordSuccess('zai');
           if (out.text) {
             const parsed = parseReply(out.text);
             if (parsed.text) return { ...parsed, source: 'zai', attempts: externalAttempts };
           }
+          failedProviders.add('zai');
         }
       } else if (providerId === 'cohere') {
         const res = await fetchImpl('https://api.cohere.com/v2/chat', {
@@ -785,11 +810,13 @@ export async function callFreeAiCascade({
             max_tokens: 1050,
             temperature: 0.72
           }),
-          signal: AbortSignal.timeout ? AbortSignal.timeout(RETRY_POLICY.firstTokenTimeoutMs) : undefined
+          signal: AbortSignal.timeout ? AbortSignal.timeout(attemptTimeoutMs) : undefined
         });
         recordBloomProviderUse('cohere', { now: Date.now(), ok: res.ok, status: res.status, latencyMs: Math.max(0, Date.now() - t0) });
-        if (!res.ok) handleCascadeHttpFailure(breaker, 'cohere', res, Date.now());
-        else {
+        if (!res.ok) {
+          failedProviders.add('cohere');
+          handleCascadeHttpFailure(breaker, 'cohere', res, Date.now());
+        } else {
           breaker.recordSuccess('cohere');
           const d = await res.json();
           const raw = d?.message?.content?.map(p => p.text || '').join('').trim();
@@ -797,9 +824,11 @@ export async function callFreeAiCascade({
             const parsed = parseReply(raw);
             if (parsed.text) return { ...parsed, source: 'cohere', attempts: externalAttempts };
           }
+          failedProviders.add('cohere');
         }
       }
     } catch {
+      failedProviders.add(providerId);
       recordBloomProviderUse(providerId, { now: Date.now(), ok: false, status: 0, latencyMs: Math.max(0, Date.now() - t0) });
       breaker.recordFailure(providerId, Date.now());
     }

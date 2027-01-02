@@ -64,7 +64,8 @@ family('1. E2EE vault and authentication', 6000, async (a, rand) => {
     function digest(ct, iv, meta) {
       return createHash('sha256').update(ct).update(iv).update(meta).digest('hex');
     }
-    const legacy = {v:1, alg:e.alg, kdf:e.kdf, schemaVersion:7, salt:e.salt,
+    const v1Salt = createHash('sha256').update('bloomday-vault-v1:' + id.trim().toUpperCase()).digest().toString('base64');
+    const legacy = {v:1, alg:e.alg, kdf:e.kdf, schemaVersion:7, salt:v1Salt,
       updatedAt:e.updatedAt, iv:Buffer.from(legacyIv).toString('base64'),
       ct:legacyCt.toString('base64'), sha256:digest(legacyCt, legacyIv, '')};
     a.equal(Object.keys(legacy).length, 9);
@@ -76,12 +77,16 @@ family('1. E2EE vault and authentication', 6000, async (a, rand) => {
     const wrongKey = await deriveVaultKey(wrong);
     for (const envelope of [legacy, e]) {
       const gzip = envelope.enc === 'gzip';
-      const meta = time => gzip ? time + ':gzip' : '';
+      const isV1 = envelope.v === 1;
+      const meta = time => isV1 ? (gzip ? time + ':gzip' : '') : (gzip ? time + ':v2:gzip' : time + ':v2');
+      const digestMeta = time => isV1 ? meta(time) : `${meta(time)}:${envelope.saltB64}`;
+      const envKey = isV1 ? key : await deriveVaultKey(id, Buffer.from(envelope.saltB64, 'base64'));
+      const envWrongKey = isV1 ? wrongKey : await deriveVaultKey(wrong, Buffer.from(envelope.saltB64, 'base64'));
       const iv = Buffer.from(envelope.iv,'base64'), ct = Buffer.from(envelope.ct,'base64');
       const params = {name:'AES-GCM', iv, additionalData:Buffer.from(meta(e.updatedAt) || String(e.updatedAt))};
-      const bytes = Buffer.from(await crypto.subtle.decrypt(params, key, ct));
+      const bytes = Buffer.from(await crypto.subtle.decrypt(params, envKey, ct));
       a.deepEqual(JSON.parse((gzip ? gunzipSync(bytes) : bytes).toString()), {rows});
-      await a.rejects(crypto.subtle.decrypt(params, wrongKey, ct), {name:'OperationError'});
+      await a.rejects(crypto.subtle.decrypt(params, envWrongKey, ct), {name:'OperationError'});
       for (const field of ['ct','iv','updatedAt']) {
         const changed = {...envelope};
         if (field === 'updatedAt') changed.updatedAt++;
@@ -90,9 +95,9 @@ family('1. E2EE vault and authentication', 6000, async (a, rand) => {
           data[rand(data.length)] ^= 1;
           changed[field] = data.toString('base64');
         }
-        if (gzip || field !== 'updatedAt') a.equal(await verifyBackupEnvelope(changed), false);
+        if (gzip || !isV1 || field !== 'updatedAt') a.equal(await verifyBackupEnvelope(changed), false);
         // Recompute the public digest so rejection must come from GCM authentication.
-        changed.sha256 = digest(Buffer.from(changed.ct,'base64'), Buffer.from(changed.iv,'base64'), meta(changed.updatedAt));
+        changed.sha256 = digest(Buffer.from(changed.ct,'base64'), Buffer.from(changed.iv,'base64'), digestMeta(changed.updatedAt));
         a.equal(await verifyBackupEnvelope(changed), true);
         await a.rejects(decryptVaultPayload(id, changed), {name:'OperationError'});
       }

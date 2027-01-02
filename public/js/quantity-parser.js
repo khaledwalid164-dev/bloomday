@@ -60,21 +60,36 @@
 
 const ARABIC_INDIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+const BIDI_MARKS_RE = /[\u200E\u200F\u061C\u202A-\u202E\u2066-\u2069]/g;
+const VULGAR_FRACTIONS = /** @type {Record<string, number>} */ ({
+  '\u00BD': 0.5,   // ½
+  '\u00BC': 0.25,  // ¼
+  '\u00BE': 0.75,  // ¾
+  '\u2153': 0.33,  // ⅓
+  '\u2154': 0.67   // ⅔
+});
 
 /**
  * Normalize Arabic-Indic (٠-٩), Persian (۰-۹), Arabic decimal (٫), Arabic thousands (٬),
- * narrow/NBSP spaces inside numbers, and Latin commas inside numbers BEFORE splitting clauses (BD-15).
- * Returns cleaned text plus metadata about any ambiguous numbers (e.g. "1,500" or "1.500").
+ * Unicode/ASCII vulgar fractions (½, ¼, ¾, 1 1/2), bidi marks, and narrow/NBSP spaces inside numbers.
  * @param {unknown} raw
  * @returns {{ text: string, ambiguous: Array<{ raw: string, value: number, candidates: number[] }> }}
  */
 export function normalizeNumbers(raw) {
-  let s = String(raw ?? '');
+  let s = String(raw ?? '').replace(BIDI_MARKS_RE, '');
   // 1. Convert Arabic-Indic and Persian digits to ASCII digits
   s = s.replace(/[٠-٩]/g, (d) => String(ARABIC_INDIC_DIGITS.indexOf(d)));
   s = s.replace(/[۰-۹]/g, (d) => String(PERSIAN_DIGITS.indexOf(d)));
   // 2. Convert Arabic decimal separator (٫ U+066B) -> '.' and thousands separator (٬ U+066C) -> ','
   s = s.replace(/\u066B/g, '.').replace(/\u066C/g, ',');
+  // 2b. Convert Unicode vulgar fractions (e.g. "1 ½" -> "1.5", "½" -> "0.5") & mixed fractions ("1 1/2" -> "1.5")
+  s = s.replace(/(\d+)\s*([\u00BD\u00BC\u00BE\u2153\u2154])/g, (_m, whole, frac) => String(Number(whole) + (VULGAR_FRACTIONS[frac] ?? 0)));
+  s = s.replace(/([\u00BD\u00BC\u00BE\u2153\u2154])/g, (frac) => String(VULGAR_FRACTIONS[frac] ?? frac));
+  s = s.replace(/(?<![\d/.-])(\d+)\s+([1-9])\s*\/\s*([1-9]\d?)(?![\d/])/g, (m, whole, num, den) => {
+    const n = Number(num), d = Number(den);
+    if (!d || n >= d || d > 16) return m;
+    return String(Math.round((Number(whole) + n / d) * 100) / 100);
+  });
   // 3. Remove apostrophe/underscore/thin-space/NBSP thousands separators strictly between digit groups (e.g. 10 000 -> 10000)
   s = s.replace(/(?<=\d)[\u00A0\u202F\u2009'](?=\d{3}(?!\d))/g, '');
 
@@ -134,18 +149,70 @@ export function normText(s) {
     .trim();
 }
 
+/** @param {number} code */
+const isWsCode = (code) => code === 32 || code === 9 || code === 10 || code === 13 || code === 160 || code === 12 || code === 11;
+const INPUT_DELIMS = new Set(['\n', '\r', '،', ',', '؛', ';', '+']);
+const INPUT_CONJ = new Set(['ثم', 'وبعدين', 'then']);
+const MOOD_DELIMS = new Set([',', '.', ';', ':', '!', '؟', '،', '؛', '\n', '\r']);
+const MOOD_CONJ = new Set(['but', 'though', 'however', 'yet', 'بس', 'لكن', 'ولكن']);
+
+/**
+ * O(n) single-pass splitter avoiding quadratic regex backtracking on long whitespace runs.
+ * @param {string} input
+ * @param {Set<string>} delimsSet
+ * @param {Set<string>} conjWordsSet
+ * @returns {string[]}
+ */
+function splitOnDelimitersAndWords(input, delimsSet, conjWordsSet) {
+  const s = String(input ?? '');
+  const len = s.length;
+  /** @type {string[]} */
+  const out = [];
+  let segStart = 0;
+  let i = 0;
+  while (i < len) {
+    const ch = s[i];
+    if (delimsSet.has(ch)) {
+      const seg = s.slice(segStart, i).trim();
+      if (seg) out.push(seg);
+      segStart = i + 1;
+      i++;
+      continue;
+    }
+    if (isWsCode(s.charCodeAt(i))) {
+      const wsStart = i;
+      while (i < len && isWsCode(s.charCodeAt(i))) i++;
+      const wordStart = i;
+      while (i < len && !isWsCode(s.charCodeAt(i)) && !delimsSet.has(s[i])) i++;
+      const wordEnd = i;
+      if (wordEnd > wordStart && wordEnd < len && isWsCode(s.charCodeAt(wordEnd))) {
+        const w = s.slice(wordStart, wordEnd).toLowerCase();
+        if (conjWordsSet.has(w)) {
+          const seg = s.slice(segStart, wsStart).trim();
+          if (seg) out.push(seg);
+          while (i < len && isWsCode(s.charCodeAt(i))) i++;
+          segStart = i;
+          continue;
+        }
+      }
+      continue;
+    }
+    i++;
+  }
+  const tail = s.slice(segStart).trim();
+  if (tail) out.push(tail);
+  return out;
+}
+
 /**
  * Normalize numbers BEFORE splitting multi-item clauses so "Walk 10,000 steps" and
- * "Drink 2,5 liters" stay single clauses (BD-15).
+ * "Drink 2,5 liters" stay single clauses (BD-15). Strictly O(n) linear scan.
  * @param {unknown} raw
  * @returns {string[]}
  */
 export function splitInputClauses(raw) {
   const { text } = normalizeNumbers(raw);
-  return text
-    .split(/\n|،|,|؛|;|\+|(?:\s+ثم\s+)|(?:\s+وبعدين\s+)|(?:\s+then\s+)/i)
-    .map((s) => s.trim())
-    .filter(Boolean);
+  return splitOnDelimitersAndWords(text, INPUT_DELIMS, INPUT_CONJ);
 }
 
 const CAT_KEYS = /** @type {Record<string, string[]>} */ ({
@@ -489,15 +556,24 @@ export function parseSmartTask(raw, uiLang = 'ar') {
     }
   };
 
-  // 1. Arabic dual volume shortcuts (no leading digit): "لترين ماء", "نصف لتر", "لتر ونص", "ربع لتر"
-  const volSpecials = /** @type {Array<[RegExp, number, string, string]>} */ ([
-    [/(?:^|\s)لترين\s+(?:و\s*)?(?:نص|نصف)(?=\s|$)/, 2.5, 'لتر', 'L'],
-    [/(?:^|\s)لتر\s+(?:و\s*)?(?:نص|نصف)(?=\s|$)/, 1.5, 'لتر', 'L'],
-    [/(?:^|\s)لترين(?=\s|$)/, 2, 'لتر', 'L'],
-    [/(?:^|\s)(?:نص|نصف)\s+لتر(?=\s|$)/, 0.5, 'لتر', 'L'],
-    [/(?:^|\s)ربع\s+لتر(?=\s|$)/, 0.25, 'لتر', 'L'],
-    [/(?:^|\s)half\s+a\s+lit(?:er|re)(?=\s|$)/i, 0.5, 'liter', 'L'],
-    [/(?:^|\s)a\s+lit(?:er|re)\s+and\s+a\s+half(?=\s|$)/i, 1.5, 'liter', 'L']
+  // 1. Arabic/EN dual & fraction shortcuts (no leading digit): "لترين ماء", "نصف لتر", "نص كوب", "ربع"
+  const volSpecials = /** @type {Array<[RegExp, number, string, string, CanonicalUnit, number?]>} */ ([
+    [/(?:^|\s)لترين\s+(?:و\s*)?(?:نص|نصف)(?=\s|$)/, 2.5, 'لتر', 'L', 'mL'],
+    [/(?:^|\s)لتر\s+(?:و\s*)?(?:نص|نصف)(?=\s|$)/, 1.5, 'لتر', 'L', 'mL'],
+    [/(?:^|\s)لترين(?=\s|$)/, 2, 'لتر', 'L', 'mL'],
+    [/(?:^|\s)(?:نص|نصف)\s+لتر(?=\s|$)/, 0.5, 'لتر', 'L', 'mL'],
+    [/(?:^|\s)ربع\s+لتر(?=\s|$)/, 0.25, 'لتر', 'L', 'mL'],
+    [/(?:^|\s)half\s+a\s+lit(?:er|re)(?=\s|$)/i, 0.5, 'liter', 'L', 'mL'],
+    [/(?:^|\s)a\s+lit(?:er|re)\s+and\s+a\s+half(?=\s|$)/i, 1.5, 'liter', 'L', 'mL'],
+    [/(?:^|\s)(?:كوبين|كبايتين|كوبايتين)\s+(?:و\s*)?(?:نص|نصف)(?=\s|$)/, 2.5, 'كوب', 'كوب', 'count', 250],
+    [/(?:^|\s)(?:كوب|كبايه|كوبايه)\s+(?:و\s*)?(?:نص|نصف)(?=\s|$)/, 1.5, 'كوب', 'كوب', 'count', 250],
+    [/(?:^|\s)(?:كوب|كبايه|كوبايه)\s+(?:و\s*)?ربع(?=\s|$)/, 1.25, 'كوب', 'كوب', 'count', 250],
+    [/(?:^|\s)(?:نص|نصف)\s+(?:كوب|كبايه|كوبايه)(?=\s|$)/, 0.5, 'كوب', 'كوب', 'count', 250],
+    [/(?:^|\s)ربع\s+(?:كوب|كبايه|كوبايه)(?=\s|$)/, 0.25, 'كوب', 'كوب', 'count', 250],
+    [/(?:^|\s)(?:تلت|ثلث)\s+(?:كوب|كبايه|كوبايه)(?=\s|$)/, 0.33, 'كوب', 'كوب', 'count', 250],
+    [/(?:^|\s)half\s+a\s+cup(?=\s|$)/i, 0.5, 'cup', 'cup', 'count', 250],
+    [/(?:^|\s)(?:a\s+)?quarter\s+(?:of\s+a\s+)?cup(?=\s|$)/i, 0.25, 'cup', 'cup', 'count', 250],
+    [/(?:^|\s)a\s+cup\s+and\s+a\s+half(?=\s|$)/i, 1.5, 'cup', 'cup', 'count', 250]
   ]);
 
   // 2. Numeric + unit (handles decimals like 1.5, ١٫٥, 2,5, large ints like 8000, 10000, 10,000, ٨٬٠٠٠, 250 ml, 500 مل)
@@ -579,21 +655,22 @@ export function parseSmartTask(raw, uiLang = 'ar') {
     }
   }
 
-  // 3. Volume dual/fraction word expressions ("لترين ماء")
+  // 3. Volume/cup dual/fraction word expressions ("لترين ماء", "نص كوب")
   if (!qtyMatch) {
-    for (const [re, litVal, uBase, dispU] of volSpecials) {
+    for (const [re, qtyVal, uBase, dispU, canonU, approxMlEach] of volSpecials) {
       const vm = text.match(re);
       if (vm) {
         kind = 'count';
-        target = litVal;
+        target = qtyVal;
         unit = uBase;
         canonical = {
-          value: Math.round(litVal * 1000),
-          unit: 'mL',
-          displayValue: litVal,
+          value: canonU === 'mL' ? Math.round(qtyVal * 1000) : qtyVal,
+          unit: canonU,
+          displayValue: qtyVal,
           displayUnit: dispU,
           needsConfirmation: false,
-          candidates: []
+          candidates: [],
+          ...(approxMlEach ? { approxMl: Math.round(qtyVal * approxMlEach) } : {})
         };
         qtyMatch = vm[0].trim();
         break;
@@ -823,33 +900,51 @@ const REPORTED_SPEECH_RE = /(?:["“”«»]|قالت\s*:?|قال\s*:?|تقول\
 // Arabic prefixes allowed before Arabic mood roots
 const AR_PREFIX_RE = /^(?:ال|و|وال|بال|لل|فال|ف|ب|م|مت)?/;
 
+// Precompiled per-keyword matchers (zero `new RegExp` inside detectMood hot loops!)
+/** @type {Map<string, { isPhrase: boolean, isAscii: boolean, freeHyphenRe: RegExp | null, asciiInflectRe: RegExp | null, arExactRe: RegExp | null }>} */
+const KW_MATCHERS = new Map();
+for (const words of Object.values(LEX_N)) {
+  for (const kw of words) {
+    if (KW_MATCHERS.has(kw)) continue;
+    const isPhrase = kw.includes(' ');
+    const isAscii = /^[a-z0-9]+$/.test(kw);
+    const escKw = escapeRegex(kw);
+    KW_MATCHERS.set(kw, {
+      isPhrase,
+      isAscii,
+      freeHyphenRe: isPhrase ? null : new RegExp(`(?:^|\\s)${escKw}-free(?:\\s|$)`, 'i'),
+      asciiInflectRe: !isPhrase && isAscii && !EXACT_WORDS.has(kw) ? new RegExp(`^${escKw}(?:s|ed|ing|er|ness|ly|ful)?$`) : null,
+      arExactRe: !isPhrase && !isAscii && EXACT_WORDS.has(kw) ? new RegExp(`^(?:ال|و|وال|ب|بال|ف|فال)?${escKw}$`) : null
+    });
+  }
+}
+
 /**
  * Split text into clause segments at punctuation or adversative conjunctions so
  * "I am not sad, I am happy" and "مش تعبانة بس متوترة" scope negation properly.
+ * Strictly O(n) linear scan.
  * @param {string} raw
  * @returns {string[]}
  */
 function splitMoodClauses(raw) {
-  return normText(raw)
-    .split(/[,.;:!؟،؛\n]|(?:\s+(?:but|though|however|yet|بس|لكن|ولكن)\s+)/i)
-    .map((c) => c.trim())
-    .filter(Boolean);
+  return splitOnDelimitersAndWords(normText(raw), MOOD_DELIMS, MOOD_CONJ);
 }
 
 /**
- * Check if a token matches a lexicon keyword safely (word boundary + Arabic root prefix awareness + hyphen `-free` exclusion).
+ * Check if a token matches a lexicon keyword safely using precompiled regexes.
  * @param {string} clause
  * @param {string} rawClauseWithHyphens
+ * @param {string[]} tokens
  * @param {string} kw
  * @returns {{ matched: boolean, negated: boolean }}
  */
-function matchKeywordInClause(clause, rawClauseWithHyphens, kw) {
-  const isPhrase = kw.includes(' ');
+function matchKeywordInClause(clause, rawClauseWithHyphens, tokens, kw) {
+  const meta = KW_MATCHERS.get(kw);
+  const isPhrase = meta ? meta.isPhrase : kw.includes(' ');
 
   if (isPhrase) {
     const idx = clause.indexOf(kw);
     if (idx === -1) return { matched: false, negated: false };
-    // Ensure phrase boundary
     const beforeChar = idx === 0 ? ' ' : clause[idx - 1] || ' ';
     const afterChar = clause[idx + kw.length] || ' ';
     if (!/\s/.test(beforeChar) || (afterChar && !/\s/.test(afterChar))) {
@@ -859,7 +954,7 @@ function matchKeywordInClause(clause, rawClauseWithHyphens, kw) {
       return { matched: true, negated: false };
     }
     const prefixText = clause.slice(0, idx).trim();
-    const prevTokens = prefixText ? prefixText.split(/\s+/) : [];
+    const prevTokens = prefixText ? prefixText.split(' ') : [];
     const window = prevTokens.slice(-3);
     const windowJoined = window.join(' ');
     const isNeg = window.some((tok) => NEGATION_TOKENS.has(tok))
@@ -867,24 +962,21 @@ function matchKeywordInClause(clause, rawClauseWithHyphens, kw) {
     return { matched: true, negated: isNeg };
   }
 
-  // Exclude "<kw>-free" / "free <kw>" constructions (e.g. "deadline-free weekend") cleanly regardless of token alignment
-  if (new RegExp(`(?:^|\\s)${escapeRegex(kw)}-free(?:\\s|$)`, 'i').test(rawClauseWithHyphens)) {
+  // Exclude "<kw>-free" constructions (e.g. "deadline-free weekend") without dynamic RegExp compilation
+  if (rawClauseWithHyphens.includes('-free') && meta?.freeHyphenRe?.test(rawClauseWithHyphens)) {
     return { matched: true, negated: true };
   }
 
-  const tokens = clause.split(/\s+/).filter(Boolean);
-  const isAscii = /^[a-z0-9]+$/.test(kw);
+  const isAscii = meta ? meta.isAscii : /^[a-z0-9]+$/.test(kw);
 
   for (let i = 0; i < tokens.length; i++) {
     const tok = tokens[i] || '';
-
     let hit = false;
     if (isAscii) {
       if (EXACT_WORDS.has(kw)) {
         hit = tok === kw;
       } else {
-        // Strict whole-word or standard inflections (never "paint"/"painting" for "pain", never "testimonial" for "test")
-        hit = tok === kw || new RegExp(`^${escapeRegex(kw)}(?:s|ed|ing|er|ness|ly|ful)?$`).test(tok);
+        hit = tok === kw || Boolean(meta?.asciiInflectRe?.test(tok));
         if (kw === 'pain' && (tok === 'paint' || tok === 'painting' || tok === 'painter' || tok === 'paints')) {
           hit = false;
         }
@@ -892,17 +984,15 @@ function matchKeywordInClause(clause, rawClauseWithHyphens, kw) {
           hit = false;
         }
       }
+    } else if (EXACT_WORDS.has(kw)) {
+      hit = tok === kw || Boolean(meta?.arExactRe?.test(tok));
     } else {
-      if (EXACT_WORDS.has(kw)) {
-        hit = tok === kw || new RegExp(`^(?:ال|و|وال|ب|بال|ف|فال)?${escapeRegex(kw)}$`).test(tok);
-      } else {
-        hit = tok.includes(kw) && AR_PREFIX_RE.test(tok.slice(0, tok.indexOf(kw)));
-      }
+      const idx = tok.indexOf(kw);
+      hit = idx !== -1 && AR_PREFIX_RE.test(tok.slice(0, idx));
     }
 
     if (!hit) continue;
 
-    // Check up to 3 preceding tokens within the same clause for negation words/phrases
     const window = tokens.slice(Math.max(0, i - 3), i);
     const windowJoined = window.join(' ');
     const isNeg = window.some((t) => NEGATION_TOKENS.has(t))
@@ -921,7 +1011,7 @@ function matchKeywordInClause(clause, rawClauseWithHyphens, kw) {
  * @returns {MoodDetectionResult}
  */
 export function detectMood(text) {
-  const raw = String(text ?? '');
+  const raw = String(text ?? '').replace(BIDI_MARKS_RE, '');
   const reportedSpeech = REPORTED_SPEECH_RE.test(raw);
   const rawLower = raw
     .normalize('NFKD')
@@ -934,11 +1024,9 @@ export function detectMood(text) {
     .replace(/['’`]/g, '')
     .toLowerCase();
 
-  // Preserve hyphens inside hyphenated words like "deadline-free" while splitting clauses
-  const rawClauses = rawLower
-    .split(/[,.;:!؟،؛\n]|(?:\s+(?:but|though|however|yet|بس|لكن|ولكن)\s+)/i)
-    .map((c) => c.trim().replace(/\s+/g, ' '))
-    .filter(Boolean);
+  // Preserve hyphens inside hyphenated words like "deadline-free" while splitting clauses in O(n)
+  const rawClauses = splitOnDelimitersAndWords(rawLower, MOOD_DELIMS, MOOD_CONJ)
+    .map((c) => c.replace(/\s+/g, ' '));
   const normClauses = splitMoodClauses(raw);
 
   /** @type {Record<string, string[]>} */
@@ -954,13 +1042,14 @@ export function detectMood(text) {
     const clause = (normClauses[ci] || '').replace(/[^\u0600-\u06FFa-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
     const rawHyp = (rawClauses[ci] || '').replace(/[^\u0600-\u06FFa-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
     if (!clause) continue;
+    const tokens = clause.split(' ').filter(Boolean);
 
     for (const [mood, words] of Object.entries(LEX_N)) {
       const mArr = matches[mood];
       const nArr = negatedMatches[mood];
       if (!mArr || !nArr) continue;
       for (const kw of words) {
-        const res = matchKeywordInClause(clause, rawHyp, kw);
+        const res = matchKeywordInClause(clause, rawHyp, tokens, kw);
         if (!res.matched) continue;
         if (res.negated) {
           if (!nArr.includes(kw)) nArr.push(kw);

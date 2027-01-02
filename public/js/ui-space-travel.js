@@ -21,6 +21,17 @@ import {
 const supported = ['EG', 'DZ', 'IN', 'BD'];
 /** @type {Map<string, Promise<Pack>>} */
 const countryPackCache = new Map();
+const travelViewState = {
+  country: '',
+  hub: '',
+  cluster: '',
+  tripType: 'all',
+  days: 0,
+  searchQ: '',
+  limit: 12,
+  activeTripId: '',
+  activeDayIndex: 0
+};
 
 /** @param {string} cc */
 function loadCountryTravelPack(cc) {
@@ -186,18 +197,38 @@ export async function renderTravelStudio(container, ctx) {
   const pack = loadedPack;
 
   const allTrips = /** @type {Trip[]} */ (filterTrips(pack, { country }));
-  const initial = allTrips.find(trip => trip.id === ctx.initialTripId);
-  let hub = initial?.hub || ctx.initialHub || '';
-  let cluster = '';
-  let tripType = 'all'; // 'all' | 'multi' | 'city'
-  let days = 0;
-  let searchQ = '';
-  let limit = 12;
+  if (travelViewState.country !== country) {
+    travelViewState.country = country;
+    travelViewState.hub = '';
+    travelViewState.cluster = '';
+    travelViewState.tripType = 'all';
+    travelViewState.days = 0;
+    travelViewState.searchQ = '';
+    travelViewState.limit = 12;
+    travelViewState.activeTripId = '';
+    travelViewState.activeDayIndex = 0;
+  }
+  const initial = ctx.initialTripId
+    ? allTrips.find(trip => trip.id === ctx.initialTripId)
+    : (travelViewState.activeTripId ? allTrips.find(trip => trip.id === travelViewState.activeTripId) : undefined);
+  if (ctx.initialTripId) {
+    travelViewState.activeTripId = initial?.id || '';
+    travelViewState.activeDayIndex = 0;
+  }
+  if (ctx.initialHub) travelViewState.hub = ctx.initialHub;
+  else if (ctx.initialTripId && initial?.hub) travelViewState.hub = initial.hub;
+  let hub = travelViewState.hub;
+  let cluster = travelViewState.cluster;
+  let tripType = travelViewState.tripType; // 'all' | 'multi' | 'city'
+  let days = travelViewState.days;
+  let searchQ = travelViewState.searchQ;
+  let limit = travelViewState.limit;
 
   const style = el('style', 'styles', styles);
   const browse = el('div', 'stack');
   const input = el('input', 'query');
   input.type = 'search';
+  input.value = searchQ;
   input.placeholder = t('ابحثي باسم المدينة أو المنطقة السياحية…', 'Search city or regional cluster…');
   const clusterRow = el('div', 'cities-scroll');
   const typeRow = el('div', 'row');
@@ -212,6 +243,7 @@ export async function renderTravelStudio(container, ctx) {
   const more = button(t('عرض المزيد', 'Show more'), () => {
     const prev = renderedCount;
     limit += 12;
+    travelViewState.limit = limit;
     appendResults(prev);
     const added = Math.min(limit, lastFilteredTrips.length) - prev;
     if (added > 0 && typeof ctx?.toast === 'function') {
@@ -279,6 +311,12 @@ export async function renderTravelStudio(container, ctx) {
   }
 
   function refreshFilters() {
+    travelViewState.hub = hub;
+    travelViewState.cluster = cluster;
+    travelViewState.tripType = tripType;
+    travelViewState.days = days;
+    travelViewState.searchQ = searchQ;
+    travelViewState.limit = limit;
     const clusters = Array.isArray(/** @type {any} */ (pack).clusters) ? /** @type {any} */ (pack).clusters : [];
     clusterRow.replaceChildren();
     if (clusters.length) {
@@ -304,12 +342,17 @@ export async function renderTravelStudio(container, ctx) {
     showResults();
   }
 
-  input.oninput = () => { searchQ = input.value; limit = 12; showResults(); };
+  input.oninput = () => { searchQ = input.value; limit = 12; travelViewState.searchQ = searchQ; travelViewState.limit = limit; showResults(); };
 
   /** @param {Trip} trip @param {HTMLButtonElement} [opener] */
   function detail(trip, opener) {
+    const isSameTrip = travelViewState.activeTripId === trip.id;
+    travelViewState.activeTripId = trip.id;
+    if (!isSameTrip) travelViewState.activeDayIndex = 0;
     const title = titleOf(trip, ar);
     const back = button(t('← رجوع للبرامج', '← Back to programs'), () => {
+      travelViewState.activeTripId = '';
+      travelViewState.activeDayIndex = 0;
       root.replaceChildren(style, browse);
       (opener ?? input).focus();
     });
@@ -352,12 +395,14 @@ export async function renderTravelStudio(container, ctx) {
       actions, tabs, panel
     );
 
+    const startIdx = Math.min(Math.max(0, travelViewState.activeDayIndex), Math.max(0, trip.schedule.length - 1));
     trip.schedule.forEach((day, i) => {
-      tabs.append(button(t('اليوم ', 'Day ') + day.ordinal, () => selectDay(day, i), i === 0));
+      tabs.append(button(t('اليوم ', 'Day ') + day.ordinal, () => selectDay(day, i), i === startIdx));
     });
 
     /** @param {Day} day @param {number} index */
     function selectDay(day, index) {
+      travelViewState.activeDayIndex = index;
       Array.from(tabs.children).forEach((tb, i) => tb.setAttribute('aria-pressed', String(index === i)));
       panel.replaceChildren();
       const places = /** @type {Place[]} */ (day.stopIds.map(id => pack.places[id]).filter(Boolean));
@@ -428,7 +473,7 @@ export async function renderTravelStudio(container, ctx) {
       });
       panel.append(timeline);
     }
-    if (trip.schedule.length) selectDay(trip.schedule[0], 0);
+    if (trip.schedule.length) selectDay(trip.schedule[startIdx], startIdx);
     back.focus();
   }
 

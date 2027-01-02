@@ -134,9 +134,9 @@ export function invertRate(rateInput, sigDigits = 12) {
  * nowMs?:number, staleAfterMs?:number}} input */
 export function convertCurrencyExact({ amount, from, to, rates = {}, baseCurrency = 'USD',
   manualRate = null, fetchedAt = null, nowMs = Date.now(), staleAfterMs = 86400000 }) {
-  const source = from.trim().toUpperCase();
-  const target = to.trim().toUpperCase();
-  const base = baseCurrency.trim().toUpperCase();
+  const source = typeof from === 'string' ? from.trim().toUpperCase() : '';
+  const target = typeof to === 'string' ? to.trim().toUpperCase() : '';
+  const base = typeof baseCurrency === 'string' ? baseCurrency.trim().toUpperCase() : 'USD';
   const timestamp = typeof fetchedAt === 'string' ? Date.parse(fetchedAt) : fetchedAt;
   const stale = timestamp !== null && nowMs - timestamp > staleAfterMs;
   const unavailable = { ok: false, unavailable: true, convertedMinor: null, rate: null, stale };

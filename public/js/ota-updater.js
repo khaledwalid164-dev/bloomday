@@ -12,14 +12,14 @@
 // requires read-back verified backup before staging/applying, and calls notifyAppReady().
 // 100% pure ESM & Node.js-safe.
 
-export const APP_VERSION = '12.6.1';
-export const NATIVE_VERSION_CODE = 1261;
+export const APP_VERSION = '12.7.0';
+export const NATIVE_VERSION_CODE = 1270;
 export const PRE_UPDATE_BACKUP_KEY = 'bloomday.v2.pre_update_bak';
+export const OTA_ED25519_PUBLIC_KEY_B64 = 'MCowBQYDK2VwAyEAzBi9hRwSlWuyzJNPgo6IY7qXvKwtxoZTV8ioA/PrK28=';
 
 const ALLOWED_OTA_HOSTS = new Set([
   'bloomday-api.khaledwalid164.workers.dev',
-  'github.com',
-  'objects.githubusercontent.com'
+  'github.com'
 ]);
 
 const SEMVER_RE = /^[vV]?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
@@ -128,13 +128,52 @@ export function isAllowedOtaBundleUrl(rawUrl) {
   if (parsed.username || parsed.password) return false;
   const host = parsed.hostname.toLowerCase();
   if (!ALLOWED_OTA_HOSTS.has(host)) return false;
+  if (parsed.pathname.includes('..') || parsed.pathname.toLowerCase().includes('%2e%2e')) return false;
   if (host === 'bloomday-api.khaledwalid164.workers.dev') {
     return parsed.pathname.startsWith('/ota/');
   }
   if (host === 'github.com') {
-    return parsed.pathname.startsWith('/khaledwalid164-dev/bloomday/releases/');
+    return parsed.pathname.startsWith('/khaledwalid164-dev/bloomday/releases/download/');
   }
-  return true;
+  return false;
+}
+
+/** @param {string} b64 */
+function decodeBase64Bytes(b64) {
+  const clean = String(b64 || '').trim();
+  if (!clean) return new Uint8Array(0);
+  const bin = atob(clean);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/** @param {{version?:unknown, minNativeVersionCode?:unknown, sha256?:unknown, sizeBytes?:unknown}} manifest */
+export function buildOtaSignatureMessage(manifest) {
+  return `bloomday-ota-v1|${String(manifest?.version ?? '').trim()}|${Number(manifest?.minNativeVersionCode || 0)}|${String(manifest?.sha256 || '').trim().toLowerCase()}|${Number(manifest?.sizeBytes || 0)}`;
+}
+
+/**
+ * Verify Ed25519 signature over canonical manifest payload (fail-closed).
+ * @param {Record<string, any>} manifest
+ * @param {string} [publicKeyB64]
+ */
+export async function verifyOtaManifestSignature(manifest, publicKeyB64 = OTA_ED25519_PUBLIC_KEY_B64) {
+  try {
+    if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) return false;
+    const sigB64 = typeof manifest.sigEd25519 === 'string' ? manifest.sigEd25519.trim() : '';
+    if (!sigB64 || !publicKeyB64) return false;
+    const subtle = globalThis.crypto?.subtle;
+    if (!subtle || typeof subtle.importKey !== 'function' || typeof subtle.verify !== 'function') return false;
+    const keyBytes = decodeBase64Bytes(publicKeyB64);
+    const sigBytes = decodeBase64Bytes(sigB64);
+    if (!keyBytes.length || sigBytes.length !== 64) return false;
+    const pubKey = await subtle.importKey('spki', keyBytes, { name: 'Ed25519' }, false, ['verify']);
+    const msgBytes = new TextEncoder().encode(buildOtaSignatureMessage(manifest));
+    return Boolean(await subtle.verify({ name: 'Ed25519' }, pubKey, sigBytes, msgBytes));
+  } catch {
+    return false;
+  }
 }
 
 /** @param {unknown} state */
@@ -152,13 +191,18 @@ export function estimateStateBytes(state) {
   }
 }
 
+const PRE_UPDATE_SCRUB_KEYS = [
+  'weatherCache', 'syncId', 'ownershipProof', 'pairingCode',
+  'authToken', 'apiKey', 'pushSubscription', 'privateChats', 'finance', 'faith'
+];
+
 /**
  * @param {object} state
  * @param {string} version
  */
 function buildBackupEnvelope(state, version, savedAt = Date.now()) {
-  /** @type {{weatherCache?:unknown}} */ const copy = { ...state };
-  delete copy.weatherCache;
+  /** @type {Record<string, unknown>} */ const copy = { ...state };
+  for (const key of PRE_UPDATE_SCRUB_KEYS) delete copy[key];
   return {
     savedAt,
     fromVersion: String(version || APP_VERSION),
@@ -351,6 +395,7 @@ export async function checkForAppUpdate({
   nativeVersionCode = NATIVE_VERSION_CODE,
   onboarded = true,
   channel = 'stable',
+  requireSignature = false,
   fetchImpl = globalThis.fetch
 } = {}) {
   // Play Store review safety: never interrupt fresh-install onboarding or review sandboxes.
@@ -410,12 +455,22 @@ export async function checkForAppUpdate({
     return { status: 'invalid-bundle', version: latestVersion };
   }
 
+  const hasSig = manifest.sigEd25519 !== undefined && manifest.sigEd25519 !== null && String(manifest.sigEd25519).trim() !== '';
+  if (requireSignature || hasSig) {
+    const sigOk = await verifyOtaManifestSignature(manifest);
+    if (!sigOk) {
+      return { status: 'invalid-signature', version: latestVersion };
+    }
+  }
+
   return {
     status: 'ota-available',
     version: latestVersion,
+    minNativeVersionCode: Number.isFinite(minNative) ? minNative : 0,
     bundleUrl,
     sha256,
     sizeBytes: Number(manifest.sizeBytes || 0),
+    ...(hasSig ? { sigEd25519: String(manifest.sigEd25519).trim() } : {}),
     notes
   };
 }

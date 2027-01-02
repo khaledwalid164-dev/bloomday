@@ -192,6 +192,22 @@ function resolveReleasedAt() {
   return new Date().toISOString();
 }
 
+function signManifestEd25519(manifest) {
+  let rawKey = process.env.BLOOMDAY_OTA_ED25519_PRIVATE_KEY || '';
+  const keyFile = process.env.BLOOMDAY_OTA_ED25519_PRIVATE_KEY_FILE || '';
+  if (!rawKey && keyFile) {
+    rawKey = fs.readFileSync(path.resolve(keyFile), 'utf8');
+  }
+  const trimmed = rawKey.trim();
+  if (!trimmed) return false;
+  const keyInput = trimmed.startsWith('-----BEGIN')
+    ? crypto.createPrivateKey({ key: trimmed, format: 'pem' })
+    : crypto.createPrivateKey({ key: Buffer.from(trimmed, 'base64'), format: 'der', type: 'pkcs8' });
+  const canonical = `bloomday-ota-v1|${manifest.version}|${manifest.minNativeVersionCode}|${manifest.sha256}|${manifest.sizeBytes}`;
+  manifest.sigEd25519 = crypto.sign(null, Buffer.from(canonical, 'utf8'), keyInput).toString('base64');
+  return true;
+}
+
 export function buildOtaBundle({ dryRun = false } = {}) {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const version = String(pkg.version || '5.1.0');
@@ -246,6 +262,7 @@ export function buildOtaBundle({ dryRun = false } = {}) {
       en: 'Safe automatic BloomDay update with full data preservation and instant sync.'
     }
   };
+  const signed = signManifestEd25519(manifest);
   const manifestPath = path.join(OTA_DIR, 'manifest.json');
   if (!dryRun) {
     fs.mkdirSync(OTA_DIR, { recursive: true });
@@ -253,7 +270,7 @@ export function buildOtaBundle({ dryRun = false } = {}) {
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
   }
 
-  console.log(`OTA_BUILT version=${version} minNative=${minNativeVersionCode} files=${files.length} bytes=${zipBuf.length} sha256=${sha256}`);
+  console.log(`OTA_BUILT version=${version} minNative=${minNativeVersionCode} files=${files.length} bytes=${zipBuf.length} sha256=${sha256} signed=${signed}`);
   return manifest;
 }
 

@@ -1134,17 +1134,50 @@ const styles = `<style>
 @media(prefers-reduced-motion:reduce){.bd-money-v10 .m-item-enter{animation:none}}
 </style>`;
 
-/** @param {File} file */
+const MAX_RECEIPT_OCR_BYTES = 260 * 1024;
+
+/** @param {string} dataUrl */
+function base64ByteLen(dataUrl) {
+  const b64 = String(dataUrl.split(',')[1] || '');
+  const pad = b64.endsWith('==') ? 2 : (b64.endsWith('=') ? 1 : 0);
+  return Math.max(0, Math.floor((b64.length * 3) / 4) - pad);
+}
+
+/** Draw EXIF-stripped JPEG canvas preview and compress payload strictly <= 260 KB. @param {File} file */
 async function receiptCanvas(file) {
   if (!file.size || file.size > 10 * 1024 * 1024) throw Error();
   const bitmap = await createImageBitmap(file);
   try {
+    const maxDim = 1600;
+    const sc = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
     const c = document.createElement('canvas');
-    const sc = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-    c.width = Math.max(1, Math.round(bitmap.width * sc)); c.height = Math.max(1, Math.round(bitmap.height * sc));
+    c.width = Math.max(1, Math.round(bitmap.width * sc));
+    c.height = Math.max(1, Math.round(bitmap.height * sc));
     c.style.maxWidth = '100%';
-    c.getContext('2d')?.drawImage(bitmap, 0, 0, c.width, c.height);
-    return c;
+    const pen = c.getContext('2d');
+    if (pen) pen.drawImage(bitmap, 0, 0, c.width, c.height);
+
+    let dataUrl = '';
+    for (const q of [0.8, 0.68, 0.56, 0.44, 0.32]) {
+      const candidate = c.toDataURL('image/jpeg', q);
+      dataUrl = candidate;
+      if (base64ByteLen(candidate) <= MAX_RECEIPT_OCR_BYTES) break;
+    }
+    if (base64ByteLen(dataUrl) > MAX_RECEIPT_OCR_BYTES) {
+      let cur = c;
+      for (const dim of [1100, 820, 640]) {
+        const s = Math.min(1, dim / Math.max(cur.width, cur.height));
+        const nc = document.createElement('canvas');
+        nc.width = Math.max(1, Math.round(cur.width * s));
+        nc.height = Math.max(1, Math.round(cur.height * s));
+        nc.getContext('2d')?.drawImage(cur, 0, 0, nc.width, nc.height);
+        const candidate = nc.toDataURL('image/jpeg', 0.58);
+        dataUrl = candidate;
+        cur = nc;
+        if (base64ByteLen(candidate) <= MAX_RECEIPT_OCR_BYTES) break;
+      }
+    }
+    return { canvas: c, dataUrl };
   } finally { bitmap.close(); }
 }
 
@@ -1197,6 +1230,12 @@ export function renderMoneyStudio(container, ctx) {
   let fxFailed = false, fxFrom = 'USD', fxTo = baseCurrency, fxAmount = '100', fxManual = '';
   /** @type {{from:string,to:string,rate:string}|null} */
   let fxExactManualPair = null;
+  let receiptDataUrl = '';
+  /** @type {HTMLCanvasElement|null} */
+  let receiptPreviewCanvas = null;
+  let ocrBusy = false;
+  let ocrStatusMsg = '';
+  let dupWarnMsg = '';
 
   const refLabel = () => t(
     'سعر مرجعي تقريبي — اضغطي تحديث السعر للسعر الحي',
@@ -1218,7 +1257,7 @@ export function renderMoneyStudio(container, ctx) {
     return `<optgroup label="★">${common.map(opt).join('')}</optgroup><optgroup label="ISO">${other.map(opt).join('')}</optgroup>`;
   };
   const curSelect = (/** @type {string} */ name, /** @type {string} */ code, extraAttrs = '') =>
-    `<select class="m-inp" name="${name}" aria-label="${esc(t('العملة', 'Currency'))}"${extraAttrs}>${curOptions(code)}</select>`;
+    `<select class="m-inp"${name === 'mCur' ? ' id="mCurIn"' : ''} name="${name}" aria-label="${esc(t('العملة', 'Currency'))}"${extraAttrs}>${curOptions(code)}</select>`;
   const manualPairMap = () => {
     /** @type {Record<string,string>} */
     const out = {};
@@ -1434,10 +1473,12 @@ export function renderMoneyStudio(container, ctx) {
           ${mode === 'expense' ? `<label class="m-chk"><input id="mRefundChk" type="checkbox" style="width:24px;height:24px;min-width:24px;min-height:24px"${entryIsRefund ? ' checked' : ''}> ↩️ ${esc(t('مرتجع', 'Refund'))}</label>` : ''}
         </div>
         <div class="m-cats" role="group">${cats.map(c => `<button type="button" class="m-cat" data-m-cat="${c.id}" aria-pressed="${selectedCat === c.id}">${c.icon} ${esc(ar ? c.ar : c.en)}</button>`).join('')}</div>
+        <select id="mCatIn" class="m-inp" aria-label="${esc(t('الفئة', 'Category'))}" style="width:100%">${cats.map(c => `<option value="${c.id}"${selectedCat === c.id ? ' selected' : ''}>${c.icon} ${esc(ar ? c.ar : c.en)}</option>`).join('')}</select>
         <div class="m-row">
           <input id="mNoteIn" class="m-inp" maxlength="100" value="${hidden ? '' : esc(draftNote)}" placeholder="${hidden ? '••••' : esc(mode === 'income' ? t('ملاحظة (مثال: راتب مايو، مشروع)', 'Note (e.g. salary, freelance)') : t('ملاحظة أو نص (مثال: 3 قهوة الواحدة ب 20)', 'Note or text (e.g. 2 cups at 15 each)'))}" ${hidden ? 'disabled aria-label="' + esc(t('الملاحظة مخفية', 'Note hidden')) + '"' : ''} style="flex:1 1 160px">
           <button type="button" class="btn sm" id="mAddBtn">${esc(t('حفظ', 'Add'))}</button>
         </div>
+        <small id="mDupWarn" class="m-ref-banner" role="status" aria-live="polite"${dupWarnMsg ? '' : ' hidden'}>${esc(dupWarnMsg)}</small>
       </section>
 
       <section class="card" style="display:grid;gap:10px">
@@ -1501,12 +1542,21 @@ export function renderMoneyStudio(container, ctx) {
           <textarea id="mCsvIn" class="m-inp" style="width:100%;min-height:84px" placeholder="${esc(t('التاريخ,الوصف,المبلغ,الفئة,العملة,النوع', 'date,note,amount,category,currency,type'))}"></textarea>
           <button type="button" class="btn soft sm" id="mCsvBtn">${esc(t('استيراد', 'Import'))}</button>
           <input id="mPhotoIn" type="file" accept="image/*" capture="environment">
-          <small class="tiny muted">${esc(t('معاينة محلية فقط — أدخلي المبلغ يدويًا.', 'Local preview only — enter the amount manually.'))}</small>
+          <div class="m-row">
+            <button type="button" class="btn soft sm" id="mOcrBtn" ${receiptDataUrl && !ocrBusy && !hidden ? '' : 'disabled'}>${esc(ocrBusy ? t('جارٍ المسح…', 'Scanning…') : t('مسح الإيصال تلقائيًا / Scan Receipt', 'Scan Receipt / مسح الإيصال تلقائيًا'))}</button>
+          </div>
+          <small class="tiny muted">${esc(t('معاينة محلية فقط — اضغطي مسح الإيصال لـ OCR اختياري أو أدخلي المبلغ يدويًا.', 'Local preview only — tap Scan Receipt for optional OCR or enter the amount manually.'))}</small>
+          <small class="tiny muted" id="mOcrPrivacyNote">${esc(t('الخصوصية: تُزال بيانات EXIF ويُضغط الإيصال (<= 260 KB)؛ لا يُرسل للخادم إلا عند الضغط على «مسح الإيصال» ومع تفعيل الموافقة على الذكاء الاصطناعي.', 'Privacy: EXIF metadata is stripped and the image is compressed (<= 260 KB); it is sent only when you tap Scan Receipt with AI consent enabled.'))}</small>
+          <small class="tiny" id="mOcrStatus" role="status" aria-live="polite">${esc(ocrStatusMsg)}</small>
           <div id="mPhotoPreview"></div>
         </div>
       </details>`;
 
     renderAmtPreview();
+    if (receiptPreviewCanvas) {
+      const box = root.querySelector('#mPhotoPreview');
+      if (box) box.replaceChildren(receiptPreviewCanvas);
+    }
     bindEvents(combined, hidden, monthExpenses, monthIncomes);
   }
 
@@ -1765,7 +1815,13 @@ export function renderMoneyStudio(container, ctx) {
     root.querySelectorAll('[data-m-cat]').forEach(b => b.addEventListener('click', () => {
       selectedCat = /** @type {HTMLElement} */ (b).dataset.mCat || 'other';
       root.querySelectorAll('[data-m-cat]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      const catSel = /** @type {HTMLSelectElement|null} */ (root.querySelector('#mCatIn'));
+      if (catSel) catSel.value = selectedCat;
     }));
+    root.querySelector('#mCatIn')?.addEventListener('change', e => {
+      selectedCat = /** @type {HTMLSelectElement} */ (e.target).value || 'other';
+      root.querySelectorAll('[data-m-cat]').forEach(x => x.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (x).dataset.mCat === selectedCat)));
+    });
     root.querySelector('#mAddBtn')?.addEventListener('click', handleAdd);
     root.querySelector('#mGoalSave')?.addEventListener('click', async () => {
       if (hidden) return;
@@ -1913,8 +1969,13 @@ export function renderMoneyStudio(container, ctx) {
       } else {
         const snap = captureMoneySnapshot();
         const catObj = EXP_CATS.find(c => c.id === entryCat) || EXP_CATS[EXP_CATS.length - 1];
+        const merchantName = entryNote || (ar ? catObj.ar : catObj.en);
+        const dupCheck = detectDuplicateReceipts(
+          { merchant: merchantName, date: saveDate, currency: entryCur, total: minor },
+          (ledger().entries || []).map((/** @type {Record<string, any>} */ e) => ({ receiptId: e.receiptId || e.entryId || '', merchant: e.merchant || '', date: e.date || '', currency: e.currency || '', total: Number(e.total ?? e.ledgerImpactMinor ?? 0), idempotencyKey: e.idempotencyKey }))
+        );
         const draft = createReceiptDraft({
-          merchant: entryNote || (ar ? catObj.ar : catObj.en),
+          merchant: merchantName,
           date: saveDate,
           currency: entryCur,
           total: minor,
@@ -1922,11 +1983,13 @@ export function renderMoneyStudio(container, ctx) {
         });
         if (commitExpenseNoSnapshot(state, draft, { isRefund: isRef }).saved) {
           if (explicitDateJump) { month = saveDate.slice(0, 7); entryDate = saveDate; }
-          draftAmount = ''; draftNote = ''; entryIsRefund = false;
+          draftAmount = ''; draftNote = ''; entryIsRefund = false; dupWarnMsg = '';
           const saved = await ctx.saveNow();
           if (saved === false) {
             restoreMoneySnapshot(snap, { restoreDraft: true });
             toast(t('تعذّر حفظ المصروف — تحقّقي من التخزين.', 'Could not save expense — storage error.'));
+          } else if (dupCheck.hasDuplicates) {
+            toast(t('تم تسجيل المصروف — تنبيه: وُجد إيصال مشابه سابقًا للمراجعة.', 'Expense saved — heads up: a similar receipt already exists.'));
           } else {
             toast(isRef ? t('تم تسجيل المرتجع ♡', 'Refund added ♡') : t('تم تسجيل المصروف ♡', 'Expense added ♡'));
           }
@@ -2036,11 +2099,186 @@ export function renderMoneyStudio(container, ctx) {
         render();
       } catch { toast(t('تعذّر قراءة ملف CSV.', 'Could not parse CSV.')); }
     });
+    const checkDupBanner = (/** @type {string} */ merchant, /** @type {string} */ date, /** @type {string} */ cur, /** @type {number|null} */ minorVal) => {
+      if (!merchant || !date || minorVal == null || !Number.isSafeInteger(minorVal) || minorVal <= 0) {
+        dupWarnMsg = '';
+      } else {
+        const res = detectDuplicateReceipts(
+          { merchant, date, currency: cur, total: minorVal },
+          (ledger().entries || []).map((/** @type {Record<string, any>} */ e) => ({
+            receiptId: e.receiptId || e.entryId || '', merchant: e.merchant || '', date: e.date || '', currency: e.currency || '', total: Number(e.total ?? e.ledgerImpactMinor ?? 0), idempotencyKey: e.idempotencyKey
+          }))
+        );
+        dupWarnMsg = res.hasDuplicates
+          ? t('تنبيه لطيف: يوجد إيصال مشابه محفوظ مسبقًا — لم يُحذف شيء، راجعيه قبل الحفظ.', 'Heads up: a similar receipt already exists — nothing was deleted; please review before saving.')
+          : '';
+      }
+      const el = /** @type {HTMLElement|null} */ (root.querySelector('#mDupWarn'));
+      if (el) { el.textContent = dupWarnMsg; el.hidden = !dupWarnMsg; }
+    };
+
+    /** @param {Record<string, any>} extracted */
+    const applyOcrFields = (extracted) => {
+      if (settings.hideAmounts) return;
+      const curRaw = typeof extracted.currency === 'string' && validCur(extracted.currency) ? extracted.currency.toUpperCase() : entryCurrency;
+      entryCurrency = curRaw;
+      const curSel = /** @type {HTMLSelectElement|null} */ (root.querySelector('#mCurIn'));
+      if (curSel) curSel.value = curRaw;
+
+      let amtMinor = Number.isSafeInteger(extracted.amountMinor) && extracted.amountMinor > 0 ? extracted.amountMinor : null;
+      if (amtMinor == null && extracted.amount != null) {
+        const ev = evalAmountExpression(String(extracted.amount), curRaw);
+        if (ev.ok && ev.amountMinor != null && ev.amountMinor > 0) amtMinor = ev.amountMinor;
+      }
+      if (amtMinor != null) {
+        draftAmount = formatMinorUnits(amtMinor, curRaw);
+        const amtIn = /** @type {HTMLInputElement|null} */ (root.querySelector('#mAmountIn'));
+        if (amtIn) amtIn.value = draftAmount;
+        renderAmtPreview();
+      }
+      if (typeof extracted.note === 'string' && extracted.note.trim()) {
+        draftNote = extracted.note.trim().slice(0, 100);
+        const noteIn = /** @type {HTMLInputElement|null} */ (root.querySelector('#mNoteIn'));
+        if (noteIn) noteIn.value = draftNote;
+      }
+      if (typeof extracted.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(extracted.date)) {
+        entryDate = extracted.date;
+        const dateIn = /** @type {HTMLInputElement|null} */ (root.querySelector('#mDateIn'));
+        if (dateIn) dateIn.value = entryDate;
+      }
+      const ocrCatMap = /** @type {Record<string, string>} */ ({
+        groceries: 'food', dining: 'food', education: 'study', entertainment: 'other'
+      });
+      const mappedCat = typeof extracted.category === 'string'
+        ? (ocrCatMap[extracted.category.toLowerCase()] || extracted.category.toLowerCase())
+        : '';
+      if (mappedCat && EXP_CATS.some(c => c.id === mappedCat)) {
+        selectedCat = mappedCat;
+        const catSel = /** @type {HTMLSelectElement|null} */ (root.querySelector('#mCatIn'));
+        if (catSel) catSel.value = selectedCat;
+        root.querySelectorAll('[data-m-cat]').forEach(x => x.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (x).dataset.mCat === selectedCat)));
+      }
+      if (typeof extracted.isRefund === 'boolean') {
+        entryIsRefund = extracted.isRefund;
+        const refChk = /** @type {HTMLInputElement|null} */ (root.querySelector('#mRefundChk'));
+        if (refChk) refChk.checked = entryIsRefund;
+      }
+      checkDupBanner(draftNote, entryDate, entryCurrency, amtMinor);
+    };
+
+    const setOcrUi = (/** @type {string} */ msg, /** @type {boolean} */ busy = false) => {
+      ocrBusy = busy;
+      ocrStatusMsg = msg;
+      const stEl = root.querySelector('#mOcrStatus');
+      if (stEl) stEl.textContent = msg;
+      const btn = /** @type {HTMLButtonElement|null} */ (root.querySelector('#mOcrBtn'));
+      if (btn) {
+        btn.disabled = busy || !receiptDataUrl || Boolean(settings.hideAmounts);
+        btn.textContent = busy ? t('جارٍ المسح…', 'Scanning…') : t('مسح الإيصال تلقائيًا / Scan Receipt', 'Scan Receipt / مسح الإيصال تلقائيًا');
+      }
+    };
+
     root.querySelector('#mPhotoIn')?.addEventListener('change', async e => {
       const f = /** @type {HTMLInputElement} */ (e.target).files?.[0];
       const box = root.querySelector('#mPhotoPreview');
       if (!f || !box) return;
-      try { box.replaceChildren(await receiptCanvas(f)); } catch { box.textContent = t('صورة غير صالحة.', 'Invalid image.'); }
+      try {
+        const { canvas, dataUrl } = await receiptCanvas(f);
+        receiptPreviewCanvas = canvas;
+        receiptDataUrl = dataUrl;
+        box.replaceChildren(canvas);
+        const kb = Math.max(1, Math.round(base64ByteLen(dataUrl) / 1024));
+        setOcrUi(t(`تم تجهيز الصورة محليًا (${kb} KB، بدون EXIF).`, `Preview ready locally (${kb} KB, EXIF stripped).`), false);
+
+        // Attempt 100%-local TextDetector OCR automatically when supported by browser
+        const Detector = /** @type {any} */ (globalThis).TextDetector;
+        if (typeof Detector === 'function' && !settings.hideAmounts) {
+          try {
+            const det = new Detector();
+            const hits = await det.detect(canvas);
+            const rawText = Array.isArray(hits) ? hits.map((/** @type {any} */ h) => String(h?.rawValue || '')).filter(Boolean).join(' ') : '';
+            if (rawText.trim()) {
+              const parsed = parseFinanceText(rawText, { defaultCurrency: entryCurrency, defaultDate: entryDate });
+              applyOcrFields({ amountMinor: parsed.amountMinor, note: parsed.note, date: parsed.date, category: parsed.category, currency: parsed.currency });
+              setOcrUi(t('تمت قراءة الإيصال محليًا على الجهاز — راجعي الحقول ثم اضغطي حفظ.', 'Scanned locally on device — review fields then tap Add.'), false);
+            }
+          } catch { /* local TextDetector optional fallback */ }
+        }
+      } catch {
+        receiptDataUrl = '';
+        receiptPreviewCanvas = null;
+        box.textContent = t('صورة غير صالحة.', 'Invalid image.');
+        setOcrUi(t('تعذّرت قراءة ملف الصورة.', 'Could not read image file.'), false);
+      }
+    });
+
+    root.querySelector('#mOcrBtn')?.addEventListener('click', async () => {
+      if (ocrBusy || !receiptDataUrl || settings.hideAmounts) return;
+      if (state.localOnly === true || state.consent?.ai === false || state.consent?.aiCloud === false) {
+        setOcrUi(t('الوضع المحلي أو عدم الموافقة على الذكاء الاصطناعي مفعّل — أدخلي المبلغ يدويًا أو عدّلي إعدادات الخصوصية.', 'Local-Only mode or AI consent is disabled — enter manually or update Privacy settings.'), false);
+        return;
+      }
+      const apiBase = String(ctx.getApiBase?.() || '').replace(/\/+$/, '');
+      const b64 = String(receiptDataUrl.split(',')[1] || '');
+      if (!b64) {
+        setOcrUi(t('اختاري صورة إيصال أولًا.', 'Select a receipt photo first.'), false);
+        return;
+      }
+      setOcrUi(t('جارٍ مسح الإيصال…', 'Scanning receipt…'), true);
+      try {
+        const res = await fetch(`${apiBase}/api/money/receipt-ocr`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            imageBase64: b64,
+            mimeType: 'image/jpeg',
+            lang: ar ? 'ar' : 'en',
+            defaultCurrency: entryCurrency,
+            syncId: state.syncId || '',
+            audienceAge: state?.profile?.isAdult18Plus === true ? 'adult_18_plus' : 'unknown'
+          })
+        });
+        if (res.status === 400) {
+          setOcrUi(t('صورة الإيصال غير صالحة — جرّبي صورة أوضح أو أدخلي المبلغ يدويًا.', 'Invalid receipt image — try a clearer photo or enter manually.'), false);
+          return;
+        }
+        if (res.status === 413) {
+          setOcrUi(t('حجم الصورة أكبر من الحد المسموح (260 KB) — أدخلي المبلغ يدويًا.', 'Image exceeds the 260 KB limit — please enter manually.'), false);
+          return;
+        }
+        if (res.status === 502 || res.status >= 500) {
+          setOcrUi(t('خدمة المسح غير متاحة مؤقتًا — أدخلي المبلغ يدويًا أو أعيدي المحاولة.', 'OCR service temporarily unavailable — enter manually or retry.'), false);
+          return;
+        }
+        if (!res.ok) {
+          setOcrUi(t('تعذّر إتمام المسح الآن — أدخلي المبلغ يدويًا.', 'Could not scan receipt right now — enter manually.'), false);
+          return;
+        }
+        const data = await res.json().catch(() => null);
+        if (!data || data.ok === false) {
+          const reason = String(data?.reason || '');
+          if (reason === 'local_only' || reason === 'consent_required') {
+            setOcrUi(t('المسح السحابي متوقف في الوضع المحلي — أدخلي المبلغ يدويًا.', 'Cloud OCR is paused in local-only mode — enter manually.'), false);
+          } else {
+            setOcrUi(t('لم يتم استخراج بيانات من الإيصال — يمكنكِ الإدخال اليدوي.', 'Could not extract receipt fields — you can enter manually.'), false);
+          }
+          return;
+        }
+        const rawFallback = typeof data.rawText === 'string' ? data.rawText : (typeof data.text === 'string' ? data.text : '');
+        const parsedFb = rawFallback ? parseFinanceText(rawFallback, { defaultCurrency: entryCurrency, defaultDate: entryDate }) : null;
+        applyOcrFields({
+          amountMinor: data.amountMinor ?? data.totalMinor ?? parsedFb?.amountMinor ?? null,
+          amount: data.amount ?? data.total ?? null,
+          note: data.merchant || data.note || parsedFb?.note || '',
+          date: data.date || parsedFb?.date || null,
+          category: data.category || parsedFb?.category || null,
+          currency: data.currency || parsedFb?.currency || entryCurrency,
+          isRefund: typeof data.isRefund === 'boolean' ? data.isRefund : undefined
+        });
+        setOcrUi(t('تمت تعبئة الحقول من الإيصال — راجعيها ثم اضغطي حفظ.', 'Fields populated from receipt — review and tap Add.'), false);
+      } catch {
+        setOcrUi(t('أنتِ غير متصلة أو تعذّر الاتصال — يمكنكِ الإدخال اليدوي بأمان.', 'Offline or unreachable — you can safely enter manually.'), false);
+      }
     });
   }
 

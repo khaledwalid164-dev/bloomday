@@ -229,7 +229,9 @@ function dateToUtcMs(dateStr) {
  */
 export function addDaysUTC(dateStr, deltaDays) {
   if (!isValidDateStr(dateStr)) throw new RangeError(`Invalid date string: ${String(dateStr)}`);
-  const dt = new Date(dateToUtcMs(dateStr) + Math.trunc(deltaDays) * 86400000);
+  const delta = Number(deltaDays);
+  if (!Number.isFinite(delta)) throw new RangeError(`Invalid deltaDays: ${String(deltaDays)}`);
+  const dt = new Date(dateToUtcMs(dateStr) + Math.trunc(delta) * 86400000);
   return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
 }
 

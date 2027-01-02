@@ -92,6 +92,7 @@ export async function renderPlayStudio(container, ctx) {
   let onlySaved = false;
   let limit = 20;
   let stopTimer = () => {};
+  let stopGames = () => {};
 
   const root = document.createElement('section');
   root.className = 'bd-play-v10';
@@ -114,14 +115,19 @@ export async function renderPlayStudio(container, ctx) {
 
   /** @param {string} tab */
   function setTab(tab) {
-    stopTimer(); stopTimer = () => {}; activeTab = tab;
+    stopTimer(); stopTimer = () => {};
+    stopGames(); stopGames = () => {};
+    activeTab = tab;
     root.querySelectorAll('[data-pl-tab]').forEach(b => {
       const on = /** @type {HTMLElement} */ (b).dataset.plTab === tab;
       b.className = on ? 'btn sm' : 'btn soft sm';
       b.setAttribute('aria-selected', String(on));
     });
     if (tab === 'library') void drawLibrary();
-    else if (tab === 'games') mountGamesStudio(panel, { ...ctx, initialGame: picked.startsWith('game/') ? picked.slice(5) : '' });
+    else if (tab === 'games') {
+      const handle = mountGamesStudio(panel, { ...ctx, initialGame: picked.startsWith('game/') ? picked.slice(5) : '' });
+      if (handle && typeof handle.destroy === 'function') stopGames = handle.destroy;
+    }
     else void drawFiveMin();
   }
   root.querySelectorAll('[data-pl-tab]').forEach(b => b.addEventListener('click', () => setTab(/** @type {HTMLElement} */ (b).dataset.plTab || 'library')));
@@ -136,7 +142,7 @@ export async function renderPlayStudio(container, ctx) {
     const sumTxt = String(it.summary?.[ar ? 'ar' : 'en'] || '');
     const lessonTxt = String(it.lesson?.[ar ? 'ar' : 'en'] || '');
     const posterHtml = it.poster && it.posterAvailable !== false
-      ? `<img class="pl-poster" src="${esc(resolveMediaUrl(it.poster))}" alt="${esc(it.title?.en || '')}" width="300" height="440" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=&quot;pl-poster-fb&quot;>${esc(it.title?.en || '')}</div>'">`
+      ? `<img class="pl-poster" src="${esc(resolveMediaUrl(it.poster))}" alt="${esc(it.title?.en || '')}" width="300" height="440" loading="lazy" decoding="async" data-fallback-class="pl-poster-fb" data-fallback-text="${esc(it.title?.en || '')}">`
       : `<div class="pl-poster-fb">🎬<br>${esc(ar ? (it.title?.ar || it.title?.en) : it.title?.en)}</div>`;
     return `<article class="pl-card ${picked === it.id ? 'pl-picked' : ''} ${animate ? 'bd-reveal-in' : ''}" data-ent-id="${esc(it.id)}">
       ${posterHtml}
@@ -304,7 +310,7 @@ export async function renderPlayStudio(container, ctx) {
       <h3>${esc(t(`هوايات 5 دقائق (${FIVE_MINUTE_HOBBIES.length})`, `5-Minute Hobbies (${FIVE_MINUTE_HOBBIES.length})`))}</h3>
       <div class="pl-grid">${FIVE_MINUTE_HOBBIES.map(h => {
         const em = h.emoji || '✨';
-        const thumb = h.thumbnail ? `<img class="pl-hobby-thumb" src="./${esc(h.thumbnail)}" alt="${esc(h.title[ar ? 'ar' : 'en'])}" loading="lazy" onerror="this.outerHTML='<div class=&quot;pl-hobby-emo&quot;>${esc(em)}</div>'">` : `<div class="pl-hobby-emo">${esc(em)}</div>`;
+        const thumb = h.thumbnail ? `<img class="pl-hobby-thumb" src="./${esc(h.thumbnail)}" alt="${esc(h.title[ar ? 'ar' : 'en'])}" loading="lazy" data-fallback-class="pl-hobby-emo" data-fallback-text="${esc(em)}">` : `<div class="pl-hobby-emo">${esc(em)}</div>`;
         return `<article class="card" style="display:grid;gap:6px">${thumb}<h4>${esc(em)} ${esc(h.title[ar ? 'ar' : 'en'])}</h4><p class="tiny muted">${esc(h.exercise[ar ? 'ar' : 'en'])}</p></article>`;
       }).join('')}</div>`;
     const swap = () => {
@@ -334,6 +340,7 @@ export async function renderPlayStudio(container, ctx) {
   }
 
   setTab(initialTab);
+  return { destroy: () => { stopTimer(); stopGames(); } };
 }
 
 /** @param {string} lang */
