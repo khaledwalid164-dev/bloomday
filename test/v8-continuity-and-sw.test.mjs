@@ -9,7 +9,7 @@ import { snoozeOccurrence, occurrenceId, projectDayOccurrences } from '../public
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url));
 const origin = 'https://bloom.example';
-const shell = 'bloomday-shell-v12.6.0';
+const shell = 'bloomday-shell-v12.6.1';
 function worker() {
   const handlers = {}, stores = new Map(), notifications = [], windows = [];
   const caches = {
@@ -67,7 +67,7 @@ test('failed install preserves same-version and previous good shells, health gat
   await fire('install');
   await fire('activate');
   assert.ok(old.every(k => stores.has(k)));
-  await fire('message',{data:{type:'BLOOM_APP_HEALTHY',version:'12.6.0'}});
+  await fire('message',{data:{type:'BLOOM_APP_HEALTHY',version:'12.6.1'}});
   assert.ok(old.every(k => !stores.has(k)));
   assert.ok(stores.has(shell) && stores.has('other'));
 });
@@ -76,7 +76,7 @@ test('media and gallery exclude unsafe responses and serialize bounded eviction'
   const {fire,env,stores} = worker();
   for (const [folder,cap] of [['media1100',250],['gallery',420]]) {
     const get = (i,headers) => fire('fetch',{request:new Request(origin+'/images/'+folder+'/'+i+'.webp',{headers})});
-    const cache = 'bloomday-'+(cap===250?'media':'gallery')+'-v12.6.0';
+    const cache = 'bloomday-'+(cap===250?'media':'gallery')+'-v12.6.1';
     for (const overrides of [{status:206},{redirected:true},...['Set-Cookie','Vary','Cache-Control','Cache-Control'].map((k,i)=>({headers:new Headers({[k]:['a=b','*','private','no-store'][i]})})) ,{}]) {
       env.fetch = async () => ({status:200,type:'basic',headers:new Headers(),clone:()=>1,...overrides});
       await get('bad',Object.keys(overrides).length ? {} : {Authorization:'test'});
@@ -126,7 +126,7 @@ test('production CORS photos share a 250-entry LRU with local photos and game ba
   await get(first);
   await get(new Request(origin + '/images/posters/E101.webp'));
   assert.equal(calls, 251);
-  const media = stores.get('bloomday-media-v12.6.0');
+  const media = stores.get('bloomday-media-v12.6.1');
   assert.equal(media.size, 250);
   assert.ok(media.has(first) && !media.has(next));
   const bank = new Request(origin + '/data/games/trivia.json');

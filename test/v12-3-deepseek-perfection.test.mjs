@@ -141,13 +141,13 @@ test('v12.3 [2] P0: sync_ownership is TOFU on push & vault push and blocks proof
     }), env);
     assert.equal(p1.status, 200);
 
-    // Second push with different proof MUST NOT overwrite proofA
+    // Second push with different proof MUST be rejected with 403 and MUST NOT overwrite proofA
     const p2 = await handleSyncPush(jsonReq('https://bloomday.test/api/sync/push', {
       syncId: sid,
       ownershipProof: proofB,
       state: { v: 6, updatedAt: 2000, days: {} },
     }), env);
-    assert.equal(p2.status, 200);
+    assert.equal(p2.status, 403);
 
     const dWrong = await handleSyncDelete(jsonReq('https://bloomday.test/api/sync/delete', {
       syncId: sid,
@@ -403,11 +403,13 @@ test('v12.3 [9] P1 (BD-65): truthful US MPAA/TV ratings & strict 18+ entertainme
   }
 });
 
-test('v12.3 [10] P1: AI companion system prompt reflects accurate v12.3 catalog counts', () => {
+test('v12.3 [10] P1: AI companion system prompt reflects accurate catalog counts', () => {
   const ai = readText('worker/src/ai-engine.mjs');
-  assert.ok(ai.includes('BloomDay v12.3'));
+  assert.ok(ai.includes('BloomDay v12.6'));
   assert.ok(ai.includes('530'));
-  assert.ok(ai.includes('145'));
+  assert.ok(ai.includes('200 realistic EG/DZ/IN/BD itineraries'));
+  assert.ok(ai.includes('145 verbatim Bukhari/Muslim hadiths'));
+  assert.ok(ai.includes('84 tiered badges'));
   assert.ok(ai.includes('100 full-body modest hijabi'));
   assert.ok(!ai.includes('BloomDay v11.0'));
   assert.ok(!ai.includes('470 recipes'));

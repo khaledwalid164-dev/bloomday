@@ -271,6 +271,12 @@ export async function handleSyncPush(request, env) {
       `INSERT OR IGNORE INTO sync_ownership (sync_id_hash, ownership_proof_hash, created_at, updated_at)
        VALUES (?, ?, ?, ?)`,
     ).bind(hash, proofHash, nowTs, nowTs).run();
+    const storedOwner = await env.DB.prepare(
+      'SELECT ownership_proof_hash FROM sync_ownership WHERE sync_id_hash = ?'
+    ).bind(hash).first();
+    if (storedOwner?.ownership_proof_hash && !safeEqual(storedOwner.ownership_proof_hash, proofHash)) {
+      return json({ ok: false, error: 'Invalid ownershipProof' }, 403);
+    }
   }
 
   const currentRev = existing ? Number(existing.revision || 1) : 0;

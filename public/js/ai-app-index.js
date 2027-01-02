@@ -64,6 +64,8 @@ export function parseAiDeepLinks(text) {
     return String(label).trim();
   });
 
+  clean = clean.replace(/\[([^\]]{1,80})\]\((?:javascript|data|vbscript):[^\s)]*\)/gi, '$1');
+
   clean = clean.replace(/(?<!\()bloom:\/\/[A-Za-z0-9_/-]+/g, (raw) => {
     const v = validateBloomRoute(raw);
     if (!v) return '';
@@ -136,7 +138,7 @@ export async function searchAppKnowledge(prompt, { lang = 'ar', countryCode = ''
       if (sc > 0) hits.push({ route: `bloom://kitchen/${r.recipeId}`, labelAr: `🍲 ${r.title.ar}`, labelEn: `🍲 ${r.title.en}`, kind: 'kitchen', score: sc });
     }
     if (!hits.some(h => h.kind === 'kitchen')) {
-      hits.push({ route: 'bloom://kitchen', labelAr: '🍳 استوديو المطبخ (470 وصفة)', labelEn: '🍳 Kitchen Studio (470 recipes)', kind: 'kitchen', score: 2 });
+      hits.push({ route: 'bloom://kitchen', labelAr: '🍳 استوديو المطبخ (530 وصفة)', labelEn: '🍳 Kitchen Studio (530 recipes)', kind: 'kitchen', score: 2 });
     }
   }
 
@@ -198,11 +200,11 @@ export async function searchAppKnowledge(prompt, { lang = 'ar', countryCode = ''
     const isFx = /عمل[ةه]|دولار|يورو|جنيه|دينار|روبي|تاكا|صرف|currency|fx|convert|usd|egp|dzd|inr|bdt/.test(q);
     hits.push({ route: isFx ? 'bloom://money/fx' : 'bloom://money', labelAr: isFx ? '💱 محول العملات المباشر' : '💰 المصاريف والدخل والادخار', labelEn: isFx ? '💱 Currency Converter (FX)' : '💰 Income, Spending & Savings', kind: 'money', score: 4 });
   }
-  if (wantsFaith) hits.push({ route: 'bloom://faith', labelAr: '📖 المصحف (604) والصحيحين (180) والأدعية (80)', labelEn: '📖 Mushaf (604) & Verbatim Hadith/Duas', kind: 'faith', score: 3 });
+  if (wantsFaith) hits.push({ route: 'bloom://faith', labelAr: '📖 المصحف (604) والصحيحين (145) والأدعية (80)', labelEn: '📖 Mushaf (604) & Verbatim Hadith/Duas', kind: 'faith', score: 3 });
   if (wantsStudy) hits.push({ route: 'bloom://study', labelAr: '📚 استوديو المذاكرة', labelEn: '📚 Study Studio', kind: 'study', score: 3 });
   if (wantsPrint) hits.push({ route: 'bloom://printable', labelAr: '🖨️ مخططي الورقي PDF (6 قوالب A4)', labelEn: '🖨️ Printable A4 PDF Planner (6 templates)', kind: 'printable', score: 3 });
   if (wantsCalm) hits.push({ route: 'bloom://calm', labelAr: '🫧 تهدئة الأفكار (30) وراحة 5-4-3-2-1', labelEn: '🫧 Calmer Perspective (30) & 5-4-3-2-1 Rest', kind: 'calm', score: 3 });
-  if (wantsAch) hits.push({ route: 'bloom://achievements', labelAr: '🏆 إنجازاتي (64 وسامًا)', labelEn: '🏆 Achievements (64 badges)', kind: 'achievements', score: 3 });
+  if (wantsAch) hits.push({ route: 'bloom://achievements', labelAr: '🏆 إنجازاتي (84 وسامًا)', labelEn: '🏆 Achievements (84 badges)', kind: 'achievements', score: 3 });
   if (wantsRem) hits.push({ route: 'bloom://privacy', labelAr: '🔔 الخصوصية والتذكيرات', labelEn: '🔔 Privacy & Reminders', kind: 'privacy', score: 3 });
 
   hits.sort((a, b) => b.score - a.score);

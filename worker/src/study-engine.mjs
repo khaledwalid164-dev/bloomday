@@ -638,8 +638,9 @@ function allocateTextBudgets(lengths, perSourceMax, totalMax) {
  */
 export function normalizeStudySourcesWithMeta(sources = [], options = {}) {
   if (!Array.isArray(sources)) {
-    return { sources: [], truncated: false, originalChars: 0, keptChars: 0, sourceTruncation: [] };
+    return { sources: [], truncated: false, omittedSources: 0, originalChars: 0, keptChars: 0, sourceTruncation: [] };
   }
+  const omittedSources = Math.max(0, sources.length - STUDY_MAX_SOURCES);
   const query = typeof options?.query === 'string' ? options.query : '';
   const staged = [];
   for (const raw of sources.slice(0, STUDY_MAX_SOURCES)) {
@@ -695,7 +696,8 @@ export function normalizeStudySourcesWithMeta(sources = [], options = {}) {
       sourceTruncation.push({ index: out.length, title: item.title, truncated: srcTrunc, originalChars: srcOriginal, keptChars: srcKept });
     }
   }
-  return { sources: out, truncated, originalChars, keptChars, sourceTruncation };
+  if (omittedSources > 0) truncated = true;
+  return { sources: out, truncated, omittedSources, originalChars, keptChars, sourceTruncation };
 }
 
 // Check raw metadata before sanitization removes evidence of injection.

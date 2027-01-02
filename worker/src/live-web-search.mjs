@@ -70,8 +70,14 @@ function safePublicUrl(raw) {
   try {
     const u = new URL(String(raw || '').trim());
     if (u.protocol !== 'https:' || u.username || u.password) return null;
-    if (/^(?:localhost|127\.|10\.|192\.168\.|169\.254\.)/.test(u.hostname)) return null;
-    return { url: u.href, domain: u.hostname.replace(/^www\./i, '').toLowerCase() };
+    const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (
+      h === 'localhost' || h.endsWith('.local') || h === '0.0.0.0' || h === '::1' ||
+      h.startsWith('127.') || h.startsWith('10.') || h.startsWith('192.168.') || h.startsWith('169.254.') ||
+      /^172\.(?:1[6-9]|2\d|3[01])\./.test(h) ||
+      h.startsWith('::ffff:') || h.startsWith('fc') || h.startsWith('fd') || h.startsWith('fe80:')
+    ) return null;
+    return { url: u.href, domain: h.replace(/^www\./i, '') };
   } catch { return null; }
 }
 
@@ -177,18 +183,37 @@ function parseRssItems(xml, limit = 3, filterTokens = null) {
   return items;
 }
 
+function extractXmlTag(xml, tag) {
+  const src = String(xml || '');
+  const low = src.toLowerCase();
+  const open = low.indexOf(`<${tag}`);
+  if (open < 0) return '';
+  const gt = src.indexOf('>', open + tag.length + 1);
+  if (gt < 0) return '';
+  const close = low.indexOf(`</${tag}>`, gt + 1);
+  if (close < 0) return '';
+  return src.slice(gt + 1, close);
+}
+
 function parseArxivAtom(xml, limit = 2) {
   const items = [];
-  const entries = String(xml || '').match(/<entry\b[\s\S]*?<\/entry>/gi) || [];
-  for (const entry of entries) {
-    const title = cleanSnippet((entry.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '', 150);
-    const idRaw = unescapeXml((entry.match(/<id\b[^>]*>([\s\S]*?)<\/id>/i) || [])[1] || '').trim().replace(/^http:/i, 'https:');
-    const summary = cleanSnippet((entry.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i) || [])[1] || '', 220);
-    const pub = cleanSnippet((entry.match(/<published\b[^>]*>([\s\S]*?)<\/published>/i) || [])[1] || '', 30);
+  const src = String(xml || '');
+  let pos = 0;
+  while (pos < src.length && items.length < limit) {
+    const low = src.toLowerCase();
+    const start = low.indexOf('<entry', pos);
+    if (start < 0) break;
+    const end = low.indexOf('</entry>', start);
+    if (end < 0) break;
+    const entry = src.slice(start, end + 8);
+    pos = end + 8;
+    const title = cleanSnippet(extractXmlTag(entry, 'title'), 150);
+    const idRaw = unescapeXml(extractXmlTag(entry, 'id')).trim().replace(/^http:/i, 'https:');
+    const summary = cleanSnippet(extractXmlTag(entry, 'summary'), 220);
+    const pub = cleanSnippet(extractXmlTag(entry, 'published'), 30);
     const valid = safePublicUrl(idRaw);
     if (!title || !valid) continue;
     items.push({ title, url: valid.url, domain: valid.domain, snippet: summary, publishedAt: pub });
-    if (items.length >= limit) break;
   }
   return items;
 }

@@ -1,12 +1,12 @@
-# BloomDay v12.6.0 Verification Report
+# BloomDay v12.6.1 Verification Report
 
 **2027-01-02 · Zero-Bug Technical Closure Release (`Android · iOS · Windows · Web/PWA`)**
 
-Targets: `app.bloomday.companion` (`versionCode 1260`, `CFBundleVersion 1260`, Windows Portable `12.6.0`, `/install`).
+Targets: `app.bloomday.companion` (`versionCode 1261`, `CFBundleVersion 1261`, Windows Portable `12.6.1`, `/install`).
 
 - **Strict Scope:** Bug fixes, runtime/logic fixes, data-physics integrity, static TypeScript/JSDoc fixes (`390 -> 0` errors), cross-browser history guard, and WCAG fixes ONLY. Zero new UI features, zero default-consent/setting changes, zero manual Quran text edits.
 - **Automated Verification Gates:** `tsc -p tsconfig.json --noEmit` (`0 errors`, `0` `@ts-ignore`/`@ts-expect-error`), `release:publish` (`i18n parity 670/670`, deterministic OTA ZIP, `migration-rollback`, `wave6-radical-closure`, `v7-blueprint-acceptance`, `v71-security-and-gallery`, `bloomday.test.mjs`, `comprehensive-1000`, `mega-5000`, secret scan `0 leaks`), `v12-1..v12-6`, `w35..w38`, `architecture-audit` (`0 cycles, 0 P0`), `gitleaks` (`0 leaks`), `deep_audit_12_3` auditors, `live-v70-full-eval`, and `agent-browser` AR/EN × 320px/390px live QA.
-- **Exact checksums, CI run links, and live Worker Version ID:** verified and attached at publish time for tag `v12.6.0` (never hard-coded ahead of build).
+- **Exact checksums, CI run links, and live Worker Version ID:** verified and attached at publish time for tag `v12.6.1` (never hard-coded ahead of build).
 
 ## Honest External Boundaries
 

@@ -1042,7 +1042,9 @@ export function parseFinanceCsv(rawCsv, options = {}) {
     const numAmt = normAmt !== null ? Number(normAmt) : NaN;
     if (normAmt === null || !Number.isFinite(numAmt) || numAmt === 0) { skipped++; continue; }
 
-    const type = /income|دخل|[إا]يراد|راتب|مرتب|وارد|credit/i.test(rawType) ? 'income' : 'expense';
+    const explicitIncome = /income|دخل|[إا]يراد|راتب|مرتب|وارد|credit|refund|مسترد|استرداد/i.test(rawType);
+    const explicitExpense = /expense|مصروف|صرف|خصم|debit/i.test(rawType);
+    const type = explicitIncome ? 'income' : (numAmt < 0 && (!rawType || explicitExpense) ? 'income' : 'expense');
     const curClean = /^[A-Za-z]{3}$/.test(rawCur) ? rawCur.toUpperCase() : (detectCurrency(rawCur + ' ' + rawAmt) || defaultCurrency);
     const absStr = normAmt.replace(/^[+-]/, '');
     const minor = safeToMinor(absStr, curClean);
