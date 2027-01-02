@@ -554,25 +554,45 @@ export function pushDeltaUndo(state, delta, opts = {}) {
   return entry;
 }
 
+const MAX_TOMBSTONES = 500;
+
+/**
+ * Append a deduplicated tombstone ID to a bounded array (<= 500).
+ * @param {string[]|undefined} arr
+ * @param {string} id
+ * @returns {string[]}
+ */
+function appendTombstone(arr, id) {
+  const s = String(id);
+  const next = Array.isArray(arr) ? arr.filter(x => String(x) !== s) : [];
+  next.push(s);
+  return next.length > MAX_TOMBSTONES ? next.slice(-MAX_TOMBSTONES) : next;
+}
+
 /** @param {any} state @param {'expense'|'income'} kind @param {string} id @param {any} rec */
 function applyUpsert(state, kind, id, rec) {
   if (!rec) return;
   if (kind === 'income') {
     const list = state.incomeEntries ??= [];
-    const idx = list.findIndex(x => x.id === id);
+    const idx = list.findIndex(x => String(x.id) === id);
     if (idx >= 0) list[idx] = { ...rec };
     else list.push({ ...rec });
+    if (Array.isArray(state.moneyState?.deletedIncomeIds)) {
+      state.moneyState.deletedIncomeIds = state.moneyState.deletedIncomeIds.filter(d => String(d) !== id);
+    }
   } else {
     const l = state.ledgerState ??= createLedgerState();
     const list = l.entries ??= [];
-    const idx = list.findIndex(e => (e.entryId || e.receiptId) === id);
+    const idx = list.findIndex(e => String(e.entryId || e.receiptId) === id);
     if (idx >= 0) list[idx] = { ...rec };
     else list.push({ ...rec });
     if (rec.idempotencyKey) {
       l.postedKeys ??= [];
       if (!l.postedKeys.includes(rec.idempotencyKey)) l.postedKeys.push(rec.idempotencyKey);
     }
-    if (Array.isArray(l.deletedIds)) l.deletedIds = l.deletedIds.filter(d => d !== id);
+    if (Array.isArray(l.deletedIds)) {
+      l.deletedIds = l.deletedIds.filter(d => String(d) !== id && (!rec.receiptId || String(d) !== String(rec.receiptId)));
+    }
   }
 }
 
@@ -580,18 +600,19 @@ function applyUpsert(state, kind, id, rec) {
 function applyRemove(state, kind, id, rec, markDeleted) {
   if (kind === 'income') {
     const list = state.incomeEntries ??= [];
-    const idx = list.findIndex(x => x.id === id);
+    const idx = list.findIndex(x => String(x.id) === id);
     if (idx >= 0) list.splice(idx, 1);
+    const ms = state.moneyState ??= {};
+    ms.deletedIncomeIds = appendTombstone(ms.deletedIncomeIds, id);
   } else {
     const l = state.ledgerState ??= createLedgerState();
     const list = l.entries ??= [];
-    const idx = list.findIndex(e => (e.entryId || e.receiptId) === id);
+    const idx = list.findIndex(e => String(e.entryId || e.receiptId) === id);
     const removed = idx >= 0 ? list.splice(idx, 1)[0] : rec;
     const key = removed?.idempotencyKey || rec?.idempotencyKey;
     if (key && Array.isArray(l.postedKeys)) l.postedKeys = l.postedKeys.filter(k => k !== key);
     if (markDeleted) {
-      l.deletedIds ??= [];
-      if (!l.deletedIds.includes(id)) l.deletedIds.push(id);
+      l.deletedIds = appendTombstone(l.deletedIds, id);
     }
   }
 }
@@ -610,9 +631,15 @@ export function popDeltaUndo(state, opts = {}) {
   const delta = src.pop();
   const { op, kind, id, prev, next } = delta;
   const target = redo ? op : (op === 'add' ? 'delete' : op === 'delete' ? 'add' : 'edit');
-  if (target === 'add') applyUpsert(state, kind, id, redo ? next : prev);
-  else if (target === 'delete') applyRemove(state, kind, id, redo ? prev : next, redo && op === 'delete');
-  else applyUpsert(state, kind, id, redo ? next : prev);
+  if (target === 'add') {
+    const baseRec = redo ? next : prev;
+    const upsertRec = baseRec ? { ...baseRec, updatedAt: Date.now() } : baseRec;
+    applyUpsert(state, kind, id, upsertRec);
+  } else if (target === 'delete') {
+    applyRemove(state, kind, id, redo ? prev : next, (redo && op === 'delete') || (!redo && op === 'add'));
+  } else {
+    applyUpsert(state, kind, id, redo ? next : prev);
+  }
 
   const dst = state[dstKey] ??= [];
   dst.push(delta);
@@ -1177,7 +1204,7 @@ export function renderMoneyStudio(container, ctx) {
   };
   const rowHtml = (item, hidden, anim) => {
     const isInc = item.kind === 'income';
-    const isEditing = editingEntry && editingEntry.id === item.id && editingEntry.kind === item.kind;
+    const isEditing = !hidden && editingEntry && editingEntry.id === item.id && editingEntry.kind === item.kind;
     if (isEditing) {
       const d = item.data;
       const cur = String(d.currency || baseCurrency).toUpperCase();
@@ -1212,9 +1239,12 @@ export function renderMoneyStudio(container, ctx) {
       : `<bdi dir="ltr">${(isInc || isRef) ? '+' : '−'}${esc(formatMoneyDisplay(Math.abs(amt), cur) + ' ' + cur)}</bdi>`;
     const icon = isInc ? '➕' : isRef ? '↩️' : '➖';
     const refTag = isRef && !hidden ? `<span class="m-refund-tag">${esc(t('مرتجع', 'Refund'))}</span>` : '';
+    const editBtnHtml = hidden
+      ? `<button type="button" class="m-edit" data-m-edit="${esc(item.id)}" data-m-kind="${item.kind}" disabled hidden aria-hidden="true" aria-label="${esc(t('تعديل', 'Edit'))}">✏️</button>`
+      : `<button type="button" class="m-edit" data-m-edit="${esc(item.id)}" data-m-kind="${item.kind}" aria-label="${esc(t('تعديل', 'Edit'))}">✏️</button>`;
     return `<li class="m-item${anim ? ' m-item-enter' : ''}" data-entry-id="${esc(item.id)}" data-entry-kind="${item.kind}">
       <span style="min-width:0;overflow-wrap:anywhere">${icon} ${esc(label)}${refTag}<br><small class="tiny muted">${esc(item.data.date)}</small></span>
-      <span style="display:flex;align-items:center;gap:2px;flex-shrink:0"><b${(isInc || isRef) ? ' style="color:#4F7F52"' : ''}>${valText}</b><button type="button" class="m-edit" data-m-edit="${esc(item.id)}" data-m-kind="${item.kind}" aria-label="${esc(t('تعديل', 'Edit'))}">✏️</button><button type="button" class="m-del" data-m-del="${esc(item.id)}" data-m-kind="${item.kind}" aria-label="${esc(t('حذف', 'Delete'))}">🗑️</button></span>
+      <span style="display:flex;align-items:center;gap:2px;flex-shrink:0"><b${(isInc || isRef) ? ' style="color:#4F7F52"' : ''}>${valText}</b>${editBtnHtml}<button type="button" class="m-del" data-m-del="${esc(item.id)}" data-m-kind="${item.kind}" aria-label="${esc(t('حذف', 'Delete'))}">🗑️</button></span>
     </li>`;
   };
 
@@ -1365,7 +1395,7 @@ export function renderMoneyStudio(container, ctx) {
             <span>${esc(t('التاريخ', 'Date'))}</span>
             <input id="mDateIn" class="m-inp" type="date" value="${esc(entryDate)}" style="min-height:36px;padding:4px 8px;font-size:.86rem">
           </label>
-          ${mode === 'expense' ? `<label class="m-chk"><input id="mRefundChk" type="checkbox"${entryIsRefund ? ' checked' : ''}> ↩️ ${esc(t('مرتجع', 'Refund'))}</label>` : ''}
+          ${mode === 'expense' ? `<label class="m-chk"><input id="mRefundChk" type="checkbox" style="width:24px;height:24px;min-width:24px;min-height:24px"${entryIsRefund ? ' checked' : ''}> ↩️ ${esc(t('مرتجع', 'Refund'))}</label>` : ''}
         </div>
         <div class="m-cats" role="group">${cats.map(c => `<button type="button" class="m-cat" data-m-cat="${c.id}" aria-pressed="${selectedCat === c.id}">${c.icon} ${esc(ar ? c.ar : c.en)}</button>`).join('')}</div>
         <div class="m-row">
@@ -1548,12 +1578,78 @@ export function renderMoneyStudio(container, ctx) {
     render();
   }
 
+  function captureMoneySnapshot() {
+    const hasLedger = Boolean(state.ledgerState);
+    const hasMoneyState = Boolean(state.moneyState);
+    const hasIncome = Array.isArray(state.incomeEntries);
+    return {
+      hasLedger,
+      entries: hasLedger && Array.isArray(state.ledgerState.entries) ? state.ledgerState.entries.map(e => ({ ...e })) : undefined,
+      postedKeys: hasLedger && Array.isArray(state.ledgerState.postedKeys) ? [...state.ledgerState.postedKeys] : undefined,
+      deletedIds: hasLedger && Array.isArray(state.ledgerState.deletedIds) ? [...state.ledgerState.deletedIds] : undefined,
+      undoStack: hasLedger && Array.isArray(state.ledgerState.undoStack) ? [...state.ledgerState.undoStack] : undefined,
+      hasMoneyState,
+      hadDeletedIncomeIds: hasMoneyState && Object.hasOwn(state.moneyState, 'deletedIncomeIds'),
+      deletedIncomeIds: hasMoneyState && Array.isArray(state.moneyState.deletedIncomeIds) ? [...state.moneyState.deletedIncomeIds] : undefined,
+      hasIncome,
+      incomeEntries: hasIncome ? state.incomeEntries.map(x => ({ ...x })) : undefined,
+      hadDeltaUndo: Object.hasOwn(state, 'moneyDeltaUndo'),
+      moneyDeltaUndo: Array.isArray(state.moneyDeltaUndo) ? [...state.moneyDeltaUndo] : undefined,
+      hadRedoStack: Object.hasOwn(state, 'moneyRedoStack'),
+      moneyRedoStack: Array.isArray(state.moneyRedoStack) ? [...state.moneyRedoStack] : undefined,
+      editingEntry: editingEntry ? { ...editingEntry } : null,
+      month,
+      entryDate,
+      draftAmount,
+      draftNote,
+      entryIsRefund
+    };
+  }
+
+  function restoreMoneySnapshot(snap, { restoreDraft = false } = {}) {
+    if (snap.hasLedger) {
+      if (state.ledgerState) {
+        if (snap.entries !== undefined) state.ledgerState.entries = snap.entries;
+        if (snap.postedKeys !== undefined) state.ledgerState.postedKeys = snap.postedKeys;
+        if (snap.deletedIds !== undefined) state.ledgerState.deletedIds = snap.deletedIds;
+        if (snap.undoStack !== undefined) state.ledgerState.undoStack = snap.undoStack;
+      }
+    } else {
+      delete state.ledgerState;
+    }
+    if (snap.hasMoneyState) {
+      if (state.moneyState) {
+        if (snap.hadDeletedIncomeIds) state.moneyState.deletedIncomeIds = snap.deletedIncomeIds;
+        else delete state.moneyState.deletedIncomeIds;
+      }
+    } else {
+      delete state.moneyState;
+    }
+    if (snap.hasIncome) state.incomeEntries = snap.incomeEntries;
+    else delete state.incomeEntries;
+    if (snap.hadDeltaUndo) state.moneyDeltaUndo = snap.moneyDeltaUndo;
+    else delete state.moneyDeltaUndo;
+    if (snap.hadRedoStack) state.moneyRedoStack = snap.moneyRedoStack;
+    else delete state.moneyRedoStack;
+    editingEntry = snap.editingEntry;
+    if (restoreDraft) {
+      month = snap.month;
+      entryDate = snap.entryDate;
+      draftAmount = snap.draftAmount;
+      draftNote = snap.draftNote;
+      entryIsRefund = snap.entryIsRefund;
+    }
+  }
+
   async function handleDeleteEntry(id, kind) {
+    const snap = captureMoneySnapshot();
     if (kind === 'income') {
       const list = incomeList();
       const idx = list.findIndex(x => String(x.id) === id);
       if (idx < 0) return;
       const [removed] = list.splice(idx, 1);
+      const ms = state.moneyState ??= {};
+      ms.deletedIncomeIds = appendTombstone(ms.deletedIncomeIds, id);
       pushDeltaUndo(state, { op: 'delete', kind: 'income', id, prev: removed, next: null });
     } else {
       const l = ledger();
@@ -1561,13 +1657,15 @@ export function renderMoneyStudio(container, ctx) {
       if (idx < 0) return;
       const [removed] = l.entries.splice(idx, 1);
       if (removed?.idempotencyKey) l.postedKeys = (l.postedKeys || []).filter(k => k !== removed.idempotencyKey);
-      l.deletedIds ??= [];
-      if (!l.deletedIds.includes(id)) l.deletedIds.push(id);
+      l.deletedIds = appendTombstone(l.deletedIds, id);
       pushDeltaUndo(state, { op: 'delete', kind: 'expense', id, prev: removed, next: null });
     }
     if (editingEntry && editingEntry.id === id && editingEntry.kind === kind) editingEntry = null;
     const saved = await ctx.saveNow();
-    if (saved === false) toast(t('تعذّر الحفظ — تحقّقي من مساحة التخزين.', 'Save failed — check device storage.'));
+    if (saved === false) {
+      restoreMoneySnapshot(snap);
+      toast(t('تعذّر الحفظ — تحقّقي من مساحة التخزين.', 'Save failed — check device storage.'));
+    }
     render();
   }
 
@@ -1610,7 +1708,7 @@ export function renderMoneyStudio(container, ctx) {
       if (settings.hideAmounts) return;
       draftNote = /** @type {HTMLInputElement} */ (e.target).value;
     });
-    root.querySelector('#mHideBtn')?.addEventListener('click', () => { settings.hideAmounts = !hidden; render(); ctx.saveNow(); });
+    root.querySelector('#mHideBtn')?.addEventListener('click', () => { settings.hideAmounts = !hidden; settings.hideAmountsUpdatedAt = Date.now(); if (settings.hideAmounts) editingEntry = null; render(); ctx.saveNow(); });
     root.querySelector('#mFetchFxInlineBtn')?.addEventListener('click', e => {
       fxOpen = true;
       runLiveFxFetch(/** @type {HTMLButtonElement} */ (e.currentTarget), monthExpenses, monthIncomes);
@@ -1650,10 +1748,14 @@ export function renderMoneyStudio(container, ctx) {
       toast(t('تم حفظ هدف الادخار ✓', 'Savings goal saved ✓')); render();
     });
     root.querySelector('#mUndoBtn')?.addEventListener('click', async () => {
+      const snap = captureMoneySnapshot();
       if (popDeltaUndo(state).ok) {
         editingEntry = null;
         const saved = await ctx.saveNow();
-        if (saved === false) toast(t('تعذّر حفظ التراجع.', 'Could not persist undo.'));
+        if (saved === false) {
+          restoreMoneySnapshot(snap);
+          toast(t('تعذّر حفظ التراجع.', 'Could not persist undo.'));
+        }
         render();
       }
     });
@@ -1675,6 +1777,10 @@ export function renderMoneyStudio(container, ctx) {
       }
       const editBtn = /** @type {HTMLElement|null} */ (target.closest('[data-m-edit]'));
       if (editBtn) {
+        if (settings.hideAmounts) {
+          toast(t('أظهري المبالغ أولًا لتعديل الحركة.', 'Reveal amounts first to edit this entry.'));
+          return;
+        }
         editingEntry = { id: editBtn.dataset.mEdit || '', kind: /** @type {'expense'|'income'} */ (editBtn.dataset.mKind || 'expense') };
         render();
         return;
@@ -1746,6 +1852,7 @@ export function renderMoneyStudio(container, ctx) {
       if (!Number.isSafeInteger(minor) || minor <= 0) throw Error();
 
       if (entryMode === 'income') {
+        const snap = captureMoneySnapshot();
         const catObj = INC_CATS.find(c => c.id === entryCat) || INC_CATS[0];
         const rec = { id: `inc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, category: catObj.id, label: ar ? catObj.ar : catObj.en, note: entryNote || (ar ? catObj.ar : catObj.en), amountMinor: minor, currency: entryCur, date: saveDate, updatedAt: Date.now() };
         incomeList().push(rec);
@@ -1753,9 +1860,15 @@ export function renderMoneyStudio(container, ctx) {
         if (explicitDateJump) { month = saveDate.slice(0, 7); entryDate = saveDate; }
         draftAmount = ''; draftNote = ''; entryIsRefund = false;
         const saved = await ctx.saveNow();
-        toast(saved === false ? t('تعذّر حفظ الدخل — تحقّقي من التخزين.', 'Could not save income — storage error.') : t('تم تسجيل الدخل ♡', 'Income added ♡'));
+        if (saved === false) {
+          restoreMoneySnapshot(snap, { restoreDraft: true });
+          toast(t('تعذّر حفظ الدخل — تحقّقي من التخزين.', 'Could not save income — storage error.'));
+        } else {
+          toast(t('تم تسجيل الدخل ♡', 'Income added ♡'));
+        }
         render();
       } else {
+        const snap = captureMoneySnapshot();
         const catObj = EXP_CATS.find(c => c.id === entryCat) || EXP_CATS[EXP_CATS.length - 1];
         const draft = createReceiptDraft({
           merchant: entryNote || (ar ? catObj.ar : catObj.en),
@@ -1769,9 +1882,12 @@ export function renderMoneyStudio(container, ctx) {
           if (explicitDateJump) { month = saveDate.slice(0, 7); entryDate = saveDate; }
           draftAmount = ''; draftNote = ''; entryIsRefund = false;
           const saved = await ctx.saveNow();
-          toast(saved === false
-            ? t('تعذّر حفظ المصروف — تحقّقي من التخزين.', 'Could not save expense — storage error.')
-            : (isRef ? t('تم تسجيل المرتجع ♡', 'Refund added ♡') : t('تم تسجيل المصروف ♡', 'Expense added ♡')));
+          if (saved === false) {
+            restoreMoneySnapshot(snap, { restoreDraft: true });
+            toast(t('تعذّر حفظ المصروف — تحقّقي من التخزين.', 'Could not save expense — storage error.'));
+          } else {
+            toast(isRef ? t('تم تسجيل المرتجع ♡', 'Refund added ♡') : t('تم تسجيل المصروف ♡', 'Expense added ♡'));
+          }
           render();
         }
       }

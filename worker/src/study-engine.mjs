@@ -32,7 +32,8 @@ export const STUDY_ALLOWED_MIMES = new Set([
 export const STUDY_MAX_SOURCES = 12;
 export const STUDY_MAX_BINARY_BYTES = 8 * 1024 * 1024;
 export const STUDY_MAX_TEXT_CHARS = 48000;
-export const STUDY_MAX_TOTAL_TEXT_CHARS = 96000;
+export const STUDY_MAX_TOTAL_TEXT_CHARS = 200000;
+export const STUDY_PROMPT_BUDGET_CHARS = 96000;
 export const STUDY_DOMAINS = [
   'stem',
   'medicine',
@@ -726,14 +727,20 @@ function sanitizeStudyUserContext(userContext = {}) {
 
 export function buildStudyGeminiParts(sources, headerText) {
   const parts = [{ text: headerText }];
-  let remainingTotal = STUDY_MAX_TOTAL_TEXT_CHARS;
+  const textSources = sources.filter(src => src.kind === 'text');
+  const budgets = allocateTextBudgets(
+    textSources.map(src => String(src.text || '').length),
+    STUDY_MAX_TEXT_CHARS,
+    STUDY_PROMPT_BUDGET_CHARS
+  );
+  let textCursor = 0;
   sources.forEach((src, idx) => {
     const num = idx + 1;
     parts.push({ text: `\n--- [${num}] ${src.title} (${src.kind}) ---` });
     if (src.kind === 'text') {
-      const cap = Math.max(0, Math.min(STUDY_MAX_TEXT_CHARS, remainingTotal));
-      const slice = String(src.text || '').slice(0, cap);
-      remainingTotal -= slice.length;
+      const raw = String(src.text || '');
+      const cap = Math.max(0, budgets[textCursor++] ?? 0);
+      const slice = raw.length > cap ? selectSmartStudyWindow(raw, cap, '').text : raw;
       parts.push({ text: slice });
     } else {
       parts.push({ inlineData: { mimeType: src.mimeType, data: src.dataBase64 } });
@@ -744,12 +751,18 @@ export function buildStudyGeminiParts(sources, headerText) {
 
 export function buildStudyTextPrompt(sources, headerText) {
   const chunks = [headerText];
-  let remainingTotal = STUDY_MAX_TOTAL_TEXT_CHARS;
+  const textSources = sources.filter(src => src.kind === 'text');
+  const budgets = allocateTextBudgets(
+    textSources.map(src => String(src.text || '').length),
+    STUDY_MAX_TEXT_CHARS,
+    STUDY_PROMPT_BUDGET_CHARS
+  );
+  let textCursor = 0;
   sources.forEach((src, idx) => {
     if (src.kind !== 'text') return;
-    const cap = Math.max(0, Math.min(STUDY_MAX_TEXT_CHARS, remainingTotal));
-    const slice = String(src.text || '').slice(0, cap);
-    remainingTotal -= slice.length;
+    const raw = String(src.text || '');
+    const cap = Math.max(0, budgets[textCursor++] ?? 0);
+    const slice = raw.length > cap ? selectSmartStudyWindow(raw, cap, '').text : raw;
     chunks.push(`\n--- [${idx + 1}] ${src.title} ---\n${slice}`);
   });
   return chunks.join('\n');

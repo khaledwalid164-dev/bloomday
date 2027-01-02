@@ -8,7 +8,7 @@ import { defPrintable, applyPrintablePatch } from './printable.js';
 const WORKER_MAX_SOURCES = 12;
 const WORKER_MAX_BINARY_BYTES = 6 * 1024 * 1024;
 const WORKER_MAX_TEXT_CHARS_PER_SOURCE = 48000;
-const WORKER_MAX_TOTAL_TEXT_CHARS = 96000;
+const WORKER_MAX_TOTAL_TEXT_CHARS = 200000;
 const COMPANION_TONE_VOICES = {
   female: [
     ['Kore', 'Warm', 'دافئة'],
@@ -34,16 +34,80 @@ function estimateBinarySourceBytes(src) {
   return Math.max(declared > 0 ? declared : 0, fromB64);
 }
 
-function sampleHeadMidTail(text, budget) {
+function safeSliceHead(str, len) {
+  let end = Math.max(0, Math.min(str.length, len));
+  if (end > 0 && end < str.length) {
+    const c = str.charCodeAt(end - 1);
+    if (c >= 0xd800 && c <= 0xdbff) end--;
+  }
+  return str.slice(0, end);
+}
+
+function safeSliceTail(str, len) {
+  let start = Math.max(0, str.length - Math.max(0, len));
+  if (start > 0 && start < str.length) {
+    const c = str.charCodeAt(start);
+    if (c >= 0xdc00 && c <= 0xdfff) start++;
+  }
+  return str.slice(start);
+}
+
+function sampleHeadMidTail(text, budget, extraMid = '') {
   const full = String(text || '');
   if (full.length <= budget) return full;
-  const sep = '\n\n[...]\n\n';
-  const usable = Math.max(120, budget - sep.length * 2);
-  const head = Math.floor(usable * 0.4);
-  const mid = Math.floor(usable * 0.3);
-  const tail = Math.max(40, usable - head - mid);
-  const midStart = Math.max(head, Math.floor((full.length - mid) / 2));
-  return `${full.slice(0, head).trimEnd()}${sep}${full.slice(midStart, midStart + mid).trim()}${sep}${full.slice(full.length - tail).trimStart()}`.slice(0, budget);
+  const sep = '\n[...]\n';
+  if (budget <= sep.length * 2 + 24) {
+    const h = Math.max(1, Math.floor((budget - sep.length) / 2));
+    const t = Math.max(1, budget - sep.length - h);
+    return `${safeSliceHead(full, h)}${sep}${safeSliceTail(full, t)}`.slice(0, budget);
+  }
+  const usable = budget - sep.length * 2;
+  const head = Math.max(16, Math.floor(usable * 0.3));
+  const tail = Math.max(16, Math.floor(usable * 0.3));
+  const midBudget = Math.max(0, usable - head - tail);
+  let midPart = '';
+  if (midBudget > 0) {
+    const cleanExtra = String(extraMid || '').trim();
+    if (cleanExtra && !full.slice(0, head).includes(cleanExtra.slice(0, 24))) {
+      midPart = safeSliceHead(cleanExtra, midBudget);
+    } else {
+      const midStart = Math.max(head, Math.floor((full.length - midBudget) / 2));
+      midPart = full.slice(midStart, midStart + midBudget).trim();
+    }
+  }
+  return `${safeSliceHead(full, head).trimEnd()}${sep}${midPart}${sep}${safeSliceTail(full, tail).trimStart()}`.slice(0, budget);
+}
+
+function allocateWaterFillBudgets(lengths, totalBudget) {
+  const n = lengths.length;
+  const alloc = new Array(n).fill(0);
+  const done = new Array(n).fill(false);
+  let remaining = Math.max(0, totalBudget);
+  let active = n;
+  while (active > 0) {
+    const share = Math.floor(remaining / active);
+    let settledAny = false;
+    for (let i = 0; i < n; i++) {
+      if (done[i]) continue;
+      if (lengths[i] <= share) {
+        alloc[i] = lengths[i];
+        remaining -= lengths[i];
+        done[i] = true;
+        active--;
+        settledAny = true;
+      }
+    }
+    if (!settledAny) {
+      let rem = remaining - share * active;
+      for (let i = 0; i < n; i++) {
+        if (done[i]) continue;
+        alloc[i] = share + (rem > 0 ? 1 : 0);
+        if (rem > 0) rem--;
+      }
+      break;
+    }
+  }
+  return alloc;
 }
 
 function compactSourcesForWorker(sources, query = '') {
@@ -82,7 +146,7 @@ function compactSourcesForWorker(sources, query = '') {
   }
 
   const idx = buildLocalBm25Index(textCandidates);
-  const hits = searchNotebookLocal(query || 'summary overview main concepts key points', idx, { topK: Math.min(24, Math.max(8, slotsLeft * 2)), maxQuoteChars: 1200 });
+  const hits = searchNotebookLocal(query || 'summary overview main concepts key points', idx, { topK: Math.min(40, Math.max(12, textCandidates.length * 2)), maxQuoteChars: 900 });
   const hitsBySource = new Map();
   for (const h of hits) {
     const arr = hitsBySource.get(h.sourceId) || [];
@@ -90,30 +154,30 @@ function compactSourcesForWorker(sources, query = '') {
     hitsBySource.set(h.sourceId, arr);
   }
 
+  const headerOverhead = textCandidates.reduce((sum, s) => sum + `[Source: ${s.title}]\n`.length + 4, 0);
+  const usableTotal = Math.max(textCandidates.length * 80, WORKER_MAX_TOTAL_TEXT_CHARS - headerOverhead);
+  const budgets = allocateWaterFillBudgets(textCandidates.map(s => s.text.length), usableTotal);
+  const prepared = textCandidates.map((s, i) => {
+    const budget = Math.min(WORKER_MAX_TEXT_CHARS_PER_SOURCE, Math.max(60, budgets[i]));
+    const rel = (hitsBySource.get(s.id) || []).filter(Boolean).join('\n');
+    const body = s.text.length <= budget ? s.text : sampleHeadMidTail(s.text, budget, rel);
+    return { ...s, text: body };
+  });
+
   const outText = [];
-  if (textCandidates.length <= slotsLeft) {
-    const perBudget = Math.min(WORKER_MAX_TEXT_CHARS_PER_SOURCE, Math.max(1500, Math.floor(WORKER_MAX_TOTAL_TEXT_CHARS / textCandidates.length)));
-    for (const s of textCandidates) {
-      const rel = (hitsBySource.get(s.id) || []).filter(Boolean).join('\n\n');
-      const body = s.text.length <= perBudget ? s.text : sampleHeadMidTail(rel && rel.length >= 200 ? `${rel}\n\n${s.text}` : s.text, perBudget);
-      outText.push({ id: s.id, kind: 'text', mimeType: 'text/plain', title: s.title, text: body });
-    }
+  if (prepared.length <= slotsLeft) {
+    for (const s of prepared) outText.push(s);
   } else {
     const grouped = Array.from({ length: slotsLeft }, () => []);
-    textCandidates.forEach((s, i) => grouped[i % slotsLeft].push(s));
-    const perBudget = Math.min(WORKER_MAX_TEXT_CHARS_PER_SOURCE, Math.max(1500, Math.floor(WORKER_MAX_TOTAL_TEXT_CHARS / slotsLeft)));
+    prepared.forEach((s, i) => grouped[i % slotsLeft].push(s));
     grouped.forEach((group, gi) => {
-      const combined = group.map(s => {
-        const rel = (hitsBySource.get(s.id) || []).filter(Boolean).join('\n');
-        const excerpt = rel && rel.length >= 160 ? rel : sampleHeadMidTail(s.text, Math.max(600, Math.floor(perBudget / group.length)));
-        return `## ${s.title}\n${excerpt}`;
-      }).join('\n\n');
+      const combined = group.map(s => `[Source: ${s.title}]\n${s.text}`).join('\n\n');
       outText.push({
         id: `rag_pack_${gi + 1}`,
         kind: 'text',
         mimeType: 'text/plain',
         title: group.length === 1 ? group[0].title : `Study Digest ${gi + 1} (${group.length} sources)`,
-        text: sampleHeadMidTail(combined, perBudget)
+        text: combined
       });
     });
   }
@@ -285,7 +349,7 @@ function openStudyStudio() {
               <b style="font-size:.96rem">${ico('s-volume').replace('class="ico"', 'class="ico" style="width:18px;height:18px;display:inline;vertical-align:middle"')} ${esc(tr('studyAudioTitle'))}</b>
               <span class="study-badge">${esc(genderTag)}</span> </div>
             <div class="seg" role="group" aria-label="${esc(genderTag)}" style="display:flex;flex-wrap:wrap;gap:4px;padding:4px">
-              ${toneVoices.map(([id, enTone, arTone]) => `<button type="button" data-study-voice="${id}" aria-selected="${activeVoice === id}" style="min-height:28px;font-size:.76rem;padding:4px 8px">${esc(id)} · ${esc(L() === 'en' ? enTone : arTone)}</button>`).join('')}
+              ${toneVoices.map(([id, enTone, arTone]) => `<button type="button" data-study-voice="${id}" aria-pressed="${activeVoice === id}" style="min-height:28px;font-size:.76rem;padding:4px 8px">${esc(id)} · ${esc(L() === 'en' ? enTone : arTone)}</button>`).join('')}
             </div>
             <div class="study-audio-script">${esc(script || (L() === 'en' ? 'No script yet.' : 'لا يوجد نص صوتي بعد.'))}</div> <div class="actionrow">
               <button type="button" class="btn sm" id="studyAudioPlayBtn" data-lbl-idle="${esc(tr('studyAudioPlay'))}" data-lbl-stop="${esc(tr('studyAudioStop'))}" ${script ? '' : 'disabled'}>${esc(tr('studyAudioPlay'))}</button>
@@ -482,6 +546,7 @@ function openStudyStudio() {
       draw();
       const reqSources = getSourcesForRequest();
       const packedAsk = compactSourcesForWorker(reqSources, q);
+      lastCoverage = { included: Math.min(reqSources.length, packedAsk.sources.length ? reqSources.length : 0), total: reqSources.length };
       const useLocalRagFallback = _bdCtx.S.localOnly !== false || _bdCtx.S.consent?.studyAi !== true || !packedAsk.sources.length;
       let r = null;
       if (!useLocalRagFallback) {

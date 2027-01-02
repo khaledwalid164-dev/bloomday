@@ -144,7 +144,20 @@ export function renderStyleStudio(container, ctx) {
       panel.querySelector('#stMoreBtn')?.addEventListener('click', () => { limit += 20; draw(); });
       panel.querySelectorAll('[data-st-ask]').forEach(b => b.addEventListener('click', () => {
         const lk = looks.find(x => x.id === /** @type {HTMLElement} */ (b).dataset.stAsk);
-        if (lk && ctx.onOpenAi) ctx.onOpenAi(t(`اقترحي لي تفاصيل لفة طرحة وإكسسوارات تناسب "${lk.ar}" بألوان (${(lk.colors || []).join(', ')})`, `Suggest hijab drape and accessories for "${lk.en}" (${(lk.colors || []).join(', ')})`));
+        if (lk && ctx.onOpenAi) {
+          const w = ctx.getWeatherSummary?.();
+          const rawTemp = w ? Number(w.tempC ?? w.temp) : NaN;
+          const hasTemp = w != null && (w.tempC !== '' && w.tempC != null || w.temp !== '' && w.temp != null) && Number.isFinite(rawTemp);
+          const code = w != null ? Number(w.code) : NaN;
+          const rainFromCode = Number.isFinite(code) && ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95);
+          const isRainy = w?.isRainy !== undefined ? Boolean(w.isRainy) : rainFromCode;
+          const weatherAr = hasTemp ? ` (الطقس: ${Math.round(rawTemp)}°C${isRainy ? '، ممطر' : ''})` : (isRainy ? ' (الطقس: ممطر)' : '');
+          const weatherEn = hasTemp ? ` (weather: ${Math.round(rawTemp)}°C${isRainy ? ', rainy' : ''})` : (isRainy ? ' (weather: rainy)' : '');
+          ctx.onOpenAi(t(
+            `اقترحي لي تفاصيل لفة طرحة وإكسسوارات تناسب "${lk.ar}" بألوان (${(lk.colors || []).join(', ')})${weatherAr}`,
+            `Suggest hijab drape and accessories for "${lk.en}" (${(lk.colors || []).join(', ')})${weatherEn}`
+          ));
+        }
       }));
     };
     draw();

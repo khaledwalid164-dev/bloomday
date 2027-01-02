@@ -141,9 +141,11 @@ export function filterTrips(pack, { country, hub, days, arrivalHour = null, depa
       const start = day.ordinal === 1 ? arrivalHour ?? 0 : 0;
       const end = day.ordinal === trip.days ? departureHour ?? 24 : 24;
       const sched = Array.isArray(day.stopSchedule) && day.stopSchedule.length ? day.stopSchedule : null;
-      const spanMin = sched ? (sched[sched.length - 1].endMin - sched[0].startMin) : day.activityMinutesOnly;
-      const startOk = !(day.ordinal === 1 && arrivalHour != null && sched && sched[0].startMin < arrivalHour * 60);
-      const endOk = !(day.ordinal === trip.days && departureHour != null && sched && sched[sched.length - 1].endMin > departureHour * 60);
+      const rawStartMin = sched ? sched[0].startMin : 0;
+      const rawEndMin = sched ? sched[sched.length - 1].endMin : 0;
+      const spanMin = sched ? (rawEndMin >= rawStartMin ? rawEndMin - rawStartMin : (rawEndMin + 1440) - rawStartMin) : day.activityMinutesOnly;
+      const startOk = !(day.ordinal === 1 && arrivalHour != null && sched && rawStartMin < arrivalHour * 60);
+      const endOk = !(day.ordinal === trip.days && departureHour != null && sched && rawEndMin > departureHour * 60);
       const fitsDuration = start >= 0 && end <= 24 && end > start && (end - start) * 60 >= Math.max(day.activityMinutesOnly, spanMin);
       if (!fitsDuration || !startOk || !endOk) {
         warnings.push('day_' + day.ordinal + '_insufficient_time');
@@ -231,12 +233,15 @@ export function formatStopTimeWindow(entry, lang = 'en') {
   const {startMin:start, endMin:end} = entry ?? {};
   let range = entry?.timeRange ?? '';
   if (typeof start === 'number' && typeof end === 'number' && Number.isInteger(start) &&
-      Number.isInteger(end) && start >= 0 && end > start && end < 1440) {
-    const clock = (/** @type {number} */ n) =>
-      String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
-    range = clock(start) + '–' + clock(end);
+      Number.isInteger(end) && start >= 0 && start < 1440 && end > start && end < 2880) {
+    const clock = (/** @type {number} */ n) => {
+      const m = ((n % 1440) + 1440) % 1440;
+      return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    };
+    const nextDay = end >= 1440 ? (lang === 'ar' ? ' (+1)' : ' (+1)') : '';
+    range = clock(start) + '–' + clock(end) + nextDay;
   }
-  if (!/^(?:[01]\d|2[0-3]):[0-5]\d–(?:[01]\d|2[0-3]):[0-5]\d$/.test(range)) return '';
+  if (!/^(?:[01]\d|2[0-3]):[0-5]\d–(?:[01]\d|2[0-3]):[0-5]\d(?: \(\+1\))?$/.test(range)) return '';
   return range;
 }
 

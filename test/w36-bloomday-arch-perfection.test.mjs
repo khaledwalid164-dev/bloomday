@@ -127,7 +127,7 @@ test('w36: zero circular imports across public/js/*.js', () => {
 });
 
 test('w36: external architecture-audit reports cycles === 0 when available', t => {
-  const auditScript = 'E:/AI-Workspace/scripts/architecture-audit.mjs';
+  const auditScript = process.env.ARCHITECTURE_AUDIT_SCRIPT || path.resolve(ROOT, '..', '..', 'scripts', 'architecture-audit.mjs');
   if (!fs.existsSync(auditScript)) {
     t.skip('external architecture-audit.mjs not present in CI');
     return;

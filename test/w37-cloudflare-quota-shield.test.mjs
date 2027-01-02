@@ -355,7 +355,7 @@ test('w37: worker/src/index.mjs < 2,400L, client anti-storm guards & _headers co
   const fxJs = read('public/js/fx-converter.js');
   assert.match(fxJs, /FX_CACHE_TTL_MS/);
 
-  const auditScript = 'E:/AI-Workspace/scripts/architecture-audit.mjs';
+  const auditScript = process.env.ARCHITECTURE_AUDIT_SCRIPT || path.resolve(ROOT, '..', '..', 'scripts', 'architecture-audit.mjs');
   if (fs.existsSync(auditScript)) {
     const parsed = JSON.parse(execFileSync(process.execPath, [auditScript, '--repo', ROOT], { encoding: 'utf8' }));
     assert.equal(parsed.totals?.cycles ?? 0, 0);

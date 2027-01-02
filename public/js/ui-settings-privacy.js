@@ -56,14 +56,14 @@ function openSettings() {
   ];
   openSheet(` <h2>${esc(tr('setTitle'))}</h2> <div class="actionrow v9-set-top" id="menuShortcuts">${shortcuts.map(([label]) => `<button class="btn soft sm" type="button">${esc(label)}</button>`).join('')}</div>
     <div class="field"><label>${esc(tr('setLang'))}</label>
-      <div class="seg" id="setLangSeg">${[['ar', 'العربية'], ['en', 'English']].map(([v, n]) => `<button type="button" data-lg="${v}" aria-selected="${L() === v}">${n}</button>`).join('')}</div> </div>
+      <div class="seg" id="setLangSeg">${[['ar', 'العربية'], ['en', 'English']].map(([v, n]) => `<button type="button" data-lg="${v}" aria-pressed="${L() === v}">${n}</button>`).join('')}</div> </div>
     <div class="field"><label for="setName">${esc(tr('setName'))}</label><input id="setName" class="inp" maxlength="24" value="${esc(_bdCtx.S.name)}"></div> <div class="field">
       <label for="setAssistantName">${esc(tr('drawerFieldAssistant'))}</label> <div class="ai-compose">
         <input id="setAssistantName" class="inp" maxlength="32" value="${esc(_bdCtx.S.assistantName || '')}">
         <button type="button" class="btn soft sm" id="setClearAssistantName">${esc(tr('drawerFieldClear'))}</button> </div> </div> <div class="field"><label>${esc(tr('setLocation'))}</label>
       <button type="button" class="subtle-row" id="setLocBtn"><span style="display:inline-flex;align-items:center;gap:7px">${locHtml}</span><span class="tiny muted">${esc(tr('changeLocation'))}</span></button> </div>
     <div class="field"><label>${esc(tr('setTheme'))}</label>
-      <div class="seg" id="setThemeSeg">${[['light', tr('themeLight')], ['auto', tr('themeAuto')], ['dark', tr('themeDark')]].map(([v, n]) => `<button type="button" data-th="${v}" aria-selected="${th === v}">${esc(n)}</button>`).join('')}</div>
+      <div class="seg" id="setThemeSeg">${[['light', tr('themeLight')], ['auto', tr('themeAuto')], ['dark', tr('themeDark')]].map(([v, n]) => `<button type="button" data-th="${v}" aria-pressed="${th === v}">${esc(n)}</button>`).join('')}</div>
     </div> <details><summary>${esc(tr('companionSettingsTitle'))}</summary> <label>${esc(tr('companionStyleLabel'))}</label>
       <div class="comp-choice-grid">${['female','male'].map(g => `<button type="button" class="comp-choice" data-comp-gender="${g}" aria-pressed="${compGender===g}"><img src="./images/${g==='male'?'companion-male':'bloomie-avatar'}.webp" alt="" width="30" height="30">${esc(personaLabel(g))}</button>`).join('')}</div>
       <label for="setVoiceName">${esc(isAr ? 'نبرة الصوت' : 'Voice tone')}</label>
@@ -92,7 +92,7 @@ function openSettings() {
   $('#setThemeSeg').onclick = e => {
     const b = e.target.closest('[data-th]'); if (!b) return;
     _bdCtx.S.settings.theme = b.dataset.th; applyTheme(); save();
-    $$('#setThemeSeg button').forEach(x => x.setAttribute('aria-selected', x === b));
+    $$('#setThemeSeg button').forEach(x => x.setAttribute('aria-pressed', x === b));
   };
   _bdCtx.sheetCleanup = () => stopActiveAudio();
   $$('[data-comp-gender]').forEach(b => { b.onclick = () => {

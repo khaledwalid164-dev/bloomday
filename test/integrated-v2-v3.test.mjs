@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
@@ -76,10 +77,10 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const CANDIDATE_ROOT = path.resolve(__dirname, '..');
-const LAB_ROOT = process.env.BLOOMDAY_LAB_ROOT || 'E:/AI-Workspace/BloomDay-Lab/run-20261227';
-const LAB_TMP = path.join(LAB_ROOT, 'tmp');
-const FAITH_DB = path.join(LAB_ROOT, 'kit', 'BloomDay-Antigravity', 'v2', 'faith.sqlite');
-const ENGLISH_DB = path.join(LAB_ROOT, 'kit', 'BloomDay-Antigravity', 'v3', 'english.sqlite');
+const LAB_ROOT = process.env.BLOOMDAY_LAB_ROOT || path.resolve(CANDIDATE_ROOT, '..', '..', 'BloomDay-Lab', 'run-20261227');
+const LAB_TMP = process.env.BLOOMDAY_TMP_DIR || (fs.existsSync(LAB_ROOT) ? path.join(LAB_ROOT, 'tmp') : path.join(os.tmpdir(), 'bloomday-integrated-v2-v3'));
+const FAITH_DB = process.env.BLOOMDAY_FAITH_DB || path.join(LAB_ROOT, 'kit', 'BloomDay-Antigravity', 'v2', 'faith.sqlite');
+const ENGLISH_DB = process.env.BLOOMDAY_ENGLISH_DB || path.join(LAB_ROOT, 'kit', 'BloomDay-Antigravity', 'v3', 'english.sqlite');
 
 function makeTempDir(prefix) {
   fs.mkdirSync(LAB_TMP, { recursive: true });
@@ -121,7 +122,11 @@ function httpRequest(urlStr, { method = 'GET', headers = {}, body = null } = {})
 // ---------------------------------------------------------------------------
 // 1. server/faith-api.mjs
 // ---------------------------------------------------------------------------
-test('V2/V3 Faith API: real read-only DBs, digest verify, tamper reject, ar_match=0, R03 approval+NaN, reviewQueue, Ibn Kathir external link', async () => {
+test('V2/V3 Faith API: real read-only DBs, digest verify, tamper reject, ar_match=0, R03 approval+NaN, reviewQueue, Ibn Kathir external link', async (t) => {
+  if (!fs.existsSync(FAITH_DB) || !fs.existsSync(ENGLISH_DB)) {
+    t.skip('external faith/english sqlite fixtures not present');
+    return;
+  }
   const tmpDir = makeTempDir('faith-int-');
   try {
     const quarantinePath = path.join(tmpDir, 'quarantine.json');

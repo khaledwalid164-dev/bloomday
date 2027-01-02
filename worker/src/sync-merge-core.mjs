@@ -118,7 +118,156 @@ function mergeItemsSymmetric(itemA, itemB, conflicts = [], pathLabel = '', id = 
   return merged;
 }
 
-export function mergeArrayById(existingArr = [], incomingArr = [], conflicts = [], pathLabel = '', deletedIds = null) {
+function itemTs(item) {
+  return Math.max(Number(item?.editedAt || 0), Number(item?.updatedAt || 0), Number(item?.at || 0), Number(item?.ts || 0));
+}
+
+function mergeGoalPairCore(itemA, itemB, conflicts = [], pathLabel = '', id = '') {
+  const ca = canonicalKey(itemA);
+  const cb = canonicalKey(itemB);
+  const [first, second] = ca <= cb ? [itemA, itemB] : [itemB, itemA];
+  const hasDefTs = first?.defUpdatedAt != null || second?.defUpdatedAt != null;
+  const defA = Number(first?.defUpdatedAt ?? itemTs(first));
+  const defB = Number(second?.defUpdatedAt ?? itemTs(second));
+  const defWin = defA !== defB ? (defA > defB ? first : second) : second;
+  const defLose = defWin === first ? second : first;
+  let merged = hasDefTs || defA !== defB
+    ? { ...defLose, ...defWin }
+    : mergePlainSymmetric(first, second);
+  if (hasDefTs) {
+    for (const dk of ['t', 'title', 'target', 'unit', 'cat', 'time', 'atTime', 'rep', 'rid', 'note', 'kind']) {
+      if (defWin?.[dk] !== undefined) merged[dk] = defWin[dk];
+      else if (defLose?.[dk] !== undefined) merged[dk] = defLose[dk];
+    }
+    merged.defUpdatedAt = Math.max(Number(first?.defUpdatedAt || 0), Number(second?.defUpdatedAt || 0));
+  }
+  const hasProgTs = first?.progressUpdatedAt != null || second?.progressUpdatedAt != null;
+  if (hasProgTs) {
+    const pA = Number(first?.progressUpdatedAt || 0), pB = Number(second?.progressUpdatedAt || 0);
+    const pWin = pB > pA ? second : (pA > pB ? first : (Number(second?.count || 0) >= Number(first?.count || 0) ? second : first));
+    if (pWin?.count !== undefined) merged.count = pWin.count;
+    merged.progressUpdatedAt = Math.max(pA, pB);
+    const targetNum = Number(merged.target);
+    if (merged.kind !== 'check' && Number.isFinite(targetNum) && targetNum > 0 && typeof merged.count === 'number') {
+      merged.done = merged.count >= targetNum || Boolean(first?.done && second?.done);
+    } else if (first?.done !== undefined || second?.done !== undefined) {
+      merged.done = pB > pA ? Boolean(second.done) : (pA > pB ? Boolean(first.done) : Boolean(first?.done || second?.done));
+    }
+  } else if (typeof first?.count === 'number' || typeof second?.count === 'number') {
+    merged.count = Math.max(Number(first?.count || 0), Number(second?.count || 0));
+    const targetNum = Number(merged.target);
+    if (merged.kind !== 'check' && Number.isFinite(targetNum) && targetNum > 0) {
+      merged.done = merged.count >= targetNum || Boolean(first?.done || second?.done);
+    } else if ('done' in first || 'done' in second) {
+      merged.done = Boolean(first?.done) || Boolean(second?.done);
+    }
+  } else if ('done' in first || 'done' in second) {
+    merged.done = Boolean(first?.done) || Boolean(second?.done);
+  }
+  if (merged.done) {
+    const ds = first?.done && second?.done ? (Number(first.doneAt || 0) >= Number(second.doneAt || 0) ? first : second) : (first?.done ? first : second);
+    if (ds?.doneAt != null) merged.doneAt = ds.doneAt;
+    if (ds?.doneH != null) merged.doneH = ds.doneH;
+  } else if (merged.done === false && (first?.doneAt !== undefined || second?.doneAt !== undefined)) {
+    merged.doneAt = null;
+    if (first?.doneH !== undefined || second?.doneH !== undefined) merged.doneH = null;
+  }
+  if (first?.updatedAt !== undefined || second?.updatedAt !== undefined) {
+    merged.updatedAt = Math.max(Number(first?.updatedAt || 0), Number(second?.updatedAt || 0));
+  }
+  const firstText = String(first?.t ?? first?.title ?? first?.text ?? '');
+  const secondText = String(second?.t ?? second?.title ?? second?.text ?? '');
+  if (firstText && secondText && firstText !== secondText) {
+    conflicts.push({ entity: pathLabel, id, existing: first, incoming: second });
+    const variants = [
+      ...(Array.isArray(first?.conflictVariants) ? first.conflictVariants : [firstText]),
+      ...(Array.isArray(second?.conflictVariants) ? second.conflictVariants : [secondText])
+    ].map(String);
+    merged.conflictVariants = [...new Set(variants)].sort();
+  }
+  return merged;
+}
+
+function mergeDayModeMeta(base, inc) {
+  const mL = isPlainObject(base?.dayModeMeta) ? base.dayModeMeta : {};
+  const mR = isPlainObject(inc?.dayModeMeta) ? inc.dayModeMeta : {};
+  const out = {};
+  for (const d of [...new Set([...Object.keys(mL), ...Object.keys(mR)])].sort()) {
+    const a = isPlainObject(mL[d]) ? mL[d] : {}, b = isPlainObject(mR[d]) ? mR[d] : {};
+    const entry = {};
+    for (const [fk, tk] of [['rest', 'restTs'], ['light', 'lightTs']]) {
+      const hasA = typeof a[fk] === 'boolean', hasB = typeof b[fk] === 'boolean';
+      if (!hasA && !hasB) continue;
+      if (hasA && !hasB) { entry[fk] = a[fk]; entry[tk] = Number(a[tk] || 0); }
+      else if (!hasA && hasB) { entry[fk] = b[fk]; entry[tk] = Number(b[tk] || 0); }
+      else {
+        const ta = Number(a[tk] || 0), tb = Number(b[tk] || 0);
+        entry[fk] = ta > tb ? a[fk] : (tb > ta ? b[fk] : (a[fk] && b[fk]));
+        entry[tk] = Math.max(ta, tb);
+      }
+    }
+    if (Object.keys(entry).length) out[d] = entry;
+  }
+  return out;
+}
+
+function mergeDayFlagList(base, inc, listKey, flagKey, removedKey, mergedMeta) {
+  const hasAny = Array.isArray(base?.[listKey]) || Array.isArray(inc?.[listKey])
+    || Array.isArray(base?.[removedKey]) || Array.isArray(inc?.[removedKey])
+    || Object.values(mergedMeta).some(v => typeof v?.[flagKey] === 'boolean');
+  if (!hasAny) return null;
+  const removed = new Set([
+    ...(Array.isArray(base?.[removedKey]) ? base[removedKey] : []),
+    ...(Array.isArray(inc?.[removedKey]) ? inc[removedKey] : [])
+  ].map(String));
+  const dates = new Set([
+    ...(Array.isArray(base?.[listKey]) ? base[listKey] : []),
+    ...(Array.isArray(inc?.[listKey]) ? inc[listKey] : []),
+    ...Object.keys(mergedMeta)
+  ]);
+  const out = [];
+  for (const d of [...dates].filter(Boolean).map(String).sort()) {
+    if (typeof mergedMeta[d]?.[flagKey] === 'boolean') { if (mergedMeta[d][flagKey]) out.push(d); continue; }
+    if (removed.has(d)) continue;
+    out.push(d);
+  }
+  return out;
+}
+
+function collectAllGoalsById(st) {
+  const out = new Map();
+  if (!isPlainObject(st)) return out;
+  const add = (g) => { if (isPlainObject(g) && g.id != null) out.set(String(g.id), g); };
+  if (Array.isArray(st.goals)) for (const g of st.goals) add(g);
+  if (isPlainObject(st.days)) for (const d of Object.values(st.days)) if (Array.isArray(d?.goals)) for (const g of d.goals) add(g);
+  return out;
+}
+
+function collectCancelledRepeatIds(base, inc) {
+  const gL = collectAllGoalsById(base), gR = collectAllGoalsById(inc);
+  const cancelled = new Map();
+  for (const [gid, a] of gL) {
+    const b = gR.get(gid); if (!b) continue;
+    const ta = itemTs(a), tb = itemTs(b);
+    if (a.rep === false && b.rep === true && b.rid && ta > tb) cancelled.set(String(b.rid), Math.max(cancelled.get(String(b.rid)) || 0, ta));
+    else if (b.rep === false && a.rep === true && a.rid && tb > ta) cancelled.set(String(a.rid), Math.max(cancelled.get(String(a.rid)) || 0, tb));
+  }
+  if (!cancelled.size) return [];
+  const repById = new Map();
+  for (const r of [...(Array.isArray(base?.repeats) ? base.repeats : []), ...(Array.isArray(inc?.repeats) ? inc.repeats : [])]) {
+    if (isPlainObject(r) && r.id != null) repById.set(String(r.id), Math.max(repById.get(String(r.id)) || 0, itemTs(r)));
+  }
+  const allGoals = [...gL.values(), ...gR.values()];
+  const out = [];
+  for (const [rid, cTs] of cancelled) {
+    if ((repById.get(rid) || 0) > cTs) continue;
+    if (allGoals.some(g => g.rep === true && String(g.rid || '') === rid && itemTs(g) >= cTs)) continue;
+    out.push(rid);
+  }
+  return out;
+}
+
+export function mergeArrayById(existingArr = [], incomingArr = [], conflicts = [], pathLabel = '', deletedIds = null, pairMerger = mergeItemsSymmetric) {
   const deletedSet = deletedIds instanceof Set
     ? deletedIds
     : (Array.isArray(deletedIds) ? new Set(deletedIds.map(String)) : null);
@@ -141,7 +290,7 @@ export function mergeArrayById(existingArr = [], incomingArr = [], conflicts = [
     if (!map.has(key)) {
       map.set(key, item);
     } else {
-      map.set(key, mergeItemsSymmetric(map.get(key), item, conflicts, pathLabel, id));
+      map.set(key, pairMerger(map.get(key), item, conflicts, pathLabel, id));
     }
   };
   for (const x of (Array.isArray(existingArr) ? existingArr : [])) push(x);
@@ -156,6 +305,9 @@ const SYNC_TOMBSTONE_FIELDS = [
   'deletedApptIds',
   'deletedNotebookIds',
   'deletedReminderIds',
+  'deletedRepeatIds',
+  'removedRestDays',
+  'removedLightDays',
   'forgottenTopics'
 ];
 
@@ -173,6 +325,10 @@ export function mergeStatesNonDestructive(existingState, incomingState) {
       ].map(String))].sort();
     }
   }
+  const cancelledReps = collectCancelledRepeatIds(base, inc);
+  if (cancelledReps.length) {
+    merged.deletedRepeatIds = [...new Set([...(Array.isArray(merged.deletedRepeatIds) ? merged.deletedRepeatIds : []), ...cancelledReps])].sort();
+  }
 
   const deletedGoalSet = new Set(Array.isArray(merged.deletedGoalIds) ? merged.deletedGoalIds : []);
   const deletedApptSet = new Set(Array.isArray(merged.deletedApptIds) ? merged.deletedApptIds : []);
@@ -180,6 +336,16 @@ export function mergeStatesNonDestructive(existingState, incomingState) {
   const deletedMemorySet = new Set(Array.isArray(merged.deletedMemoryIds) ? merged.deletedMemoryIds : []);
   const deletedNotebookSet = new Set(Array.isArray(merged.deletedNotebookIds) ? merged.deletedNotebookIds : []);
   const deletedReminderSet = new Set(Array.isArray(merged.deletedReminderIds) ? merged.deletedReminderIds : []);
+  const deletedRepeatSet = new Set(Array.isArray(merged.deletedRepeatIds) ? merged.deletedRepeatIds : []);
+
+  const dayModeMeta = mergeDayModeMeta(base, inc);
+  if (Object.keys(dayModeMeta).length) merged.dayModeMeta = dayModeMeta;
+  const mergedRest = mergeDayFlagList(base, inc, 'restDays', 'rest', 'removedRestDays', dayModeMeta);
+  const mergedLight = mergeDayFlagList(base, inc, 'lightDays', 'light', 'removedLightDays', dayModeMeta);
+  if (mergedRest) merged.restDays = mergedRest;
+  if (mergedLight) merged.lightDays = mergedLight;
+  if (Array.isArray(merged.removedRestDays)) merged.removedRestDays = merged.removedRestDays.filter(d => dayModeMeta[d]?.rest !== true);
+  if (Array.isArray(merged.removedLightDays)) merged.removedLightDays = merged.removedLightDays.filter(d => dayModeMeta[d]?.light !== true);
 
   const baseDays = base.days && typeof base.days === 'object' ? base.days : {};
   const incDays = inc.days && typeof inc.days === 'object' ? inc.days : {};
@@ -191,7 +357,7 @@ export function mergeStatesNonDestructive(existingState, incomingState) {
       const id = isPlainObject(incDays[dk]) ? incDays[dk] : null;
       if (!bd && !id) continue;
       const dayMerged = bd && id ? mergePlainSymmetric(bd, id) : { ...(bd || id) };
-      dayMerged.goals = mergeArrayById(bd?.goals, id?.goals, conflicts, `days.${dk}.goals`, deletedGoalSet);
+      dayMerged.goals = mergeArrayById(bd?.goals, id?.goals, conflicts, `days.${dk}.goals`, deletedGoalSet, mergeGoalPairCore);
       if (Array.isArray(bd?.appointments) || Array.isArray(id?.appointments)) {
         dayMerged.appointments = mergeArrayById(bd?.appointments, id?.appointments, conflicts, `days.${dk}.appointments`, deletedApptSet);
       }
@@ -204,6 +370,7 @@ export function mergeStatesNonDestructive(existingState, incomingState) {
     aiMemories: deletedMemorySet,
     aiChat: deletedChatSet,
     reminders: deletedReminderSet,
+    repeats: deletedRepeatSet,
     studyNotebooks: deletedNotebookSet,
     notebooks: deletedNotebookSet
   };

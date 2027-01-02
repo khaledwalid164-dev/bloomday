@@ -65,7 +65,7 @@ export async function handleWeather(url, env = {}, ctx = null) {
       const hr = data?.hourly || {};
       const dy = data?.daily || {};
       const hourly = Array.isArray(hr.time)
-        ? hr.time.slice(0, 18).map((time, i) => ({
+        ? hr.time.slice(0, 48).map((time, i) => ({
           time,
           temp: Math.round(Number(hr.temperature_2m?.[i] ?? 0)),
           code: Number(hr.weather_code?.[i] ?? 0),

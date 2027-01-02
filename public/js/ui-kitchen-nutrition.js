@@ -92,6 +92,31 @@ export function buildSafeDietPlan(opts) {
   const dailyKcal = Math.max(goal.minKcal, Math.min(3200, rawTarget));
   const exclRaw = [...new Set((opts.excludeAllergens || []).map(normalizeAllergenToken).filter(Boolean))].sort();
   const safe = (opts.recipes || []).filter(r => checkAllergenSafety(r, exclRaw).safe);
+  const mealsN = Math.min(4, Math.max(3, Number(opts.mealsPerDay) || 3));
+  const meta = {
+    goalId: goal.id,
+    dailyKcal,
+    proteinG: Math.round((dailyKcal * (goal.proteinPct / 100)) / 4),
+    carbsG: Math.round((dailyKcal * (goal.carbsPct / 100)) / 4),
+    fatG: Math.round((dailyKcal * (goal.fatPct / 100)) / 9),
+    mealsPerDay: mealsN,
+    activity: opts.activity || 'mid',
+    excludedAllergens: exclRaw,
+    createdAt: Date.now()
+  };
+  if (safe.length === 0) {
+    return {
+      ...meta,
+      ok: false,
+      empty: true,
+      reason: 'no_safe_recipes',
+      days: [],
+      notice: {
+        ar: 'لا توجد وصفات آمنة مطابقة حاليًا لاستبعادات الحساسية المختارة. عدّلي الاستبعادات أو أضيفي وصفات آمنة ثم أعيدي إنشاء الخطة.',
+        en: 'No safe recipes match your current allergen exclusions. Adjust your exclusions or add safe recipes, then rebuild your plan.'
+      }
+    };
+  }
   const pickPool = (cats) => {
     const p = safe.filter(r => cats.includes(r.mealCategory));
     return p.length ? p : safe;
@@ -135,7 +160,6 @@ export function buildSafeDietPlan(opts) {
   const sPool = (goal.id === 'gain' || goal.id === 'explore')
     ? mergeUnique(safeByIds(sweetCrepeIds), pickPool(['desserts_baking', 'snacks_sweets', 'drinks']))
     : mergeUnique(safeByIds(['R509', 'R510', 'R530']), pickPool(['drinks', 'desserts_baking', 'snacks_sweets']));
-  const mealsN = Math.min(4, Math.max(3, Number(opts.mealsPerDay) || 3));
   const kcalOf = (r) => Math.max(0, Number(r?.perServing?.kcal) || 0);
   const byHighKcal = (pool) => [...pool].sort((a, b) => kcalOf(b) - kcalOf(a));
   const byLowKcal = (pool) => [...pool].sort((a, b) => kcalOf(a) - kcalOf(b));
@@ -218,15 +242,9 @@ export function buildSafeDietPlan(opts) {
   });
 
   return {
-    goalId: goal.id,
-    dailyKcal,
-    proteinG: Math.round((dailyKcal * (goal.proteinPct / 100)) / 4),
-    carbsG: Math.round((dailyKcal * (goal.carbsPct / 100)) / 4),
-    fatG: Math.round((dailyKcal * (goal.fatPct / 100)) / 9),
-    mealsPerDay: mealsN,
-    activity: opts.activity || 'mid',
-    excludedAllergens: exclRaw,
-    createdAt: Date.now(),
+    ...meta,
+    ok: true,
+    empty: false,
     days
   };
 }
@@ -401,7 +419,10 @@ export function renderDietBuilderTab(host, ctx) {
       </div>
       <p class="tiny muted">${esc(t('تنبيه لطيف: الخطة تثقيفية ومتوازنة بحد أدنى آمن للسعرات — استشيري أخصائية تغذية للحالات الطبية الخاصة.', 'Educational balanced guidance with safe calorie floors — consult a dietitian for medical needs.'))}</p>
     </section>
-    ${plan?.days?.length ? `<section class="k-box" style="display:grid;gap:8px">
+    ${plan?.empty || plan?.reason === 'no_safe_recipes' ? `<section class="k-box" role="status" style="display:grid;gap:6px">
+      <b>${esc(t('لا توجد وصفات آمنة مطابقة حاليًا', 'No safe recipes match right now'))}</b>
+      <p class="tiny muted">${esc(plan.notice?.[ctx.lang] || t('لا توجد وصفات آمنة مطابقة لاستبعادات الحساسية المختارة. عدّلي الاستبعادات ثم أنشئي الخطة من جديد.', 'No safe recipes match your current allergen exclusions. Adjust exclusions and rebuild the plan.'))}</p>
+    </section>` : plan?.days?.length ? `<section class="k-box" style="display:grid;gap:8px">
       <div class="k-row k-meta">
         <b>${esc((DIET_GOALS.find(g => g.id === plan.goalId)?.[ar ? 'ar' : 'en']) || '')}</b>
         <span class="k-tag">${plan.dailyKcal} ${esc(t('سعرة/يوم', 'kcal/day'))}</span>

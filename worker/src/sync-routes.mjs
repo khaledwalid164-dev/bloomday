@@ -7,6 +7,13 @@ import { hashSyncId, isValidSyncIdFormat } from './classifier.mjs';
 import { mergeUnderstandingProfile } from './ai-engine.mjs';
 import { parseStrictNumber } from './provider-registry.mjs';
 import { ensureExtendedSchema } from './cf-quota-shield.mjs';
+import {
+  handleVaultChunkPush,
+  handleVaultChunkCommit,
+  readVaultEnvelope,
+  cleanupReplacedChunkPointer,
+  purgeVaultChunksForUser,
+} from './vault-chunks.mjs';
 import { syncRemindersQueueForUser } from './push-scheduler.mjs';
 import {
   canonicalizeValue,
@@ -105,7 +112,7 @@ export async function readBoundedText(request, maxBytes) {
 function stripDisallowedSensitiveFields(stateObj, bodyConsent) {
   if (!stateObj || typeof stateObj !== 'object') return stateObj;
   const hasConsentObj = (bodyConsent && typeof bodyConsent === 'object') || (stateObj.consent && typeof stateObj.consent === 'object');
-  const allowed = bodyConsent?.sensitiveSync === true || stateObj.consent?.sensitiveSync === true;
+  const allowed = (bodyConsent?.sensitiveSync === true || stateObj.consent?.sensitiveSync === true) && stateObj.wellness?.cycleEnabled === true;
   if (!hasConsentObj || allowed) return stateObj;
   const next = { ...stateObj };
   delete next.wellness;
@@ -745,6 +752,7 @@ export async function handleSyncDelete(request, env) {
       throw err;
     }
   }
+  await purgeVaultChunksForUser(env.DB, hash);
 
   return json({ ok: true, deleted: true, receiptId, status: 'completed', revocationEpoch: nextEpoch, tablesPurged: tablesToPurge, deletedAt });
 }
@@ -823,9 +831,17 @@ export async function handleVaultRoute(request, url, env) {
     if (row && rev > 0 && (inm === etag || inm === `W/${etag}`)) {
       return new Response(null, { status: 304, headers: { ...corsHeaders(), ...apiSecurityHeaders(), ETag: etag, 'Cache-Control': 'no-store' } });
     }
-    return json({ ok: true, vault: row ? JSON.parse(row.envelope_json) : null, revision: rev, hasLegacyProfile: Boolean(legacy) }, 200, { 'Cache-Control': 'no-store', ETag: etag });
+    const vaultEnv = row ? await readVaultEnvelope(db, hash, row) : null;
+    return json({ ok: true, vault: vaultEnv, revision: rev, hasLegacyProfile: Boolean(legacy) }, 200, { 'Cache-Control': 'no-store', ETag: etag });
   }
   const now = Date.now();
+  if (url.pathname === '/api/vault/push/chunk') {
+    if (await revoked()) return gone();
+    return await handleVaultChunkPush(db, hash, body, now);
+  }
+  if (url.pathname === '/api/vault/push/commit') {
+    return await handleVaultChunkCommit(db, hash, id, body, now);
+  }
   if (heartbeat) {
     const sections = body.sectionSeconds ?? {};
     const deltas = body.sectionDeltaSeconds;
@@ -890,6 +906,7 @@ export async function handleVaultRoute(request, url, env) {
     || !await verifyBackupEnvelope(envelope)) {
     return json({ ok: false, error: 'Invalid vault envelope or revision' }, 400);
   }
+  const priorRow = await db.prepare('SELECT envelope_json FROM sync_vaults WHERE sync_id_hash = ?').bind(hash).first().catch(() => null);
   const saved = await db.prepare(
     `INSERT INTO sync_vaults (sync_id_hash,envelope_json,payload_sha256,updated_at)
     SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM sync_revocations WHERE sync_id_hash = ?)
@@ -900,6 +917,7 @@ export async function handleVaultRoute(request, url, env) {
     RETURNING revision`,
   ).bind(hash, JSON.stringify(envelope), envelope.sha256, now, hash, expectedRevision, expectedRevision, hash, expectedRevision, expectedRevision).first();
   if (saved) {
+    if (priorRow?.envelope_json) await cleanupReplacedChunkPointer(db, hash, priorRow.envelope_json);
     if (typeof body?.ownershipProof === 'string') {
       const proof = body.ownershipProof.trim();
       if (proof.length >= 8 && proof.toUpperCase() !== id.toUpperCase()) {

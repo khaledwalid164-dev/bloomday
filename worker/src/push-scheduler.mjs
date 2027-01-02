@@ -30,24 +30,36 @@ const PUSH_DUE_OUTBOX_DDL = `CREATE TABLE IF NOT EXISTS push_due_outbox (
 )`;
 const PUSH_DUE_OUTBOX_IDX_DDL =
   `CREATE INDEX IF NOT EXISTS idx_push_due_outbox_status_due ON push_due_outbox(status, due_at ASC, outbox_key ASC)`;
+const PUSH_UPDATED_ID_IDX_DDL =
+  `CREATE INDEX IF NOT EXISTS idx_push_updated_id ON push_subscriptions(updated_at, id)`;
 
 async function ensureDueOutboxTable(db) {
   if (!db || typeof db.prepare !== 'function' || OUTBOX_SCHEMA_DBS.has(db)) return;
+  let hasOutbox = false;
+  let hasPushUpdatedIdx = false;
   try {
     const chk = await db.prepare(
       `SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = 'push_due_outbox'`
     ).first();
-    if (chk?.ok) {
-      OUTBOX_SCHEMA_DBS.add(db);
-      return;
-    }
+    hasOutbox = Boolean(chk?.ok);
+    const idxChk = await db.prepare(
+      `SELECT 1 AS ok FROM sqlite_master WHERE type = 'index' AND name = 'idx_push_updated_id'`
+    ).first();
+    hasPushUpdatedIdx = Boolean(idxChk?.ok);
   } catch {
-    // Proceed to idempotent CREATE TABLE IF NOT EXISTS on mocks without sqlite_master
+    // Proceed to idempotent DDL on mocks without sqlite_master
   }
-  await db.prepare(PUSH_DUE_OUTBOX_DDL).run();
-  try {
-    await db.prepare(PUSH_DUE_OUTBOX_IDX_DDL).run();
-  } catch { /* Non-fatal if mocked DB omits index DDL */ }
+  if (!hasOutbox) {
+    await db.prepare(PUSH_DUE_OUTBOX_DDL).run();
+    try {
+      await db.prepare(PUSH_DUE_OUTBOX_IDX_DDL).run();
+    } catch { /* Non-fatal if mocked DB omits index DDL */ }
+  }
+  if (!hasPushUpdatedIdx) {
+    try {
+      await db.prepare(PUSH_UPDATED_ID_IDX_DDL).run();
+    } catch { /* Non-fatal if push_subscriptions is absent in minimal unit tests */ }
+  }
   OUTBOX_SCHEMA_DBS.add(db);
 }
 

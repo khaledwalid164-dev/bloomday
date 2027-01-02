@@ -115,7 +115,7 @@ export function extractGarmentBandsFromPixels(rgba, width, height) {
       if (b < minB) minB = b; if (b > maxB) maxB = b;
     }
   }
-  if (!totalSampled || opaqueCount / totalSampled < 0.08) {
+  if (!totalSampled || opaqueCount / totalSampled < 0.01) {
     return { ok: false, reason: 'transparent', bands: [], wbGain: [1, 1, 1], continuousDress: false };
   }
   if ((maxLum - minLum) < 16 && Math.max(maxR - minR, maxG - minG, maxB - minB) < 18) {
@@ -580,7 +580,12 @@ export function mountStyleEvaluator(panel, ctx) {
         if (!pen || !items[activePieceIdx]) return;
         const x0 = Math.max(0, cx - 3), y0 = Math.max(0, cy - 3);
         const w = Math.min(canvas.width - x0, 7), h = Math.min(canvas.height - y0, 7);
-        const patch = pen.getImageData(x0, y0, w, h).data;
+        let patch;
+        try {
+          patch = pen.getImageData(x0, y0, w, h).data;
+        } catch {
+          return;
+        }
         const rs = [], gs = [], bs = [];
         for (let i = 0; i < patch.length; i += 4) {
           if (patch[i + 3] < 128) continue;
@@ -602,24 +607,35 @@ export function mountStyleEvaluator(panel, ctx) {
       });
       preview.append(canvas);
       detectedBands = extracted.ok ? extracted.bands : [];
-      if (detectedBands.length) {
-        items.length = 0;
-        for (const b of detectedBands) {
-          const undetected = b.detected === false || !b.hex;
-          items.push({
-            cat: b.cat,
-            colorKey: undetected ? '' : b.paletteKey,
-            hex: undetected ? '' : String(b.hex),
-            detected: !undetected,
-            pattern: b.pattern || 'solid',
-            colorAr: undetected ? 'غير مكتشف — اختاري اللون يدويًا' : (b.colorAr || b.ar),
-            colorEn: undetected ? 'Not detected — pick manually' : (b.colorEn || b.en)
-          });
+      if (!extracted.ok || !detectedBands.length) {
+        blocked = true;
+        drawDetected();
+        drawBar();
+        drawPieces();
+        if (result) {
+          result.textContent = t(
+            'لم يُكتشف وجود ملابس واضحة في هذه الصورة (قد تكون فارغة أو شفافة أو بلون موحّد). اختاري الألوان يدويًا أو ارفعي صورة أوضح.',
+            'No clear clothing was detected in this photo (it may be blank, transparent, or a single flat color). Pick colors manually or upload a clearer photo.'
+          );
         }
-        const firstDetected = items.findIndex(x => x.detected !== false && x.hex);
-        activePieceIdx = firstDetected >= 0 ? firstDetected : 0;
-        wheel.value = (firstDetected >= 0 ? items[firstDetected].hex : '#D99AA8'); hexIn.value = wheel.value;
+        return;
       }
+      items.length = 0;
+      for (const b of detectedBands) {
+        const undetected = b.detected === false || !b.hex;
+        items.push({
+          cat: b.cat,
+          colorKey: undetected ? '' : b.paletteKey,
+          hex: undetected ? '' : String(b.hex),
+          detected: !undetected,
+          pattern: b.pattern || 'solid',
+          colorAr: undetected ? 'غير مكتشف — اختاري اللون يدويًا' : (b.colorAr || b.ar),
+          colorEn: undetected ? 'Not detected — pick manually' : (b.colorEn || b.en)
+        });
+      }
+      const firstDetected = items.findIndex(x => x.detected !== false && x.hex);
+      activePieceIdx = firstDetected >= 0 ? firstDetected : 0;
+      wheel.value = (firstDetected >= 0 ? items[firstDetected].hex : '#D99AA8'); hexIn.value = wheel.value;
       blocked = false; drawDetected(); drawBar(); drawPieces(); feedback();
     } catch {
       if (token === generation) { preview.textContent = t('تعذّرت قراءة الصورة بأمان.', 'Could not read photo safely.'); feedback(); }

@@ -244,43 +244,97 @@ function openGoalMenu(k, id) {
     <div class="actionrow" style="margin-top:10px"><button type="button" class="btn danger sm" id="gDel">${ico('s-trash')}${esc(tr('goalDelete'))}</button></div> `, { type: 'goal', k, id });
   const rep = $('#gRep');
   const syncTimeHidden = () => {
-    const h = Math.max(0, Math.min(24, Math.floor(parseFloat($('#gTargetH')?.value || '0') || 0)));
-    const m = h === 24 ? 0 : Math.max(0, Math.min(59, Math.floor(parseFloat($('#gTargetM')?.value || '0') || 0)));
-    if ($('#gTargetH') && h === 24 && $('#gTargetM')) $('#gTargetM').value = '0';
+    const rawH = Math.max(0, Math.floor(parseFloat($('#gTargetH')?.value || '0') || 0));
+    const rawM = Math.max(0, Math.floor(parseFloat($('#gTargetM')?.value || '0') || 0));
+    const total = Math.min(1440, rawH * 60 + rawM);
     const hid = $('#gTarget');
-    if (hid) hid.value = String(Math.max(1, Math.min(1440, h * 60 + m)));
+    if (hid) hid.value = String(total);
   };
   $('#gTargetH')?.addEventListener('input', syncTimeHidden);
   $('#gTargetM')?.addEventListener('input', syncTimeHidden);
   rep.onclick = () => rep.setAttribute('aria-checked', rep.getAttribute('aria-checked') !== 'true');
   $('#gFocus').onclick = () => openFocusSheet(k, id);
+  const showGoalErr = (msg) => {
+    let errEl = $('#gSaveErr');
+    if (!errEl) {
+      errEl = document.createElement('p');
+      errEl.id = 'gSaveErr';
+      errEl.setAttribute('role', 'alert');
+      errEl.className = 'tiny';
+      errEl.style.cssText = 'color:#b33b4b;font-weight:700;margin:6px 0';
+      $('#gSave')?.parentElement?.before(errEl);
+    }
+    errEl.textContent = msg;
+  };
   $('#gSave').onclick = () => {
-    const name = $('#gName').value.trim(); if (name) g.t = name;
+    const prevT = g.t, prevTarget = g.target, prevUnit = g.unit, prevCount = g.count, prevDone = g.done;
+    const rawName = $('#gName').value.trim();
     if (g.kind === 'time') {
-      syncTimeHidden();
-      const th = Math.max(0, Math.min(24, Math.floor(parseFloat($('#gTargetH')?.value || '0') || 0)));
-      const tm = th === 24 ? 0 : Math.max(0, Math.min(59, Math.floor(parseFloat($('#gTargetM')?.value || '0') || 0)));
-      const ch = Math.max(0, Math.min(24, Math.floor(parseFloat($('#gCountH')?.value || '0') || 0)));
-      const cm = ch === 24 ? 0 : Math.max(0, Math.min(59, Math.floor(parseFloat($('#gCountM')?.value || '0') || 0)));
-      const nextTarget = Math.max(1, Math.min(1440, th * 60 + tm));
-      const nextCount = Math.max(0, Math.min(1440, ch * 60 + cm));
-      g.target = nextTarget;
-      g.count = Math.round(nextCount * 100) / 100;
+      const thRaw = parseFloat($('#gTargetH')?.value || '0');
+      const tmRaw = parseFloat($('#gTargetM')?.value || '0');
+      const chRaw = parseFloat($('#gCountH')?.value || '0');
+      const cmRaw = parseFloat($('#gCountM')?.value || '0');
+      const totalTarget = (Number.isFinite(thRaw) ? thRaw : 0) * 60 + (Number.isFinite(tmRaw) ? tmRaw : 0);
+      const totalCount = (Number.isFinite(chRaw) ? chRaw : 0) * 60 + (Number.isFinite(cmRaw) ? cmRaw : 0);
+      if (thRaw < 0 || tmRaw < 0 || totalTarget <= 0 || totalTarget > 1440) {
+        showGoalErr(isAr ? 'أدخلي مدة صالحة بين 1 دقيقة و24 ساعة.' : 'Enter a valid duration between 1 min and 24 hours.');
+        return;
+      }
+      if (chRaw < 0 || cmRaw < 0 || totalCount < 0) {
+        showGoalErr(isAr ? 'الوقت المنجز لا يمكن أن يكون سالبًا.' : 'Completed time cannot be negative.');
+        return;
+      }
+      const normTotal = Math.round(totalTarget);
+      if ($('#gTargetH')) $('#gTargetH').value = String(Math.floor(normTotal / 60));
+      if ($('#gTargetM')) $('#gTargetM').value = String(normTotal % 60);
+      g.target = normTotal;
+      g.count = Math.round(Math.min(1440, totalCount) * 100) / 100;
       if (g.count >= g.target) markDone(g, true); else if (g.done) { g.done = false; g.doneAt = null; }
     } else if (g.kind === 'count') {
       const rawTg = parseFloat($('#gTarget')?.value || '');
-      const tg = Number.isFinite(rawTg) && rawTg > 0 ? Math.min(99999, Math.round(rawTg * 100) / 100) : g.target;
-      g.target = tg;
-      const c = parseFloat($('#gCount')?.value || '0');
-      g.count = Number.isNaN(c) ? 0 : Math.max(0, Math.min(99999, Math.round(c * 100) / 100));
+      if (!Number.isFinite(rawTg) || rawTg <= 0 || rawTg > 99999) {
+        showGoalErr(isAr ? 'أدخلي هدفًا أكبر من صفر.' : 'Enter a target greater than 0.');
+        return;
+      }
+      const rawC = parseFloat($('#gCount')?.value || '0');
+      if (!Number.isFinite(rawC) || rawC < 0 || rawC > 99999) {
+        showGoalErr(isAr ? 'أدخلي تقدمًا صالحًا (0 أو أكثر).' : 'Enter a valid progress (0 or higher).');
+        return;
+      }
+      g.target = Math.round(rawTg * 100) / 100;
+      g.count = Math.round(rawC * 100) / 100;
       if (g.count >= g.target) markDone(g, true); else if (g.done) { g.done = false; g.doneAt = null; }
     }
+    if (rawName) g.t = rawName;
     g.time = $('#gTime').value || null;
     g.atTime = $('#gAtTime').value || null;
     g.note = $('#gNote').value.trim();
-    g.updatedAt = Date.now();
+    const nowTsEdit = Date.now();
+    const defChanged = g.t !== prevT || g.target !== prevTarget || g.unit !== prevUnit;
+    const progChanged = g.count !== prevCount || g.done !== prevDone;
+    if (defChanged) g.defUpdatedAt = nowTsEdit;
+    if (progChanged) g.progressUpdatedAt = nowTsEdit;
+    if (defChanged || progChanged) g.updatedAt = nowTsEdit;
     const wantRep = rep.getAttribute('aria-checked') === 'true';
     if (wantRep && !g.rep) { const r = { id: uid(), t: g.t, cat: g.cat, kind: g.kind, target: g.target, unit: g.unit, time: g.time }; _appCtx.S.repeats.push(r); g.rid = r.id; g.rep = true; }
+    if (wantRep && g.rep) {
+      if (Array.isArray(_appCtx.S.repeats)) {
+        const repRule = _appCtx.S.repeats.find(r => r && (r.id === g.rid || (g.ruleId && r.id === g.ruleId)));
+        if (repRule) { repRule.t = g.t; repRule.target = g.target; repRule.unit = g.unit; repRule.time = g.time; repRule.updatedAt = nowTsEdit; }
+      }
+      if (Array.isArray(_appCtx.S.habitRules)) {
+        const targetId = g.ruleId || g.rid;
+        const hRule = _appCtx.S.habitRules.find(r => r && targetId && r.id === targetId) ||
+          (!targetId ? _appCtx.S.habitRules.find(r => r && norm(r.title || r.t || '') === norm(prevT || '')) : null);
+        if (hRule) {
+          if ('title' in hRule) hRule.title = g.t;
+          if ('t' in hRule) hRule.t = g.t;
+          hRule.target = g.target;
+          hRule.unit = g.unit;
+          hRule.updatedAt = nowTsEdit;
+        }
+      }
+    }
     if (!wantRep && g.rep) {
       const nowTs = Date.now();
       const tombLog = Array.isArray(_appCtx.S.tombstoneLog) ? _appCtx.S.tombstoneLog : (_appCtx.S.tombstoneLog = []);

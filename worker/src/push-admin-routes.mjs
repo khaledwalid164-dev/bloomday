@@ -753,6 +753,11 @@ export async function developerOverview(request, env) {
   const token = String(env.BLOOMDAY_ADMIN_TOKEN || '').trim();
   if (!token || !safeEqual(token, extractAdminToken(request))) return json({ ok: false, error: 'Unauthorized' }, 401);
   await ensureExtendedSchema(env.DB);
+  const reqUrl = new URL(request.url, 'https://localhost');
+  const rawOffset = Number(reqUrl.searchParams.get('offset'));
+  const rawLimit = Number(reqUrl.searchParams.get('limit'));
+  const offset = Number.isFinite(rawOffset) && rawOffset > 0 ? Math.trunc(rawOffset) : 0;
+  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(250, Math.trunc(rawLimit)) : 250;
   const cutoff = Date.now() - 360000;
 
   // Full-table SQL aggregates (zero 250-user / 500-complaint truncation).
@@ -773,7 +778,7 @@ export async function developerOverview(request, env) {
     WHERE typeof(j.value) IN ('integer', 'real')
     GROUP BY j.key`;
   const usersSql = `SELECT short_id, display_name, country_code, section_seconds_json,
-    last_active_at, is_online, platform, app_version, lang FROM developer_telemetry ORDER BY last_active_at DESC LIMIT 250`;
+    last_active_at, is_online, platform, app_version, lang FROM developer_telemetry ORDER BY last_active_at DESC LIMIT ? OFFSET ?`;
 
   let totalsRow = null;
   let countryRows = [];
@@ -786,7 +791,7 @@ export async function developerOverview(request, env) {
         env.DB.prepare(totalsSql).bind(cutoff),
         env.DB.prepare(countrySql),
         env.DB.prepare(sectionsSql),
-        env.DB.prepare(usersSql),
+        env.DB.prepare(usersSql).bind(limit, offset),
       ]);
       totalsRow = totRes?.results?.[0] ?? null;
       countryRows = cRes?.results || [];
@@ -796,13 +801,13 @@ export async function developerOverview(request, env) {
       totalsRow = await env.DB.prepare(totalsSql).bind(cutoff).first().catch(() => null);
       countryRows = (await env.DB.prepare(countrySql).all().catch(() => ({ results: [] })))?.results || [];
       sectionRows = (await env.DB.prepare(sectionsSql).all().catch(() => null))?.results ?? null;
-      recentRows = (await env.DB.prepare(usersSql).all().catch(() => ({ results: [] })))?.results || [];
+      recentRows = (await env.DB.prepare(usersSql).bind(limit, offset).all().catch(() => ({ results: [] })))?.results || [];
     }
   } else {
     totalsRow = await env.DB.prepare(totalsSql).bind(cutoff).first().catch(() => null);
     countryRows = (await env.DB.prepare(countrySql).all().catch(() => ({ results: [] })))?.results || [];
     sectionRows = (await env.DB.prepare(sectionsSql).all().catch(() => null))?.results ?? null;
-    recentRows = (await env.DB.prepare(usersSql).all().catch(() => ({ results: [] })))?.results || [];
+    recentRows = (await env.DB.prepare(usersSql).bind(limit, offset).all().catch(() => ({ results: [] })))?.results || [];
   }
 
   const byCountry = Object.create(null);
@@ -866,6 +871,9 @@ export async function developerOverview(request, env) {
       ok: true,
       totalUsers,
       onlineNow,
+      offset,
+      limit,
+      hasMore: offset + users.length < totalUsers,
       usersTruncated: totalUsers > users.length,
       byCountry,
       totalStudySeconds,

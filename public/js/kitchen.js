@@ -901,9 +901,11 @@ export function scaleStepText(stepText, recipe, targetServings) {
   if (Math.abs(ratio - 1) < 1e-9) return text;
   const fmt = (/** @type {number} */ v) => String(Math.round(v * 10) / 10).replace(/\.0$/, '');
   return text.replace(
-    /(?<![\d.])(\d+(?:\.\d+)?)([\s\u00a0\u202f]*)(kg|gm|grams?|g|ml|جم|جرام(?:اً|ًا)?|غرام(?:اً|ًا)?|كجم|مل|لتر(?:اً|ًا)?)(?![\p{L}\d_])/giu,
+    /(?<![\d./])(\d+\/\d+|\d+(?:\.\d+)?)([\s\u00a0\u202f]*)(kg|gm|grams?|g|ml|tbsp|tsp|cups?|كجم|كغ|جم|جرام(?:اً|ًا|ا)?|غرام(?:اً|ًا|ا)?|غ|مل|لتر(?:اً|ًا|ا)?|أكواب|اكواب|كوب|ملاعق|ملعقة)(?![\p{L}\d_])/giu,
     (match, numStr, gap, unit) => {
-      const val = Number(numStr);
+      const val = numStr.includes('/')
+        ? (() => { const [n, d] = numStr.split('/').map(Number); return d ? n / d : NaN; })()
+        : Number(numStr);
       if (!Number.isFinite(val)) return match;
       return `${fmt(val * ratio)}${gap}${unit}`;
     }
