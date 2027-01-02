@@ -746,6 +746,7 @@ function collectPrintStyles() {
 
 /** @param {string} a4Html @param {string} safeLang @param {string} safeDir @param {string} safeTitle */
 function printViaHiddenIframe(a4Html, safeLang, safeDir, safeTitle) {
+  /** @type {HTMLIFrameElement | null} */
   let iframe = null;
   try {
     iframe = document.createElement('iframe');

@@ -8,7 +8,7 @@ import { renderArabicUsdaTab, renderDietBuilderTab, buildSafeDietPlan, isDietPla
 import { resolveMediaUrl } from './asset-url.js';
 /** @typedef {'ar'|'en'} Lang
  * @typedef {Record<Lang,string>} Label
- * @typedef {{mode:string,url:string,verified:boolean,diffNoteAr?:string,diffNoteEn?:string}} Video
+ * @typedef {{mode:string,url:string,verified:boolean,diffNoteAr?:string,diffNoteEn?:string,durationLabel?:string}} Video
  * @typedef {{recipeId:string,title:Label,mealCategory:string,minutesEstimated:number,servings:number,
  * ingredients:{name:Label,grams:number}[],steps:Record<Lang,string[]>,allergenTags:string[],
  * curatedImagePath?:string,curatedImageAvailable?:boolean,imageMatchType:string,imageMatchMismatch:boolean,
@@ -16,7 +16,7 @@ import { resolveMediaUrl } from './asset-url.js';
  * @typedef {{showCalories?:boolean,allergensExclude?:string[],portions?:Record<string,number>,
  * shopping?:string[],mealLog?:ReturnType<typeof createMealLogEntry>[],activeSubTab?:string,
  * query?:string,category?:string}} Preferences
- * @typedef {{kitchenState?:Preferences|null}} State
+ * @typedef {{kitchenState?:Preferences|null,dietPlan?:any}} State
  * @typedef {{lang:string,esc:(s:string)=>string,toast:(s:string,label?:string,action?:()=>void)=>void,state:State,
  * saveNow:(triggerCloud?:boolean)=>unknown,onOpenAi?:(prompt:string)=>unknown,initialRecipeId?:string}} Context
  */
@@ -309,7 +309,7 @@ export async function renderKitchenStudio(container, ctx) {
         const meatReAr = /(?:دجاج|فراخ|لحم|لحمة|كفتة|كباب|شاورما|ستيك|برجر|سمك|تونة|سلمون|جمبري|روبيان|كابوريا|كاليماري|سبيط|كبدة|سجق|بسطرمة|لانشون|سلامي|بيبروني|رومي|(?<![\p{L}])(?:[وفبلك]?ال|[وفبلك])?بط(?:ة|ات)?(?![\p{L}])|سمان|جيلاتين|مرق\s*دجاج|مرق\s*لحم|شوربة\s*دجاج|شوربة\s*لحم)/u;
         const vegHayEn = [r.title.en, ...r.ingredients.map(i => i.name.en)].join(' ');
         const vegHayAr = [r.title.ar, ...r.ingredients.map(i => i.name.ar)].join(' ');
-        const tags = getRecipeAllergenInfo(r).tags;
+        const tags = /** @type {string[]} */ (getRecipeAllergenInfo(r).tags);
         if (tags.includes('fish') || tags.includes('shellfish') || meatReEn.test(vegHayEn) || meatReAr.test(vegHayAr)) return false;
       }
       if (!['all','quick','veg',r.mealCategory].includes(ks.category || 'all')) return false;
@@ -381,7 +381,9 @@ export async function renderKitchenStudio(container, ctx) {
     } else if (tab==='diet') {
       const host = /** @type {HTMLElement} */ (root.querySelector('#kCustomHost'));
       renderDietBuilderTab(host, { lang, esc, recipes: list, state, saveNow: () => saveNow(), toast, onOpenRecipe: (id, scale) => {
-        if (Number.isFinite(scale) && scale > 0) portions[id] = Math.round(Number(scale) * 100) / 100;
+        if (typeof scale === 'number' && Number.isFinite(scale) && scale > 0) {
+          portions[id] = Math.max(0.5, Math.min(50, Math.round(scale * 100) / 100));
+        }
         picked = id; ks.activeSubTab = 'recipes'; ks.category = 'all'; ks.query = ''; limit = 12; draw('picked', id);
       } });
     }

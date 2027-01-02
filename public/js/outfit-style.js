@@ -258,6 +258,7 @@ export const OCCASION_PROFILES = Object.freeze({
 });
 
 // Alias backwards compatibility keys
+/** @type {Readonly<Record<string, string>>} */
 const OCC_ALIAS = Object.freeze({ uni: 'campus', rainy_commute: 'rainy' });
 
 export const OUTFIT_LABELS = Object.freeze({
@@ -346,7 +347,7 @@ export function deltaE2000(lab1, lab2) {
   const G = 0.5 * (1 - Math.sqrt(Cbar7 / (Cbar7 + 6103515625)));
   const a1p = (1 + G) * a1, a2p = (1 + G) * a2;
   const C1p = Math.hypot(a1p, b1), C2p = Math.hypot(a2p, b2);
-  const hp = (a, b) => (a === 0 && b === 0 ? 0 : ((Math.atan2(b, a) * deg) + 360) % 360);
+  const hp = (/** @type {number} */ a, /** @type {number} */ b) => (a === 0 && b === 0 ? 0 : ((Math.atan2(b, a) * deg) + 360) % 360);
   const h1p = hp(a1p, b1), h2p = hp(a2p, b2);
   const dLp = L2 - L1, dCp = C2p - C1p;
   let dhp = 0;
@@ -614,7 +615,7 @@ function sampleBandBgLabs(data, w, h, ch, y0, y1, step, wbGain = [1, 1, 1], glob
   }
   const pts = leftPts.concat(rightPts);
   if (!pts.length) return [];
-  const cap = (/** @type {Array<[number,number,number]>} */ arr, max) => {
+  const cap = (/** @type {Array<[number,number,number]>} */ arr, /** @type {number} */ max) => {
     const stride = Math.max(1, Math.floor(arr.length / max));
     return stride > 1 ? arr.filter((_, idx) => idx % stride === 0) : arr;
   };
@@ -833,7 +834,7 @@ export function extractDominantGarmentColors(rgba, width, height, opts = {}) {
 
   const topSw = bands.find(b => b.part === 'top' && b.detected && b.hex);
   const botSw = bands.find(b => b.part === 'bottom' && b.detected && b.hex);
-  const continuousDress = Boolean(topSw && botSw && deltaE(rgbToLab(...(hexToRgb(topSw.hex) || [0, 0, 0])), rgbToLab(...(hexToRgb(botSw.hex) || [0, 0, 0]))) < 9.5);
+  const continuousDress = Boolean(topSw && botSw && topSw.hex && botSw.hex && deltaE(rgbToLab(...(hexToRgb(topSw.hex) || [0, 0, 0])), rgbToLab(...(hexToRgb(botSw.hex) || [0, 0, 0]))) < 9.5);
 
   return {
     ok: true,
@@ -964,7 +965,7 @@ function resolveGarmentColorInfo(g) {
 
 /**
  * Analyze garment-to-garment color harmony with real CIELAB distances & undertone cohesion.
- * @param {Array<{ category: string, color?: string, hex?: string, pattern?: string }>} garments
+ * @param {Array<{ category: string, color?: string, hex?: string, colorHex?: string, pattern?: string }>} garments
  */
 export function analyzeColorHarmony(garments) {
   const paletteEntries = [];
@@ -1224,6 +1225,7 @@ export function findOwnedAlternatives({ garments, wardrobe, tweakTarget, colorHa
  *   garments?: Array<{ id?: string, category: string, color?: string, hex?: string, pattern?: string, style?: string, waterResistant?: boolean, closedToe?: boolean, label?: string }>,
  *   occasion?: string | null,
  *   weatherTempC?: number | null,
+ *   tempC?: number | null,
  *   isRainy?: boolean,
  *   rain?: boolean,
  *   comfortNote?: string | null,

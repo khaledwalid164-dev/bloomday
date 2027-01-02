@@ -40,7 +40,9 @@ const styles = `<style>
 </style>`;
 
 export const MATURE_RATING_RE = /^(R|TV-MA|NC-17)$/i;
+/** @param {unknown} r */
 export const isMatureRating = r => MATURE_RATING_RE.test(String(r || '').trim());
+/** @param {any[]} items @param {boolean} [isAdult18Plus] */
 export function filterEntertainmentForAge(items, isAdult18Plus) {
   const list = Array.isArray(items) ? items : [];
   return isAdult18Plus === true ? list : list.filter(it => !isMatureRating(it?.rating));
@@ -110,6 +112,7 @@ export async function renderPlayStudio(container, ctx) {
     if (libTabBtn) libTabBtn.textContent = t(`أفلام وكرتون وأنمي (${safeList.length})`, `Movies, Cartoons & Anime (${safeList.length})`);
   });
 
+  /** @param {string} tab */
   function setTab(tab) {
     stopTimer(); stopTimer = () => {}; activeTab = tab;
     root.querySelectorAll('[data-pl-tab]').forEach(b => {
@@ -123,6 +126,7 @@ export async function renderPlayStudio(container, ctx) {
   }
   root.querySelectorAll('[data-pl-tab]').forEach(b => b.addEventListener('click', () => setTab(/** @type {HTMLElement} */ (b).dataset.plTab || 'library')));
 
+  /** @param {any} it */
   function renderCardHtml(it, animate = false) {
     const saved = entState.watchlist.includes(it.id);
     const seen = entState.watched.includes(it.id);
@@ -156,6 +160,7 @@ export async function renderPlayStudio(container, ctx) {
     if (!panel.isConnected || activeTab !== 'library') return;
     const libTabBtn = root.querySelector('#plLibTab');
     if (libTabBtn) libTabBtn.textContent = t(`أفلام وكرتون وأنمي (${items.length})`, `Movies, Cartoons & Anime (${items.length})`);
+    /** @param {string} k */
     const countKind = k => items.filter(x => x.kind === k).length;
     const kindLabels = {
       all: t(`الكل (${items.length})`, `All (${items.length})`),
@@ -164,6 +169,7 @@ export async function renderPlayStudio(container, ctx) {
       anime: t(`أنمي عالمي (${countKind('anime')})`, `Global Anime (${countKind('anime')})`),
       book: t(`كتب ملهمة (${countKind('book')})`, `Books (${countKind('book')})`)
     };
+    /** @type {any[]} */
     let lastFiltered = [];
     let shown = 0;
 
@@ -173,7 +179,7 @@ export async function renderPlayStudio(container, ctx) {
         if (kindFilter !== 'all' && it.kind !== kindFilter) return false;
         if (ratingFilter !== 'all' && it.rating !== ratingFilter) return false;
         if (genreFilter !== 'all') {
-          const gs = Array.isArray(it.genres) ? it.genres.map(x => String(x).toLowerCase()) : [String(it.genre || '').toLowerCase()];
+          const gs = Array.isArray(it.genres) ? it.genres.map((/** @type {unknown} */ x) => String(x).toLowerCase()) : [String(it.genre || '').toLowerCase()];
           if (!gs.includes(genreFilter)) return false;
         }
         if (onlySaved && !entState.watchlist.includes(it.id)) return false;
@@ -197,6 +203,7 @@ export async function renderPlayStudio(container, ctx) {
       }
     };
 
+    /** @param {ParentNode} scope */
     const bindCardBtns = (scope) => {
       scope.querySelectorAll('[data-pl-save]').forEach(b => b.addEventListener('click', () => {
         const id = /** @type {HTMLElement} */ (b).dataset.plSave || '';
@@ -272,6 +279,7 @@ export async function renderPlayStudio(container, ctx) {
   }
 
   async function drawFiveMin() {
+    /** @type {(import('./play-hobbies.js').MicroActivity & {emoji?:string})[]} */
     const activities = await loadPlayPack().catch(() => []);
     if (!panel.isConnected || activeTab !== 'five') return;
     let timer = 0;
@@ -301,7 +309,9 @@ export async function renderPlayStudio(container, ctx) {
       }).join('')}</div>`;
     const swap = () => {
       stop(); const clock = panel.querySelector('#plClock'); if (clock) clock.textContent = '';
-      const item = pickNextMicroActivity(activities, { maxMinutes: 5, recentIds: state.recentActivityIds || [] });
+      const pickedItem = pickNextMicroActivity(activities, { maxMinutes: 5, recentIds: state.recentActivityIds || [] });
+      /** @type {(import('./play-hobbies.js').MicroActivity & {emoji?:string}) | null} */
+      const item = pickedItem ? (activities.find(a => a.id === pickedItem.id) || null) : null;
       const box = panel.querySelector('#plFivePick');
       if (box) box.innerHTML = item ? `<div style="font-size:2rem">${esc(item.emoji || '🌿')}</div><h3>${esc(item[ar ? 'ar' : 'en'])}</h3><small class="tiny muted">${item.minutes} ${esc(t('دقائق', 'min'))}</small>` : esc(t('خذي نفسًا عميقًا واسترخي 5 دقائق ♡', 'Take a calm 5-minute breather ♡'));
       if (item) { state.recentActivityIds = [...(state.recentActivityIds || []), item.id].slice(-7); ctx.saveNow(false); }

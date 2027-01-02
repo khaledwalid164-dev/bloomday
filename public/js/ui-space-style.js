@@ -8,9 +8,10 @@ import { resolveMediaUrl } from './asset-url.js';
 /** @typedef {{hex:string,ar:string,en:string,part?:string}} Swatch
  * @typedef {{id:string,photo:string,occasion:string,season?:string,mood:string,ar:string,en:string,paletteName?:{ar:string,en:string},colors:string[],swatches?:Swatch[],stylistNote?:{ar:string,en:string}}} Look
  * @typedef {{lang:string,esc:(s:string)=>string,toast:(s:string)=>void,saveNow:(triggerCloud?:boolean)=>unknown,
- * getWeatherSummary?:()=>{temp?:number,tempC?:number,isRainy?:boolean}|null,onOpenAi?:(prompt:string)=>unknown,
+ * getWeatherSummary?:()=>{temp?:number,tempC?:number,code?:number,isRainy?:boolean}|null,onOpenAi?:(prompt:string)=>unknown,
  * initialRecipeId?:string,initialTripId?:string,initialId?:string}} Context */
 
+/** @type {Record<string, [string, string]>} */
 const OCC_LABELS = {
   all: ['الكل', 'All'],
   modest: ['محتشم يومي', 'Everyday Modest'],
@@ -77,7 +78,7 @@ export function renderStyleStudio(container, ctx) {
   container.replaceChildren(root);
   const panel = /** @type {HTMLElement} */ (root.querySelector('#stPanel'));
   const lookbookTab = /** @type {HTMLButtonElement|null} */ (root.querySelector('[data-st-tab="lookbook"]'));
-  const setLookbookTabLabel = (n) => {
+  const setLookbookTabLabel = (/** @type {number} */ n) => {
     if (!lookbookTab) return;
     const count = Number(n);
     lookbookTab.textContent = count > 0
@@ -85,6 +86,7 @@ export function renderStyleStudio(container, ctx) {
       : t('إلهام محجبات', 'Modest Looks');
   };
 
+  /** @param {string} tab */
   function setTab(tab) {
     cleanup(); cleanup = () => {};
     root.querySelectorAll('[data-st-tab]').forEach(b => {
@@ -147,7 +149,7 @@ export function renderStyleStudio(container, ctx) {
         if (lk && ctx.onOpenAi) {
           const w = ctx.getWeatherSummary?.();
           const rawTemp = w ? Number(w.tempC ?? w.temp) : NaN;
-          const hasTemp = w != null && (w.tempC !== '' && w.tempC != null || w.temp !== '' && w.temp != null) && Number.isFinite(rawTemp);
+          const hasTemp = w != null && ((w.tempC != null && String(w.tempC) !== '') || (w.temp != null && String(w.temp) !== '')) && Number.isFinite(rawTemp);
           const code = w != null ? Number(w.code) : NaN;
           const rainFromCode = Number.isFinite(code) && ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95);
           const isRainy = w?.isRainy !== undefined ? Boolean(w.isRainy) : rainFromCode;

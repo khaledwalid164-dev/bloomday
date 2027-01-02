@@ -177,7 +177,7 @@ function deriveCountsFromState(state) {
   for (const [k, d] of Object.entries(days)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !d || typeof d !== 'object') continue;
     const gs = Array.isArray(d.goals) ? d.goals : [];
-    const doneGoals = gs.filter(g => g && g.done);
+    const doneGoals = gs.filter((/** @type {{done?:boolean}|null|undefined} */ g) => g && g.done);
     done += doneGoals.length;
     if (gs.length > 0 && doneGoals.length === gs.length) full++;
     if (d.review && d.review.at) reviews++;

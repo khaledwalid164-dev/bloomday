@@ -2,6 +2,14 @@
 
 All notable releases and architectural milestones of **BloomDay** are recorded here.
 
+## [v12.6.0] - 2027-01-02
+### Fixed (Zero-Bug Technical Closure Only — Zero Feature/Consent Changes)
+- **Runtime Crashes & Logic Bugs (`BD-53`, Composer, Money, Kitchen):** Fixed `ReferenceError: result` -> `out` + `ask.disabled = true` + `extractionRejected` catch guard in `ui-style-evaluator.js`; fixed `parseSmartTask(raw, opts.lang || 'ar')` string arg in `ui-unified-composer.js`; fixed `qtyMatch === QTY_AR_UNIT_RE` (`Boolean(mAr)`) in `ui-space-money.js`; forwarded `isRefund` in `spending-ledger.js` `createReceiptDraft`; clamped optional Diet Builder `servingScale` to `[0.5, 50]` in `ui-space-kitchen.js`.
+- **WCAG & Cross-Browser Navigation (`BD-48`):** Replaced invalid `aria-pressed` with `aria-selected` on `role="tab"` buttons in `play-games-engine.js` (`0` violations across `public/`); upgraded `pushHistoryGuard` in `ui-nav-stack.js` with a capped, single-shot user-activation upgrade listener (reload-safe, detached on click/`dispose`) so Firefox `go_back` exits sub-sections cleanly without growing history stack.
+- **Travel Physics & Mode Integrity (`BD-58`, `BD-59`):** Moved Tiger Hill Sunrise (`IN-DARP2`) to Stop 1 `05:00–07:30` in all 6 remaining trips (`IN-C5-4D`, `IN-C5-3D`, `IN-C5-2D`, `IN-DAR-1D`, `IN-V11-6D-05`, `IN-V11-4D-10`); standardized all 585 travel legs to `haversine * 1.25` (0 stale `legKm`, 0 walk `>3.5km`/`>7.5km/h`, 0 drive `>160km/h`, 0 overlaps, 0 `recommendedTravelMode` mismatches, mirrored 1:1 in `travel-pack.json`, recomputed intercity totals on 3 reordered trips); enforced `travelmode=walking` in `travel-planner.js` `buildDayDirectionsUrls` when all legs are walk/walking.
+- **Zero Static Type Diagnostics (`BD-13`):** Resolved all 390 `tsc -p tsconfig.json --noEmit` errors across 28 `@ts-check` modules (`390 -> 0` with `0` `@ts-ignore`/`@ts-expect-error`, preserving all CI line budgets).
+- **Regression Suite:** Added `test/v12-6-zero-bug-closure.test.mjs` (registered in `.github/workflows/architecture-guard.yml`).
+
 ## [v12.5.0] - 2027-01-02
 ### Fixed (Bug-Fix & Display/WCAG Closure Only)
 - **Chunked Encrypted Vault (`BD-10`):** Added `worker/src/vault-chunks.mjs` + client `pushChunkedVaultEnvelope` for `>1.5 MiB` vaults with CAS commit, `304 ETag` before chunk reassembly, shrink-to-inline cleanup, TTL orphan GC, and safe `handleSyncDelete` purge.

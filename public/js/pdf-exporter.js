@@ -83,8 +83,8 @@ export function buildPdfFromJpegBytes(jpegInput, widthPx = CANVAS_W, heightPx = 
   const contentBytes = enc.encode(`q\n${(w * scale).toFixed(2)} 0 0 ${(h * scale).toFixed(2)} ${tx} ${ty} cm\n/Im0 Do\nQ\n`);
   /** @type {Uint8Array[]} */ const chunks = [];
   let cursor = 0;
-  const push = (b) => { chunks.push(b); cursor += b.byteLength; };
-  const pushStr = (s) => push(enc.encode(s));
+  const push = (/** @type {Uint8Array} */ b) => { chunks.push(b); cursor += b.byteLength; };
+  const pushStr = (/** @type {string} */ s) => push(enc.encode(s));
   push(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A, 0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
   const offsets = [0];
   offsets.push(cursor); pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
@@ -108,7 +108,14 @@ function uint8ToBase64(bytes) {
   return btoa(parts.join(''));
 }
 
-const itemText = (it) => toAsciiDigits((it && typeof it === 'object') ? (it.text || it.t || it.title || it.label || '') : (it ?? '')).trim();
+/** @param {unknown} it */
+const itemText = (it) => {
+  if (it && typeof it === 'object') {
+    const obj = /** @type {{text?:unknown,t?:unknown,title?:unknown,label?:unknown}} */ (it);
+    return toAsciiDigits(obj.text || obj.t || obj.title || obj.label || '').trim();
+  }
+  return toAsciiDigits(it ?? '').trim();
+};
 
 /** @param {string} templateId @param {boolean} isAr */
 function defaultGoalsFor(templateId, isAr) {
@@ -135,7 +142,7 @@ function drawText(ctx, text, x, y, maxW) {
   else ctx.fillText(safe, x, y);
 }
 
-/** @param {CanvasRenderingContext2D} ctx */
+/** @param {CanvasRenderingContext2D} ctx @param {number} x @param {number} y @param {number} w @param {number} h @param {number} r @param {string|null} fill @param {string|null} stroke */
 function box(ctx, x, y, w, h, r, fill, stroke, lineW = 2) {
   ctx.beginPath();
   ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
@@ -144,7 +151,7 @@ function box(ctx, x, y, w, h, r, fill, stroke, lineW = 2) {
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineW; ctx.stroke(); }
 }
 
-/** @param {CanvasRenderingContext2D} ctx @param {Record<string,string>} pal */
+/** @param {CanvasRenderingContext2D} ctx @param {Record<string,string>} pal @param {number} x1 @param {number} x2 @param {number} y */
 function rule(ctx, pal, x1, x2, y, dash = false) {
   ctx.strokeStyle = dash ? pal.border : pal.soft;
   ctx.lineWidth = dash ? 1.5 : 2;
@@ -153,7 +160,7 @@ function rule(ctx, pal, x1, x2, y, dash = false) {
   ctx.setLineDash([]);
 }
 
-/** @param {CanvasRenderingContext2D} ctx */
+/** @param {CanvasRenderingContext2D} ctx @param {unknown} text @param {number} x @param {number} y @param {number} maxW @param {number} lineH */
 function wrapText(ctx, text, x, y, maxW, lineH, maxLines = 3) {
   let line = '', row = 0;
   for (const word of toAsciiDigits(text).split(/\s+/).filter(Boolean)) {
@@ -168,7 +175,7 @@ function wrapText(ctx, text, x, y, maxW, lineH, maxLines = 3) {
   return y + Math.max(1, row) * lineH;
 }
 
-/** @param {CanvasRenderingContext2D} ctx @param {Record<string,string>} pal @param {boolean} isAr */
+/** @param {CanvasRenderingContext2D} ctx @param {Record<string,string>} pal @param {boolean} isAr @param {string} label @param {number} x @param {number} y @param {number} w */
 function drawCardTitle(ctx, pal, isAr, label, x, y, w) {
   ctx.textAlign = isAr ? 'right' : 'left';
   ctx.fillStyle = pal.accent;
@@ -203,7 +210,7 @@ function drawFooter(ctx, pal, isAr, data) {
   drawText(ctx, 'BloomDay · A4 · 1/1', isAr ? PAD : CANVAS_W - PAD, FOOTER_Y + 8);
 }
 
-/** @param {CanvasRenderingContext2D} ctx @param {Record<string,string>} pal @param {boolean} isAr */
+/** @param {CanvasRenderingContext2D} ctx @param {Record<string,string>} pal @param {boolean} isAr @param {number} x @param {number} y @param {number} w @param {number} h */
 function drawWaterCups(ctx, pal, isAr, x, y, w, h) {
   box(ctx, x, y, w, h, 16, pal.card, pal.border);
   drawCardTitle(ctx, pal, isAr, isAr ? 'الماء · 8 أكواب' : 'Water · 8 Cups', x, y, w);
@@ -214,7 +221,7 @@ function drawWaterCups(ctx, pal, isAr, x, y, w, h) {
   }
 }
 
-/** @param {CanvasRenderingContext2D} ctx @param {Record<string,string>} pal @param {boolean} isAr */
+/** @param {CanvasRenderingContext2D} ctx @param {Record<string,string>} pal @param {boolean} isAr @param {number} x @param {number} y @param {number} w @param {number} h */
 function drawMoodFaces(ctx, pal, isAr, x, y, w, h) {
   box(ctx, x, y, w, h, 16, pal.card, pal.border);
   drawCardTitle(ctx, pal, isAr, isAr ? 'مزاجي اليوم' : 'Today Mood', x, y, w);
@@ -235,7 +242,7 @@ function drawMoodFaces(ctx, pal, isAr, x, y, w, h) {
   }
 }
 
-/** @param {CanvasRenderingContext2D} ctx @param {Record<string,string>} pal @param {boolean} isAr */
+/** @param {CanvasRenderingContext2D} ctx @param {Record<string,string>} pal @param {boolean} isAr @param {number} x @param {number} y @param {number} w @param {number} h @param {string} title */
 function drawNotesCard(ctx, pal, isAr, x, y, w, h, title, noteTxt = '', maxLines = 3) {
   box(ctx, x, y, w, h, 16, pal.card, pal.border);
   drawCardTitle(ctx, pal, isAr, title, x, y, w);
@@ -243,7 +250,7 @@ function drawNotesCard(ctx, pal, isAr, x, y, w, h, title, noteTxt = '', maxLines
   for (let ly = startY; ly < y + h - 22; ly += 38) rule(ctx, pal, x + 22, x + w - 22, ly, true);
 }
 
-/** @param {CanvasRenderingContext2D} ctx @param {Record<string,string>} pal @param {boolean} isAr @param {Record<string,any>} data */
+/** @param {CanvasRenderingContext2D} ctx @param {Record<string,string>} pal @param {boolean} isAr @param {number} x @param {number} y @param {number} w @param {number} h @param {number} days @param {Record<string,any>} data */
 function drawProgressChart(ctx, pal, isAr, x, y, w, h, days, data) {
   box(ctx, x, y, w, h, 16, pal.card, pal.border);
   drawCardTitle(ctx, pal, isAr, isAr ? 'منحنى نسبة الإنجاز اليومي (0% - 100%)' : 'Daily Completion Curve (0% - 100%)', x, y, w);
@@ -265,7 +272,14 @@ function drawProgressChart(ctx, pal, isAr, x, y, w, h, days, data) {
     }
   }
   const vals = Array.isArray(data.values) ? data.values : [];
-  const pts = vals.slice(0, safeDays).map((v, i) => v != null && Number.isFinite(Number(v)) ? [gx + i * stepX, gy + gh - (Math.max(0, Math.min(100, Number(v))) / 100) * gh] : null).filter(Boolean);
+  /** @type {Array<[number, number]>} */
+  const pts = [];
+  for (let i = 0; i < Math.min(vals.length, safeDays); i++) {
+    const v = vals[i];
+    if (v != null && Number.isFinite(Number(v))) {
+      pts.push([gx + i * stepX, gy + gh - (Math.max(0, Math.min(100, Number(v))) / 100) * gh]);
+    }
+  }
   if (pts.length >= 2) {
     ctx.strokeStyle = pal.accent; ctx.lineWidth = 3.2; ctx.beginPath();
     pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.stroke();
@@ -273,7 +287,7 @@ function drawProgressChart(ctx, pal, isAr, x, y, w, h, days, data) {
   }
 }
 
-/** @param {CanvasRenderingContext2D} ctx @param {Record<string,string>} pal @param {boolean} isAr @param {Record<string,any>} data @param {string} templateId */
+/** @param {CanvasRenderingContext2D} ctx @param {Record<string,string>} pal @param {boolean} isAr @param {number} x @param {number} y @param {number} w @param {number} h @param {number} days @param {Record<string,any>} data @param {string} templateId */
 function drawHabitTable(ctx, pal, isAr, x, y, w, h, days, data, templateId, maxRows = 12) {
   const raw = (data.goals || data.habits || []).map(itemText).filter(Boolean);
   const goals = (raw.length ? raw : defaultGoalsFor(templateId, isAr)).slice(0, maxRows);
@@ -283,7 +297,7 @@ function drawHabitTable(ctx, pal, isAr, x, y, w, h, days, data, templateId, maxR
   const headH = 44, footRowH = 38, rows = Math.max(Math.min(maxRows, 8), goals.length);
   const rowH = Math.min(60, Math.floor((h - headH - footRowH) / rows));
   const labelX = isAr ? x + w - labelW : x, pctX = isAr ? x : x + w - pctW;
-  const dayX = (i) => isAr ? x + w - labelW - (i + 1) * dayW : x + labelW + i * dayW;
+  const dayX = (/** @type {number} */ i) => isAr ? x + w - labelW - (i + 1) * dayW : x + labelW + i * dayW;
 
   box(ctx, x, y, w, headH + rows * rowH + footRowH, 12, pal.card, pal.border);
   ctx.fillStyle = pal.soft; ctx.fillRect(x + 1, y + 1, w - 2, headH - 1);
@@ -578,7 +592,7 @@ export async function exportPlannerPdf({ templateData = {}, mode = 'download', l
         await navigator.share({ files: [file], title });
         return { ok: true, mode, method: 'web-share', filename: safeName };
       } catch (err) {
-        if (err?.name === 'AbortError') return { ok: true, mode, cancelled: true, filename: safeName };
+        if (err != null && typeof err === 'object' && 'name' in err && err.name === 'AbortError') return { ok: true, mode, cancelled: true, filename: safeName };
         console.warn('[BloomDay PDF] navigator.share failed, downloading instead:', err);
       }
     }

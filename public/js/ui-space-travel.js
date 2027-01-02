@@ -10,7 +10,7 @@ import {
 /** @typedef {import('./travel-planner.js').TravelPack} Pack
  * @typedef {Pack['trips'][number] & {coverSrc?:string,cover?:string,multiCity?:boolean,citiesCount?:number,stopCount?:number}} Trip
  * @typedef {Pack['places'][string] & {kindLabel_ar?:string,kindLabel_en?:string,tip_ar?:string,tip_en?:string,photoSrc?:string,cityAr?:string,cityEn?:string,hoursRecommended?:number,howToEnjoy_ar?:string,howToEnjoy_en?:string,activities_ar?:string[],activities_en?:string[]}} Place
- * @typedef {Trip['schedule'][number] & {badWeather?:string,badWeather_ar?:string,badWeather_en?:string}} Day
+ * @typedef {Trip['schedule'][number] & {badWeather?:string,badWeather_ar?:string,badWeather_en?:string,recommendedTravelMode?:string}} Day
  * @typedef {{lang:string,esc:(value:string)=>string,toast:(message:string)=>void,
  * findCountry:(code:string,lang:string)=>{name?:string}|null|undefined,
  * getCountryFlagHtml:(code:string,name:string,width:number)=>string,
@@ -175,14 +175,15 @@ export async function renderTravelStudio(container, ctx) {
     return;
   }
 
-  const pack = await loadCountryTravelPack(country).catch(() => null);
+  const loadedPack = await loadCountryTravelPack(country).catch(() => null);
   if (root.parentNode !== container) return;
-  if (!pack) {
+  if (!loadedPack) {
     const message = t('تعذر تحميل الرحلات. تحققي من الاتصال.', 'Could not load trips. Check your connection.');
     root.replaceChildren(el('p', 'note', message), button(t('حاولي مجددًا', 'Retry'), () => renderTravelStudio(container, ctx)));
     ctx.toast(message);
     return;
   }
+  const pack = loadedPack;
 
   const allTrips = /** @type {Trip[]} */ (filterTrips(pack, { country }));
   const initial = allTrips.find(trip => trip.id === ctx.initialTripId);
@@ -206,6 +207,7 @@ export async function renderTravelStudio(container, ctx) {
   countEl.setAttribute('role', 'status');
   const grid = el('div', 'grid');
   let renderedCount = 0;
+  /** @type {Trip[]} */
   let lastFilteredTrips = [];
   const more = button(t('عرض المزيد', 'Show more'), () => {
     const prev = renderedCount;
@@ -256,6 +258,7 @@ export async function renderTravelStudio(container, ctx) {
     if (!trips.length) grid.append(el('p', 'note', t('جرّبي مدينة أخرى أو إزالة التصفية.', 'Try another city or reset filters.')));
   }
 
+  /** @param {number} startIdx */
   function appendResults(startIdx) {
     const slice = lastFilteredTrips.slice(startIdx, limit);
     for (const trip of slice) {
@@ -326,11 +329,15 @@ export async function renderTravelStudio(container, ctx) {
       budgetNode = el('section', 'note');
       budgetNode.style.display = 'grid';
       budgetNode.style.gap = '6px';
+      /** @param {number} n */
       const fmt = n => Number.isFinite(n) ? n.toLocaleString(ar ? 'ar-EG-u-nu-latn' : 'en-US').replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776)).replace(/٫/g, '.') : '—';
+      /** @param {number|{min?:number,max?:number}|null|undefined} v */
       function fmtRange(v) {
         if (typeof v === 'number') return fmt(v);
-        if (!Number.isFinite(v?.min) || !Number.isFinite(v?.max)) return '—';
-        return v.min === v.max ? fmt(v.min) : fmt(v.min) + '–' + fmt(v.max);
+        const lo = v?.min;
+        const hi = v?.max;
+        if (typeof lo !== 'number' || typeof hi !== 'number' || !Number.isFinite(lo) || !Number.isFinite(hi)) return '—';
+        return lo === hi ? fmt(lo) : fmt(lo) + '–' + fmt(hi);
       }
       budgetNode.append(
         el('b', 'budget-title', t(`💰 التكلفة التقريبية للفرد: ${fmt(bud.totalMin)} – ${fmt(bud.totalMax)} ${bud.currency}`, `💰 Est. budget per person: ${fmt(bud.totalMin)} – ${fmt(bud.totalMax)} ${bud.currency}`)),
@@ -415,7 +422,7 @@ export async function renderTravelStudio(container, ctx) {
         const links = el('div', 'row');
         maps(links, buildMapsSearchUrl(place, pack.hubs), t('المكان على Google Maps ↗', 'Open on Google Maps ↗'));
         body.append(links);
-        card.append(safePhoto(place.photoSrc || `images/travel/${place.hub}.webp`, (ar ? place.ar : place.en) || place.en), body);
+        card.append(safePhoto(place.photoSrc || `images/travel/${place.hub}.webp`, (ar ? place.ar : place.en) || place.en || ''), body);
         item.append(card);
         timeline.append(item);
       });

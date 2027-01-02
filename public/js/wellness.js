@@ -2,7 +2,7 @@
 /**
  * @typedef {{flow:string, symptoms:string[], updatedAt?:number}} CycleLog
  * @typedef {{cycleEnabled?:boolean, cycleLength?:number, periodLength?:number, periodStarts?:string[], symptomLogs?:Record<string,CycleLog>, dismissedBanner?:boolean, quarantinedPeriodStarts?:string[]}} Wellness
- * @typedef {{id:string, enabled?:boolean, title?:string, label?:Record<string,string>, time?:string}} Reminder
+ * @typedef {{id:string, enabled?:boolean, title?:string, label?:Record<string,string>, time?:string, sensitive?:boolean, category?:string}} Reminder
  * @typedef {{id?:string, start?:string, end?:string, time?:string, title?:string, text?:string, t?:string, location?:string, loc?:string, note?:string, notes?:string, desc?:string, reminderMins?:number}} Appointment
  */
 
@@ -545,7 +545,7 @@ export function defReminders(lang = 'ar') {
 }
 
 /**
- * @param {{reminders:Reminder[], lastReminderFired?:Record<string,string>, lang?:string}} state
+ * @param {{reminders:Reminder[], lastReminderFired?:Record<string,string>, lang?:string, settings?:{showReminderText?:boolean}}} state
  * @param {{h:number,mi:number}} nowP
  * @param {string} todayK
  * @param {{current?:{temp:number}}|null} weather

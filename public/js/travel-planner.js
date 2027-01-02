@@ -1,5 +1,5 @@
 // @ts-check
-/** @typedef {{ar?:string,en?:string,name?:string,label?:string,id?:string,kind?:string,type?:string,
+/** @typedef {{ar?:string,en?:string,name?:string,label?:string,id?:string,kind?:string,type?:string,cat?:string,kindLabel_ar?:string,kindLabel_en?:string,
  * hub?:string,mapsQuery?:string,cityEn?:string,cityAr?:string,countryEn?:string,countryAr?:string,transitMode?:string,photo?:string,private?:boolean,isPrivate?:boolean,isHome?:boolean,home?:boolean,privateHome?:boolean,isPrivateHome?:boolean,
  * verifyAR?:string,verifyEN?:string,activity_ar?:string,activity_en?:string}} Place */
 /** @typedef {{stopId:string,transitMode?:string,timeRange:string,startMin:number,endMin:number,durationMin:number,transitNoteAr:string,transitNoteEn:string}} Stop */
@@ -202,11 +202,12 @@ function directions(names, mode = 'driving') {
 /** @param {(Place|string)[]} stops @param {Hubs} [hubs] @param {string} [defaultMode] */
 export function buildDayDirectionsUrls(stops, hubs, defaultMode = '') {
   const names = stops.map(p=>mapName(p,hubs)).filter(Boolean);
+  const legModes = stops.slice(1).map(s => typeof s === 'object' ? String(s?.transitMode || '') : '').filter(Boolean);
   let mode = defaultMode === 'walking' || defaultMode === 'transit' || defaultMode === 'driving' ? defaultMode : '';
-  if (!mode) {
-    const legModes = stops.slice(1).map(s => typeof s === 'object' ? String(s?.transitMode || '') : '').filter(Boolean);
-    if (legModes.length && legModes.every(m => m === 'walk' || m === 'walking')) mode = 'walking';
-    else if (legModes.length && legModes.every(m => m === 'walk' || m === 'walking' || m === 'transit')) mode = 'transit';
+  if (legModes.length && legModes.every(m => m === 'walk' || m === 'walking')) {
+    mode = 'walking';
+  } else if (!mode) {
+    if (legModes.length && legModes.every(m => m === 'walk' || m === 'walking' || m === 'transit')) mode = 'transit';
     else mode = 'driving';
   }
   const urls = [];

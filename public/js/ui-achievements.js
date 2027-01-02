@@ -83,11 +83,15 @@ export function renderAchievementsPage(container, ctx) {
   const bestStreak = Math.max(streak, count(stats.bestStreak));
 
   const rawBadges = ctx.getBadgeList?.();
-  const badges = (Array.isArray(rawBadges) && rawBadges.length > 0 ? rawBadges : BADGES_V12).map(b => {
+  /** @type {Badge[]} */
+  const sourceBadges = Array.isArray(rawBadges) && rawBadges.length > 0 ? rawBadges : BADGES_V12;
+  const badges = sourceBadges.map(b => {
     const tier = inferBadgeTier(b);
     const currentVal = typeof b.current === 'number'
       ? count(b.current)
-      : (typeof b.progress === 'number' ? count(b.progress) : computeBadgeCurrentV12(b, { ...stats, bestStreak, activeStreak: streak }, ctx.state));
+      : (typeof b.progress === 'number'
+        ? count(b.progress)
+        : computeBadgeCurrentV12({ id: b.id, metric: b.metric, target: b.target }, { ...stats, bestStreak, activeStreak: streak }, ctx.state));
     return { ...b, tier, current: currentVal };
   });
 

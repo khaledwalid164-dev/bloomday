@@ -20,4 +20,4 @@ jobs:
       - name: Check i18n parity
         run: node scripts/check-i18n-parity.mjs
       - name: Verify modular architecture, sync split & Cloudflare quota shield
-        run: node --test test/w35-modular-sync-exports.test.mjs test/w36-bloomday-arch-perfection.test.mjs test/w37-cloudflare-quota-shield.test.mjs test/w38-bloomday-lb-d1-shield.test.mjs test/v12-1-radical-closure.test.mjs test/v12-2-recheck-closure.test.mjs test/v12-3-deepseek-perfection.test.mjs test/v12-4-deep-audit-fixes.test.mjs test/v12-5-radical-closure.test.mjs
+        run: node --test test/w35-modular-sync-exports.test.mjs test/w36-bloomday-arch-perfection.test.mjs test/w37-cloudflare-quota-shield.test.mjs test/w38-bloomday-lb-d1-shield.test.mjs test/v12-1-radical-closure.test.mjs test/v12-2-recheck-closure.test.mjs test/v12-3-deepseek-perfection.test.mjs test/v12-4-deep-audit-fixes.test.mjs test/v12-5-radical-closure.test.mjs test/v12-6-zero-bug-closure.test.mjs

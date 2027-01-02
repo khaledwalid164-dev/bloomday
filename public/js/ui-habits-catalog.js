@@ -35,7 +35,7 @@ export function setHabitsCatalogCategory(catId) {
  */
 function hasRule(existingRules, title) {
   const key = String(title || '').trim().toLowerCase();
-  return (existingRules || []).some(r => String(r.title || r.t || '').trim().toLowerCase() === key);
+  return (existingRules || []).some((/** @type {any} */ r) => String(r.title || r.t || '').trim().toLowerCase() === key);
 }
 
 /**
@@ -112,12 +112,15 @@ export async function bindHabitsCatalog(page, ctx) {
       : `✨ Suggested Habits Library (${data.habits.length} habits)`;
   }
 
+  const habits = /** @type {any[]} */ (Array.isArray(data.habits) ? data.habits : []);
+  const routines = /** @type {any[]} */ (Array.isArray(data.routines) ? data.routines : []);
+
   const draw = () => {
     const cats = [{ id: 'all', icon: '✨', ar: 'الكل', en: 'All' }, ...(data.categories || [])];
-    const items = (data.habits || []).filter(h => activeCat === 'all' || h.cat === activeCat);
+    const items = habits.filter(h => activeCat === 'all' || h.cat === activeCat);
     const shownItems = items.slice(0, visibleCount);
     const remaining = Math.max(0, items.length - shownItems.length);
-    const routines = data.routines || [];
+    const existingRules = /** @type {any[]} */ (Array.isArray(S.habitRules) ? S.habitRules : []);
     const routinesHtml = `<div class="hab-routines-wrap" style="margin-bottom:12px">
       <div class="tiny muted" style="margin-bottom:6px"><b>${esc(isAr ? 'روتينات جاهزة (إضافة دفعة واحدة)' : 'Starter Routines (1-tap pack)')}</b></div>
       <div class="btn-row-wrap">${routines.map(rt =>
@@ -132,7 +135,7 @@ export async function bindHabitsCatalog(page, ctx) {
       ${visibleCount > PAGE_SIZE ? `<button type="button" class="tiny-link" data-hab-collapse="1">${esc(isAr ? 'طيّ القائمة' : 'Show less')}</button>` : ''}
     </div>`;
     const listHtml = `<div class="hab-catalog-grid">${shownItems.map(h => {
-      const added = hasRule(S.habitRules, h[lang]) || (S.habitRules || []).some(r => r.catalogId === h.id);
+      const added = hasRule(existingRules, h[lang]) || existingRules.some(r => r.catalogId === h.id);
       const badge = h.freq === 'daily' ? (isAr ? 'يومي' : 'Daily')
         : h.freq === 'weekdays' ? (isAr ? 'أيام العمل' : 'Weekdays')
         : h.freq === 'every_n_days' ? (isAr ? `كل ${h.interval || 2} أيام` : `Every ${h.interval || 2}d`)
@@ -170,9 +173,9 @@ export async function bindHabitsCatalog(page, ctx) {
     mount.querySelectorAll('[data-hab-cat-add]').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = /** @type {HTMLElement} */ (btn).dataset.habCatAdd;
-        const h = (data.habits || []).find(x => x.id === id);
+        const h = habits.find(x => x.id === id);
         if (!h) return;
-        const rules = Array.isArray(S.habitRules) ? S.habitRules : [];
+        const rules = /** @type {any[]} */ (Array.isArray(S.habitRules) ? S.habitRules : []);
         const matchKey = String(h[lang] || '').trim().toLowerCase();
         const existingIdx = rules.findIndex(r => r.catalogId === h.id || String(r.title || r.t || '').trim().toLowerCase() === matchKey);
         if (existingIdx >= 0) {
@@ -207,7 +210,7 @@ export async function bindHabitsCatalog(page, ctx) {
         let count = 0;
         const next = [...(S.habitRules || [])];
         for (const hid of rt.habitIds || []) {
-          const h = (data.habits || []).find(x => x.id === hid);
+          const h = habits.find(x => x.id === hid);
           if (!h) continue;
           if (hasRule(next, h[lang]) || next.some(r => r.catalogId === h.id)) continue;
           next.push(makeHabitRule(h, tk, ws, lang, uid));

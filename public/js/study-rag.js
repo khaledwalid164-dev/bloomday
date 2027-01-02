@@ -1,5 +1,5 @@
 // @ts-check
-/** @typedef {typeof globalThis & { Buffer: { byteLength(text: string, encoding: string): number, from(buffer: ArrayBufferLike, offset: number, length: number): { toString(encoding: string): string } } }} BufferGlobal */
+/** @typedef {typeof globalThis & { Buffer?: { new (...args: never[]): unknown, byteLength(text: string, encoding: string): number, from(buffer: ArrayBufferLike, offset: number, length: number): { toString(encoding: string): string } } }} BufferGlobal */
 // BloomDay Study RAG, Capability Manifest, Citation Guard & SM-2 Scheduler.
 // Pure ESM, zero external dependencies, browser-global safe, Node.js safe.
 // Covers BD-36 (retention/limits), X09 (no silent tail drop), X10 (strict citation range),
@@ -570,8 +570,9 @@ function byteLengthUtf8(text) {
   if (typeof TextEncoder === 'function') {
     return new TextEncoder().encode(text).byteLength;
   }
-  if (typeof /** @type {BufferGlobal} */ (globalThis).Buffer === 'function') {
-    return /** @type {BufferGlobal} */ (globalThis).Buffer.byteLength(text, 'utf8');
+  const buf = /** @type {BufferGlobal} */ (globalThis).Buffer;
+  if (typeof buf === 'function') {
+    return buf.byteLength(text, 'utf8');
   }
   return text.length * 2;
 }
@@ -1137,10 +1138,11 @@ export async function ingestStreamInChunks(input, options = {}) {
     }
     if (slice.byteLength > 0) {
       keptBytes += slice.byteLength;
+      const buf = /** @type {BufferGlobal} */ (globalThis).Buffer;
       const decoded = decoder
         ? decoder.decode(slice, { stream: !byteLimitHit })
-        : (typeof /** @type {BufferGlobal} */ (globalThis).Buffer === 'function'
-          ? /** @type {BufferGlobal} */ (globalThis).Buffer.from(slice.buffer, slice.byteOffset, slice.byteLength).toString('utf8')
+        : (typeof buf === 'function'
+          ? buf.from(slice.buffer, slice.byteOffset, slice.byteLength).toString('utf8')
           : '');
       textParts.push(decoded);
       keptChars += decoded.length;

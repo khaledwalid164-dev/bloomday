@@ -38,7 +38,11 @@ export function buildProgressGraphSvg(days, values = [], ar = true) {
             ${showLbl ? `<text x="${x}" y="${H - 10}" text-anchor="middle" font-size="8.5" fill="#5E404B">${i + 1}</text>` : ''}`;
   }).join('');
   let line = '';
-  const validPts = values.slice(0, days).map((v, i) => Number.isFinite(v) ? [pl + i * stepX, pt + ch - (Math.max(0, Math.min(100, v)) / 100) * ch] : null).filter(Boolean);
+  /** @type {Array<[number, number]>} */
+  const validPts = [];
+  values.slice(0, days).forEach((v, i) => {
+    if (Number.isFinite(v)) validPts.push([pl + i * stepX, pt + ch - (Math.max(0, Math.min(100, v)) / 100) * ch]);
+  });
   if (validPts.length >= 2) {
     const d = validPts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
     line = `<path d="${d}" fill="none" stroke="#7B3F52" stroke-width="2.2" stroke-linejoin="round"/>` +

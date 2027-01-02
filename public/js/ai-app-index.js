@@ -183,7 +183,7 @@ export async function searchAppKnowledge(prompt, { lang = 'ar', countryCode = ''
     const data = await readJson('./data/outfits-v100.json');
     const looks = data?.looks || [];
     const pickOcc = /عمل|work|office/.test(q) ? 'work' : /محتشم|حجاب|modest/.test(q) ? 'modest' : /جامعة|campus/.test(q) ? 'campus' : /مساء|سهر|evening/.test(q) ? 'evening' : /خريف|autumn/.test(q) ? 'autumn' : '';
-    const matched = looks.filter(l => !pickOcc || l.occasion === pickOcc).slice(0, 2);
+    const matched = looks.filter((/** @type {{id:string,ar:string,en:string,occasion?:string}} */ l) => !pickOcc || l.occasion === pickOcc).slice(0, 2);
     for (const lk of matched) {
       hits.push({ route: `bloom://outfit/${lk.id}`, labelAr: `👗 ${lk.ar}`, labelEn: `👗 ${lk.en}`, kind: 'outfit', score: 3 });
     }

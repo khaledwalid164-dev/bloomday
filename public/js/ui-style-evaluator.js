@@ -11,6 +11,7 @@ import {
 } from './outfit-style.js';
 import { mountOutfitMannequin } from './ui-outfit-mannequin.js';
 
+/** @type {Record<string, [string, string, string]>} */
 const PIECE_META = {
   top: ['👚', 'بلوزة', 'Top'],
   bottom: ['👖', 'بنطال', 'Bottom'],
@@ -26,11 +27,13 @@ const PIECE_META = {
   activewear: ['🏃‍♀️', 'ملابس رياضية', 'Activewear']
 };
 
+/** @type {Record<string, string>} */
 const PATTERN_AR = {
   solid: 'سادة', striped: 'مخطط', plaid: 'مربعات', floral: 'مورّد',
   geometric: 'هندسي', polka_dot: 'منقّط', textured: 'بارز الملمس', printed: 'مطبوع'
 };
 
+/** @type {Record<string, [string, string, string]>} */
 const OCC_META = {
   campus: ['🎓', 'جامعة', 'Campus'],
   work: ['💼', 'عمل', 'Work'],
@@ -41,6 +44,7 @@ const OCC_META = {
   home: ['🏠', 'منزل', 'Home']
 };
 
+/** @type {Record<string, string>} */
 const COLOR_AR = {
   black: 'أسود', white: 'أبيض', off_white: 'سكري', ivory: 'عاجي', grey: 'رمادي', charcoal: 'رمادي فحمي',
   beige: 'بيج', cream: 'كريمي', camel: 'جملي', caramel: 'عسلي', brown: 'بني', navy: 'كحلي', denim: 'جينز',
@@ -73,7 +77,8 @@ const COLOR_HEX = Object.freeze({
   pink: '#E6A1B2', blush: '#F4C2C2', lavender: '#C9B1DC', purple: '#6D4C7D', mustard: '#C99E32', yellow: '#F2D06B',
   orange: '#D97E41', gold: '#C8A24A', silver: '#C0C5CE'
 });
-const hexOf = (k) => String(COLOR_HEX[k] || '#D99AA8').toUpperCase();
+/** @param {string} k */
+const hexOf = (k) => String(/** @type {Record<string, string>} */ (COLOR_HEX)[k] || '#D99AA8').toUpperCase();
 
 /** @param {string} hex */
 function nearestPaletteKey(hex) {
@@ -92,6 +97,7 @@ export function extractGarmentBandsFromPixels(rgba, width, height) {
   if (!rgba || !width || !height || rgba.length < width * height * 4) {
     return { ok: false, reason: 'invalid', bands: [], wbGain: [1, 1, 1], continuousDress: false };
   }
+  /** @param {number} x @param {number} y */
   const px = (x, y) => {
     const idx = (y * width + x) * 4;
     return [rgba[idx], rgba[idx + 1], rgba[idx + 2], rgba[idx + 3]];
@@ -162,7 +168,7 @@ export function extractGarmentBandsFromPixels(rgba, width, height) {
         family: m.family,
         temp: m.temp,
         pattern: sw.pattern || 'solid',
-        confidence: sw.clusterShare ?? sw.coverage ?? 0.5
+        confidence: Number.isFinite(sw.clusterShare) ? sw.clusterShare : (sw.coverage ?? 0.5)
       };
     });
     return { ok: true, reason: null, bands, wbGain: labRes.wbGain || [1, 1, 1], continuousDress: Boolean(labRes.continuousDress) };
@@ -230,7 +236,7 @@ async function protectedPreview(file) {
 /**
  * Renders the upgraded BloomDay v10.0 Outfit Evaluator inside `panel`.
  * @param {HTMLElement} panel
- * @param {{lang:string, esc:(s:string)=>string, getWeatherSummary?:()=>{temp?:number,tempC?:number,isRainy?:boolean}|null, onOpenAi?:(p:string)=>unknown}} ctx
+ * @param {{lang:string, esc:(s:string)=>string, toast?:(s:string)=>void, getWeatherSummary?:()=>{temp?:number,tempC?:number,isRainy?:boolean,code?:number|string}|null, onOpenAi?:(p:string)=>unknown}} ctx
  */
 export function mountStyleEvaluator(panel, ctx) {
   const ar = ctx.lang === 'ar';
@@ -256,6 +262,7 @@ export function mountStyleEvaluator(panel, ctx) {
   let visionNote = '';
   let visionBusy = false;
 
+  /** @param {number} c */
   const tempEmoji = (c) => (c <= 10 ? '🥶' : c <= 18 ? '🧥' : c <= 26 ? '🌤️' : '☀️');
 
   panel.innerHTML = `<section class="card space-stack">
@@ -331,12 +338,12 @@ export function mountStyleEvaluator(panel, ctx) {
     detectedHost.innerHTML = detectedBands.length
       ? `${hintHtml}<b class="tiny">${esc(t('الألوان المستخرجة تلقائيًا (مع تصحيح الإضاءة):', 'Auto-extracted colors (white-balance calibrated):'))}</b>
          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px">${detectedBands.map(b => {
-           const undetected = b.detected === false || !b.hex;
-           if (undetected) {
+           const hex = b.hex;
+           if (b.detected === false || !hex) {
              return `<div style="text-align:center;font-size:.7rem"><span style="display:block;height:32px;border-radius:10px;background:repeating-linear-gradient(45deg,#f4f1ee,#f4f1ee 6px,#e7e2dc 6px,#e7e2dc 12px);border:1px dashed var(--line)"></span><b>${esc(ar ? b.ar : b.en)}</b><div class="muted">${esc(t('غير مكتشف — اختاري اللون يدويًا', 'Not detected — pick manually'))}</div></div>`;
            }
            const cName = ar ? (b.colorAr || b.ar) : (b.colorEn || b.en);
-           return `<div style="text-align:center;font-size:.7rem"><span style="display:block;height:32px;border-radius:10px;background:${esc(b.hex)};border:1px solid var(--line)"></span><b>${esc(ar ? b.ar : b.en)}</b><div>${esc(cName)}</div><div dir="ltr" style="font-family:monospace">${esc(b.hex)}</div></div>`;
+           return `<div style="text-align:center;font-size:.7rem"><span style="display:block;height:32px;border-radius:10px;background:${esc(hex)};border:1px solid var(--line)"></span><b>${esc(ar ? b.ar : b.en)}</b><div>${esc(cName)}</div><div dir="ltr" style="font-family:monospace">${esc(hex)}</div></div>`;
          }).join('')}</div>${vBtnHtml}${vNoteHtml}`
       : (preview.children.length ? `${hintHtml}<p class="tiny muted">${esc(t('لم نتمكّن من رصد ملابس واضحة في هذه الصورة (قد تكون بيضاء أو شفافة) — جرّبي صورة بإضاءة وخلفية واضحة أو اضغطي على اللون مباشرة.', 'No clear garments detected in this image (blank/transparent) — try a clearer photo or tap a garment color.'))}</p>${vBtnHtml}${vNoteHtml}` : '');
     detectedHost.querySelector('#stVisionBtn')?.addEventListener('click', runOutfitVision);
@@ -400,7 +407,7 @@ export function mountStyleEvaluator(panel, ctx) {
     }
   }
   const mqHost = /** @type {HTMLElement|null} */ (panel.querySelector('#evMannequinHost'));
-  if (mqHost) mountOutfitMannequin(mqHost, { lang: ctx.lang, esc, toast: ctx.toast, initialColors: /** @type {any} */ (ctx).initialPalette || null, tempC: tempVal, rain: isRainy });
+  if (mqHost) mountOutfitMannequin(mqHost, { lang: ctx.lang, esc: (s) => esc(String(s ?? '')), toast: ctx.toast, initialColors: /** @type {any} */ (ctx).initialPalette || null, tempC: tempVal, rain: isRainy });
 
   const drawBar = () => {
     barHost.innerHTML = items.map((it, i) => {
@@ -554,7 +561,7 @@ export function mountStyleEvaluator(panel, ctx) {
       const rainTxt = isRainy ? (ar ? '، ممطر' : ', rainy') : '';
       const scoreTxt = evRes?.colorHarmony ? ` (${ar ? 'تناغم' : 'harmony'}: ${evRes.colorHarmony.score}/100, ${evRes.colorHarmony.scheme})` : '';
       ctx.onOpenAi(t(
-        `قيّمي إطلالتي لمناسبة ${OCC_META[occasion][1]} وحرارة ${tempVal}°C${rainTxt}${scoreTxt}. اعتمدي هذه الألوان الدقيقة المستخرجة من القطع ولا تخمّني ألوانًا أخرى: ${pieceDesc}`,
+        `قيّمي إطلالتي لمناسبة ${OCC_META[occasion]?.[1] || occasion} وحرارة ${tempVal}°C${rainTxt}${scoreTxt}. اعتمدي هذه الألوان الدقيقة المستخرجة من القطع ولا تخمّني ألوانًا أخرى: ${pieceDesc}`,
         `Evaluate my ${occasion} outfit at ${tempVal}°C${rainTxt}${scoreTxt}. Use these exact extracted garment colors without guessing conflicting colors: ${pieceDesc}`
       ));
     }
@@ -565,7 +572,7 @@ export function mountStyleEvaluator(panel, ctx) {
     feedback();
   };
   file.onchange = async () => {
-    const img = file.files?.[0]; clear(); const token = generation; blocked = true; feedback();
+    const img = file.files?.[0]; clear(); const token = generation; blocked = true; let extractionRejected = false; feedback();
     try {
       if (!img || !blur.checked) throw Error();
       const { canvas, extracted } = await protectedPreview(img);
@@ -609,15 +616,15 @@ export function mountStyleEvaluator(panel, ctx) {
       detectedBands = extracted.ok ? extracted.bands : [];
       if (!extracted.ok || !detectedBands.length) {
         blocked = true;
+        extractionRejected = true;
+        ask.disabled = true;
         drawDetected();
         drawBar();
         drawPieces();
-        if (result) {
-          result.textContent = t(
-            'لم يُكتشف وجود ملابس واضحة في هذه الصورة (قد تكون فارغة أو شفافة أو بلون موحّد). اختاري الألوان يدويًا أو ارفعي صورة أوضح.',
-            'No clear clothing was detected in this photo (it may be blank, transparent, or a single flat color). Pick colors manually or upload a clearer photo.'
-          );
-        }
+        out.textContent = t(
+          'لم يُكتشف وجود ملابس واضحة في هذه الصورة (قد تكون فارغة أو شفافة أو بلون موحّد). اختاري الألوان يدويًا أو ارفعي صورة أوضح.',
+          'No clear clothing was detected in this photo (it may be blank, transparent, or a single flat color). Pick colors manually or upload a clearer photo.'
+        );
         return;
       }
       items.length = 0;
@@ -638,7 +645,7 @@ export function mountStyleEvaluator(panel, ctx) {
       wheel.value = (firstDetected >= 0 ? items[firstDetected].hex : '#D99AA8'); hexIn.value = wheel.value;
       blocked = false; drawDetected(); drawBar(); drawPieces(); feedback();
     } catch {
-      if (token === generation) { preview.textContent = t('تعذّرت قراءة الصورة بأمان.', 'Could not read photo safely.'); feedback(); }
+      if (token === generation && !extractionRejected) { preview.textContent = t('تعذّرت قراءة الصورة بأمان.', 'Could not read photo safely.'); feedback(); }
     }
   };
 

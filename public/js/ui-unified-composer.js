@@ -13,6 +13,9 @@
 import { CATS, norm, parseGoal, targetText, timeLabel } from './i18n.js';
 import { parseSmartTask, normalizeNumbers } from './quantity-parser.js';
 
+/** @type {Record<string, typeof CATS[keyof typeof CATS]>} */
+const CAT_MAP = CATS;
+
 export const UNIFIED_CAT_ORDER = [
   'study', 'health', 'water', 'fitness', 'selfcare', 'home',
   'read', 'work', 'social', 'money', 'sleep', 'creative', 'general'
@@ -113,7 +116,7 @@ export function renderUnifiedComposerHtml(opts) {
       <span class="uc-lbl">${e(ar ? 'التصنيف' : 'Category')}</span>
       <div class="uc-cat-pills" id="${e(p)}Cats" role="group" aria-label="${e(ar ? 'التصنيف' : 'Category')}">
         ${UNIFIED_CAT_ORDER.map(cid => {
-          const meta = CATS[cid] || CATS.general;
+          const meta = CAT_MAP[cid] || CAT_MAP.general;
           const lbl = ar ? meta.ar : meta.en;
           return `<button type="button" class="pill btn-pill uc-pill-btn" data-uc-cat="${e(cid)}" aria-pressed="${cid === 'general'}">${opts.catIcon ? opts.catIcon(cid) : ''}${e(lbl)}</button>`;
         }).join('')}
@@ -400,7 +403,7 @@ export function mountUnifiedComposer(host, opts) {
 
   const getPayload = () => {
     const raw = String(titleEl?.value || '').trim();
-    const parsed = raw ? (parseSmartTask(raw, { lang: opts.lang || 'ar' }) || parseGoal(raw, opts.lang || 'ar')) : null;
+    const parsed = raw ? (parseSmartTask(raw, opts.lang || 'ar') || parseGoal(raw, opts.lang || 'ar')) : null;
     const cleanTitle = raw || String(parsed?.t || '').trim();
     let target = 1;
     let unit = '';
@@ -417,7 +420,7 @@ export function mountUnifiedComposer(host, opts) {
     return {
       t: cleanTitle,
       title: cleanTitle,
-      cat: CATS[cat] ? cat : 'general',
+      cat: CAT_MAP[cat] ? cat : 'general',
       kind,
       target,
       unit,
@@ -448,9 +451,9 @@ export function mountUnifiedComposer(host, opts) {
       if (prevEl) prevEl.innerHTML = `<span class="tiny muted">${e(ar ? 'اكتبي هدفكِ أو اختاري اقتراحًا بالأسفل لتعبئة النموذج وتعديله.' : 'Type your goal or tap a suggestion below to pre-fill and edit.')}</span>`;
       return;
     }
-    const parsed = parseSmartTask(raw, { lang: opts.lang || 'ar' }) || parseGoal(raw, opts.lang || 'ar');
+    const parsed = parseSmartTask(raw, opts.lang || 'ar') || parseGoal(raw, opts.lang || 'ar');
     if (allowAutoFill) {
-      if (parsed && !manualCatLock && parsed.cat && CATS[parsed.cat]) cat = parsed.cat;
+      if (parsed && !manualCatLock && parsed.cat && CAT_MAP[parsed.cat]) cat = parsed.cat;
       if (parsed && !manualTimeLock && parsed.time && ['morning', 'noon', 'evening'].includes(parsed.time)) timeOfDay = parsed.time;
       if (!manualKindLock) {
         if (!parsed || (parsed.kind === 'check' && !detectTimeUnit(parsed.unit))) {
@@ -493,7 +496,7 @@ export function mountUnifiedComposer(host, opts) {
     const pay = getPayload();
     const recMeta = UNIFIED_RECURRENCES.find(r => r.id === freq);
     const meta = [
-      (CATS[pay.cat] || CATS.general)[ar ? 'ar' : 'en'],
+      (CAT_MAP[pay.cat] || CAT_MAP.general)[ar ? 'ar' : 'en'],
       pay.target > 0 || pay.kind === 'check' ? targetText(pay, ar ? 'ar' : 'en') : '',
       pay.time ? timeLabel(pay.time, ar ? 'ar' : 'en') : '',
       recMeta ? (ar ? recMeta.ar : recMeta.en) : ''
@@ -516,10 +519,10 @@ export function mountUnifiedComposer(host, opts) {
     autoFilledKind = false;
     autoFilledCount = false;
 
-    if (data.cat && CATS[data.cat]) cat = data.cat;
+    if (data.cat && CAT_MAP[data.cat]) cat = data.cat;
     else if (text) {
       const parsed = parseGoal(text, opts.lang || 'ar');
-      cat = (parsed?.cat && CATS[parsed.cat]) ? parsed.cat : 'general';
+      cat = (parsed?.cat && CAT_MAP[parsed.cat]) ? parsed.cat : 'general';
     }
 
     const nextKind = data.kind === 'time' || detectTimeUnit(data.unit || '') ? 'time' : (data.kind === 'count' ? 'count' : 'check');
@@ -580,7 +583,7 @@ export function mountUnifiedComposer(host, opts) {
   // Wire events
   titleEl?.addEventListener('input', () => updatePreview(true));
   titleEl?.addEventListener('keydown', ev => {
-    if (ev.key === 'Enter' && !ev.shiftKey) {
+    if (ev instanceof KeyboardEvent && ev.key === 'Enter' && !ev.shiftKey) {
       ev.preventDefault();
       if (submitBtn && !submitBtn.disabled) submitBtn.click();
     }
