@@ -299,9 +299,9 @@ test('G6 Wellness [55] calmBreathingHTML EN renders all 3 tabs including CBT ref
   assert.ok(html.includes('id="calmThoughtInput"'));
 });
 
-test('G8 OTA [01] APP_VERSION & NATIVE_VERSION_CODE match v12.5.0 / 1250', () => {
-  assert.equal(OTA_APP_VERSION, '12.5.0');
-  assert.equal(OTA_NATIVE_CODE, 1250);
+test('G8 OTA [01] APP_VERSION & NATIVE_VERSION_CODE match v12.6.0 / 1260', () => {
+  assert.equal(OTA_APP_VERSION, '12.6.0');
+  assert.equal(OTA_NATIVE_CODE, 1260);
 });
 
 test('G8 OTA [02] compareSemver handles equal, greater, lesser, and v-prefix', () => {
@@ -451,7 +451,7 @@ test('G8 OTA [14] downloadAndStageNativeOta refuses untrusted bundle URL', async
 
 test('G8 OTA [16] buildOtaBundle creates valid non-recursive ZIP with matching SHA-256 manifest', () => {
   const manifest = buildOtaBundle();
-  assert.equal(manifest.version, '12.5.0');
+  assert.equal(manifest.version, '12.6.0');
   assert.equal(isValidSha256(manifest.sha256), true);
   assert.ok(manifest.sizeBytes > 100000);
   assert.ok(manifest.fileCount >= 30);

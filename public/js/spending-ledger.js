@@ -560,7 +560,7 @@ export function parseFreeTextExpense(rawText, options = {}) {
   const currencyCode = currency || 'EGP';
   const isSplit = /\bsplit\b|قسمنا|بيننا|بينا|مشاركة/i.test(lower);
 
-  const safeToMinor = (numStr) => {
+  const safeToMinor = (/** @type {string} */ numStr) => {
     try {
       const clean = String(numStr || '').replace(',', '.');
       if (!/^\d+(?:\.\d{1,3})?$/.test(clean)) return null;
@@ -737,6 +737,7 @@ let _rcptSeq = 0;
  *   taxInclusive?: boolean,
  *   cashTendered?: number | null,
  *   changeGiven?: number | null,
+ *   isRefund?: boolean,
  *   recordType?: 'expense' | 'income' | 'debt' | 'transfer' | 'split_share',
  *   occurrenceIndex?: number | string,
  *   approvalId?: string,
@@ -757,6 +758,7 @@ export function createReceiptDraft(input) {
     total: input.total,
     cashTendered: input.cashTendered,
     changeGiven: input.changeGiven,
+    isRefund: input.isRefund,
     recordType: input.recordType
   });
 
@@ -1098,9 +1100,10 @@ export function undoLastApproval(ledger) {
   if (!ledger.undoStack.length) return { undone: false, ledger };
   const top = ledger.undoStack[ledger.undoStack.length - 1];
   const isLegacy = Boolean(top && 'entries' in top && Array.isArray(top.entries));
+  const delta = isLegacy ? null : /** @type {LedgerUndoDelta} */ (top);
   const original = isLegacy
     ? ledger.entries[ledger.entries.length - 1]
-    : (ledger.entries.find(e => e.entryId === top.entryId) || top.entry || ledger.entries[ledger.entries.length - 1]);
+    : (ledger.entries.find(e => e.entryId === delta?.entryId) || delta?.entry || ledger.entries[ledger.entries.length - 1]);
   if (!original) {
     return {
       undone: false,
@@ -1126,13 +1129,13 @@ export function undoLastApproval(ledger) {
   };
   addDel(original?.entryId);
   addDel(original?.receiptId);
-  if (!isLegacy) {
-    addDel(top.entryId);
-    addDel(top.receiptId);
+  if (delta) {
+    addDel(delta.entryId);
+    addDel(delta.receiptId);
   }
   const nextDeletedIds = [...delSet].slice(-500);
-  const removeEntryId = !isLegacy ? (top.entryId ?? original?.entryId) : undefined;
-  const removeKey = !isLegacy ? (top.idempotencyKey || original?.idempotencyKey) : undefined;
+  const removeEntryId = delta ? (delta.entryId ?? original?.entryId) : undefined;
+  const removeKey = delta ? (delta.idempotencyKey || original?.idempotencyKey) : undefined;
   const nextEntries = isLegacy
     ? /** @type {LedgerUndoSnapshot} */ (top).entries
     : (removeEntryId != null ? ledger.entries.filter(e => e.entryId !== removeEntryId) : ledger.entries);

@@ -279,6 +279,7 @@ export const FX_CACHE_KEY = 'bloomday.fx.cache.v1';
 export const FX_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const fxMemCache = new Map();
 
+/** @param {string} key */
 function readFxCache(key) {
   const now = Date.now();
   const mem = fxMemCache.get(key);
@@ -296,6 +297,7 @@ function readFxCache(key) {
   return null;
 }
 
+/** @param {string} key @param {Record<string, any>} data */
 function writeFxCache(key, data) {
   const entry = { data, expiresAt: Date.now() + FX_CACHE_TTL_MS };
   if (fxMemCache.size >= 16) fxMemCache.clear();

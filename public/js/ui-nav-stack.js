@@ -60,9 +60,11 @@ export function createNavStack(callbacks) {
   return { handleBack };
 }
 
-/** @typedef {Window & {__bloomHandleBack?:()=>boolean}} BackWindow */
+/** @typedef {Window & {__bloomHandleBack?:()=>boolean, navigator?: Navigator & {userActivation?: {hasBeenActive?: boolean}}}} BackWindow */
 /** @type {WeakMap<Window,()=>void>} */
 const guards = new WeakMap();
+/** @type {AddEventListenerOptions} */
+const ACTIVATION_LISTENER_OPTS = { capture: true, passive: true };
 
 /**
  * Keep one same-URL entry. Dispose before a confirmed browser exit.
@@ -71,21 +73,72 @@ const guards = new WeakMap();
  */
 export function pushHistoryGuard(win, handleBack = () => win.__bloomHandleBack?.()) {
   guards.get(win)?.();
-  const arm = () => {
-    if (!win.history.state?.bloomBackGuard) {
-      win.history.pushState({ ...win.history.state, bloomBackGuard: true }, '');
+  let activatedGuard = Boolean(win.navigator?.userActivation?.hasBeenActive);
+  let lastArmMs = 0;
+  let listeningActivation = false;
+
+  const removeActivationListeners = () => {
+    if (!listeningActivation) return;
+    listeningActivation = false;
+    win.removeEventListener?.('pointerdown', ensureActivatedGuard, ACTIVATION_LISTENER_OPTS);
+    win.removeEventListener?.('keydown', ensureActivatedGuard, ACTIVATION_LISTENER_OPTS);
+  };
+
+  const ensureActivatedGuard = () => {
+    if (activatedGuard) {
+      removeActivationListeners();
+      return;
+    }
+    if (
+      win.history.state?.bloomBackGuard &&
+      Date.now() - lastArmMs >= 200 &&
+      (win.history.length ?? 0) < 40
+    ) {
+      activatedGuard = true;
+      lastArmMs = Date.now();
+      win.history.replaceState?.({ ...win.history.state, bloomBackGuard: false, bloomUserActivated: false }, '');
+      win.history.pushState({ ...win.history.state, bloomBackGuard: true, bloomUserActivated: true }, '');
+      removeActivationListeners();
     }
   };
+
+  const attachActivationListeners = () => {
+    if (activatedGuard || listeningActivation) return;
+    listeningActivation = true;
+    win.addEventListener?.('pointerdown', ensureActivatedGuard, ACTIVATION_LISTENER_OPTS);
+    win.addEventListener?.('keydown', ensureActivatedGuard, ACTIVATION_LISTENER_OPTS);
+  };
+
+  const arm = () => {
+    if (!win.history.state?.bloomBackGuard) {
+      win.history.pushState(
+        {
+          ...win.history.state,
+          bloomBackGuard: true,
+          bloomUserActivated: Boolean(win.navigator?.userActivation?.hasBeenActive)
+        },
+        ''
+      );
+      activatedGuard = Boolean(win.history.state?.bloomUserActivated);
+    }
+  };
+
   const onPop = () => {
+    activatedGuard = Boolean(win.navigator?.userActivation?.hasBeenActive);
     arm();
+    if (!activatedGuard) attachActivationListeners();
     handleBack();
   };
+
   const dispose = () => {
-    win.removeEventListener('popstate', onPop);
+    win.removeEventListener?.('popstate', onPop);
+    removeActivationListeners();
     if (guards.get(win) === dispose) guards.delete(win);
   };
+
   arm();
-  win.addEventListener('popstate', onPop);
+  if (!activatedGuard) attachActivationListeners();
+  win.addEventListener?.('popstate', onPop);
   guards.set(win, dispose);
   return dispose;
 }

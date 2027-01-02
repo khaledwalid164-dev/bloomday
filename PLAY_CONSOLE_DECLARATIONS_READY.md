@@ -1,14 +1,14 @@
-# BloomDay v12.5.0 · Google Play Console
+# BloomDay v12.6.0 · Google Play Console
 
-[Install without a store](https://bloomday-api.khaledwalid164.workers.dev/install) includes an inline QR code for opening the page on a phone. Choose the Android APK or web app, use **Add to Home Screen** in Safari on iOS, or follow the macOS web app instructions. On Windows, extract the portable ZIP and run `Install-BloomDay.bat` for one-click installation. Google Play and App Store distribution are optional. Final `v12.5.0` OTA SHA-256 and byte count are published in `public/ota/manifest.json` and the `v12.5.0` GitHub Release.
+[Install without a store](https://bloomday-api.khaledwalid164.workers.dev/install) includes an inline QR code for opening the page on a phone. Choose the Android APK or web app, use **Add to Home Screen** in Safari on iOS, or follow the macOS web app instructions. On Windows, extract the portable ZIP and run `Install-BloomDay.bat` for one-click installation. Google Play and App Store distribution are optional. Final `v12.6.0` OTA SHA-256 and byte count are published in `public/ota/manifest.json` and the `v12.6.0` GitHub Release.
 
 For eligible cloud text-to-speech (TTS) requests, BloomDay can fall back from Gemini to Groq if Gemini is unavailable. Provider eligibility and privacy checks still apply.
 
-Package `app.bloomday.companion` · versionCode `1250` · Developer Khaled Walid
+Package `app.bloomday.companion` · versionCode `1260` · Developer Khaled Walid
 
 Use these answers for the mixed-audience build described below. Before submission, compare the signed AAB and its live network traffic with the form, including third-party SDKs, provider retention and reporting. Hold submission if they differ.
 
-Before submission, review the Arabic and English Play Store screenshots under `store-assets/screenshots/`. Strict TypeScript checks cover 21 modules. For live requests, verify that `dataClass` stays private without category opt-in, in local-only mode or with sensitive context. The optional 18+ toggle sets `audienceAge` to `adult_18_plus`. Otherwise it remains `minor_or_unknown` and Gemini stays blocked.
+Before submission, review the Arabic and English Play Store screenshots under `store-assets/screenshots/`. Strict TypeScript checks cover 32 modules (`0` errors). For live requests, verify that `dataClass` stays private without category opt-in, in local-only mode or with sensitive context. The optional 18+ toggle sets `audienceAge` to `adult_18_plus`. Otherwise it remains `minor_or_unknown` and Gemini stays blocked.
 
 ## App content
 

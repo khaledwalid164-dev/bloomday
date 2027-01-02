@@ -94,6 +94,7 @@ const isLtrText = s => !/[\u0600-\u06FF]/.test(s) && /[\d=+\-×÷·:?!A-Za-z√�
 
 /** @param {GameBank} bank @param {{mode?:'random'|'custom',count?:number,mix?:number[]}} [opts] */
 export function selectSessionQuestions(bank, opts = {}) {
+  /** @type {GameTuple[][]} */
   const buckets = [[], [], [], []];
   for (const it of bank.items) {
     const d = Math.max(0, Math.min(3, Number(it[0]) | 0));
@@ -176,8 +177,8 @@ export function mountGamesStudio(container, ctx) {
   root.className = 'bd-ge';
   root.dir = ar ? 'rtl' : 'ltr';
   root.innerHTML = `${ENGINE_CSS}<div class="ge-row" role="tablist">
-    <button type="button" class="btn sm" role="tab" data-ge-tab="games" aria-pressed="true">🎮 ${esc(t('الألعاب (8)', 'Games (8)'))}</button>
-    <button type="button" class="btn soft sm" role="tab" data-ge-tab="history" aria-pressed="false" id="geHistTab">📜 ${esc(t('سجل تاريخ اللعب', 'Play History'))} (${history().length})</button>
+    <button type="button" class="btn sm" role="tab" data-ge-tab="games" aria-selected="true">🎮 ${esc(t('الألعاب (8)', 'Games (8)'))}</button>
+    <button type="button" class="btn soft sm" role="tab" data-ge-tab="history" aria-selected="false" id="geHistTab">📜 ${esc(t('سجل تاريخ اللعب', 'Play History'))} (${history().length})</button>
   </div><div id="geBody"></div>`;
   container.replaceChildren(root);
   const body = /** @type {HTMLElement} */ (root.querySelector('#geBody'));
@@ -187,12 +188,13 @@ export function mountGamesStudio(container, ctx) {
     if (b) b.textContent = `📜 ${t('سجل تاريخ اللعب', 'Play History')} (${history().length})`;
   };
 
+  /** @param {string} tab */
   function setSubTab(tab) {
     stopActive(); subTab = tab; clearArmed = false;
     root.querySelectorAll('[data-ge-tab]').forEach(el => {
       const on = /** @type {HTMLElement} */ (el).dataset.geTab === tab;
       el.className = on ? 'btn sm' : 'btn soft sm';
-      el.setAttribute('aria-pressed', String(on));
+      el.setAttribute('aria-selected', String(on));
     });
     if (tab === 'history') drawHistory(); else drawCatalog();
   }
@@ -222,10 +224,14 @@ export function mountGamesStudio(container, ctx) {
         else void drawBankSetup(id);
       };
       el.addEventListener('click', open);
-      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+      el.addEventListener('keydown', e => {
+        const ke = /** @type {KeyboardEvent} */ (e);
+        if (ke.key === 'Enter' || ke.key === ' ') { e.preventDefault(); open(); }
+      });
     });
   }
 
+  /** @param {string} type */
   async function drawBankSetup(type) {
     stopActive();
     const meta = metaOf(type);

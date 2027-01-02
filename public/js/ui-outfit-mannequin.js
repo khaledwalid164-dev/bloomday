@@ -29,6 +29,10 @@ const CSS = `<style>
 .bd-mq-out{background:var(--blush);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:6px}
 </style>`;
 
+/** @typedef {'hijab'|'top'|'outer'|'bottom'|'bag'|'shoes'} MannequinZone */
+/** @typedef {{zone:MannequinZone, colors:Record<MannequinZone,string>, cuts:Record<MannequinZone,string>, occasion:string, tempC:number, rain:boolean, hsv:[number,number,number], evalResult:ReturnType<typeof evaluateOutfit>|null}} MannequinState */
+
+/** @type {ReadonlyArray<[MannequinZone, string, string]>} */
 const ZONES = [
   ['hijab', 'الحجاب', 'Hijab'],
   ['top', 'القطعة العلوية', 'Top'],
@@ -38,6 +42,7 @@ const ZONES = [
   ['shoes', 'الحذاء', 'Shoes'],
 ];
 
+/** @type {Record<MannequinZone, ReadonlyArray<[string, string, string]>>} */
 const CUTS = {
   hijab: [['wrap', 'لفة عملية', 'Wrap'], ['shayla', 'شيلة منسدلة', 'Shayla'], ['drape', 'طبقات ناعمة', 'Layered'], ['turban', 'توربان مع رقبة', 'Turban + Neck']],
   top: [['shirt', 'قميص كلاسيك', 'Shirt'], ['knit', 'تريكو دافئ', 'Knit'], ['tunic', 'تونيك طويل', 'Tunic'], ['blouse', 'بلوزة ناعمة', 'Blouse']],
@@ -49,6 +54,7 @@ const CUTS = {
 
 const QUICK_HEX = ['#F5EDE4','#FAF7F2','#1E1E24','#4B5563','#8B6F5E','#D4C2AE','#2C3E66','#5B7BA6','#556B4E','#7E9B8C','#7B3F52','#C98296','#A84A44','#C49B3B','#6B4C7A','#D9A88F'];
 
+/** @param {number} h @param {number} s @param {number} v @returns {[number, number, number]} */
 function hsvToRgb(h, s, v) {
   h = ((h % 360) + 360) % 360;
   const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
@@ -61,6 +67,7 @@ function hsvToRgb(h, s, v) {
   else [r, g, b] = [c, 0, x];
   return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
 }
+/** @param {number} r @param {number} g @param {number} b @returns {[number, number, number]} */
 function rgbToHsv(r, g, b) {
   r /= 255; g /= 255; b /= 255;
   const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
@@ -72,22 +79,26 @@ function rgbToHsv(r, g, b) {
   }
   return [(h + 360) % 360, max ? d / max : 0, max];
 }
+/** @param {string} hex @returns {[number, number, number]} */
 function hexToRgb(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
   if (!m) return [201, 130, 150];
   const n = parseInt(m[1], 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
+/** @param {number} r @param {number} g @param {number} b */
 const rgbToHex = (r, g, b) => '#' + [r, g, b].map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('').toUpperCase();
 
+/** @param {string} hex @param {boolean} ar */
 function colorNameFor(hex, ar) {
   try {
     const info = typeof nearestColor60 === 'function' ? nearestColor60(hex) : null;
-    if (info) return ar ? (info.ar || info.nameAr || info.key) : (info.en || info.nameEn || info.key);
+    if (info) return ar ? (info.ar || info.key) : (info.en || info.key);
   } catch {}
   return hex;
 }
 
+/** @param {string} hex */
 function buildHarmonyHexes(hex) {
   const [r, g, b] = hexToRgb(hex);
   const [h, s, v] = rgbToHsv(r, g, b);
@@ -98,11 +109,12 @@ function buildHarmonyHexes(hex) {
   };
 }
 
+/** @param {MannequinState} cfg @param {MannequinZone} selZone */
 function buildMannequinSvg(cfg, selZone) {
   const c = cfg.colors;
   const cut = cfg.cuts;
-  const stroke = (z) => z === selZone ? 'stroke="#C98296" stroke-width="2.6"' : 'stroke="rgba(55,40,46,.35)" stroke-width="1.2"';
-  const cls = (z) => z === selZone ? 'class="is-sel"' : '';
+  const stroke = (/** @type {MannequinZone} */ z) => z === selZone ? 'stroke="#C98296" stroke-width="2.6"' : 'stroke="rgba(55,40,46,.35)" stroke-width="1.2"';
+  const cls = (/** @type {MannequinZone} */ z) => z === selZone ? 'class="is-sel"' : '';
   const hijabExtra = cut.hijab === 'shayla' ? `<path d="M84 44 Q76 86 80 128 L100 116 L100 62 Z" fill="${c.hijab}" opacity=".94" stroke="rgba(0,0,0,.18)"/>`
     : cut.hijab === 'drape' ? `<path d="M88 64 Q120 82 152 64 L148 94 Q120 112 92 94 Z" fill="${c.hijab}" opacity=".95" stroke="rgba(0,0,0,.18)"/>`
     : cut.hijab === 'turban' ? `<path d="M98 62 L142 62 L140 86 L100 86 Z" fill="${c.hijab}" stroke="rgba(0,0,0,.15)"/>`
@@ -156,11 +168,19 @@ function buildMannequinSvg(cfg, selZone) {
   </svg>`;
 }
 
-/** @param {HTMLElement} host @param {any} ctx */
+/**
+ * @param {HTMLElement} host
+ * @param {{lang?:string, esc?:(s:unknown)=>string, initialColors?:Partial<Record<MannequinZone,string>>, tempC?:number|string, rain?:boolean, toast?:(msg:string)=>void}} [ctx]
+ */
 export function mountOutfitMannequin(host, ctx = {}) {
   const ar = ctx.lang === 'ar';
   const t = (/** @type {string} */ a, /** @type {string} */ e) => (ar ? a : e);
-  const esc = typeof ctx.esc === 'function' ? ctx.esc : (s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])));
+  /** @type {Record<string, string>} */
+  const HTML_ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const esc = typeof ctx.esc === 'function' ? ctx.esc : (/** @type {unknown} */ s) => String(s ?? '').replace(/[&<>"']/g, c => HTML_ESC[c] || c);
+  /** @param {string|undefined} z @returns {MannequinZone} */
+  const toZone = (z) => (z && Object.hasOwn(CUTS, z) ? /** @type {MannequinZone} */ (z) : 'hijab');
+  /** @type {MannequinState} */
   const state = {
     zone: 'hijab',
     colors: {
@@ -277,6 +297,7 @@ export function mountOutfitMannequin(host, ctx = {}) {
     }
   }
 
+  /** @param {string} hex */
   function updateZoneColor(hex) {
     if (!/^#[0-9a-f]{6}$/i.test(hex)) return;
     state.colors[state.zone] = hex.toUpperCase();
@@ -287,12 +308,12 @@ export function mountOutfitMannequin(host, ctx = {}) {
 
   function bind() {
     root.querySelectorAll('[data-mq-zone]').forEach(el => el.addEventListener('click', () => {
-      state.zone = /** @type {HTMLElement} */ (el).dataset.mqZone || 'hijab';
+      state.zone = toZone(/** @type {HTMLElement} */ (el).dataset.mqZone);
       curHsv = rgbToHsv(...hexToRgb(state.colors[state.zone]));
       render();
     }));
     root.querySelectorAll('[data-mq-zbtn]').forEach(el => el.addEventListener('click', () => {
-      state.zone = /** @type {HTMLElement} */ (el).dataset.mqZbtn || 'hijab';
+      state.zone = toZone(/** @type {HTMLElement} */ (el).dataset.mqZbtn);
       curHsv = rgbToHsv(...hexToRgb(state.colors[state.zone]));
       render();
     }));
@@ -307,7 +328,7 @@ export function mountOutfitMannequin(host, ctx = {}) {
     const cv = /** @type {HTMLCanvasElement|null} */ (root.querySelector('#mqWheelCanvas'));
     if (cv) {
       let dragging = false;
-      const pickAt = (ev) => {
+      const pickAt = (/** @type {PointerEvent} */ ev) => {
         const rect = cv.getBoundingClientRect();
         const r = rect.width / 2;
         const dx = (ev.clientX - rect.left) - r, dy = (ev.clientY - rect.top) - r;
@@ -366,6 +387,7 @@ export function mountOutfitMannequin(host, ctx = {}) {
 
   render();
   return {
+    /** @param {Partial<Record<'hijab'|'top'|'bottom'|'shoes', string>>|null|undefined} swatches */
     applyPalette(swatches) {
       if (swatches?.hijab) state.colors.hijab = swatches.hijab;
       if (swatches?.top) state.colors.top = swatches.top;

@@ -38,6 +38,7 @@ const INC_CATS = [
   { id: 'other_inc', icon: '✨', color: '#B8C49A', ar: 'أخرى', en: 'Other', kw: /(?!)/ }
 ];
 
+/** @type {ReadonlyArray<[string, RegExp]>} */
 const CUR_TOKENS = [
   ['GBP', /(?:جنيه\s*[إا]سترلين[يى]|[إا]سترلين[يى]|gbp|£)/i],
   ['SAR', /(?:ريال\s*سعود[يى]|ر\.?س\.?|ريال|sar)/i],
@@ -68,7 +69,7 @@ const BUY_VERB_RE = /(?:^|[\s،,.;:!?(\-])(?:اشتريت|[أا]شتريت|شر�
 const UNIT_AFTER_RE = /^\s*(?:حب[ةه]|حبات|قطع[ةه]|قطع|علب[ةه]|علب|كيس|[أا]كياس|زجاج[ةه]|زجاجات|كوب|[أا]كواب|فنجان|كوباية|كوبايات|وجب[ةه]|وجبات|مر[ةه]|مرات|[أا]شخاص|[أا]فراد|[أا]يام|ساعات|دقائق|[أا]شهر|شهور|[أا]سابيع|سنوات|كيلو|جرام|لتر|متر|مقاس|items?|pcs?|pieces?|cups?|coffees?|teas?|bottles?|packs?|boxes?|meals?|times?|days?|hours?|mins?|minutes?|months?|weeks?|years?|kg|g|ml|l|x(?:\s|$))/iu;
 const INCOME_KW_RE = /راتب|مرتب|معاش|دخل|[إا]يراد|قبضت|استلمت|مكاف[أا]ة|بونص|هدية|فريلانس|عمل\s*حر|salary|income|payroll|wage|bonus|allowance|received|earned|freelance/i;
 const HEADER_SKIP_RE = /^(?:total|grand\s*total|subtotal|cash|tendered|change|الإجمالي|الاجمالي|المجموع|المدفوع|النقد\s*المسلم|الباقي)$/i;
-const SAFE_CAT = c => (Object.hasOwn(Object.prototype, c) ? 'other' : c);
+const SAFE_CAT = (/** @type {string} */ c) => (Object.hasOwn(Object.prototype, c) ? 'other' : c);
 
 /** Detect currency code from text. @param {string} text @returns {string|null} */
 function detectCurrency(text) {
@@ -209,7 +210,7 @@ function multiplyDecimalsToMinor(aStr, bStr, currency) {
  */
 export function evalAmountExpression(expr, currency = 'EGP') {
   const cur = String(currency || 'EGP').trim().toUpperCase();
-  const fail = (error) => ({ ok: false, error, amountMinor: null, amount: null, formatted: null, currency: cur });
+  const fail = (/** @type {string} */ error) => ({ ok: false, error, amountMinor: null, amount: null, formatted: null, currency: cur });
   if (expr == null) return fail('empty');
   let raw = normalizeDigits(expr)
     .replace(/[\u00A0\u202F]/g, ' ')
@@ -245,24 +246,32 @@ export function evalAmountExpression(expr, currency = 'EGP') {
   const peek = () => tokens[pos];
   const eat = () => tokens[pos++];
 
+  /** @typedef {{n:bigint,d:bigint}} Rat */
+
+  /** @returns {Rat} */
   function parseExpr() {
     let left = parseTerm();
-    while (peek()?.t === 'op' && (peek().v === '+' || peek().v === '-')) {
-      const op = eat().v;
+    for (;;) {
+      const tok = peek();
+      if (tok?.t !== 'op' || (tok.v !== '+' && tok.v !== '-')) break;
+      eat();
       const right = parseTerm();
-      left = op === '+'
+      left = tok.v === '+'
         ? makeRat(left.n * right.d + right.n * left.d, left.d * right.d)
         : makeRat(left.n * right.d - right.n * left.d, left.d * right.d);
     }
     return left;
   }
 
+  /** @returns {Rat} */
   function parseTerm() {
     let left = parseUnary();
-    while (peek()?.t === 'op' && (peek().v === '*' || peek().v === '/')) {
-      const op = eat().v;
+    for (;;) {
+      const tok = peek();
+      if (tok?.t !== 'op' || (tok.v !== '*' && tok.v !== '/')) break;
+      eat();
       const right = parseUnary();
-      if (op === '*') left = makeRat(left.n * right.n, left.d * right.d);
+      if (tok.v === '*') left = makeRat(left.n * right.n, left.d * right.d);
       else {
         if (right.n === 0n) throw new Error('division_by_zero');
         left = makeRat(left.n * right.d, left.d * right.n);
@@ -271,15 +280,18 @@ export function evalAmountExpression(expr, currency = 'EGP') {
     return left;
   }
 
+  /** @returns {Rat} */
   function parseUnary() {
-    if (peek()?.t === 'op' && (peek().v === '+' || peek().v === '-')) {
-      const op = eat().v;
+    const tok = peek();
+    if (tok?.t === 'op' && (tok.v === '+' || tok.v === '-')) {
+      eat();
       const v = parseUnary();
-      return op === '-' ? { n: -v.n, d: v.d } : v;
+      return tok.v === '-' ? { n: -v.n, d: v.d } : v;
     }
     return parsePrimary();
   }
 
+  /** @returns {Rat} */
   function parsePrimary() {
     const tok = peek();
     if (!tok) throw new Error('syntax_error');
@@ -440,8 +452,10 @@ export function parseFinanceText(rawText, options = {}) {
 
   // 2) Quantity × Unit Price (ONLY when no explicit إجمالي / total override is present!)
   if (!hasExplicitTotal) {
-    const qtyMatch = QTY_OP_RE.exec(masked)
-      || QTY_AR_UNIT_RE.exec(masked)
+    const mOp = QTY_OP_RE.exec(masked);
+    const mAr = !mOp ? QTY_AR_UNIT_RE.exec(masked) : null;
+    const qtyMatch = mOp
+      || mAr
       || QTY_EACH_AFTER_RE.exec(masked)
       || QTY_BARE_EACH_RE.exec(masked)
       || (/\beach\b|@|\bper\s+(?:unit|item|piece|cup|one)\b/i.test(masked) ? QTY_EN_UNIT_RE.exec(masked) : null);
@@ -450,7 +464,7 @@ export function parseFinanceText(rawText, options = {}) {
       const qRaw = qtyMatch[1];
       const uRaw = qtyMatch[2];
       const afterQty = masked.slice(qtyMatch.index + qRaw.length, qtyMatch.index + qRaw.length + 18);
-      const qIsCurrencyAmount = qtyMatch === QTY_AR_UNIT_RE && CUR_AFTER_RE.test(afterQty);
+      const qIsCurrencyAmount = Boolean(mAr) && CUR_AFTER_RE.test(afterQty);
       if (!DATE_CTX_RE.test(beforeQty) && !qIsCurrencyAmount) {
         const prodMinor = multiplyDecimalsToMinor(qRaw, uRaw, curCode);
         if (prodMinor != null && prodMinor > 0) {
@@ -501,10 +515,12 @@ export function parseFinanceText(rawText, options = {}) {
 
 /**
  * Trim oversized string fields so every delta-undo entry stays strictly < 1 KB.
- * @param {any} obj
+ * @param {unknown} obj
+ * @returns {Record<string, unknown>|null}
  */
 function slimRecord(obj) {
   if (!obj || typeof obj !== 'object') return null;
+  /** @type {Record<string, unknown>} */
   const copy = {};
   for (const [k, v] of Object.entries(obj)) {
     if (k === 'lines' || k === 'reconciliation' || k === 'privacy' || k === 'ocrStatus') continue;
@@ -574,16 +590,16 @@ function applyUpsert(state, kind, id, rec) {
   if (!rec) return;
   if (kind === 'income') {
     const list = state.incomeEntries ??= [];
-    const idx = list.findIndex(x => String(x.id) === id);
+    const idx = list.findIndex((/** @type {Record<string, unknown>} */ x) => String(x.id) === id);
     if (idx >= 0) list[idx] = { ...rec };
     else list.push({ ...rec });
     if (Array.isArray(state.moneyState?.deletedIncomeIds)) {
-      state.moneyState.deletedIncomeIds = state.moneyState.deletedIncomeIds.filter(d => String(d) !== id);
+      state.moneyState.deletedIncomeIds = state.moneyState.deletedIncomeIds.filter((/** @type {unknown} */ d) => String(d) !== id);
     }
   } else {
     const l = state.ledgerState ??= createLedgerState();
     const list = l.entries ??= [];
-    const idx = list.findIndex(e => String(e.entryId || e.receiptId) === id);
+    const idx = list.findIndex((/** @type {Record<string, unknown>} */ e) => String(e.entryId || e.receiptId) === id);
     if (idx >= 0) list[idx] = { ...rec };
     else list.push({ ...rec });
     if (rec.idempotencyKey) {
@@ -591,7 +607,7 @@ function applyUpsert(state, kind, id, rec) {
       if (!l.postedKeys.includes(rec.idempotencyKey)) l.postedKeys.push(rec.idempotencyKey);
     }
     if (Array.isArray(l.deletedIds)) {
-      l.deletedIds = l.deletedIds.filter(d => String(d) !== id && (!rec.receiptId || String(d) !== String(rec.receiptId)));
+      l.deletedIds = l.deletedIds.filter((/** @type {unknown} */ d) => String(d) !== id && (!rec.receiptId || String(d) !== String(rec.receiptId)));
     }
   }
 }
@@ -600,17 +616,17 @@ function applyUpsert(state, kind, id, rec) {
 function applyRemove(state, kind, id, rec, markDeleted) {
   if (kind === 'income') {
     const list = state.incomeEntries ??= [];
-    const idx = list.findIndex(x => String(x.id) === id);
+    const idx = list.findIndex((/** @type {Record<string, unknown>} */ x) => String(x.id) === id);
     if (idx >= 0) list.splice(idx, 1);
     const ms = state.moneyState ??= {};
     ms.deletedIncomeIds = appendTombstone(ms.deletedIncomeIds, id);
   } else {
     const l = state.ledgerState ??= createLedgerState();
     const list = l.entries ??= [];
-    const idx = list.findIndex(e => String(e.entryId || e.receiptId) === id);
+    const idx = list.findIndex((/** @type {Record<string, unknown>} */ e) => String(e.entryId || e.receiptId) === id);
     const removed = idx >= 0 ? list.splice(idx, 1)[0] : rec;
     const key = removed?.idempotencyKey || rec?.idempotencyKey;
-    if (key && Array.isArray(l.postedKeys)) l.postedKeys = l.postedKeys.filter(k => k !== key);
+    if (key && Array.isArray(l.postedKeys)) l.postedKeys = l.postedKeys.filter((/** @type {unknown} */ k) => k !== key);
     if (markDeleted) {
       l.deletedIds = appendTombstone(l.deletedIds, id);
     }
@@ -647,7 +663,12 @@ export function popDeltaUndo(state, opts = {}) {
   return { ok: true, undone: !redo, redone: redo, delta };
 }
 
-/** Append an approved expense entry directly into ledger without O(n^2) snapshot cloning. */
+/**
+ * Append an approved expense entry directly into ledger without O(n^2) snapshot cloning.
+ * @param {any} state
+ * @param {ReturnType<typeof createReceiptDraft> & {importKey?:string|null}} draft
+ * @param {{importKey?:string|null, isRefund?:boolean}} [extra]
+ */
 function commitExpenseNoSnapshot(state, draft, extra = {}) {
   const l = state.ledgerState ??= createLedgerState();
   l.entries ??= [];
@@ -655,6 +676,8 @@ function commitExpenseNoSnapshot(state, draft, extra = {}) {
   l.undoStack = [];
   if (l.postedKeys.includes(draft.idempotencyKey)) return { saved: false, entry: null };
   const importKey = extra.importKey || draft.importKey || null;
+  const isRefund = extra.isRefund ?? Boolean(draft.reconciliation.isRefund);
+  const ledgerImpactMinor = isRefund ? -Math.abs(draft.reconciliation.total) : draft.reconciliation.ledgerImpactMinor;
   const entry = {
     approvalId: draft.approvalId,
     entryId: `entry-${draft.receiptId}`,
@@ -665,8 +688,8 @@ function commitExpenseNoSnapshot(state, draft, extra = {}) {
     date: draft.date,
     currency: draft.currency,
     total: draft.reconciliation.total,
-    ledgerImpactMinor: draft.reconciliation.ledgerImpactMinor,
-    isRefund: Boolean(draft.reconciliation.isRefund),
+    ledgerImpactMinor,
+    isRefund,
     recordType: draft.reconciliation.recordType,
     category: draft.lines.length === 1 ? draft.lines[0].category : (draft.reconciliation.groups[0]?.[0] || 'unclassified'),
     posted: true,
@@ -697,20 +720,20 @@ function convertMinorToBase(minor, fromCur, baseCurrency, rates, ratesBaseCurren
   const directKey = manualRates[`${fromCur}_${baseCurrency}`] ?? manualRates[`${fromCur}/${baseCurrency}`] ?? manualRates[`${fromCur}->${baseCurrency}`];
   if (directKey != null && directKey !== '') {
     const res = convertCurrencyExact({ amount: amtStr, from: fromCur, to: baseCurrency, baseCurrency: fromCur, manualRate: directKey });
-    if (res.ok) return { minor: res.convertedMinor, source: 'manual' };
+    if (res.ok && res.convertedMinor != null) return { minor: res.convertedMinor, source: 'manual' };
   }
   const revKey = manualRates[`${baseCurrency}_${fromCur}`] ?? manualRates[`${baseCurrency}/${fromCur}`] ?? manualRates[`${baseCurrency}->${fromCur}`];
   if (revKey != null && revKey !== '') {
     const res = convertCurrencyExact({ amount: amtStr, from: fromCur, to: baseCurrency, rates: { [fromCur]: 1, [baseCurrency]: revKey }, baseCurrency: fromCur });
-    if (res.ok) return { minor: res.convertedMinor, source: 'manual' };
+    if (res.ok && res.convertedMinor != null) return { minor: res.convertedMinor, source: 'manual' };
   }
   if (rates && Object.keys(rates).length > 0) {
     const res = convertCurrencyExact({ amount: amtStr, from: fromCur, to: baseCurrency, rates, baseCurrency: ratesBaseCurrency });
-    if (res.ok) return { minor: res.convertedMinor, source: 'live' };
+    if (res.ok && res.convertedMinor != null) return { minor: res.convertedMinor, source: 'live' };
   }
   if (fallbackRates && Object.keys(fallbackRates).length > 0) {
     const res = convertCurrencyExact({ amount: amtStr, from: fromCur, to: baseCurrency, rates: fallbackRates, baseCurrency: fallbackRatesBaseCurrency });
-    if (res.ok) return { minor: res.convertedMinor, source: 'reference' };
+    if (res.ok && res.convertedMinor != null) return { minor: res.convertedMinor, source: 'reference' };
   }
   return null;
 }
@@ -873,6 +896,7 @@ const CSV_HEADERS = {
   note: /^(?:note|notes|description|desc|merchant|item|title|label|memo|الوصف|وصف|ملاحظة|ملاحظات|المتجر|متجر|الصنف|صنف|البند|بند|البيان|بيان|الاسم|اسم)$/i
 };
 
+/** @param {string[]} cols */
 function mapCsvHeader(cols) {
   /** @type {Record<string, number>} */
   const map = {};
@@ -947,6 +971,7 @@ function hashCsvText64(text) {
   return h.toString(16).padStart(16, '0');
 }
 
+/** @param {string} raw @param {'expense'|'income'} type @param {string} note */
 function normalizeCsvCategory(raw, type, note) {
   const s = String(raw || '').trim();
   if (!s) return detectCategory(note, type);
@@ -1015,7 +1040,7 @@ export function parseFinanceCsv(rawCsv, options = {}) {
     const amtStripped = rawAmt.replace(/[$€£₹৳₺]/g, '').replace(/(?:egp|usd|eur|gbp|sar|aed|dzd|kwd|jod|qar|bhd|omr|mad|inr|bdt|tnd|try|جنيه|دولار|يورو|ريال|درهم|دينار|ج\.?م\.?)/gi, '').trim();
     const normAmt = normalizeDecimalString(amtStripped);
     const numAmt = normAmt !== null ? Number(normAmt) : NaN;
-    if (!Number.isFinite(numAmt) || numAmt === 0) { skipped++; continue; }
+    if (normAmt === null || !Number.isFinite(numAmt) || numAmt === 0) { skipped++; continue; }
 
     const type = /income|دخل|[إا]يراد|راتب|مرتب|وارد|credit/i.test(rawType) ? 'income' : 'expense';
     const curClean = /^[A-Za-z]{3}$/.test(rawCur) ? rawCur.toUpperCase() : (detectCurrency(rawCur + ' ' + rawAmt) || defaultCurrency);
@@ -1129,6 +1154,10 @@ function formatRateDisplay(rate) {
   return normalizeDigits(rate.toFixed(6).replace(/0+$/, '').replace(/\.$/, '') || '0');
 }
 
+/** @typedef {{ok?:boolean,available?:boolean,unavailable?:boolean,source?:string,date?:string,base?:string,rates?:Record<string,number|string|null>,fetchedAt?:number,cached?:boolean}} FxLiveData */
+/** @typedef {{kind:'income'|'expense', id:string, date:string, ts:number, data:Record<string,any>}} CombinedMoneyEntry */
+/** @typedef {{hasLedger:boolean, entries?:Array<Record<string,any>>, postedKeys?:string[], deletedIds?:string[], undoStack?:Array<any>, hasMoneyState:boolean, hadDeletedIncomeIds:boolean, deletedIncomeIds?:string[], hasIncome:boolean, incomeEntries?:Array<Record<string,any>>, hadDeltaUndo:boolean, moneyDeltaUndo?:Array<any>, hadRedoStack:boolean, moneyRedoStack?:Array<any>, editingEntry:{id:string,kind:'expense'|'income'}|null, month:string, entryDate:string, draftAmount:string, draftNote:string, entryIsRefund:boolean}} MoneySnapshot */
+
 /** @param {HTMLElement} container @param {any} ctx */
 export function renderMoneyStudio(container, ctx) {
   const { state, esc, toast } = ctx;
@@ -1136,7 +1165,7 @@ export function renderMoneyStudio(container, ctx) {
   const settings = state.settings ??= {};
   const ledger = () => state.ledgerState ??= createLedgerState();
   const incomeList = () => state.incomeEntries ??= [];
-  const t = (a, e) => (ar ? a : e);
+  const t = (/** @type {string} */ a, /** @type {string} */ e) => (ar ? a : e);
   const now = new Date();
   const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const cc = String(state.profile?.countryCode || '').toUpperCase();
@@ -1145,7 +1174,7 @@ export function renderMoneyStudio(container, ctx) {
     KW: 'KWD', JO: 'JOD', QA: 'QAR', BH: 'BHD', OM: 'OMR', TN: 'TND',
     MA: 'MAD', TR: 'TRY', US: 'USD', GB: 'GBP'
   }[cc] || 'EGP';
-  const validCur = c => typeof c === 'string' && Object.hasOwn(CURRENCY_DECIMALS, c.toUpperCase());
+  const validCur = (/** @type {unknown} */ c) => typeof c === 'string' && Object.hasOwn(CURRENCY_DECIMALS, c.toUpperCase());
 
   if (!validCur(state.moneyBaseCurrency)) state.moneyBaseCurrency = defaultCur;
   let baseCurrency = String(state.moneyBaseCurrency).toUpperCase();
@@ -1161,7 +1190,9 @@ export function renderMoneyStudio(container, ctx) {
   let editingEntry = null;
   let visibleLimit = PAGE_SIZE;
   let fxOpen = Boolean(ctx.openFx || ctx.initialTab === 'fx');
-  let fxLive = null, fxFailed = false, fxFrom = 'USD', fxTo = baseCurrency, fxAmount = '100', fxManual = '';
+  /** @type {FxLiveData|null} */
+  let fxLive = null;
+  let fxFailed = false, fxFrom = 'USD', fxTo = baseCurrency, fxAmount = '100', fxManual = '';
   /** @type {{from:string,to:string,rate:string}|null} */
   let fxExactManualPair = null;
 
@@ -1180,11 +1211,11 @@ export function renderMoneyStudio(container, ctx) {
   root.dir = t('rtl', 'ltr');
   container.replaceChildren(root);
 
-  const curOptions = code => {
-    const opt = c => `<option${c === code ? ' selected' : ''}>${c}</option>`;
+  const curOptions = (/** @type {string} */ code) => {
+    const opt = (/** @type {string} */ c) => `<option${c === code ? ' selected' : ''}>${c}</option>`;
     return `<optgroup label="★">${common.map(opt).join('')}</optgroup><optgroup label="ISO">${other.map(opt).join('')}</optgroup>`;
   };
-  const curSelect = (name, code, extraAttrs = '') =>
+  const curSelect = (/** @type {string} */ name, /** @type {string} */ code, extraAttrs = '') =>
     `<select class="m-inp" name="${name}" aria-label="${esc(t('العملة', 'Currency'))}"${extraAttrs}>${curOptions(code)}</select>`;
   const manualPairMap = () => {
     /** @type {Record<string,string>} */
@@ -1193,7 +1224,7 @@ export function renderMoneyStudio(container, ctx) {
     else if (fxManual && Number(normalizeDecimalString(fxManual)) > 0) out[`${fxFrom}_${fxTo}`] = normalizeDecimalString(fxManual) || fxManual;
     return out;
   };
-  const formatPerCurLine = (byCur, hidden) => {
+  const formatPerCurLine = (/** @type {Record<string,number>|null|undefined} */ byCur, /** @type {boolean} */ hidden) => {
     const entries = Object.entries(byCur || {}).filter(([, v]) => v !== 0);
     if (!entries.length) return '';
     return entries.map(([c, v]) => {
@@ -1202,7 +1233,7 @@ export function renderMoneyStudio(container, ctx) {
       return `<bdi dir="ltr">${sign}${esc(formatMoneyDisplay(Math.abs(v), c))} ${esc(c)}</bdi>`;
     }).join(' + ');
   };
-  const rowHtml = (item, hidden, anim) => {
+  const rowHtml = (/** @type {CombinedMoneyEntry} */ item, /** @type {boolean} */ hidden, /** @type {boolean} */ anim) => {
     const isInc = item.kind === 'income';
     const isEditing = !hidden && editingEntry && editingEntry.id === item.id && editingEntry.kind === item.kind;
     if (isEditing) {
@@ -1248,6 +1279,7 @@ export function renderMoneyStudio(container, ctx) {
     </li>`;
   };
 
+  /** @param {Array<Record<string, any>>} monthExpenses @param {Array<Record<string, any>>} monthIncomes */
   function collectMonthCurrencies(monthExpenses, monthIncomes) {
     const syms = new Set([fxFrom, fxTo, baseCurrency]);
     for (const e of monthExpenses) if (validCur(e.currency)) syms.add(String(e.currency).toUpperCase());
@@ -1256,6 +1288,7 @@ export function renderMoneyStudio(container, ctx) {
     return [...syms];
   }
 
+  /** @param {HTMLButtonElement|null} btn @param {Array<Record<string, any>>} monthExpenses @param {Array<Record<string, any>>} monthIncomes */
   async function runLiveFxFetch(btn, monthExpenses, monthIncomes) {
     if (btn) btn.disabled = true;
     try {
@@ -1282,7 +1315,7 @@ export function renderMoneyStudio(container, ctx) {
     const raw = draftAmount.trim();
     if (!raw || !/[+\-*/×÷()xX]/.test(raw)) { el.textContent = ''; return; }
     const res = evalAmountExpression(raw, entryCurrency);
-    el.textContent = res.ok
+    el.textContent = res.ok && res.amountMinor != null
       ? `= ${formatMoneyDisplay(res.amountMinor, entryCurrency)} ${entryCurrency}`
       : t('تعبير حسابي غير مكتمل', 'Invalid arithmetic expression');
   }
@@ -1291,8 +1324,8 @@ export function renderMoneyStudio(container, ctx) {
     const hidden = Boolean(settings.hideAmounts);
     const entries = ledger().entries || [];
     const activeCur = baseCurrency;
-    const monthExpenses = entries.filter(e => String(e.date).startsWith(month + '-'));
-    const monthIncomes = incomeList().filter(x => String(x.date).startsWith(month + '-'));
+    const monthExpenses = entries.filter((/** @type {Record<string, any>} */ e) => String(e.date).startsWith(month + '-'));
+    const monthIncomes = incomeList().filter((/** @type {Record<string, any>} */ x) => String(x.date).startsWith(month + '-'));
     const fxOpts = {
       baseCurrency: activeCur,
       rates: fxLive?.rates || {},
@@ -1309,8 +1342,8 @@ export function renderMoneyStudio(container, ctx) {
     const goalMinor = Number(state.savingsGoal?.[activeCur] || 0);
     const usedRef = normExp.usedReferenceFallback || normInc.usedReferenceFallback;
     const approx = usedRef && !hidden ? '≈ ' : '';
-    const money = (amt, c = activeCur) => hidden ? '••••' : esc(formatMoneyDisplay(amt, c) + ' ' + c);
-    const moneySigned = (amt, c = activeCur) => hidden ? '••••' : `<bdi dir="ltr">${amt < 0 ? '−' : ''}${esc(formatMoneyDisplay(Math.abs(amt), c) + ' ' + c)}</bdi>`;
+    const money = (/** @type {number} */ amt, c = activeCur) => hidden ? '••••' : esc(formatMoneyDisplay(amt, c) + ' ' + c);
+    const moneySigned = (/** @type {number} */ amt, c = activeCur) => hidden ? '••••' : `<bdi dir="ltr">${amt < 0 ? '−' : ''}${esc(formatMoneyDisplay(Math.abs(amt), c) + ' ' + c)}</bdi>`;
 
     const expCurKeys = Object.keys(normExp.byCurrency);
     const incCurKeys = Object.keys(normInc.byCurrency);
@@ -1330,9 +1363,10 @@ export function renderMoneyStudio(container, ctx) {
     const expSlices = EXP_CATS.map(c => ({ label: ar ? c.ar : c.en, color: c.color, amount: Math.max(0, normExp.totalsByCategory[c.id] || 0) }));
     const incSlices = INC_CATS.map(c => ({ label: ar ? c.ar : c.en, color: c.color, amount: Math.max(0, normInc.totalsByCategory[c.id] || 0) }));
 
+    /** @type {CombinedMoneyEntry[]} */
     const combined = [
-      ...monthIncomes.map((x, idx) => ({ kind: /** @type {'income'} */ ('income'), id: String(x.id), date: String(x.date || ''), ts: Number(x.updatedAt || idx), data: x })),
-      ...monthExpenses.map((e, idx) => ({ kind: /** @type {'expense'} */ ('expense'), id: String(e.entryId || e.receiptId), date: String(e.date || ''), ts: Number(e.updatedAt || idx), data: e }))
+      ...monthIncomes.map((/** @type {Record<string, any>} */ x, /** @type {number} */ idx) => ({ kind: /** @type {'income'} */ ('income'), id: String(x.id), date: String(x.date || ''), ts: Number(x.updatedAt || idx), data: x })),
+      ...monthExpenses.map((/** @type {Record<string, any>} */ e, /** @type {number} */ idx) => ({ kind: /** @type {'expense'} */ ('expense'), id: String(e.entryId || e.receiptId), date: String(e.date || ''), ts: Number(e.updatedAt || idx), data: e }))
     ].sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
     const shown = combined.slice(0, visibleLimit);
     const remaining = Math.max(0, combined.length - shown.length);
@@ -1478,15 +1512,16 @@ export function renderMoneyStudio(container, ctx) {
     const out = root.querySelector('#fxOutput'), meta = root.querySelector('#fxMeta');
     if (!out || !meta) return;
     const amtNorm = normalizeDecimalString(fxAmount);
-    const useExactSwap = fxExactManualPair && fxExactManualPair.from === fxTo && fxExactManualPair.to === fxFrom;
+    const swapPair = fxExactManualPair && fxExactManualPair.from === fxTo && fxExactManualPair.to === fxFrom ? fxExactManualPair : null;
+    const useExactSwap = Boolean(swapPair);
     const hasManual = useExactSwap || Boolean(fxManual);
     let r = convertCurrencyExact({
       amount: amtNorm ?? fxAmount,
       from: fxFrom,
       to: fxTo,
       manualRate: useExactSwap ? null : (fxManual ? (normalizeDecimalString(fxManual) ?? fxManual) : null),
-      rates: useExactSwap ? { [fxFrom]: fxExactManualPair.rate, [fxTo]: 1 } : fxLive?.rates,
-      baseCurrency: useExactSwap ? fxTo : (fxLive?.base || 'USD'),
+      rates: swapPair ? { [fxFrom]: swapPair.rate, [fxTo]: 1 } : fxLive?.rates,
+      baseCurrency: swapPair ? fxTo : (fxLive?.base || 'USD'),
       fetchedAt: fxLive?.date
     });
     let usedRefPreview = false;
@@ -1512,6 +1547,7 @@ export function renderMoneyStudio(container, ctx) {
           : (fxFailed ? t('تعذّر التحديث · ', 'Refresh failed · ') : '') + (fxLive ? `${fxLive.source || 'Frankfurter'} · ${fxLive.date || ''}` : '');
   }
 
+  /** @param {string} id @param {'expense'|'income'} kind */
   async function handleSaveEdit(id, kind) {
     const rawAmt = (/** @type {HTMLInputElement|null} */ (root.querySelector('#mEditAmt'))?.value || '').trim();
     const editCur = (/** @type {HTMLSelectElement|null} */ (root.querySelector('#mEditCur'))?.value || baseCurrency).toUpperCase();
@@ -1521,7 +1557,8 @@ export function renderMoneyStudio(container, ctx) {
     const editRefund = Boolean(/** @type {HTMLInputElement|null} */ (root.querySelector('#mEditRefund'))?.checked);
 
     const parsedAmt = evalAmountExpression(rawAmt, editCur);
-    if (!parsedAmt.ok || !Number.isSafeInteger(parsedAmt.amountMinor) || parsedAmt.amountMinor <= 0) {
+    const amountMinor = parsedAmt.amountMinor;
+    if (!parsedAmt.ok || amountMinor == null || !Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
       toast(t('أدخلي مبلغًا صحيحًا أكبر من صفر.', 'Enter a valid amount greater than zero.'));
       return;
     }
@@ -1532,7 +1569,7 @@ export function renderMoneyStudio(container, ctx) {
 
     if (kind === 'income') {
       const list = incomeList();
-      const idx = list.findIndex(x => String(x.id) === id);
+      const idx = list.findIndex((/** @type {Record<string, any>} */ x) => String(x.id) === id);
       if (idx < 0) return;
       const prev = { ...list[idx] };
       const catObj = INC_CATS.find(c => c.id === editCat) || INC_CATS[0];
@@ -1541,7 +1578,7 @@ export function renderMoneyStudio(container, ctx) {
         category: catObj.id,
         label: ar ? catObj.ar : catObj.en,
         note: editNote || (ar ? catObj.ar : catObj.en),
-        amountMinor: parsedAmt.amountMinor,
+        amountMinor,
         currency: editCur,
         date: editDate,
         updatedAt: Date.now()
@@ -1550,7 +1587,7 @@ export function renderMoneyStudio(container, ctx) {
       pushDeltaUndo(state, { op: 'edit', kind: 'income', id, prev, next });
     } else {
       const l = ledger();
-      const idx = l.entries.findIndex(e => String(e.entryId || e.receiptId) === id);
+      const idx = l.entries.findIndex((/** @type {Record<string, any>} */ e) => String(e.entryId || e.receiptId) === id);
       if (idx < 0) return;
       const prev = { ...l.entries[idx] };
       const catObj = EXP_CATS.find(c => c.id === editCat) || EXP_CATS[EXP_CATS.length - 1];
@@ -1560,8 +1597,8 @@ export function renderMoneyStudio(container, ctx) {
         category: SAFE_CAT(editCat),
         currency: editCur,
         date: editDate,
-        total: parsedAmt.amountMinor,
-        ledgerImpactMinor: editRefund ? -parsedAmt.amountMinor : parsedAmt.amountMinor,
+        total: amountMinor,
+        ledgerImpactMinor: editRefund ? -amountMinor : amountMinor,
         isRefund: editRefund,
         updatedAt: Date.now()
       };
@@ -1578,13 +1615,14 @@ export function renderMoneyStudio(container, ctx) {
     render();
   }
 
+  /** @returns {MoneySnapshot} */
   function captureMoneySnapshot() {
     const hasLedger = Boolean(state.ledgerState);
     const hasMoneyState = Boolean(state.moneyState);
     const hasIncome = Array.isArray(state.incomeEntries);
     return {
       hasLedger,
-      entries: hasLedger && Array.isArray(state.ledgerState.entries) ? state.ledgerState.entries.map(e => ({ ...e })) : undefined,
+      entries: hasLedger && Array.isArray(state.ledgerState.entries) ? state.ledgerState.entries.map((/** @type {Record<string, any>} */ e) => ({ ...e })) : undefined,
       postedKeys: hasLedger && Array.isArray(state.ledgerState.postedKeys) ? [...state.ledgerState.postedKeys] : undefined,
       deletedIds: hasLedger && Array.isArray(state.ledgerState.deletedIds) ? [...state.ledgerState.deletedIds] : undefined,
       undoStack: hasLedger && Array.isArray(state.ledgerState.undoStack) ? [...state.ledgerState.undoStack] : undefined,
@@ -1592,7 +1630,7 @@ export function renderMoneyStudio(container, ctx) {
       hadDeletedIncomeIds: hasMoneyState && Object.hasOwn(state.moneyState, 'deletedIncomeIds'),
       deletedIncomeIds: hasMoneyState && Array.isArray(state.moneyState.deletedIncomeIds) ? [...state.moneyState.deletedIncomeIds] : undefined,
       hasIncome,
-      incomeEntries: hasIncome ? state.incomeEntries.map(x => ({ ...x })) : undefined,
+      incomeEntries: hasIncome ? state.incomeEntries.map((/** @type {Record<string, any>} */ x) => ({ ...x })) : undefined,
       hadDeltaUndo: Object.hasOwn(state, 'moneyDeltaUndo'),
       moneyDeltaUndo: Array.isArray(state.moneyDeltaUndo) ? [...state.moneyDeltaUndo] : undefined,
       hadRedoStack: Object.hasOwn(state, 'moneyRedoStack'),
@@ -1606,6 +1644,7 @@ export function renderMoneyStudio(container, ctx) {
     };
   }
 
+  /** @param {MoneySnapshot} snap */
   function restoreMoneySnapshot(snap, { restoreDraft = false } = {}) {
     if (snap.hasLedger) {
       if (state.ledgerState) {
@@ -1641,11 +1680,12 @@ export function renderMoneyStudio(container, ctx) {
     }
   }
 
+  /** @param {string} id @param {'expense'|'income'} kind */
   async function handleDeleteEntry(id, kind) {
     const snap = captureMoneySnapshot();
     if (kind === 'income') {
       const list = incomeList();
-      const idx = list.findIndex(x => String(x.id) === id);
+      const idx = list.findIndex((/** @type {Record<string, any>} */ x) => String(x.id) === id);
       if (idx < 0) return;
       const [removed] = list.splice(idx, 1);
       const ms = state.moneyState ??= {};
@@ -1653,10 +1693,10 @@ export function renderMoneyStudio(container, ctx) {
       pushDeltaUndo(state, { op: 'delete', kind: 'income', id, prev: removed, next: null });
     } else {
       const l = ledger();
-      const idx = l.entries.findIndex(e => String(e.entryId || e.receiptId) === id);
+      const idx = l.entries.findIndex((/** @type {Record<string, any>} */ e) => String(e.entryId || e.receiptId) === id);
       if (idx < 0) return;
       const [removed] = l.entries.splice(idx, 1);
-      if (removed?.idempotencyKey) l.postedKeys = (l.postedKeys || []).filter(k => k !== removed.idempotencyKey);
+      if (removed?.idempotencyKey) l.postedKeys = (l.postedKeys || []).filter((/** @type {unknown} */ k) => k !== removed.idempotencyKey);
       l.deletedIds = appendTombstone(l.deletedIds, id);
       pushDeltaUndo(state, { op: 'delete', kind: 'expense', id, prev: removed, next: null });
     }
@@ -1669,6 +1709,7 @@ export function renderMoneyStudio(container, ctx) {
     render();
   }
 
+  /** @param {CombinedMoneyEntry[]} combined @param {boolean} hidden @param {Array<Record<string, any>>} monthExpenses @param {Array<Record<string, any>>} monthIncomes */
   function bindEvents(combined, hidden, monthExpenses, monthIncomes) {
     root.querySelector('#mMonthIn')?.addEventListener('change', e => {
       const v = /** @type {HTMLInputElement} */ (e.target).value;
@@ -1801,7 +1842,7 @@ export function renderMoneyStudio(container, ctx) {
       visibleLimit += PAGE_SIZE;
       if (!list) { render(); return; }
       const extra = combined.slice(prevLimit, visibleLimit);
-      if (extra.length) list.insertAdjacentHTML('beforeend', extra.map(it => rowHtml(it, hidden, true)).join(''));
+      if (extra.length) list.insertAdjacentHTML('beforeend', extra.map((/** @type {CombinedMoneyEntry} */ it) => rowHtml(it, hidden, true)).join(''));
       const shownNow = Math.min(combined.length, visibleLimit);
       const rem = combined.length - shownNow;
       const counter = root.querySelector('#mPageCounter');
@@ -1849,7 +1890,7 @@ export function renderMoneyStudio(container, ctx) {
         entryCat = parsed.category || selectedCat;
         entryMode = parsed.kind || mode;
       }
-      if (!Number.isSafeInteger(minor) || minor <= 0) throw Error();
+      if (minor == null || !Number.isSafeInteger(minor) || minor <= 0) throw Error();
 
       if (entryMode === 'income') {
         const snap = captureMoneySnapshot();
@@ -1875,10 +1916,9 @@ export function renderMoneyStudio(container, ctx) {
           date: saveDate,
           currency: entryCur,
           total: minor,
-          isRefund: isRef,
           lines: [{ amount: minor, category: SAFE_CAT(entryCat) }]
         });
-        if (commitExpenseNoSnapshot(state, draft).saved) {
+        if (commitExpenseNoSnapshot(state, draft, { isRefund: isRef }).saved) {
           if (explicitDateJump) { month = saveDate.slice(0, 7); entryDate = saveDate; }
           draftAmount = ''; draftNote = ''; entryIsRefund = false;
           const saved = await ctx.saveNow();
@@ -1894,6 +1934,7 @@ export function renderMoneyStudio(container, ctx) {
     } catch { toast(t('أدخلي مبلغًا صحيحًا أكبر من صفر.', 'Enter a valid amount greater than zero.')); }
   }
 
+  /** @param {Array<Record<string, any>>} monthExpenses @param {Array<Record<string, any>>} monthIncomes */
   function bindFxAndAdvanced(monthExpenses, monthIncomes) {
     const fxBox = /** @type {HTMLDetailsElement|null} */ (root.querySelector('#moneyFxBox'));
     if (fxBox) fxBox.ontoggle = () => { fxOpen = fxBox.open; };

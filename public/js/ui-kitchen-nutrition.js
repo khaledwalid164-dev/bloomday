@@ -42,6 +42,7 @@ export const DIET_GOALS = /** @type {DietGoal[]} */ ([
   }
 ]);
 
+/** @type {Record<string, {ar:string, en:string, icon:string}>} */
 const CAT_LABELS = {
   all: { ar: 'الكل', en: 'All', icon: '🍽️' },
   protein: { ar: 'بروتينات', en: 'Protein', icon: '🍗' },
@@ -117,11 +118,14 @@ export function buildSafeDietPlan(opts) {
       }
     };
   }
+  /** @param {string[]} cats */
   const pickPool = (cats) => {
     const p = safe.filter(r => cats.includes(r.mealCategory));
     return p.length ? p : safe;
   };
+  /** @param {string[]} ids */
   const safeByIds = (ids) => safe.filter(r => ids.includes(r.recipeId));
+  /** @param {...any[]} pools */
   const mergeUnique = (...pools) => {
     const seen = new Set();
     const out = [];
@@ -160,13 +164,17 @@ export function buildSafeDietPlan(opts) {
   const sPool = (goal.id === 'gain' || goal.id === 'explore')
     ? mergeUnique(safeByIds(sweetCrepeIds), pickPool(['desserts_baking', 'snacks_sweets', 'drinks']))
     : mergeUnique(safeByIds(['R509', 'R510', 'R530']), pickPool(['drinks', 'desserts_baking', 'snacks_sweets']));
+  /** @param {any} r */
   const kcalOf = (r) => Math.max(0, Number(r?.perServing?.kcal) || 0);
+  /** @param {any[]} pool */
   const byHighKcal = (pool) => [...pool].sort((a, b) => kcalOf(b) - kcalOf(a));
+  /** @param {any[]} pool */
   const byLowKcal = (pool) => [...pool].sort((a, b) => kcalOf(a) - kcalOf(b));
   const slotPools = [bPool, lPool, dPool, ...(mealsN >= 4 ? [sPool] : [])];
 
   const days = Array.from({ length: 7 }, (_, i) => {
     // Rotate evenly across each pool using prime stride so 7-day plans showcase broad catalog diversity.
+    /** @param {any[]} pool @param {number} off */
     const pick = (pool, off) => {
       const len = pool.length;
       if (!len) return null;
@@ -262,7 +270,7 @@ export async function renderArabicUsdaTab(host, ctx) {
   const catalog = await loadUsdaArCatalog();
   if (!host.isConnected) return;
 
-  const byFdc = new Map((ctx.index?.rows || []).map(r => [Number(r[0]), r]));
+  const byFdc = new Map((ctx.index?.rows || []).map((/** @type {any} */ r) => [Number(r[0]), r]));
   let activeCat = 'all';
   let query = '';
   let grams = 100;
@@ -286,7 +294,7 @@ export async function renderArabicUsdaTab(host, ctx) {
   const drawResults = () => {
     const q = query.trim().toLowerCase();
     const factor = Math.max(1, Math.min(2000, grams)) / 100;
-    const curated = (catalog?.items || catalog?.foods || []).filter(item => {
+    const curated = (catalog?.items || catalog?.foods || []).filter((/** @type {any} */ item) => {
       if (activeCat !== 'all' && item.cat !== activeCat) return false;
       if (!q) return true;
       const hay = `${item.ar} ${item.en} ${(item.aliasesAr || []).join(' ')}`.toLowerCase();
@@ -294,7 +302,7 @@ export async function renderArabicUsdaTab(host, ctx) {
     });
 
     /** @type {{id:number, title:string, sub:string, kcal:number|null, p:number|null, c:number|null, f:number|null, fb:number|null}[]} */
-    const rows = curated.map(it => {
+    const rows = curated.map((/** @type {any} */ it) => {
       const r = byFdc.get(Number(it.fdcId));
       return {
         id: Number(it.fdcId),
@@ -313,25 +321,26 @@ export async function renderArabicUsdaTab(host, ctx) {
       }
       const seen = new Set(rows.map(x => x.id));
       const fallback = searchUsdaFoods(ctx.index, enQ, { limit: 48, offset: 0 });
-      for (const r of (fallback.results || fallback.rows || [])) {
-        const fid = Number(r.fdcId ?? r[0]);
+      for (const r of (fallback.results || [])) {
+        const fid = Number(r.fdcId);
         if (!Number.isFinite(fid) || seen.has(fid)) continue;
         seen.add(fid);
-        const desc = String(r.description ?? r[1] ?? '');
-        const nut = r.nutrients || null;
+        const desc = String(r.description ?? '');
+        const nut = r.nutrients;
         rows.push({
           id: fid,
           title: ar ? `${q} (${desc.slice(0, 38)})` : desc,
           sub: t('مرجع غذائي USDA', 'USDA SR Legacy'),
-          kcal: nut ? nut.kcal : (r[3] ?? null),
-          p: nut ? nut.protein_g : (r[4] ?? null),
-          f: nut ? nut.fat_g : (r[5] ?? null),
-          c: nut ? nut.carbohydrate_g : (r[6] ?? null),
-          fb: nut ? nut.fiber_g : (r[7] ?? null)
+          kcal: nut?.kcal ?? null,
+          p: nut?.protein_g ?? null,
+          f: nut?.fat_g ?? null,
+          c: nut?.carbohydrate_g ?? null,
+          fb: nut?.fiber_g ?? null
         });
       }
     }
 
+    /** @param {number|null|undefined} v */
     const fmt = (v) => (v == null ? '—' : String(Math.round(Number(v) * factor * 10) / 10));
     const shownRows = rows.slice(0, uaLimit);
     resHost.innerHTML = shownRows.map(item => {
@@ -376,7 +385,7 @@ export async function renderArabicUsdaTab(host, ctx) {
 /**
  * Renders the Personal Diet Plan Builder tab.
  * @param {HTMLElement} host
- * @param {{lang:'ar'|'en', esc:(s:string)=>string, recipes:any[], state:any, saveNow:()=>unknown, toast:(s:string)=>void, onOpenRecipe:(id:string)=>void}} ctx
+ * @param {{lang:'ar'|'en', esc:(s:string)=>string, recipes:any[], state:any, saveNow:()=>unknown, toast:(s:string)=>void, onOpenRecipe:(id:string, scale?:number)=>void}} ctx
  */
 export function renderDietBuilderTab(host, ctx) {
   const ar = ctx.lang === 'ar';
@@ -401,6 +410,7 @@ export function renderDietBuilderTab(host, ctx) {
       ctx.saveNow();
     }
     const plan = ctx.state.dietPlan;
+    /** @type {Record<string, string>} */
     const slotName = { breakfast: t('الإفطار', 'Breakfast'), lunch: t('الغداء', 'Lunch'), dinner: t('العشاء', 'Dinner'), snack: t('سناك / تحلية', 'Snack / Dessert') };
     host.innerHTML = `<section class="k-box" style="display:grid;gap:10px">
       <h3>${esc(t('صمّمي نظامكِ الغذائي الشخصي', 'Personal Diet Plan Builder'))}</h3>
@@ -428,9 +438,9 @@ export function renderDietBuilderTab(host, ctx) {
         <span class="k-tag">${plan.dailyKcal} ${esc(t('سعرة/يوم', 'kcal/day'))}</span>
       </div>
       <div class="tiny muted">${esc(t('بروتين', 'Protein'))}: <b>${plan.proteinG}g</b> · ${esc(t('نشويات', 'Carbs'))}: <b>${plan.carbsG}g</b> · ${esc(t('دهون', 'Fat'))}: <b>${plan.fatG}g</b></div>
-      <div class="k-grid">${plan.days.map(d => `<article class="k-box" style="padding:10px;gap:6px">
+      <div class="k-grid">${plan.days.map((/** @type {any} */ d) => `<article class="k-box" style="padding:10px;gap:6px">
         <h4>${esc(t('اليوم', 'Day'))} ${d.day}</h4>
-        ${d.slots.map(s => `<button type="button" class="k-line" style="width:100%;border:0;background:transparent;text-align:start;min-height:36px" data-dp-open="${esc(s.recipeId)}" data-dp-scale="${esc(String(s.servingScale || 1))}"><span><b>${esc(slotName[s.slot] || s.slot)}</b> · <small class="muted">${esc(s.time)}${s.servingScale && s.servingScale !== 1 ? ` · ${s.servingScale}×` : ''}</small><br>${esc(s.title?.[ctx.lang] || '')}</span><small dir="ltr">${s.kcal ? Math.round(s.kcal) + ' kcal' : ''}</small></button>`).join('')}
+        ${d.slots.map((/** @type {any} */ s) => `<button type="button" class="k-line" style="width:100%;border:0;background:transparent;text-align:start;min-height:36px" data-dp-open="${esc(s.recipeId)}" data-dp-scale="${esc(String(s.servingScale || 1))}"><span><b>${esc(slotName[s.slot] || s.slot)}</b> · <small class="muted">${esc(s.time)}${s.servingScale && s.servingScale !== 1 ? ` · ${s.servingScale}×` : ''}</small><br>${esc(s.title?.[ctx.lang] || '')}</span><small dir="ltr">${s.kcal ? Math.round(s.kcal) + ' kcal' : ''}</small></button>`).join('')}
       </article>`).join('')}</div>
     </section>` : ''}`;
 

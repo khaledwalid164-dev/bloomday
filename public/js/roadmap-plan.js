@@ -238,7 +238,7 @@ export function createExamPlan(input) {
   const autoExited = nowDate > input.deadline;
   const missingMaterials = materials.filter((m) => m.missingFile).map((m) => m.id);
 
-  /** @type {BilingualText | null} */
+  /** @type {import('./roadmap-core.js').BilingualText | null} */
   const shortfallWarning = shortfallMinutes > 0
     ? {
         ar: `يوجد نقص قدره ${shortfallMinutes} دقيقة عن المطلوب (${requiredMinutes} مقابل ${availableMinutes}). اختاري الأولويات دون اقتطاع وقت النوم (${sleepHoursProtected} ساعات محمية).`,

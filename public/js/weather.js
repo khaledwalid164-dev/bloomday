@@ -229,7 +229,7 @@ function normalizeWeatherPayload(data, cityLat, cityLon, tz = 'auto') {
   const curHourPrefix = typeof cur?.time === 'string' && cur.time.length >= 13
     ? cur.time.slice(0, 13)
     : '';
-  const findStartIdx = (times) => {
+  const findStartIdx = (/** @type {unknown[]} */ times) => {
     if (!curHourPrefix || !Array.isArray(times) || !times.length) return 0;
     const idx = times.findIndex(t => typeof t === 'string' && t.slice(0, 13) >= curHourPrefix);
     return idx >= 0 ? idx : Math.max(0, times.length - 18);

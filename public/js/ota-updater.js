@@ -12,8 +12,8 @@
 // requires read-back verified backup before staging/applying, and calls notifyAppReady().
 // 100% pure ESM & Node.js-safe.
 
-export const APP_VERSION = '12.5.0';
-export const NATIVE_VERSION_CODE = 1250;
+export const APP_VERSION = '12.6.0';
+export const NATIVE_VERSION_CODE = 1260;
 export const PRE_UPDATE_BACKUP_KEY = 'bloomday.v2.pre_update_bak';
 
 const ALLOWED_OTA_HOSTS = new Set([
@@ -219,7 +219,7 @@ export function savePreUpdateBackup(state, version = APP_VERSION) {
 /** @param {any} state */
 function hasCloudExcludedLocalData(state) {
   if (!state || typeof state !== 'object') return false;
-  const hasNonEmpty = (v) => (Array.isArray(v) && v.length > 0) || (Boolean(v) && typeof v === 'object' && Object.keys(v).length > 0);
+  const hasNonEmpty = (/** @type {unknown} */ v) => (Array.isArray(v) && v.length > 0) || (Boolean(v) && typeof v === 'object' && Object.keys(/** @type {Record<string, unknown>} */ (v)).length > 0);
   if (Array.isArray(state.ledgerState?.entries) && state.ledgerState.entries.length > 0) return true;
   if (Array.isArray(state.incomeEntries) && state.incomeEntries.length > 0) return true;
   if (Array.isArray(state.expenses) && state.expenses.length > 0) return true;
@@ -233,8 +233,8 @@ function hasCloudExcludedLocalData(state) {
   if (state.mushafBookmark && typeof state.mushafBookmark === 'object' && Object.keys(state.mushafBookmark).length > 0) return true;
   if (state.mushafActiveSession && typeof state.mushafActiveSession === 'object') return true;
   if (Array.isArray(state.pendingFeedback) && state.pendingFeedback.length > 0) return true;
-  if (Array.isArray(state.chatSessions) && state.chatSessions.some(c => c && (c.ephemeral === true || c.private === true || c.isPrivate === true))) return true;
-  if (Array.isArray(state.aiChat) && state.aiChat.some(m => m && (m.ephemeral === true || m.private === true || m.isPrivate === true))) return true;
+  if (Array.isArray(state.chatSessions) && state.chatSessions.some((/** @type {{ephemeral?:boolean,private?:boolean,isPrivate?:boolean}|null|undefined} */ c) => c && (c.ephemeral === true || c.private === true || c.isPrivate === true))) return true;
+  if (Array.isArray(state.aiChat) && state.aiChat.some((/** @type {{ephemeral?:boolean,private?:boolean,isPrivate?:boolean}|null|undefined} */ m) => m && (m.ephemeral === true || m.private === true || m.isPrivate === true))) return true;
   const hasWellness = Boolean(
     state.wellness?.cycleEnabled === true
     || (typeof state.wellness?.notes === 'string' && state.wellness.notes.trim())

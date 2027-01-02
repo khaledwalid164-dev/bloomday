@@ -11,7 +11,7 @@
 export const ROADMAP_SCHEMA_VERSION = 'roadmap-local-v1';
 
 /** @typedef {'ar' | 'en'} Locale */
-/** @typedef {typeof globalThis & { Buffer: { from(data: Uint8Array | string, encoding?: string): Uint8Array & { toString(encoding: string): string } } }} BufferGlobal */
+/** @typedef {typeof globalThis & { Buffer?: { new (...args: never[]): unknown, from(data: Uint8Array | string, encoding?: string): Uint8Array & { toString(encoding: string): string } } }} BufferGlobal */
 /** @typedef {{ ar: string, en: string }} BilingualText */
 
 export const ROADMAP_MODULE_IDS = (
@@ -493,8 +493,9 @@ export function sha256Hex(input) {
  */
 function encodeUtf8Base64(text) {
   const bytes = new TextEncoder().encode(text);
-  if (typeof /** @type {BufferGlobal} */ (globalThis).Buffer === 'function') {
-    return /** @type {BufferGlobal} */ (globalThis).Buffer.from(bytes).toString('base64');
+  const buf = /** @type {BufferGlobal} */ (globalThis).Buffer;
+  if (typeof buf === 'function') {
+    return buf.from(bytes).toString('base64');
   }
   let binary = '';
   for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
@@ -507,8 +508,9 @@ function encodeUtf8Base64(text) {
  * @returns {string}
  */
 function decodeUtf8Base64(b64) {
-  if (typeof /** @type {BufferGlobal} */ (globalThis).Buffer === 'function') {
-    return new TextDecoder('utf-8').decode(/** @type {BufferGlobal} */ (globalThis).Buffer.from(b64, 'base64'));
+  const buf = /** @type {BufferGlobal} */ (globalThis).Buffer;
+  if (typeof buf === 'function') {
+    return new TextDecoder('utf-8').decode(buf.from(b64, 'base64'));
   }
   const binary = globalThis.atob(b64);
   const bytes = new Uint8Array(binary.length);

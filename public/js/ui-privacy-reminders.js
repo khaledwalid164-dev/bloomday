@@ -60,6 +60,7 @@ export function openSelfCareCalmSheet(ctx) {
   });
 }
 
+/** @type {Record<string, { ar: string, en: string }>} */
 const DNL_CATEGORY_LABELS = {
   wellness: { ar: 'الصحة والراحة', en: 'Wellness' },
   finance: { ar: 'المال والميزانية', en: 'Finance' },
@@ -87,7 +88,7 @@ export function openPrivacyRemindersSheet(ctx) {
       : { enabled: true, proactiveEnabled: true, quietStart: '23:00', quietEnd: '07:30', telegramChatId: '' };
     const perm = typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
     const dnl = getDoNotLearnCategories(S);
-    const dnlLabel = cat => DNL_CATEGORY_LABELS[cat]?.[ar ? 'ar' : 'en'] || cat;
+    const dnlLabel = (/** @type {string} */ cat) => DNL_CATEGORY_LABELS[cat]?.[ar ? 'ar' : 'en'] || cat;
     const sensitiveCycle = S.wellness?.cycleEnabled === true;
     const localOnly = S.localOnly === true;
     const syncOn = S.consent?.sync !== false && !localOnly;
@@ -138,14 +139,14 @@ export function openPrivacyRemindersSheet(ctx) {
 
     const remindersHtml = `<section class="module-card v9-rem-section">
       <div class="card-h"><h3>${ico('s-bell')} ${esc(ar ? 'تذكيراتي' : 'My Reminders')}</h3></div>
-      <div id="remList">${(S.reminders || []).map((r, i) => `
+      <div id="remList">${(S.reminders || []).map((/** @type {{id?:string,label?:Record<string,string>,title?:string,time?:string,enabled?:boolean}} */ r, /** @type {number} */ i) => `
         <div class="rem-row">
           <div class="rem-main">
             <b>${esc(r.label?.[L()] || r.title)}</b>
             <div class="rem-controls">
               <input type="time" class="rem-time" data-rem-time="${i}" value="${esc(r.time || '09:00')}">
               <button type="button" class="tiny-link" data-rem-ics="${i}">${esc(tr('remIcs'))}</button>
-              ${!['morning', 'water', 'evening'].includes(r.id) ? `<button type="button" class="tiny-link" data-rem-del="${i}">×</button>` : ''}
+              ${!['morning', 'water', 'evening'].includes(r.id ?? '') ? `<button type="button" class="tiny-link" data-rem-del="${i}">×</button>` : ''}
             </div>
           </div>
           <button type="button" class="sw" role="switch" aria-label="${esc(r.label?.[L()] || r.title)}" aria-checked="${Boolean(r.enabled)}" data-rem-sw="${i}"></button>
