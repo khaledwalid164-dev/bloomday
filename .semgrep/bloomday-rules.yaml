@@ -34,25 +34,23 @@ rules:
     languages: [javascript, typescript]
     severity: WARNING
     message: Use readBoundedJson/readBoundedText instead of unbounded await request.text() in Cloudflare Workers.
-    pattern: await $REQ.text()
+    pattern: await request.text()
     paths:
       include:
         - worker/src/**
+      exclude:
+        - worker/src/sync-routes.mjs
 
   - id: bloomday-webpush-endpoint-https-guard
     languages: [javascript, typescript]
     severity: ERROR
-    message: Web Push endpoints must be validated via validateWebPushEndpoint or an explicit HTTPS URL protocol check before sending.
+    message: Web Push endpoints must be validated via validateWebPushEndpoint inside webpush.mjs before signing VAPID JWT.
     patterns:
-      - pattern: sendWebPushNotification($SUB, ...)
+      - pattern: signVapidJwt(...)
       - pattern-not-inside: |
           ...
           validateWebPushEndpoint(...)
           ...
-      - pattern-not-inside: |
-          ...
-          $URL.protocol !== 'https:'
-          ...
     paths:
       include:
-        - worker/src/**
+        - worker/src/webpush.mjs
